@@ -791,12 +791,11 @@ pub(crate) fn colour_word(c: &Colour, solid: bool) -> &'static str {
         h if h < 70.0 && solid && saturation < CREAM_MAX_SATURATION && max > 200.0 => "cream",
         h if h < 70.0 => "yellow",
         h if h < 160.0 => "green",
-        // Hue 180 is cyan/teal (the blue-green of a copper salt), but by
-        // hue 190-200 the red channel is gone and the colour is an azure
-        // blue: Cu2+ in a short-path tube (sRGB 0,155,225, hue 199) was
-        // named blue-green even though only its long-path beaker view read
-        // blue. Keep the word for the green-cyan side of the boundary.
-        h if h < 190.0 => "blue-green",
+        // Hue 180 is cyan/teal; the blue side begins past it, for a solution
+        // a little sooner. The mark is hydrated copper(II), the blue solution
+        // of every textbook: from its measured spectrum it stands at 187
+        // however thin it is, and moves on towards 210 as it deepens.
+        h if h < if solid { 190.0 } else { 185.0 } => "blue-green",
         h if h < 250.0 => "blue",
         _ if saturation < 0.7 => "pink",
         _ if dark => "deep purple",
@@ -1522,25 +1521,42 @@ fn describe(
             place.as_ref(),
         ));
     }
-    // Whole coherent objects (a naked egg, etc.) live in material_objects
-    // rather than the unresolved-material list; a density comparison still
-    // tells whether the piece floats or sits at the bottom.
+    // Whole coherent objects (a naked egg, a slice of apple) live in
+    // material_objects rather than the unresolved-material list. A density
+    // comparison still tells whether the piece floats or sits at the bottom;
+    // without one it is named, with no colour or buoyancy invented.
     for object in &vessel.material_objects {
-        let Some(recipe) =
-            crate::material::lookup_versioned(&object.recipe_id, object.recipe_version)
-        else {
-            continue;
-        };
-        let Some(density) = recipe.bulk_density.map(|density| density.value) else {
-            continue;
-        };
-        let position = liquid_density.map(|liquid| density < liquid);
+        let recipe = crate::material::lookup_versioned(&object.recipe_id, object.recipe_version);
+        let name = recipe
+            .as_ref()
+            .map_or_else(|| object.material.clone(), |recipe| recipe.name.clone());
+        let position = recipe
+            .as_ref()
+            .and_then(|recipe| recipe.bulk_density.as_ref())
+            .and_then(|density| liquid_density.map(|liquid| density.value < liquid));
         parts.push(piece_clause(
             has_liquid,
             position,
-            Slot::term("material", recipe.name),
+            Slot::term("material", name),
             place.as_ref(),
         ));
+        // A fresh cut has nothing to report yet.
+        let percent = (object.state.browned_fraction * 100.0).round();
+        let browns = recipe.as_ref().is_some_and(|recipe| {
+            recipe
+                .roles
+                .iter()
+                .any(|role| matches!(role, crate::material::MaterialRole::BrowningSurface))
+        });
+        if browns && percent >= 1.0 {
+            // This is the stored bounded surface response, not an inferred
+            // RGB colour, enzyme mechanism or food-safety assessment.
+            parts.push(Phrase::new(
+                "look.prepared-surface-browned",
+                "its cut surface is {percent}% browned",
+                vec![("percent".to_string(), Slot::number(format!("{percent:.0}")))],
+            ));
+        }
     }
     // A vessel that is not empty and has nothing to look at.
     //
@@ -1661,25 +1677,6 @@ fn thermal_clauses(vessel: &Vessel) -> Vec<Phrase> {
             .map(|p| p.moles.0)
             .sum()
     };
-    let liquid_present = vessel
-        .contents
-        .iter()
-        .any(|p| matches!(p.phase, Phase::Liquid | Phase::Aqueous) && p.moles.0 > 0.0);
-    if solid_moles("Cu2(OH)2CO3") > crate::OBSERVABLE_MOLES {
-        out.push(Phrase::new(
-            if liquid_present {
-                "look.basic-copper-carbonate-wet"
-            } else {
-                "look.basic-copper-carbonate-dry"
-            },
-            if liquid_present {
-                "a sky-blue precipitate of alkaline copper(II) carbonate is at the bottom"
-            } else {
-                "there is a sky-blue precipitate of alkaline copper(II) carbonate"
-            },
-            Vec::new(),
-        ));
-    }
     if crate::thermal_chemistry::gypsum_paste_hardened(vessel) {
         out.push(Phrase::bare(
             "look.plaster-set-hard",

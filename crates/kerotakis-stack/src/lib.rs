@@ -16,13 +16,18 @@ use kerotakis_core::{
     CuratedEquilibrator, Equilibrator, HonestyEquilibrator, MixingEquilibrator, SolverStack,
 };
 
+/// How many of the standard solvers read what the aqueous one left: sugar
+/// complexes, corrosion, adsorption and honesty.
+pub const SOLVERS_AFTER_AQUEOUS: usize = 4;
+
 /// The standard solvers, in the standard order, with the host's aqueous
-/// arrangement spliced in before honesty:
+/// arrangement spliced in where [`SOLVERS_AFTER_AQUEOUS`] says:
 ///
 /// * The CLI and the shell pass their PHREEQC wrapping (or a
 ///   `StateEquilibrator` when the aqueous engine failed to initialise).
 /// * The wasm bench passes an empty tail — its aqueous engine is
-///   *attached* through a JS hook outside the stack, not linked into it.
+///   *attached* through a JS hook outside the stack, not linked into it, and
+///   it lends it to `SolverStack::equilibrate_with_external_aqueous`.
 pub fn standard_solvers(aqueous_tail: Vec<Box<dyn Equilibrator>>) -> Vec<Box<dyn Equilibrator>> {
     let mut solvers: Vec<Box<dyn Equilibrator>> = vec![
         Box::new(MixingEquilibrator),
@@ -112,5 +117,12 @@ mod tests {
         let bare = standard_solvers(vec![]);
         let tailed = standard_solvers(vec![Box::new(kerotakis_core::StateEquilibrator)]);
         assert_eq!(tailed.len(), bare.len() + 1);
+        let names = |solvers: &[Box<dyn Equilibrator>]| -> Vec<&'static str> {
+            solvers.iter().map(|solver| solver.name()).collect()
+        };
+        let at = bare.len() - SOLVERS_AFTER_AQUEOUS;
+        let mut expected = names(&bare);
+        expected.insert(at, kerotakis_core::StateEquilibrator.name());
+        assert_eq!(names(&tailed), expected);
     }
 }

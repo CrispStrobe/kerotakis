@@ -47,6 +47,7 @@ describe("the journal's heading", () => {
     const rendered = body();
     expect(rendered).toContain("journal-view");
     expect(labels(rendered)).toEqual([
+      "Journal options",
       "journal view",
       "observations",
       "full trace",
@@ -88,7 +89,7 @@ describe("the journal's heading", () => {
   it("names every control in German too", () => {
     i18n.setLocale("de");
     const named = labels(body());
-    expect(named).toHaveLength(5);
+    expect(named).toHaveLength(6);
     expect(named.every((label) => label.trim().length > 0)).toBe(true);
     // The one that would betray an untranslated row: the pane's own name.
     expect(body()).toContain("Laborbuch");

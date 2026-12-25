@@ -29,6 +29,7 @@
     controls,
     label,
     placement = "row",
+    indicator,
     onclick,
   }: {
     expanded: boolean;
@@ -42,6 +43,7 @@
      * must be `position: relative` and must keep that corner clear.
      */
     placement?: "row" | "corner";
+    indicator?: "warning" | "unknown";
     onclick: () => void;
   } = $props();
 </script>
@@ -51,19 +53,21 @@
   class="info-toggle"
   class:on={expanded}
   class:corner={placement === "corner"}
+  data-indicator={indicator}
   aria-expanded={expanded}
   aria-controls={controls}
   aria-label={label}
+  title={indicator ? label : undefined}
   {onclick}
->{#if placement === "corner"}<span class="mark" aria-hidden="true">i</span>{:else}i{/if}</button>
+>{#if placement === "corner"}<span class="mark" aria-hidden="true">i</span>{:else}<span aria-hidden="true">{indicator === "warning" ? "⚠" : indicator === "unknown" ? "?" : "i"}</span>{/if}</button>
 
 <style>
   .info-toggle {
     flex: none;
-    width: 2.15rem;
+    width: 34px;
     min-height: 40px;
     border: 1px solid var(--edge);
-    border-radius: 11px;
+    border-radius: 8px;
     color: var(--dim);
     background: var(--surface-raised);
     font: inherit;
@@ -72,6 +76,12 @@
     font-style: italic;
     line-height: 1;
     cursor: pointer;
+  }
+  .info-toggle[data-indicator="warning"] {
+    color: var(--warning);
+    border-color: color-mix(in srgb, var(--warning) 40%, var(--edge));
+    background: color-mix(in srgb, var(--warning) 8%, var(--surface));
+    font-style: normal;
   }
   .info-toggle:hover,
   .info-toggle.on {

@@ -1,3 +1,5 @@
+import type { SceneSolid } from "./host/EngineHost";
+
 /**
  * Per-kind glassware geometry inside the 100×140 viewBox Vessel.svelte draws.
  *
@@ -17,6 +19,9 @@ export type Glassware = {
   iw: number;
   /** Floor: the y contents sit on. */
   by: number;
+  /** Opening, including the inside edge where overflow first crosses the rim. */
+  rimY: number;
+  rimInset: number;
   /** Height of a full fill. */
   fh: number;
   /** Volume, in litres, that draws as a full fill. */
@@ -87,31 +92,31 @@ function crucibleHeightToVolume(hFrac: number): number {
 
 export const KINDS: Record<string, Glassware> = {
   beaker: {
-    ix: 14, iw: 72, by: 127, fh: 89, fullAtL: 0.4, capacity_ml: 400, svgW: 150,
+    ix: 14, iw: 72, by: 127, rimY: 14, rimInset: 13, fh: 89, fullAtL: 0.4, capacity_ml: 400, svgW: 150,
     volumeToHeight: linear, heightToVolume: linear,
     glass: "M 12 14 L 12 122 Q 12 128 20 128 L 80 128 Q 88 128 88 122 L 88 14",
     inner: "M 13 14 L 13 127 L 87 127 L 87 14 Z",
   },
   flask: {
-    ix: 14, iw: 72, by: 127, fh: 97, fullAtL: 0.3, capacity_ml: 300, svgW: 150,
+    ix: 14, iw: 72, by: 127, rimY: 8, rimInset: 43, fh: 97, fullAtL: 0.3, capacity_ml: 300, svgW: 150,
     volumeToHeight: flaskVolumeToHeight, heightToVolume: flaskHeightToVolume,
     glass: "M 42 8 L 42 44 L 14 118 Q 12 128 22 128 L 78 128 Q 88 128 86 118 L 58 44 L 58 8",
     inner: "M 43 8 L 43 45 L 15 120 Q 14 127 22 127 L 78 127 Q 86 127 85 120 L 57 45 L 57 8 Z",
   },
   tube: {
-    ix: 38, iw: 24, by: 127, fh: 109, fullAtL: 0.05, capacity_ml: 50, svgW: 90,
+    ix: 38, iw: 24, by: 127, rimY: 10, rimInset: 39, fh: 109, fullAtL: 0.05, capacity_ml: 50, svgW: 90,
     volumeToHeight: linear, heightToVolume: linear,
     glass: "M 38 10 L 38 114 Q 38 128 50 128 Q 62 128 62 114 L 62 10",
     inner: "M 39 10 L 39 114 Q 39 127 50 127 Q 61 127 61 114 L 61 10 Z",
   },
   cylinder: {
-    ix: 38, iw: 24, by: 123, fh: 107, fullAtL: 0.1, capacity_ml: 100, svgW: 90,
+    ix: 38, iw: 24, by: 123, rimY: 8, rimInset: 39, fh: 107, fullAtL: 0.1, capacity_ml: 100, svgW: 90,
     volumeToHeight: linear, heightToVolume: linear,
     glass: "M 38 8 L 38 124 L 62 124 L 62 8 M 30 130 L 70 130",
     inner: "M 39 8 L 39 123 L 61 123 L 61 8 Z",
   },
   crucible: {
-    ix: 24, iw: 52, by: 127, fh: 39, fullAtL: 0.08, capacity_ml: 80, svgW: 150,
+    ix: 24, iw: 52, by: 127, rimY: 93, rimInset: 20, fh: 39, fullAtL: 0.08, capacity_ml: 80, svgW: 150,
     volumeToHeight: crucibleVolumeToHeight, heightToVolume: crucibleHeightToVolume,
     glass: "M 18 92 L 26 126 Q 27 128 30 128 L 70 128 Q 73 128 74 126 L 82 92",
     inner: "M 20 93 L 27 127 L 73 127 L 80 93 Z",
@@ -189,3 +194,27 @@ export function solidLayers(
     return layer;
   });
 }
+
+export function settledSolidVolume(solid: SceneSolid): number {
+  return (solid.volume_l ?? solid.moles * 0.01) * (solid.settled_fraction ?? 1);
+}
+
+/** Match the visible bed so a phase animation can start at its previous height. */
+export function solidBed(g: Glassware, solids: readonly SceneSolid[]) {
+  const visible = solids.filter((solid) => !solid.represented_by_bulk_object).slice(0, 3);
+  const volumes = visible.map(settledSolidVolume);
+  const height = depositDisplayHeight(g, volumes.reduce((sum, volume) => sum + volume, 0));
+  const layers = solidLayers(volumes, height, g.by);
+  return { visible, height, layers };
+}
+
+/** Place both rods through the opening and end them in the liquid. */
+export function electrodeLayout(g: Glassware, liquidHeight: number) {
+  const offset = Math.min(g.iw * .28, (50 - g.rimInset) * .64);
+  const top = Math.max(23, g.rimY + 1);
+  const surface = g.by - liquidHeight;
+  const tip = g.by - liquidHeight * .24;
+  return { anodeX: 50 - offset, cathodeX: 50 + offset, top, tip, surface, wetTop: Math.max(top, surface) };
+}
+
+export type ElectrodeLayout = ReturnType<typeof electrodeLayout>;

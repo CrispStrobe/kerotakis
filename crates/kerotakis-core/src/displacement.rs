@@ -648,7 +648,7 @@ pub fn room_air_acidity_mol(vessel: &Vessel) -> f64 {
     if !matches!(vessel.headspace, crate::vessel::Headspace::Open) {
         return 0.0;
     }
-    let volume_l = vessel.liquid_volume().0;
+    let volume_l = vessel.solvent_volume().0;
     if volume_l <= 0.0 {
         return 0.0;
     }
@@ -1909,12 +1909,22 @@ pub struct Electrode {
     pub activity: f64,
     /// Electrode potential vs SHE, V, by Nernst at the vessel temperature.
     pub volts: f64,
+    /// The sparingly soluble salt of the metal that holds the ion at its
+    /// activity, for an electrode of the second kind (silver beside silver
+    /// chloride). `None` for a metal in a solution of its ion.
+    pub salt: Option<SpeciesId>,
 }
 
 impl Electrode {
-    /// `Zn | Zn+2` — the half-cell as it is written.
+    /// `Zn | Zn+2` — the half-cell as it is written, or `Ag | AgCl | Ag+`.
     pub fn label(&self) -> String {
-        format!("{} | {}", self.couple.reduced, self.couple.oxidised)
+        match &self.salt {
+            Some(salt) => format!(
+                "{} | {} | {}",
+                self.couple.reduced, salt.0, self.couple.oxidised
+            ),
+            None => format!("{} | {}", self.couple.reduced, self.couple.oxidised),
+        }
     }
 }
 
@@ -1938,7 +1948,59 @@ pub fn electrode(vessel: &Vessel) -> Option<Electrode> {
         couple,
         activity,
         volts,
+        salt: None,
     })
+}
+
+/// A metal beside its own sparingly soluble salt: silver on silver chloride,
+/// lead on lead sulfate.
+///
+/// The salt holds the free ion at an activity far too low to weigh and still
+/// perfectly defined, `Ksp / a(anion)`, which is why these make reference
+/// electrodes. It is read, never acted on: [`electrode`] keeps asking for a
+/// weighable amount of ion, so nothing plates or dissolves on a trace.
+///
+/// The salt has to carry an anion of its own. An oxide or hydroxide skin on
+/// aluminium or magnesium is the layer that keeps the metal from showing the
+/// potential its ion would give it.
+fn second_kind_electrode(vessel: &Vessel) -> Option<Electrode> {
+    let slope = nernst_slope(vessel.temperature);
+    SERIES
+        .iter()
+        .filter(|c| c.reduced_phase == Phase::Solid)
+        .filter(|c| moles_in(vessel, c.reduced, Phase::Solid) > crate::OBSERVABLE_MOLES)
+        .filter_map(|couple| {
+            let salt = vessel.contents.iter().find(|portion| {
+                portion.phase == Phase::Solid
+                    && portion.moles.0 > crate::OBSERVABLE_MOLES
+                    && portion.species.0 != couple.reduced
+                    && species::lookup(&portion.species)
+                        .and_then(|data| crate::stoich::parse_formula(data.formula).ok())
+                        .is_some_and(|formula| {
+                            formula.charge == 0.0
+                                && formula.counts.contains_key(couple.reduced)
+                                && formula.counts.keys().any(|element| {
+                                    element != couple.reduced
+                                        && !matches!(element.as_str(), "O" | "H")
+                                })
+                        })
+            })?;
+            let activity = vessel
+                .resolved_aqueous_activity(&SpeciesId::new(couple.oxidised))
+                .filter(|activity| activity.is_finite() && *activity > 0.0)?;
+            Some(Electrode {
+                couple,
+                activity,
+                volts: couple.e0_volts + slope / couple.electrons * activity.log10(),
+                salt: Some(salt.species.clone()),
+            })
+        })
+        .min_by(|a, b| a.volts.total_cmp(&b.volts))
+}
+
+/// The electrode a voltmeter finds in a vessel, of either kind.
+pub fn open_circuit_electrode(vessel: &Vessel) -> Option<Electrode> {
+    electrode(vessel).or_else(|| second_kind_electrode(vessel))
 }
 
 /// What a current does to the SOLUTION when there is no metal half-cell.
@@ -2477,11 +2539,16 @@ impl Cell {
     /// Cell notation, anode on the left as it is written.
     pub fn notation(&self) -> String {
         format!(
-            "{} | {} ‖ {} | {}",
-            self.anode.couple.reduced,
-            self.anode.couple.oxidised,
-            self.cathode.couple.oxidised,
-            self.cathode.couple.reduced
+            "{} ‖ {}",
+            self.anode.label(),
+            self.cathode
+                .label()
+                .split(" | ")
+                .collect::<Vec<_>>()
+                .into_iter()
+                .rev()
+                .collect::<Vec<_>>()
+                .join(" | ")
         )
     }
 }
@@ -2489,8 +2556,8 @@ impl Cell {
 /// Wire two vessels as a cell. The more negative electrode is the anode —
 /// that is not a choice, it is what the potentials say.
 pub fn cell(a: &Vessel, b: &Vessel) -> Result<Cell, String> {
-    let ea = electrode(a).ok_or_else(|| why_no_electrode(a))?;
-    let eb = electrode(b).ok_or_else(|| why_no_electrode(b))?;
+    let ea = open_circuit_electrode(a).ok_or_else(|| why_no_electrode(a))?;
+    let eb = open_circuit_electrode(b).ok_or_else(|| why_no_electrode(b))?;
     if ea.couple.reduced == eb.couple.reduced {
         // A concentration cell. Real, small, and not nothing: two copper
         // electrodes in copper sulfate of different strengths give a few
@@ -2529,6 +2596,7 @@ pub fn pin_electrode(vessel: &mut Vessel) -> Option<(&'static Couple, f64)> {
         couple,
         activity,
         volts: e,
+        salt: _,
     } = electrode(vessel)?;
     let pe = e / slope;
     let info = vessel.solution.as_mut()?;
@@ -2640,14 +2708,20 @@ impl Equilibrator for DisplacementEquilibrator {
     }
 
     fn chemistry_applies(&self, vessel: &Vessel) -> bool {
-        self.inner.chemistry_applies(vessel)
-            || ((Self::has_series_metal(vessel) || Self::has_amphoteric_metal(vessel))
-                && kgw(vessel) > 0.0)
+        applies_over(&*self.inner, vessel)
     }
 
     fn equilibrate(&mut self, vessel: &mut Vessel) -> Result<Vec<Event>, SolveError> {
         over(&mut *self.inner, vessel)
     }
+}
+
+/// Whether [`over`] has something to do: the solver has, or a metal in water.
+pub fn applies_over(inner: &dyn Equilibrator, vessel: &Vessel) -> bool {
+    inner.chemistry_applies(vessel)
+        || ((DisplacementEquilibrator::has_series_metal(vessel)
+            || DisplacementEquilibrator::has_amphoteric_metal(vessel))
+            && kgw(vessel) > 0.0)
 }
 
 /// Run an aqueous solver with the metallic state on top. This is the
@@ -2666,6 +2740,45 @@ pub fn over(inner: &mut dyn Equilibrator, vessel: &mut Vessel) -> Result<Vec<Eve
     } else {
         over_inner(inner, vessel)
     }
+}
+
+/// A metal takes the noblest ion there is, and one whose salt lies undissolved
+/// under its own saturated solution is there: the salt dissolves as fast as its
+/// ion plates out. What the metal leaves of it crystallises again when the
+/// solution is next settled.
+fn salts_of_nobler_metals_go_first(vessel: &mut Vessel) -> Vec<Event> {
+    let e0 = |key: &str| couple_of_ion(key).map(|couple| couple.e0_volts);
+    let Some(metal) = vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Solid && p.moles.0 > TRACE)
+        .filter_map(|p| couple_of_metal(&p.species.0).map(|couple| couple.e0_volts))
+        .min_by(f64::total_cmp)
+    else {
+        return Vec::new();
+    };
+    let mut events = Vec::new();
+    for row in crate::solubility::rows() {
+        let nobler = row
+            .ions
+            .iter()
+            .any(|(ion, _)| e0(ion).is_some_and(|e0| e0 > metal));
+        let moles = moles_in(vessel, &row.dissolves, Phase::Solid);
+        if !nobler || moles <= TRACE || crate::solubility::crystal_water(&row.dissolves) > 0.0 {
+            continue;
+        }
+        let salt = SpeciesId::new(&row.dissolves);
+        vessel.withdraw_phase(&salt, Moles(moles), Phase::Solid);
+        for (ion, count) in &row.ions {
+            vessel.deposit(SpeciesId::new(ion), Moles(moles * count), Phase::Aqueous);
+        }
+        events.push(Event::Dissolved {
+            vessel: vessel.id,
+            species: salt,
+            moles: Moles(moles),
+        });
+    }
+    events
 }
 
 fn over_inner(inner: &mut dyn Equilibrator, vessel: &mut Vessel) -> Result<Vec<Event>, SolveError> {
@@ -2709,7 +2822,14 @@ fn over_inner(inner: &mut dyn Equilibrator, vessel: &mut Vessel) -> Result<Vec<E
         events.extend(amphoteric);
         return Ok(events);
     }
+    let before_salts = vessel.clone();
+    let salts = salts_of_nobler_metals_go_first(vessel);
     let (more, reacted) = displace(vessel);
+    if reacted.is_empty() && !salts.is_empty() {
+        *vessel = before_salts;
+    } else {
+        events.extend(salts);
+    }
     let any_reacted = !reacted.is_empty() || dissolved_in_alkali || !with_water.is_empty();
     if any_reacted {
         // The first solve described a state the step has now moved past:
@@ -2723,7 +2843,29 @@ fn over_inner(inner: &mut dyn Equilibrator, vessel: &mut Vessel) -> Result<Vec<E
     events.extend(water_events);
     events.extend(more);
     if any_reacted {
-        events.extend(inner.equilibrate(vessel)?);
+        // The gas the metals drove off has left, which the heat balance of
+        // this solve has to know. The caller books it for good, from the
+        // events, once the whole pass is through.
+        let left: Vec<(SpeciesId, f64)> = events
+            .iter()
+            .filter_map(|event| match event {
+                Event::GasEvolved { species, moles, .. } => Some((species.clone(), moles.0)),
+                Event::GasAbsorbed { species, moles, .. } => Some((species.clone(), -moles.0)),
+                _ => None,
+            })
+            .collect();
+        let note = |vessel: &mut Vessel, sign: f64| {
+            if let Some(start) = vessel.step_start.as_mut() {
+                for (species, moles) in &left {
+                    start.note_gas_out(species, sign * moles);
+                }
+                start.gas_out.retain(|(_, moles)| moles.0.abs() > 1e-15);
+            }
+        };
+        note(vessel, 1.0);
+        let solved = inner.equilibrate(vessel);
+        note(vessel, -1.0);
+        events.extend(solved?);
     }
     let plated: Vec<&str> = reacted.iter().map(|d| d.oxidant.reduced).collect();
     events.extend(bystanders(vessel, &plated));

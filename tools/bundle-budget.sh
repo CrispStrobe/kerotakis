@@ -37,7 +37,7 @@ echo ""
 
 # Database sizes
 echo "Embedded databases:"
-for db in phreeqc.dat wateq4f.dat minteq.v4.dat pitzer.dat; do
+for db in phreeqc.dat wateq4f.dat minteq.v4.dat pitzer.dat sit.dat; do
     F="$ROOT/vendor/iphreeqc/database/$db"
     if [ -f "$F" ]; then
         SZ=$(stat --printf="%s" "$F" 2>/dev/null || stat -f%z "$F")

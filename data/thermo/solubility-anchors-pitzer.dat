@@ -2,7 +2,8 @@
 # log K at which this database's own activity model saturates a pure
 # solution of the salt at its measured solubility.
 PHASES
-Kalicinite
-        KHCO3 = K+ + H+ + CO3-2
-        log_k -10.051
-        delta_h 0.0 kJ
+Teschemacherite
+        NH4HCO3 = NH4+ + HCO3-
+        log_k -0.062
+        delta_h 24.9 kJ
+        -analytic 3.3083 0 -1004.79

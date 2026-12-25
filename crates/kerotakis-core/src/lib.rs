@@ -15,6 +15,7 @@
 pub const OBSERVABLE_MOLES: f64 = 1e-6;
 
 pub mod acid_endpoint;
+pub(crate) mod acid_vapour;
 pub mod adsorption;
 pub mod amount;
 pub mod amphoteric;
@@ -28,7 +29,6 @@ pub mod authority;
 pub mod bench;
 pub mod biopolymer;
 pub mod biuret;
-mod borax_solubility;
 pub mod buoyancy;
 pub mod butler_volmer;
 pub mod cabinet;
@@ -59,6 +59,7 @@ pub mod dryness;
 pub mod electrochem;
 pub mod electrochemistry;
 pub mod electrodiffusion;
+pub mod electrolyte;
 pub mod element_coverage;
 pub mod emulsion;
 pub mod enzyme;
@@ -95,13 +96,13 @@ pub mod kinetics;
 pub mod kit_apparatus;
 pub mod kitchen_biology;
 pub mod ledger;
-pub mod liquid_expansion;
 pub mod liquid_tension;
 pub mod local_equilibrium;
 pub mod locality;
 pub mod material;
 pub mod measurement;
 pub mod melting_range;
+pub mod melts;
 mod metal_attack;
 pub mod mineral_rate;
 pub mod molecule;
@@ -147,6 +148,7 @@ pub mod selectivity;
 pub mod senses;
 pub mod sensory;
 pub mod soap;
+pub mod solubility;
 pub mod solution_optics;
 pub mod solution_stock;
 pub mod solve;
@@ -158,6 +160,7 @@ pub mod starch_amylase;
 mod starch_iodine;
 pub mod states;
 pub mod statistics;
+pub mod steam;
 pub mod stock;
 pub mod stoich;
 pub mod strong_reserve;
@@ -176,6 +179,7 @@ pub mod uv;
 pub mod uvvis_absorptivity;
 pub mod vessel;
 pub mod volatility;
+pub mod volumetrics;
 /// Shared pure-ice/liquid-water fusion and liquidus model.
 pub mod water_fusion;
 
@@ -212,7 +216,8 @@ pub use pigment::{opaque_mixture_colour, PigmentAmount, PigmentMixError, Pigment
 pub use refusal::{Refusal, Refuses};
 pub use render::{
     localize_event, localize_events, render_event, render_event_in, render_events,
-    render_events_in, render_events_narrated, render_ionic, render_ionic_for, render_ionic_in,
+    render_events_for_journal, render_events_in, render_events_narrated,
+    render_events_with_model_limits, render_ionic, render_ionic_for, render_ionic_in,
     render_vessel, render_vessel_in, Narration, Register,
 };
 pub use scene::{scene, scene_of, scene_vessel, Scene, SceneStockBottle, SceneVessel};

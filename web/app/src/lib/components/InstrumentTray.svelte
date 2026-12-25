@@ -78,137 +78,44 @@
       disabled={busy}
       data-token={inst.token}
       title={t(inst.label)}
+      aria-label={t(inst.label)}
       onclick={() => measure(inst.token)}
     >
-      <!-- GUI-109: the same portrait the cupboard draws. The strip and the
-           cupboard are two doors onto one instrument, so a reading that is
-           a balance in one and a `⚖` in the other is two vocabularies for
-           one tool. Where `instruments.ts` kept a letter (pH, Bq) the
-           letter is drawn here too. -->
-      {#if inst.icon}
-        <span class="glyph" aria-hidden="true"><ToolIcon name={inst.icon} /></span>
-      {:else}
-        <span class="glyph" class:word={inst.glyph.length > 1} aria-hidden="true">{inst.glyph}</span>
-      {/if}
-      <span class="name">{t(inst.label)}</span>
+      <span class="glyph" aria-hidden="true"><ToolIcon name={inst.icon} /></span>
     </button>
   {/each}
   <!-- The door to everything else: last in the row, in flow, after the
        instruments rather than over them. -->
   <button
     class="cupboard-door"
-    title={t("Open the equipment cabinet")}
-    aria-label={t("Open the equipment cabinet")}
+    title={t("all equipment")}
+    aria-label={t("all equipment")}
     onclick={() => (instrumentSurface.open = true)}
   >
     <span class="glyph" aria-hidden="true">▦</span>
-    <span class="name">{t("all equipment")}</span>
   </button>
 </div>
 
 <style>
-  .instrument-tray {
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.5rem 1rem;
-    border-top: 1px solid var(--edge);
-    /* Four pills and the door fit; the overflow rule stays as the guard for
-       a locale whose names are longer than German's. Scrolling is what a
-       row that does not fit does — never overlapping. */
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: thin;
-    -webkit-overflow-scrolling: touch;
-  }
+  .instrument-tray { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem; }
   button {
-    background: var(--panel);
-    border: 1px solid var(--edge);
-    border-radius: 999px;
-    color: var(--dim);
-    font: inherit;
-    font-size: 0.74rem;
-    padding: 0.25rem 0.7rem;
-    cursor: pointer;
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    /* Never let a long German name squeeze its neighbours thin. */
-    flex: 0 0 auto;
-    white-space: nowrap;
-  }
-  button:hover:not(:disabled) {
-    color: var(--ink);
-    border-color: var(--cool);
-  }
-  button:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
-  .cupboard-door {
-    /* Pushed to the far end when the row has room to spare, and simply
-       the next pill along when it has not. */
-    margin-inline-start: auto;
-    border-color: color-mix(in srgb, var(--action) 45%, var(--edge));
-    color: var(--ink);
-    background: color-mix(in srgb, var(--action) 12%, var(--panel));
-  }
-  .cupboard-door:hover {
-    border-color: var(--action);
-  }
-  .glyph {
-    display: inline-grid;
+    display: grid;
     place-items: center;
-    font-size: 0.95rem;
-    line-height: 1;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid var(--edge);
+    border-radius: 6px;
+    color: var(--ink);
+    background: var(--panel-raised);
+    cursor: pointer;
   }
-  /* GUI-109: the drawings, at the size the glyphs occupied. `ToolIcon`
-     ships a 16 px default with a right margin for inline use beside text;
-     in this row the picture IS the cell. */
-  .glyph :global(svg) {
-    width: 17px;
-    height: 17px;
-    margin: 0;
-    vertical-align: 0;
-  }
-  /* The two that are still typographic (pH, Bq) are read, not looked at,
-     so they want the smaller, steadier treatment the emoji do not. */
-  .glyph.word {
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    opacity: 0.85;
-  }
-  /* Below a phone's width the names are what costs the room, so the glyphs
-     carry the row alone and the name survives as the accessible name. */
-  @media (max-width: 30rem) {
-    /* Clipped rather than positioned: the name stays the accessible name
-       and costs one pixel of the row, without needing a positioned
-       ancestor it cannot be sure of. */
-    .name {
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-    button {
-      padding: 0.25rem;
-      min-width: 44px;
-      gap: 0;
-      justify-content: center;
-    }
-    .glyph {
-      font-size: 1.1rem;
-    }
-    .glyph :global(svg) {
-      width: 20px;
-      height: 20px;
-    }
-    .glyph.word {
-      font-size: 0.8rem;
-    }
+  button:hover:enabled { border-color: var(--cool); }
+  button:disabled { opacity: .5; cursor: default; }
+  .cupboard-door { color: var(--action); }
+  .glyph { display: grid; place-items: center; font-size: 1rem; line-height: 1; }
+  .glyph :global(svg) { width: 17px; height: 17px; margin: 0; }
+  @media (max-width: 700px), (pointer: coarse) {
+    button { width: 44px; height: 44px; }
   }
 </style>

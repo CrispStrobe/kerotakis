@@ -47,11 +47,14 @@ fn iron_and_peroxide_warm_by_the_tabulated_heat() {
 #[test]
 fn iron_and_dichromate_warm_by_the_tabulated_heat() {
     // Cr2O7-2 + 14 H+ + 6 Fe+2 -> 2 Cr+3 + 6 Fe+3 + 7 H2O, -744 kJ; the solid
-    // takes 66 kJ/mol back on dissolving. 1.5 mmol: 1.0 kJ.
+    // takes 66 kJ/mol back on dissolving. 1.5 mmol: 1.0 kJ, or 2.45 K. The
+    // acid gives more: 20 mmol of it at 0.2 mol/kg hold some 20 kJ/mol against
+    // infinite dilution (hydrogen sulfate), and the reaction uses half of it
+    // up: another 0.2 kJ, or 0.5 K.
     let rise = last_rise(
         "add v1 water 100mL\nadd v1 FeSO4 0.01mol\nadd v1 H2SO4 0.02mol\nadd v1 K2Cr2O7 0.0015mol",
     );
-    assert!((1.9..2.7).contains(&rise), "{rise}");
+    assert!((2.5..3.3).contains(&rise), "{rise}");
 }
 
 #[test]

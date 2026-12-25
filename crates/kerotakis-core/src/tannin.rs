@@ -100,7 +100,7 @@ fn iron_iii_share_in_oxalate(vessel: &Vessel) -> f64 {
         .map(|s| s.molality)
         .sum();
     // Litres stand in for kilograms of water.
-    let kg = vessel.liquid_volume().0;
+    let kg = vessel.solvent_volume().0;
     let total = iron_iii_moles(vessel);
     if total <= TRACE || kg <= 0.0 {
         return 0.0;

@@ -51,6 +51,7 @@ export const EXPECTATION_VERBS: Readonly<Record<string, string>> = {
   distilled: "something distilled over",
   evaporated: "something evaporated",
   filtered: "something was filtered",
+  foam_changed: "the foam changed",
   gas_tested: "a gas was tested",
   hazard_warning: "a hazard was warned about",
   headspace_partitioned: "the headspace partitioned",

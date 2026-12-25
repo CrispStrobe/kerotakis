@@ -6,7 +6,9 @@ over to the variant. A rule fitted to one experiment does not. These cases
 measure which of the two a feature is.
 
 `cases.toml` holds the scripts and what real chemistry does; `independent.toml`
-holds a larger set written by a grader who wrote none of the models. The expectation
+holds a larger set written by a grader who wrote none of the models;
+`foundations.toml` is a second such set, on concentrated solutions, boiling and
+condensing, volumes, slow reactions and melts. The expectation
 comes from the chemistry in `why`, never from the engine's output.
 `author.toml` holds variants written by whoever wrote the models (rule 2), so
 they guard against regressions and do not count as held out.

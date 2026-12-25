@@ -582,16 +582,12 @@ pub fn pretty(key: &str) -> String {
             return d.name.to_string();
         }
     }
-    const SUB: [char; 10] = ['₀', '₁', '₂', '₃', '₄', '₅', '₆', '₇', '₈', '₉'];
     const SUP: [char; 10] = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
     let (body, charge) = match key.rfind(['+', '-']) {
         Some(i) if i > 0 => (&key[..i], &key[i..]),
         _ => (key, ""),
     };
-    let mut out: String = body
-        .chars()
-        .map(|c| c.to_digit(10).map(|d| SUB[d as usize]).unwrap_or(c))
-        .collect();
+    let mut out = crate::ionic::subscript(body);
     if let Some(sign) = charge.chars().next() {
         for c in charge[1..].chars() {
             if let Some(d) = c.to_digit(10) {

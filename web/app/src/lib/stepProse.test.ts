@@ -158,7 +158,7 @@ describe("every guided experiment still runs, prose or no prose", () => {
     // through `run.kind === "lesson"` rather than a codex script, which is why
     // the prose walk below is unchanged in size — a card whose content is a
     // guided lesson opens that lesson.
-    expect(entries).toHaveLength(121);
+    expect(entries).toHaveLength(122);
     expect(entries.filter((entry) => entry.run.kind === "boundary" && entry.status === "computed")).toEqual([]);
   });
 

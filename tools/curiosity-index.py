@@ -56,7 +56,11 @@ def build(corpus: pathlib.Path) -> dict:
     if len(prompts) != manifest["target_prompts"] or set(observed) != {p["id"] for p in prompts}:
         raise ValueError("corpus and reviewed baseline must describe the same target prompt set")
     prose.apply(prompts, prose.read_translations(corpus))
-    return {"schema": 1, "corpus": manifest["id"], "prompts": prompts}
+    public = [
+        row for row in prompts
+        if row["support"] in {"computed", "curated", "qualitative"} and row["script"]
+    ]
+    return {"schema": 1, "corpus": manifest["id"], "prompts": public}
 
 
 if __name__ == "__main__":

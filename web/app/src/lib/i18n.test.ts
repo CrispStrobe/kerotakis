@@ -135,14 +135,11 @@ describe("i18n", () => {
       expect(untranslated(strings)).toEqual([]);
     });
 
-    it("every reading label has German — the inset renders t(meta.label)", () => {
-      const strings = authored(read("components/ReadingInset.svelte"));
-      expect(strings.length).toBe(4);
-      expect(untranslated(strings)).toEqual([]);
-    });
-
-    it("every curated reaction blurb has German — the picker renders t(detail.blurb)", () => {
-      const strings = authored(read("components/ReactPicker.svelte"));
+    it("every measurement label has German", () => {
+      const source = read("components/ReadingInset.svelte");
+      const table = /const READING_LABELS[^=]*=\s*\{([^}]*)\}/.exec(source);
+      expect(table).not.toBeNull();
+      const strings = [...table![1]!.matchAll(/:\s*"([^"]+)"/g)].map((m) => m[1]!);
       expect(strings.length).toBe(5);
       expect(untranslated(strings)).toEqual([]);
     });
@@ -155,8 +152,8 @@ describe("i18n", () => {
       expect(untranslated(names)).toEqual([]);
     });
 
-    it("the vessel badge shows words, never the engine's boundary tag", () => {
-      const source = read("components/Vessel.svelte");
+    it("the vessel measurements show localised boundary labels", () => {
+      const source = read("components/ReadingInset.svelte");
       const table = /const BOUNDARY_LABELS[^=]*=\s*\{([^}]*)\}/.exec(source);
       expect(table).not.toBeNull();
       const labels = [...table![1]!.matchAll(/:\s*"([^"]+)"/g)].map((m) => m[1]!);

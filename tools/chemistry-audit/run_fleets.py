@@ -25,7 +25,7 @@ SERIES = [
      ["source_fleets_2.py", "analyse_source_fleets_2.py", "analyse_source_fleets.py",
       "peroxide_open_boundary.py", "carbonate_closed_equilibrium.py", "review_closed_carbon_contract.py",
       "test_carbonate_closed_equilibrium.py", "generate_source_fleets_2a.py",
-      "generate_source_fleets_2b.py", "SOURCE-FLEETS-2.md"], "source-fleets-2-closed-carbon-v1"),
+      "generate_source_fleets_2b.py", "SOURCE-FLEETS-2.md"], "source-fleets-2-reviewed-20261224"),
     ("_3", "source-fleets-3", ["generate_source_fleets_3.py"],
      ["source_fleets_3.py", "analyse_source_fleets_3.py", "generate_source_fleets_3.py",
       "SOURCE-FLEETS-3.md"], "source-fleets-3"),
@@ -92,8 +92,11 @@ def main():
             for family in families(suffix):
                 count += 1
                 work.append(pool.submit(family_steps, binary, out, suffix, folder, harness, manifest, family))
-        results.append(run("closed carbonate law", HERE / "test_carbonate_closed_equilibrium.py",
-                           "audits/carbonate-law-correction-20261112"))
+        for version, saved in (("v1", "carbonate-law-correction-20261112"),
+                               ("v2", "carbonate-pair-revision-20261224")):
+            results.append(run(f"closed carbonate law {version}",
+                               HERE / "test_carbonate_closed_equilibrium.py",
+                               f"audits/{saved}", "--law", version))
         for future in work:
             results.extend(future.result())
     for suffix, folder, *_ in SERIES:

@@ -907,10 +907,24 @@ fn charge(vessel: &Vessel) -> Option<Charge> {
     if has_liquid_water {
         return None;
     }
+    // Salts melting into one another stand below their own melting points,
+    // where the records for the pure liquids do not reach.
+    if kerotakis_core::melts::holds_a_mixed_melt(vessel) {
+        return None;
+    }
     // A metal and sulfur heated together, or the sulfide they made, are
     // `kerotakis_core::sulfide_synthesis`'s (D6, 2026-12-01 sweep): left to
     // this route the pair burnt to Fe3O4 and SO2 in room air and never met.
     if kerotakis_core::sulfide_synthesis::holds_synthesis_charge(vessel) {
+        return None;
+    }
+
+    // Metal just won from its oxide is not handed straight back to the air.
+    if vessel
+        .step_start
+        .as_ref()
+        .is_some_and(|start| start.metal_made)
+    {
         return None;
     }
 
@@ -1308,6 +1322,13 @@ impl Equilibrator for ThermalEquilibrator {
         let atmosphere = OpenAtmosphere {
             admitted: charge.air.clone(),
             inlet_k: t,
+            // A match lights a spot: what is solved then is the flame, and the
+            // crucible has not come to its temperature.
+            wall_j_per_k: if vessel.ignition {
+                0.0
+            } else {
+                vessel.wall_heat_capacity()
+            },
         };
         let adiabatic = matches!(vessel.thermal_mode, ThermalMode::Adiabatic);
         // A paid core plateau may require a phase fraction which a TP
@@ -1801,6 +1822,25 @@ mod owned_failure_reason_tests {
         }
     }
 
+    /// The bench says "no reviewed products" of a solid past its decomposition
+    /// point unless it knows a route. This engine is one for every solid it
+    /// has data for, and for no other.
+    #[test]
+    fn the_solids_this_engine_takes_apart_are_known_to_the_bench() {
+        use kerotakis_core::salt_decomposition::{has_decomposition_route, BY_THE_THERMAL_ENGINE};
+        for key in BY_THE_THERMAL_ENGINE {
+            assert!(cea_name(key).is_some(), "{key}: no data here");
+        }
+        let missing: Vec<&str> = species::REGISTRY
+            .iter()
+            .filter(|s| s.standard_phase == Phase::Solid && cea_name(s.key).is_some())
+            .filter(|s| s.transitions.is_some_and(|t| t.decomposition_k.is_some()))
+            .filter(|s| !has_decomposition_route(s.key))
+            .map(|s| s.key)
+            .collect();
+        assert!(missing.is_empty(), "{missing:?}");
+    }
+
     #[test]
     fn unknown_registry_name_has_owned_reason_and_unchanged_technical_detail() {
         let error = registry_row("unregistered-CEA-label").unwrap_err();
@@ -1981,6 +2021,7 @@ mod phase_feed_tests {
         let atmosphere = OpenAtmosphere {
             admitted: charge.air.clone(),
             inlet_k: 1200.0,
+            wall_j_per_k: 0.0,
         };
         let eq = crate::gibbs::equilibrate_hp_open(
             &charge.budget,
@@ -2184,6 +2225,7 @@ mod phase_feed_tests {
             let atmosphere = OpenAtmosphere {
                 admitted: charge.air.clone(),
                 inlet_k: t,
+                wall_j_per_k: 0.0,
             };
             let eq = crate::gibbs::equilibrate_hp_open(
                 &charge.budget,

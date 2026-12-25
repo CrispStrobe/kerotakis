@@ -408,7 +408,10 @@ impl DbIndex {
                     }
                 }
                 "phases" => {
-                    if !line.starts_with([' ', '\t']) {
+                    // sit.dat writes the equation at column 0 like the name
+                    // before it, so it is the `=` that tells them apart.
+                    let equation = pending_phase.is_some() && line.contains('=');
+                    if !line.starts_with([' ', '\t']) && !equation {
                         // Phase name line (column 0).
                         pending_phase = Some(first.to_string());
                         last_inserted = None;
@@ -516,32 +519,33 @@ impl DbIndex {
 type SpeciesReaction = (Vec<(f64, String)>, Vec<(f64, String)>);
 
 /// One side of a PHREEQC reaction as `(coefficient, species)` terms.
-/// Terms are joined by `" + "` (a bare `+` would split `Na+`); the
-/// coefficient may stand apart (`10 H+`) or be written onto the name
-/// (`2H2O`).
-fn reaction_terms(side: &str) -> Vec<(f64, String)> {
+/// Terms are joined by a `+` or `-` that stands apart (a bare `+` would split
+/// `Na+`), and `sit.dat` begins many with one, `- H+ + H2O = OH-`. The
+/// coefficient may stand apart (`10 H+`) or be written onto the name (`2H2O`).
+pub(crate) fn reaction_terms(side: &str) -> Vec<(f64, String)> {
     let mut out = Vec::new();
-    for term in side.split(" + ") {
-        let mut parts = term.split_whitespace();
-        let (Some(a), b) = (parts.next(), parts.next()) else {
+    let mut coefficient = 1.0;
+    for token in side.split_whitespace() {
+        if token == "+" {
             continue;
+        }
+        if token == "-" {
+            coefficient = -coefficient;
+            continue;
+        }
+        if let Ok(n) = token.parse::<f64>() {
+            coefficient *= n;
+            continue;
+        }
+        let digits = token
+            .find(|c: char| !(c.is_ascii_digit() || c == '.'))
+            .unwrap_or(0);
+        let (n, name) = match token[..digits].parse::<f64>() {
+            Ok(n) => (n, &token[digits..]),
+            Err(_) => (1.0, token),
         };
-        let (coeff, name) = match b {
-            Some(name) => match a.parse::<f64>() {
-                Ok(n) => (n, name.to_string()),
-                Err(_) => (1.0, a.to_string()),
-            },
-            None => {
-                let digits = a
-                    .find(|c: char| !(c.is_ascii_digit() || c == '.'))
-                    .unwrap_or(0);
-                match a[..digits].parse::<f64>() {
-                    Ok(n) if digits > 0 => (n, a[digits..].to_string()),
-                    _ => (1.0, a.to_string()),
-                }
-            }
-        };
-        out.push((coeff, name));
+        out.push((coefficient * n, name.to_string()));
+        coefficient = 1.0;
     }
     out
 }
@@ -616,6 +620,7 @@ const ANCHORED: &[(&str, &str, &str, f64, f64)] = &[
     ("Hypochlorite-", "ClO-", "Cl-", 1.0, 0.0),
     ("Sulfite-2", "SO3-2", "SO4-2", 1.0, 0.0),
     ("Thiosulfate-2", "S2O3-2", "SO4-2", 2.0, 0.0),
+    ("Tetrathionate-2", "S4O6-2", "SO4-2", 4.0, 0.0),
     ("HS-", "HS-", "SO4-2", 1.0, 0.0),
     ("MnO4-", "MnO4-", "Mn+2", 1.0, 0.0),
     ("Cr(OH)2+", "Cr+3", "CrO4-2", 1.0, 129.62),
@@ -730,20 +735,8 @@ fn parse_phase_equation(line: &str, idx: &DbIndex, name: &str) -> Option<PhaseIn
     // Elements moved into solution: read the RHS master species.
     let mut elements: Vec<(String, f64)> = Vec::new();
     let mut products: Vec<(String, f64)> = Vec::new();
-    for term in rhs.split(" + ") {
-        let term = term.trim();
-        if term.is_empty() {
-            continue;
-        }
-        let mut parts = term.split_whitespace();
-        let (coeff, species) = match (parts.next(), parts.next()) {
-            (Some(c), Some(s)) => match c.parse::<f64>() {
-                Ok(n) => (n, s),
-                Err(_) => (1.0, c),
-            },
-            (Some(s), None) => (1.0, s),
-            _ => continue,
-        };
+    for (coeff, species) in reaction_terms(rhs) {
+        let species = species.as_str();
         // `H+` and `OH-` are real products and are priced (H+ at zero,
         // being a master species; OH- is not), even though they carry no
         // ELEMENT into solution. Water and electrons are the basis.

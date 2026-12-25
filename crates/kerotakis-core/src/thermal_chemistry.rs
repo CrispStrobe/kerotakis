@@ -1099,22 +1099,28 @@ fn boiling_temporary_hardness(vessel: &mut Vessel, events: &mut Vec<Event>) -> b
     true
 }
 
+/// Whether the solution is at `limit` or more acidic. Between two solves there
+/// is no pH, and the strong acid left in the ledger stands in for it, by the
+/// kilogram of water: a rounding residue in a carbonate buffer is no acid.
+fn at_most_ph(vessel: &Vessel, limit: f64) -> bool {
+    let ph = vessel.solution.as_ref().map(|s| s.ph);
+    match ph.filter(|p| p.is_finite()) {
+        Some(ph) => ph <= limit,
+        None => {
+            let kg = moles(vessel, "water", &[Phase::Liquid])
+                * crate::constants::WATER_MOLAR_MASS_KG_PER_MOL;
+            crate::curated::thermal_acid_reserve(vessel) >= kg * 10.0_f64.powf(-limit)
+        }
+    }
+}
+
 /// Sucrose acid inversion: C12H22O11 + H2O -> C6H12O6(glucose) + C6H12O6(fructose)
 /// in hot acidic aqueous solution (bounded teaching onset 350 K, pH <= 4).
 fn sucrose_acid_inversion(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
     if vessel.temperature.0 < 350.0 || !has_liquid_water(vessel) {
         return false;
     }
-    let ph = vessel
-        .solution
-        .as_ref()
-        .map(|s| s.ph)
-        .filter(|p| p.is_finite());
-    let acidic = match ph {
-        Some(p) => p <= 4.0,
-        None => crate::curated::thermal_acid_reserve(vessel) > crate::OBSERVABLE_MOLES,
-    };
-    if !acidic {
+    if !at_most_ph(vessel, 4.0) {
         return false;
     }
     let sugar = dissolved(vessel, "sucrose");
@@ -1144,16 +1150,7 @@ fn starch_acid_hydrolysis(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool 
     if vessel.temperature.0 < 350.0 || !has_liquid_water(vessel) {
         return false;
     }
-    let ph = vessel
-        .solution
-        .as_ref()
-        .map(|s| s.ph)
-        .filter(|p| p.is_finite());
-    let acidic = match ph {
-        Some(p) => p <= 3.0,
-        None => crate::curated::thermal_acid_reserve(vessel) > crate::OBSERVABLE_MOLES,
-    };
-    if !acidic {
+    if !at_most_ph(vessel, 3.0) {
         return false;
     }
     let starch = solid(vessel, "starch") + dissolved(vessel, "starch");
@@ -1213,97 +1210,9 @@ fn hot_water_starch_dispersion(vessel: &mut Vessel, events: &mut Vec<Event>) -> 
     true
 }
 
-/// Basic copper(II) carbonate (malachite) precipitation at room temperature
-/// from alkaline copper(II) and carbonate/bicarbonate solution:
-/// with CO3^2-: 2 Cu^2+ + 2 CO3^2- + H2O -> Cu2(OH)2CO3↓ + CO2↑
-/// with HCO3-:  2 Cu^2+ + 4 HCO3- -> Cu2(OH)2CO3↓ + 3 CO2↑ + H2O.
-/// The combined stoichiometry conserves Cu, C, H, O and charge. The school
-/// sky-blue basic carbonate is the expected room-temperature precipitate
-/// instead of Cu(OH)2; the ledger books the green mineral malachite as the
-/// solid phase while appearance reports the textbook sky-blue colour.
-fn basic_copper_carbonate(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
-    if !has_liquid_water(vessel) {
-        return false;
-    }
-    let ph = vessel
-        .solution
-        .as_ref()
-        .map(|s| s.ph)
-        .filter(|p| p.is_finite());
-    // The pH is the last solve's: acid poured in since then is still booked
-    // as the neutral acid, and must stop this as well.
-    let acidic = ph.is_some_and(|p| p < 5.0)
-        || crate::curated::thermal_acid_reserve(vessel) > crate::OBSERVABLE_MOLES;
-    if acidic {
-        return false;
-    }
-    // A citrate/tartrate complexing medium (Fehling/Benedict reagent, copper
-    // citrate solution) holds copper(II) in solution instead of throwing
-    // down the basic carbonate at room temperature.
-    let complexed = vessel.contents.iter().any(|p| {
-        matches!(p.phase, Phase::Aqueous | Phase::Liquid)
-            && p.moles.0 > TRACE
-            && (p.species.0 == "citrate"
-                || p.species.0 == "C6H5O7-3"
-                || p.species.0 == "citric_acid"
-                || p.species.0.contains("Citrate")
-                || p.species.0.contains("tartrate")
-                || p.species.0.contains("Tartrate"))
-    });
-    if complexed {
-        return false;
-    }
-    // Ammonia/ammonium is a copper(II) ligand: it keeps copper in solution
-    // as the blue copper-ammine complex instead of precipitating basic
-    // copper carbonate. Also let peroxide-owned copper chemistry choose its
-    // own phase (black oxide in the lower-peroxide regime; soluble blue
-    // carbonate-peroxide complex in the large-excess regime).
-    let ammoniacal = vessel.contents.iter().any(|p| {
-        matches!(p.phase, Phase::Aqueous | Phase::Liquid)
-            && p.moles.0 > TRACE
-            && matches!(p.species.0.as_str(), "NH3" | "NH4+" | "ammonia_solution")
-    });
-    let peroxide = vessel.contents.iter().any(|p| {
-        matches!(p.phase, Phase::Aqueous | Phase::Liquid)
-            && p.moles.0 > TRACE
-            && p.species.0 == "H2O2"
-    });
-    if ammoniacal || peroxide {
-        return false;
-    }
-    let cu = dissolved(vessel, "Cu+2");
-    let co3 = dissolved(vessel, "CO3-2");
-    let hco3 = dissolved(vessel, "HCO3-");
-    if cu <= TRACE || (co3 <= TRACE && hco3 <= TRACE) {
-        return false;
-    }
-    let extent = (cu / 2.0).min((2.0 * co3 + hco3) / 4.0);
-    if extent <= TRACE {
-        return false;
-    }
-    let c = (2.0 * extent).min(co3);
-    let h = (4.0 * extent - 2.0 * c).max(0.0).min(hco3);
-    withdraw_any(vessel, "Cu+2", 2.0 * extent, &[Phase::Aqueous]);
-    withdraw_any(vessel, "CO3-2", c, &[Phase::Aqueous]);
-    withdraw_any(vessel, "HCO3-", h, &[Phase::Aqueous]);
-    let co2 = c + h - extent;
-    let water_net = extent - h / 2.0;
-    if water_net >= 0.0 {
-        withdraw_any(vessel, "water", water_net, &[Phase::Liquid]);
-    } else {
-        vessel.deposit(SpeciesId::new("water"), Moles(-water_net), Phase::Liquid);
-    }
-    vessel.deposit(SpeciesId::new("Cu2(OH)2CO3"), Moles(extent), Phase::Solid);
-    if co2 > TRACE {
-        crate::gas_boundary::release(vessel, SpeciesId::new("CO2"), Moles(co2), events);
-    }
-    event_reaction(
-        vessel,
-        events,
-        "2 Cu²⁺ + CO₃²⁻ / HCO₃⁻ + H₂O → Cu₂(OH)₂CO₃↓ (sky-blue basic copper carbonate)",
-    );
-    true
-}
+/// Carbon dioxide that water keeps beside room air, some 1e-5 mol/kg, per mole
+/// of water.
+const AIRED_CO2_MOL_PER_MOL: f64 = 1.8e-7;
 
 /// Heating a carbonic-acid / dissolved-CO2 solution drives off carbon
 /// dioxide and shifts the carbonate equilibrium back toward bicarbonate /
@@ -1346,12 +1255,20 @@ fn carbonic_acid_thermal_degas(vessel: &mut Vessel, events: &mut Vec<Event>) -> 
         return false;
     }
     let heat_share = ((vessel.temperature.0 - 333.15) / 40.0).clamp(0.15, 0.90);
-    let release = (carbon * heat_share).min(carbon * 0.90);
-    // The micromole or less that plain water takes from room air is the
-    // aqueous solver's to keep: nobody sees it leave.
-    if release < crate::OBSERVABLE_MOLES {
+    let release = if neutral > TRACE {
+        // The same share leaves again and again until the water has no more
+        // than it takes from room air, told once. That little is the aqueous
+        // solver's to keep.
+        let kept = AIRED_CO2_MOL_PER_MOL * moles(vessel, "water", &[Phase::Liquid]);
+        if carbon < 1.5 * kept {
+            return false;
+        }
+        carbon - kept
+    } else if carbon * heat_share < crate::OBSERVABLE_MOLES {
         return false;
-    }
+    } else {
+        carbon * heat_share
+    };
     // Release neutral carbon species as CO2; if the source is bicarbonate,
     // one proton is left behind per mole along with water.
     let from_neutral = neutral.min(release);
@@ -1767,7 +1684,6 @@ pub fn apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
     moved |= protein_thermal_and_alkali(vessel, events);
     moved |= boiling_temporary_hardness(vessel, events);
     moved |= carbonic_acid_thermal_degas(vessel, events);
-    moved |= basic_copper_carbonate(vessel, events);
     moved |= sucrose_acid_inversion(vessel, events);
     moved |= starch_acid_hydrolysis(vessel, events);
     moved |= hot_water_starch_dispersion(vessel, events);
@@ -1857,9 +1773,6 @@ pub fn fires(vessel: &Vessel) -> bool {
                     && !has("Na2CO3", &[Phase::Solid])
                     && !has("K2CO3", &[Phase::Solid])
                     && !has("NaHCO3", &[Phase::Solid]))))
-        || (liquid
-            && has("Cu+2", &[Phase::Aqueous])
-            && (has("CO3-2", &[Phase::Aqueous]) || has("HCO3-", &[Phase::Aqueous])))
         || (t >= 350.0 && liquid && has("sucrose", &[Phase::Aqueous, Phase::Liquid]))
         || (t >= 350.0
             && liquid

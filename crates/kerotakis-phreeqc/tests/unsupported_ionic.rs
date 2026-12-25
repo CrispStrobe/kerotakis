@@ -23,11 +23,11 @@ fn analytical_proton_and_hydroxide_are_not_unsupported_ionic_feeds() {
     }
 }
 
-/// The unrepresented ionic salt here is BORAX. It has been thiosulfate, then
-/// sulfite, then iodate, and each move was this test doing its job: a subject
-/// stops being one when the bench learns to place it. Boric acid and its first
-/// anion are placed; the tetraborate that falls apart into them is not yet, and
-/// it is the last salt of the registry without a role.
+/// The unrepresented ionic solute here is copper(I) sulfide, put into solution
+/// by hand. It has been thiosulfate, then sulfite, iodate and borax, and each
+/// move was this test doing its job: a subject stops being one when the bench
+/// learns to place it. Every salt of the registry has a role now. What is
+/// pinned is the guard for the next one that arrives without.
 #[test]
 fn unknown_ionic_feed_is_distinct_from_a_neutral_molecular_solute() {
     let mut eq = PhreeqcEquilibrator::new().unwrap();
@@ -35,11 +35,7 @@ fn unknown_ionic_feed_is_distinct_from_a_neutral_molecular_solute() {
         for acid in [0.0, 1e-4] {
             let mut v = Vessel::new(VesselId(0), "beaker");
             v.deposit(SpeciesId::new("water"), Moles(5.55 * scale), Phase::Liquid);
-            v.deposit(
-                SpeciesId::new("Na2B4O7"),
-                Moles(0.001 * scale),
-                Phase::Aqueous,
-            );
+            v.deposit(SpeciesId::new("Cu2S"), Moles(0.001 * scale), Phase::Aqueous);
             if acid > 0.0 {
                 v.deposit(SpeciesId::new("HCl"), Moles(acid * scale), Phase::Aqueous);
             }
@@ -59,18 +55,18 @@ fn unknown_ionic_feed_is_distinct_from_a_neutral_molecular_solute() {
                 .expect("an unmapped ionic feed must retain its typed coverage warning");
             assert_eq!(
                 reason.slots,
-                vec![("name".to_string(), Slot::term("species", "Na2B4O7"))],
+                vec![("name".to_string(), Slot::term("species", "Cu2S"))],
                 "canonical chemical identity belongs in the typed warning"
             );
             assert_eq!(*what, reason.render(i18n::Locale::EN));
             for (code, name) in [
-                ("en", "sodium tetraborate"),
-                ("de", "Natriumtetraborat"),
-                ("fr", "tétraborate de sodium"),
+                ("en", "copper(I) sulfide"),
+                ("de", "Kupfer(I)-sulfid"),
+                ("fr", "sulfure de cuivre(I)"),
             ] {
                 let displayed = reason.render(i18n::Locale::parse(code));
                 assert!(
-                    displayed.starts_with(name) && !displayed.contains("Na2B4O7"),
+                    displayed.starts_with(name) && !displayed.contains("Cu2S"),
                     "{code} must display the registered localized name: {displayed}"
                 );
             }
@@ -82,7 +78,7 @@ fn unknown_ionic_feed_is_distinct_from_a_neutral_molecular_solute() {
             assert!(v
                 .contents
                 .iter()
-                .any(|p| p.species.0 == "Na2B4O7" && (p.moles.0 - 0.001 * scale).abs() < 1e-12));
+                .any(|p| p.species.0 == "Cu2S" && (p.moles.0 - 0.001 * scale).abs() < 1e-12));
         }
         // The contrast this test is named for: a neutral molecular solute is
         // not accused of being an unmapped ion and does not prevent the

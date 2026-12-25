@@ -221,6 +221,7 @@ pub fn melted_above_k(species: &str) -> Option<f64> {
     species::lookup(&SpeciesId::new(species))
         .and_then(|data| data.transitions)
         .and_then(|t| t.melting_k)
+        .or_else(|| crate::melts::melting_k(species))
         .or_else(|| range(species).map(|row| row.upper_k))
 }
 

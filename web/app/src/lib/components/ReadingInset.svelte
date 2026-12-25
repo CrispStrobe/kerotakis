@@ -1,71 +1,50 @@
 <script lang="ts">
-  import { t } from "../i18n.svelte";
-  let {
-    vessel,
-    reading,
-    onclose,
-  }: {
-    vessel: number;
-    reading: { key: string; value: number; confidence: string };
-    onclose: () => void;
-  } = $props();
+  import type { SceneVessel } from "../host/EngineHost";
+  import { i18n, t } from "../i18n.svelte";
 
-  const NAMES: Record<string, { label: string; unit: string; digits: number }> = {
-    ph: { label: "pH", unit: "", digits: 2 },
-    temperature: { label: "temperature", unit: "°C", digits: 1 },
-    ionic_strength: { label: "ionic strength", unit: "mol/kgw", digits: 4 },
-    pe: { label: "pe", unit: "", digits: 2 },
+  let { vessel, onclose }: { vessel: SceneVessel; onclose: () => void } = $props();
+
+  const units: Record<string, string> = { temperature: "°C", ionic_strength: "mol/kgw", foam_height_cm: "cm" };
+  const READING_LABELS: Record<string, string> = {
+    temperature: "temperature", ph: "pH", ionic_strength: "ionic strength", pe: "pe", foam_height_cm: "foam height",
   };
-  const meta = $derived(
-    NAMES[reading.key] ?? { label: reading.key.replace(/_/g, " "), unit: "", digits: 2 },
-  );
+  const BOUNDARY_LABELS: Record<string, string> = {
+    sealed: "sealed", pressure_controlled: "pressure-controlled", swept: "swept with carrier gas",
+  };
+  const boundaryLabel = $derived(BOUNDARY_LABELS[vessel.boundary]);
+  const readings = $derived([
+    { key: "temperature", value: vessel.temperature_k - 273.15, confidence: "computed" },
+    ...vessel.badges,
+  ]);
+  const number = $derived(new Intl.NumberFormat(i18n.locale, { maximumSignificantDigits: 4 }));
 </script>
 
-<button class="inset" data-confidence={reading.confidence} onclick={onclose} aria-label={t("close reading")}>
-  <span class="what">{t(meta.label)} · v{vessel + 1}</span>
-  <span class="value">
-    {reading.value.toFixed(meta.digits)}<small>{meta.unit}</small>
-  </span>
-  <span class="conf">{t(reading.confidence)}</span>
-</button>
+<section class="readings" aria-label={t("Measurements for v{vessel}", { vessel: vessel.id + 1 })}>
+  <header>
+    <strong>{t("Measurements for v{vessel}", { vessel: vessel.id + 1 })}</strong>
+    <button type="button" aria-label={t("close")} onclick={onclose}>×</button>
+  </header>
+  <dl>
+    {#each readings as reading (reading.key)}
+      <dt>{t(READING_LABELS[reading.key] ?? reading.key.replaceAll("_", " "))}</dt>
+      <dd title={t(reading.confidence)}>{number.format(reading.value)} {units[reading.key] ?? ""}</dd>
+    {/each}
+    {#if vessel.foam}
+      <dt>{t("foam volume")}</dt><dd>{number.format(vessel.foam.volume_liters * 1000)} mL</dd>
+      {#if vessel.foam.overflow_liters > 0}
+        <dt>{t("foam overflow")}</dt><dd>{number.format(vessel.foam.overflow_liters * 1000)} mL</dd>
+      {/if}
+    {/if}
+  </dl>
+  {#if boundaryLabel}<small>{t(boundaryLabel)}</small>{/if}
+</section>
 
 <style>
-  .inset {
-    position: fixed;
-    left: 50%;
-    bottom: 5.5rem;
-    transform: translateX(-50%);
-    z-index: 9;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.1rem;
-    background: var(--panel);
-    border: 2px solid var(--edge-strong);
-    border-radius: 14px;
-    padding: 0.7rem 1.6rem;
-    color: var(--ink);
-    font: inherit;
-    cursor: pointer;
-    box-shadow: 0 6px 24px var(--shadow);
-  }
-  .what {
-    font-size: 0.78rem;
-    color: var(--dim);
-  }
-  .value {
-    font-size: 2.2rem;
-    font-weight: 600;
-    line-height: 1.1;
-  }
-  .value small {
-    font-size: 1rem;
-    color: var(--dim);
-    margin-left: 0.25rem;
-  }
-  .conf {
-    font-size: 0.7rem;
-    color: var(--warn);
-    text-transform: lowercase;
-  }
+  .readings { padding: .65rem .8rem; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: .45rem; }
+  button { font: inherit; color: inherit; border: 1px solid var(--edge); border-radius: 8px; background: var(--panel); min-width: 32px; min-height: 32px; cursor: pointer; }
+  dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .45rem .7rem; margin: .55rem 0 0; }
+  dt { color: var(--dim); overflow-wrap: anywhere; }
+  dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; }
+  small { display: block; color: var(--dim); margin-top: .5rem; }
 </style>

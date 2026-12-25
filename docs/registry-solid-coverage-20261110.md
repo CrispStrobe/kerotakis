@@ -22,7 +22,7 @@ Chromates are absent from every class below for a different reason: the registry
 chromate ion, so a chromate solid could be neither fed nor read back. The `unbookable`
 class lists every such case.
 
-Counts: bookable-unclaimed 162, declined 3, registry-solid 151, unbookable 289.
+Counts: bookable-unclaimed 162, declined 3, registry-solid 156, unbookable 289.
 
 ## Matched registry solids
 
@@ -116,7 +116,7 @@ Counts: bookable-unclaimed 162, declined 3, registry-solid 151, unbookable 289.
 | `MnO2` | MnO2 | minteq.v4:`Birnessite`, minteq.v4:`Nsutite`, minteq.v4:`Pyrolusite`, wateq4f:`Birnessite`, wateq4f:`Nsutite`, wateq4f:`Pyrolusite` |
 | `MnS` | MnS | minteq.v4:`MnS(grn)`, minteq.v4:`MnS(pnk)`, wateq4f:`MnS(Green)` |
 | `NH4Cl` | NH4Cl | pitzer:`Salammoniac` |
-| `NH4HCO3` | NH4HCO3 | minteq.v4:`Teschemacherite`, wateq4f:`Teschemacherite` |
+| `NH4HCO3` | NH4HCO3 | minteq.v4:`Teschemacherite`, pitzer:`Teschemacherite`, wateq4f:`Teschemacherite` |
 | `Na2CO3·10H2O` | Na2CO3:10H2O | minteq.v4:`Natron`, pitzer:`Natron`, wateq4f:`Natron` |
 | `Na2CO3·H2O` | Na2CO3:H2O | minteq.v4:`Thermonatrite`, pitzer:`Thermonatrite`, wateq4f:`Thermonatrite` |
 | `Na2CrO4` | Na2CrO4 | minteq.v4:`Na2CrO4` |
@@ -169,7 +169,9 @@ Counts: bookable-unclaimed 162, declined 3, registry-solid 151, unbookable 289.
 | `ZnSO4` | ZnSO4 | minteq.v4:`Zincosite`, wateq4f:`Zincosite` |
 | `ZnSO4·7H2O` | ZnSO4:7H2O | minteq.v4:`Goslarite`, wateq4f:`Goslarite` |
 | `antlerite` | Cu3(OH)4SO4 | minteq.v4:`Antlerite`, wateq4f:`Antlerite` |
+| `aspirin` | H(Acetylsalicylate) | minteq.v4:`Aspirin` |
 | `atacamite` | Cu2(OH)3Cl | minteq.v4:`Atacamite`, wateq4f:`Atacamite` |
+| `benzoic_acid` | H(Benzoate) | minteq.v4:`Benzoic_acid` |
 | `bischofite` | MgCl2:6H2O | pitzer:`Bischofite` |
 | `brochantite` | Cu4(OH)6SO4 | minteq.v4:`Brochantite`, wateq4f:`Brochantite` |
 | `chalcanthite` | CuSO4:5H2O | minteq.v4:`Chalcanthite`, wateq4f:`Chalcanthite` |
@@ -179,6 +181,9 @@ Counts: bookable-unclaimed 162, declined 3, registry-solid 151, unbookable 289.
 | `langite` | Cu4(OH)6SO4:H2O | minteq.v4:`Langite`, wateq4f:`Langite` |
 | `octacalcium_phosphate` | Ca4H(PO4)3:3H2O | minteq.v4:`Ca4H(PO4)3:3H2O` |
 | `oxalic_acid_dihydrate` | H2(Oxalate):2H2O | minteq.v4:`Oxalic_acid_dihydrate` |
+| `phthalic_acid` | H2(Phthalate) | minteq.v4:`Phthalic_acid` |
+| `salicylic_acid` | H2(Salicylate) | minteq.v4:`Salicylic_acid` |
+| `silica_gel` | SiO2:2H2O | minteq.v4:`Silica_gel(fresh)`, pitzer:`Silica_gel(fresh)`, wateq4f:`Silica_gel(fresh)` |
 
 ## Common laboratory precipitates declined in this lane
 

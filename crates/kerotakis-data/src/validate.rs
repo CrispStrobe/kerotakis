@@ -29,6 +29,15 @@ impl std::fmt::Display for ValidationError {
 
 impl std::error::Error for ValidationError {}
 
+/// Whether the bulk registry, which is kept beside the document, has a
+/// species: its key is the first column.
+fn is_bulk_species(id: &str) -> bool {
+    include_str!("../../../data/registry/bulk/reagents-v1.tsv")
+        .lines()
+        .filter(|line| !line.starts_with('#'))
+        .any(|line| line.split('\t').next() == Some(id))
+}
+
 impl RegistryDocument {
     /// Validate cross-record references and the provenance envelope around
     /// every number. Returns all discovered issues in deterministic order.
@@ -1203,10 +1212,14 @@ impl<'a> Validator<'a> {
             let mut upper_sum = 0.0;
             for (component_index, component) in recipe.components.iter().enumerate() {
                 let component_path = format!("{path}.components[{component_index}]");
-                self.species_ref(
-                    &format!("{component_path}.species_id"),
-                    &component.species_id,
-                );
+                // The registry ships in two files, and a jar may hold what the
+                // second one has.
+                if !is_bulk_species(&component.species_id) {
+                    self.species_ref(
+                        &format!("{component_path}.species_id"),
+                        &component.species_id,
+                    );
+                }
                 if !component_species.insert(component.species_id.clone()) {
                     self.issue(
                         format!("{component_path}.species_id"),

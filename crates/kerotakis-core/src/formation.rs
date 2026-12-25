@@ -20,6 +20,8 @@ pub struct FormationEnthalpy {
 }
 
 const NBS: &str = "NBS Tables of Chemical Thermodynamic Properties, doi:10.18434/M32124";
+/// Read from the page images, tables 28(1) and 28(3); at 4.184 J/cal.
+const TN_270_3: &str = "D. D. Wagman et al., Selected Values of Chemical Thermodynamic Properties, NBS Technical Note 270-3 (1968), a United States Government work, https://archive.org/details/selectedvaluesof2703wagm";
 const ELEMENT: &str = "zero: the element in its reference state";
 
 const fn row(
@@ -95,6 +97,7 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     row("water", Phase::Liquid, -285.830, NBS),
     aq("OH-", -229.994),
     aq("H2O2", -191.17),
+    aq("H4SiO4", -1468.6),
     // Cations.
     aq("Li+", -278.49),
     aq("Na+", -240.12),
@@ -119,6 +122,7 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     aq("Sn+4", 30.5),
     // Anions.
     aq("F-", -332.63),
+    aq("HF", -320.08),
     aq("Cl-", -167.159),
     aq("Br-", -121.55),
     aq("I-", -55.19),
@@ -137,6 +141,8 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     aq("CH3COO-", -486.01),
     aq("SCN-", 76.44),
     aq("H3BO3", -1072.32),
+    // B(OH)4- at -1344.03, less the water it is written with.
+    row("H2BO3-", Phase::Aqueous, -1058.20, TN_270_3),
     aq("CrO4-2", -881.15),
     aq("Cr2O7-2", -1490.3),
     // Not in the NBS tables: the chromate reaction of llnl.dat on their value
@@ -191,7 +197,9 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     row("ZnSO4", Phase::Solid, -982.8, NBS),
     row("CuCl2", Phase::Solid, -220.1, NBS),
     row("FeSO4", Phase::Solid, -928.4, NBS),
+    row("FeCl3", Phase::Solid, -399.49, NBS),
     row("Na2B4O7", Phase::Solid, -3291.1, NBS),
+    row("H3BO3", Phase::Solid, -1094.33, TN_270_3),
     // The microcrystalline beta form, which heating in air gives.
     row("bassanite", Phase::Solid, -1574.65, NBS),
     row("Na2CO3", Phase::Solid, -1130.68, NBS),
@@ -207,8 +215,13 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     row("Na2S2O3", Phase::Solid, -1123.0, NBS),
     row("NaHSO4", Phase::Solid, -1125.5, NBS),
     row("Ba(OH)2", Phase::Solid, -944.7, NBS),
+    row("KHSO4", Phase::Solid, -1160.6, NBS),
+    // The registry's salt is the trihydrate the bottle holds, though its key
+    // does not say so.
+    row("K4Fe(CN)6", Phase::Solid, -1466.5, NBS),
+    row("K3Fe(CN)6", Phase::Solid, -249.8, NBS),
+    row("bischofite", Phase::Solid, -2499.02, NBS),
     row("NaOH", Phase::Solid, -425.609, NBS),
-    row("H3BO3", Phase::Solid, -1094.33, NBS),
     row("KClO3", Phase::Solid, -397.73, NBS),
     row("Cu(NO3)2", Phase::Solid, -302.9, NBS),
     row("cobalt_nitrate_hexahydrate", Phase::Solid, -2211.2, NBS),

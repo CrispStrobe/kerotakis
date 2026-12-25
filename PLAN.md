@@ -718,7 +718,7 @@ the same question, asked of every dataset:
 A dataset that *cannot* express the question (pitzer.dat has no silver)
 says so and names what it lacks, rather than being skipped or answering
 wrongly. The comparison should also say how much the datasets even
-share: only 23 of 709 mineral phases exist in all three, so three
+share: only 25 of 714 mineral phases exist in all three, so three
 answers are partly answers about *different admissible solids*, not
 three opinions about one activity model — a sentence the `explain`
 rendering now carries, fed by `derived::phase_coverage()`, whose numbers
@@ -1548,7 +1548,7 @@ aarch64-apple-darwin from one source.
   `GetSelectedOutputValue` from the work list; carrying moles forward,
   worth 2.8e-10). The real chain: dissolution enthalpy rode on the
   Dissolved event, no event was recorded for a phase the routed database
-  cannot name — and that is not a corner: **686 of 709 mineral phases
+  cannot name — and that is not a corner: **689 of 714 mineral phases
   exist in only some of the three databases** (Sylvite is pitzer-only;
   the figures were themselves corrected once, when the word "mineral"
   in the rendered sentence exposed 24 gas phases hiding in the count) —
@@ -3419,21 +3419,9 @@ listed for one experiment.
       (log K -56.97) makes that soluble salt look supersaturated by 46 orders.
       Done: the fresh solid is used, 6 mol/L hydrochloric acid stays clear, and
       the SnSO4 row is corrected from a source or not reported.
-- [ ] **Mixed liquids do not add up.** Ethanol and water contract
-      (`liquid_expansion`, Osborne et al. 1913) and water expands with heat; every
-      other liquid keeps one density and every other pair is added up silently.
-      Scope: measured expansion and excess volumes from a permissible source, or
-      FeOs PC-SAFT (MIT or Apache-2.0) as the check; other pairs say so. Done: a
-      pair without data is labelled, methanol and water within 0.5 mL in 100.
-- [ ] **A salt mixture melts below either salt.** Thermochimica (BSD-3-Clause)
-      as a build-time oracle; it is Fortran with BLAS/LAPACK and does not build
-      for wasm or the app stores (BRD-093).
-      `add v1 NaCl 5g` / `add v1 KCl 5g` / `heat v1 12kJ` melts the salts one by
-      one at 800.6 and 770.9 °C; the mixture has a minimum near 657 °C.
-      Scope: a regular-solution melt and solid for listed pairs in Rust, with
-      parameters from a paper that permits it. Done: the NaCl-KCl minimum within
-      10 K, pure salts unchanged, latent heat conserved. The licence of each
-      thermodynamic database is settled separately from the program's.
+- [ ] **Mixed liquids, second part.** Measured expansion, contraction and heat of
+      mixing are in (`volumetrics.rs`). Left: a pair without a row is still added
+      up silently. Done: such a pair says so.
 - [ ] **The strong melts of hydrates.** Hydrates with ten waters melt in their
       own water and hold 32 °C. With eight waters or fewer (iron(III), calcium
       nitrate, cobalt, thiosulfate, barium hydroxide) the melt is above 6 mol/kg,

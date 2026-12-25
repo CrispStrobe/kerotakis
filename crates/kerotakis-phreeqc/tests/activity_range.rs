@@ -121,14 +121,65 @@ fn hot_saturated_brine_answers_inside_its_saturation_scope() {
     assert!(bench.vessels[0].activity_range_refusal.is_none());
 }
 
+/// Past its parameters the pH of a caustic alkali rests on its measured
+/// boiling points and heats of dilution, and the reader is told.
 #[test]
-fn ten_molal_sodium_hydroxide_is_outside_its_six_molal_range() {
-    let (_, events) = run(&["add v1 water 100mL", "add v1 NaOH 1mol", "measure v1 ph"]);
-    assert_eq!(measured_ph(&events), None, "{events:?}");
-    let en = refusal(&events)
-        .expect("NaOH range refusal")
-        .render(Locale::EN);
+fn lye_beyond_its_parameters_is_read_from_measurements() {
+    let mut last = 0.0;
+    for (moles, strong) in [
+        (0.5, false),
+        (0.59, false),
+        (0.7, true),
+        (1.0, true),
+        (1.4, true),
+    ] {
+        for alkali in ["NaOH", "KOH"] {
+            let add = format!("add v1 {alkali} {moles}mol");
+            let (_, events) = run(&["add v1 water 100mL", &add, "measure v1 ph"]);
+            let ph = measured_ph(&events).unwrap_or_else(|| panic!("{add}: {events:?}"));
+            // Caustic potash is the stronger of the two: at 14 mol/kg its
+            // coefficient is near 16 and the water a quarter as active.
+            assert!(ph > 14.5 && ph < 17.4, "{add}: {ph}");
+            if alkali == "NaOH" {
+                assert!(ph > last, "{add}: {ph} after {last}");
+                last = ph;
+            }
+            assert!(refusal(&events).is_none() || !strong, "{events:?}");
+        }
+    }
+    let (_, events) = run(&["add v1 water 100mL", "add v1 NaOH 1mol"]);
+    let said = events.iter().find_map(|e| match e {
+        Event::NotYetModeled {
+            reason: Some(reason),
+            ..
+        } if reason.key == "not-modeled.alkali-beyond-activity-model" => Some(reason),
+        _ => None,
+    });
+    let said = said.expect("the basis is stated");
+    let en = said.render(Locale::EN);
     assert!(en.contains("NaOH") && en.contains("about 6 mol/kg"), "{en}");
+    for lang in ["de", "fr"] {
+        assert_ne!(said.render(Locale::parse(lang)), en, "{lang} translated");
+    }
+}
+
+/// Where none this strong was measured, or something else is dissolved as
+/// well, the reading is still refused.
+#[test]
+fn lye_beyond_the_measurements_or_mixed_is_still_refused() {
+    for lines in [
+        &["add v1 water 100mL", "add v1 NaOH 2mol", "measure v1 ph"][..],
+        &[
+            "add v1 water 100mL",
+            "add v1 KCl 0.1mol",
+            "add v1 NaOH 0.8mol",
+            "measure v1 ph",
+        ],
+    ] {
+        let (_, events) = run(lines);
+        assert_eq!(measured_ph(&events), None, "{lines:?}: {events:?}");
+        assert!(refusal(&events).is_some(), "{lines:?}: {events:?}");
+    }
 }
 
 #[test]

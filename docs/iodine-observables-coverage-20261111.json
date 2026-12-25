@@ -3,7 +3,7 @@
   "solvent": "hexane",
   "counts": {
     "ion-stays-aqueous": 58,
-    "neutral-refused": 210,
+    "neutral-refused": 212,
     "partitions": 9
   },
   "cases": [
@@ -642,6 +642,11 @@
       "basis": null
     },
     {
+      "species": "H4SiO4",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
       "species": "HBr",
       "class": "neutral-refused",
       "basis": null
@@ -653,6 +658,11 @@
     },
     {
       "species": "HClO",
+      "class": "neutral-refused",
+      "basis": null
+    },
+    {
+      "species": "HF",
       "class": "neutral-refused",
       "basis": null
     },

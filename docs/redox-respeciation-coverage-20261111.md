@@ -20,7 +20,7 @@ direct and MIX paths: totals are written valence-tagged (the untagged booking ke
 electron balance is the held couple's own. Without the O2 poise the input carries no
 pe authority, so the potential is withheld rather than published (`PeAuthority`). Admission requires every held state to be
 a master species of the routed database and every other redox element present to be
-one of S, C (slow couples not reduced at those potentials).
+one of S, C, N (sulfate and carbonate are not reduced at those potentials; the states of nitrogen are separate components with no reaction between them).
 Anything else emits `not-modeled.redox-split-not-respeciated` (EN/DE/FR) instead of a silent view.
 
 The I2/I3- pool itself is not in the aqueous databases (iodine is I- only); it stays

@@ -46,6 +46,9 @@ struct AqueousTransferSnapshot {
     free_proton: f64,
     bound_heat_j: Option<f64>,
     solute_charge: f64,
+    /// The share of the donor's heat of mixing and dilution that goes with
+    /// the liquid: the same solution in another beaker is not mixed again.
+    excess_enthalpy_j: f64,
 }
 
 impl AqueousTransferSnapshot {
@@ -85,11 +88,14 @@ impl AqueousTransferSnapshot {
             free_proton: source.free_proton * fraction,
             bound_heat_j: source.bound_heat_j.map(|heat| heat * fraction),
             solute_charge: source.solute_charge * fraction,
+            excess_enthalpy_j: source.solution_heat().at(source.temperature.0) * fraction,
         };
         source.free_hydroxide *= 1.0 - fraction;
         source.free_proton *= 1.0 - fraction;
         source.bound_heat_j = source.bound_heat_j.map(|heat| heat * (1.0 - fraction));
         source.solute_charge *= 1.0 - fraction;
+        source.excess_enthalpy_j *= 1.0 - fraction;
+        source.solution_heat_capacity_j_per_k *= 1.0 - fraction;
         source.solution = None;
         source.resolved.invalidate();
         Ok(Some(carried))
@@ -112,6 +118,7 @@ impl AqueousTransferSnapshot {
             .zip(self.bound_heat_j)
             .map(|(there, carried)| there + carried);
         destination.solute_charge = charge;
+        destination.excess_enthalpy_j += self.excess_enthalpy_j;
         destination.solution = None;
         destination.resolved.invalidate();
         Ok(())
@@ -202,6 +209,9 @@ fn colour_word_without(v: &Vessel, drop: impl Fn(&LiquidKey, f64) -> bool) -> &'
     }
     liquid_colour_word_of(&seen)
 }
+
+/// Least rise of the gelled share of a polymer that is worth a sentence.
+const GEL_VISIBLY_FIRMER: f64 = 0.01;
 
 /// Relative margin below which an amount counts as unchanged.
 const COLOUR_ENDPOINT_MARGIN: f64 = 1e-9;
@@ -791,6 +801,7 @@ impl Bench {
         source
             .unresolved_materials
             .retain(|portion| portion.amount > 1e-15);
+        crate::hmix::excess_taken_from(source);
         if let Some(existing) = self
             .spills
             .iter_mut()
@@ -856,6 +867,8 @@ impl Bench {
             });
             receiver.temperature = settled;
         }
+        receiver.excess_enthalpy_j += crate::hmix::settled_heat(&spill.as_vessel_probe())
+            .map_or(0.0, |heat| heat.at(spill.temperature.0) * fraction);
         for portion in &spill.contents {
             receiver.deposit(
                 portion.species.clone(),
@@ -1398,6 +1411,7 @@ impl Bench {
             vessel.step_start = None;
             vessel.heat_input = None;
             vessel.ignition = false;
+            vessel.lit_from = None;
             vessel.refresh_pressure();
             // A dose of heat is offered in passes, and the solver above has
             // just had the first of them. What happens next depends on
@@ -1430,7 +1444,14 @@ impl Bench {
                     )
                 });
             }
-            self.vent_if_burst(id, &mut events);
+            // Water that was held liquid by the pressure flashes the moment
+            // the glass is gone. Only that: the room's air drifting in to
+            // what is hot takes time.
+            if self.vent_if_burst(id, &mut events) {
+                let vessel = self.vessel_mut(id)?;
+                events.extend(crate::solve::flash_after_burst(vessel));
+                vessel.refresh_pressure();
+            }
         }
 
         if committed_gas_endpoint {
@@ -1735,7 +1756,10 @@ impl Bench {
             let Some(after) = self.vessel(id).ok().and_then(crate::gel::observe) else {
                 continue;
             };
-            if after.gelled_fraction > before + 1e-9 {
+            // Said when it sets and when it sets visibly firmer. The share of
+            // borate moves by a hair with every solve.
+            let set = before <= 1e-9 && after.gelled_fraction > 1e-9;
+            if set || after.gelled_fraction > before + GEL_VISIBLY_FIRMER {
                 events.push(Event::GelFormed {
                     vessel: id,
                     polymer: SpeciesId::new(after.polymer),
@@ -1758,6 +1782,21 @@ impl Bench {
             let Ok(actual) = self.vessel(id).map(|v| v.temperature) else {
                 continue;
             };
+            // Nor was a boiling solution ever as hot as the heat on its way
+            // into steam would have made it: only the start and the end are
+            // temperatures it had.
+            let boiled = events.iter().any(|e| {
+                matches!(e, Event::StateChanged { vessel, from: Phase::Liquid, to: Phase::Gas, .. }
+                    if *vessel == id)
+            });
+            if boiled {
+                let mut first = true;
+                events.retain(|e| {
+                    let told =
+                        matches!(e, Event::TemperatureChanged { vessel, .. } if *vessel == id);
+                    !told || std::mem::take(&mut first)
+                });
+            }
             // A coupled solver can leave a trailing provisional event whose
             // `from` already equals the settled temperature.  Correcting
             // that event turns it into a no-op; after removing it, the
@@ -1920,6 +1959,8 @@ impl Bench {
                 }
             }
         }
+
+        net_dissolving(&mut events);
 
         // GUI-106: a gap note beside a vessel that visibly changed.
         //
@@ -2519,12 +2560,12 @@ impl Bench {
     /// CAP-25: sealed glass has a limit, and exceeding it is an event, not
     /// a scripted animation. The seal fails, the gases vent, and the ledger
     /// stays exact through the bang.
-    fn vent_if_burst(&mut self, id: VesselId, events: &mut Vec<Event>) {
+    fn vent_if_burst(&mut self, id: VesselId, events: &mut Vec<Event>) -> bool {
         let Ok(vessel) = self.vessel_mut(id) else {
-            return;
+            return false;
         };
         if !vessel.is_sealed() || vessel.pressure.0 <= crate::senses::GLASS_BURST_PA {
-            return;
+            return false;
         }
         // Whether a closed flame's burst is certain, the flame itself says
         // (`combustion::closed_flame_notes`).
@@ -2553,8 +2594,7 @@ impl Bench {
                 moles,
             });
         }
-        // Water above its open boiling point flashes until it has cooled to it.
-        events.extend(crate::solve::flash_after_burst(vessel));
+        true
     }
 
     fn apply(
@@ -2684,6 +2724,13 @@ impl Bench {
                     Some("reagent bottle".to_string()),
                     None,
                 );
+                // An acid the registry gives no heat of dissolving is taken as
+                // arriving dissolved, at the strength it has in this water, so
+                // it brings the heat it still holds there.
+                if arriving == Phase::Liquid && data.dissolution_enthalpy_kj.is_none() {
+                    v.excess_enthalpy_j +=
+                        crate::electrolyte::joining_enthalpy_j(v, &sid.0, moles.0);
+                }
                 let total_after = v.moles_of(sid);
                 events.push(Event::Added {
                     vessel: *vessel,
@@ -2725,20 +2772,37 @@ impl Bench {
                 if water_moles.0 > 0.0 {
                     portions.push((water.clone(), *water_moles));
                 }
-                let portions = portions
+                let mut portions = portions
                     .into_iter()
                     .map(|(sid, moles)| {
                         let data = species::lookup(&sid)
                             .ok_or_else(|| BenchError::UnknownSpecies(sid.clone()))?;
-                        Ok((sid, moles, data.standard_phase))
+                        Ok((sid, data.standard_phase, moles))
                     })
                     .collect::<Result<Vec<_>, BenchError>>()?;
+                let held_j = crate::hmix::as_bottled(&mut portions);
+                // It is called a solution, so the solute is in it dissolved, and
+                // a salt has come apart.
+                if water_moles.0 > 0.0 && portions[0].1 == Phase::Solid {
+                    portions[0].1 = Phase::Aqueous;
+                }
+                let mut in_bottle = portions.clone();
+                let apart = species::lookup(solute)
+                    .filter(|_| water_moles.0 > 0.0)
+                    .and_then(|data| crate::solution_stock::as_ions(data, solute_moles.0));
+                if let Some((ions, crystal_water)) = apart {
+                    in_bottle[1].2 .0 += crystal_water.0;
+                    let ions = ions
+                        .into_iter()
+                        .map(|(ion, moles)| (ion, Phase::Aqueous, moles));
+                    in_bottle.splice(..1, ions);
+                }
 
                 // One bottle: the screen sees the solute with its water,
                 // exactly as a reviewed material recipe is screened.
                 let before = self.vessel(*vessel)?.clone();
                 let mut probe = before.clone();
-                for (sid, moles, phase) in &portions {
+                for (sid, phase, moles) in &portions {
                     probe.deposit(sid.clone(), *moles, *phase);
                 }
                 match screen.assess_pour(&before, &probe) {
@@ -2763,7 +2827,7 @@ impl Bench {
 
                 // Draw both bottles or neither.
                 let mut stock = self.stock.clone();
-                for (sid, moles, _) in &portions {
+                for (sid, _, moles) in &portions {
                     if let Err(refusal) = stock.draw(&sid.0, moles.0) {
                         events.push(stock_refusal_event(*vessel, &sid.0, refusal));
                         *disposition = ApplyDisposition::Unchanged;
@@ -2778,9 +2842,9 @@ impl Bench {
                 if matches!(v.thermal_mode, ThermalMode::Adiabatic) {
                     let t_new = adiabatic_mix_into(v, t_in, |t| {
                         portions_enthalpy(
-                            portions
+                            in_bottle
                                 .iter()
-                                .map(|(sid, moles, phase)| (sid, moles.0, *phase)),
+                                .map(|(sid, phase, moles)| (sid, moles.0, *phase)),
                             t_in.0,
                             t,
                         )
@@ -2794,7 +2858,10 @@ impl Bench {
                     }
                     v.temperature = t_new;
                 }
-                for (sid, moles, phase) in &portions {
+                // What the bottled solution still holds at its own strength
+                // comes out as the vessel's water dilutes it.
+                v.excess_enthalpy_j += held_j;
+                for (sid, phase, moles) in &in_bottle {
                     v.deposit_lot(
                         sid.clone(),
                         *moles,
@@ -2803,7 +2870,7 @@ impl Bench {
                         None,
                     );
                 }
-                for (sid, moles, _) in &portions {
+                for (sid, _, moles) in &portions {
                     let total_after = v.moles_of(sid);
                     events.push(Event::Added {
                         vessel: *vessel,
@@ -2872,6 +2939,21 @@ impl Bench {
                         Ok((sid, data.standard_phase, component.amount, moles))
                     })
                     .collect::<Result<Vec<_>, BenchError>>()?;
+                let mut components = components;
+                let mut held_j = 0.0;
+                if matches!(
+                    recipe.physical_form,
+                    kerotakis_data::MaterialPhysicalForm::HomogeneousLiquid
+                ) {
+                    let mut bottled: Vec<_> = components
+                        .iter()
+                        .map(|(sid, phase, _, moles)| (sid.clone(), *phase, *moles))
+                        .collect();
+                    held_j = crate::hmix::as_bottled(&mut bottled);
+                    for (component, (_, phase, _)) in components.iter_mut().zip(bottled) {
+                        component.1 = phase;
+                    }
+                }
 
                 // Assess the fully expanded prospective mixture once. This
                 // avoids allowing a hazardous combination merely because its
@@ -3018,6 +3100,7 @@ impl Bench {
                         ),
                         _ => Default::default(),
                     };
+                    v.excess_enthalpy_j += held_j;
                     for (sid, phase, _, moles) in &components {
                         v.deposit_lot(
                             sid.clone(),
@@ -4680,6 +4763,7 @@ impl Bench {
                         v.temperature = Kelvin(IGNITION_K);
                     }
                     v.ignition = true;
+                    v.lit_from = Some(from);
                     let flame = v
                         .contents
                         .iter()
@@ -4718,8 +4802,19 @@ impl Bench {
                         ),
                     ));
                 } else {
-                    let removed =
-                        v.withdraw_phase(&water, Moles(present.0 * fraction), Phase::Liquid);
+                    let leaving = Moles(present.0 * fraction);
+                    // On the hotplate it boils, whatever the thermometer says.
+                    let carried = crate::solve::carried_by_steam(v, leaving.0);
+                    let removed = v.withdraw_phase(&water, leaving, Phase::Liquid);
+                    events.extend(carried.leave(v));
+                    if *fraction >= 1.0 {
+                        // Nor does what the gases gave back stay behind.
+                        let crumb = v.moles_of(&water);
+                        v.withdraw_phase(&water, crumb, Phase::Liquid);
+                    }
+                    // The hotplate also pays for parting the water from what
+                    // is dissolved in it.
+                    crate::hmix::excess_taken_from(v);
                     events.push(Event::Evaporated {
                         vessel: *vessel,
                         moles: removed,
@@ -4878,7 +4973,12 @@ impl Bench {
                             );
                             components.push((id, Moles(liquid.0 + aqueous.0)));
                         }
+                        // The burner pays for parting them.
+                        crate::hmix::excess_taken_from(src);
                         let dst = self.vessel_mut(*to)?;
+                        dst.excess_enthalpy_j += crate::hmix::condensed_together(
+                            components.iter().map(|(id, n)| (id, n.0)),
+                        );
                         if matches!(dst.thermal_mode, ThermalMode::Adiabatic) {
                             // The condensate is priced along each component's
                             // own Cp(T), the same way the receiver charges its
@@ -5001,7 +5101,11 @@ impl Bench {
                             // invent it. `at` reports where it boiled, not
                             // what the receiver's thermometer reads.
                             let t_from = src.temperature;
+                            crate::hmix::excess_taken_from(src);
                             let dst = self.vessel_mut(*to)?;
+                            dst.excess_enthalpy_j += crate::hmix::condensed_together(
+                                [(&water, removed_w.0), (&ethanol, removed_e.0)].into_iter(),
+                            );
                             if matches!(dst.thermal_mode, ThermalMode::Adiabatic) {
                                 // The distillate arrives as liquid, which is
                                 // what it condenses to in the receiver.
@@ -5187,12 +5291,13 @@ impl Bench {
                     .filter(|(s, ..)| *s == lower_id)
                     .map(|(_, m, _)| m.0)
                     .sum::<f64>();
-                {
+                let excess_moved = {
                     let src = self.vessel_mut(*from)?;
                     for (spec, m, phase) in &moved {
                         src.withdraw_phase(spec, *m, *phase);
                     }
-                }
+                    crate::hmix::excess_taken_from(src)
+                };
                 let t_from = source.temperature;
                 let dst = self.vessel_mut(*to)?;
                 if matches!(dst.thermal_mode, ThermalMode::Adiabatic) {
@@ -5211,6 +5316,7 @@ impl Bench {
                 for (spec, m, phase) in moved {
                     dst.deposit(spec, m, phase);
                 }
+                dst.excess_enthalpy_j += excess_moved;
                 for (species, f) in partitioned {
                     events.push(Event::Partitioned {
                         vessel: *from,
@@ -5804,7 +5910,6 @@ impl Bench {
                         crate::kinetics::KineticContext::default(),
                         &mut events,
                     )?;
-                    advance_prepared_objects(vessel, seconds, &mut events);
                 }
             }
             Operator::Measure { vessel, instrument } => {
@@ -6973,7 +7078,11 @@ impl Bench {
                     },
                 }
             }
-            Operator::Cell { a, b } => {
+            Operator::Cell { a, b }
+            | Operator::Voltmeter {
+                positive: a,
+                negative: b,
+            } => {
                 if a == b {
                     return Err(BenchError::SelfTransfer);
                 }
@@ -6985,6 +7094,17 @@ impl Bench {
                         } else {
                             (*b, *a)
                         };
+                        if matches!(op, Operator::Voltmeter { .. }) {
+                            events.push(Event::VoltmeterRead {
+                                positive: *a,
+                                negative: *b,
+                                volts: if cell.anode_is_first {
+                                    -cell.volts
+                                } else {
+                                    cell.volts
+                                },
+                            });
+                        }
                         events.push(Event::CellVoltage {
                             anode,
                             cathode,
@@ -6995,12 +7115,36 @@ impl Bench {
                         });
                     }
                     Err(why) => {
-                        if let Some(cell) = crate::displacement::acid_zinc_copper_cell(va, vb) {
+                        // A valid equal-potential pair has a signed zero reading.
+                        // Keep the legacy cell refusal and every electrode guard.
+                        let equal_electrodes = matches!(op, Operator::Voltmeter { .. })
+                            && matches!((crate::displacement::open_circuit_electrode(va), crate::displacement::open_circuit_electrode(vb)),
+                                (Some(ea), Some(eb)) if (ea.volts - eb.volts).abs() < 1e-12);
+                        if equal_electrodes {
+                            events.push(Event::VoltmeterRead {
+                                positive: *a,
+                                negative: *b,
+                                volts: 0.0,
+                            });
+                        } else if let Some(cell) =
+                            crate::displacement::acid_zinc_copper_cell(va, vb)
+                        {
                             let (anode, cathode) = if cell.anode_is_first {
                                 (*a, *b)
                             } else {
                                 (*b, *a)
                             };
+                            if matches!(op, Operator::Voltmeter { .. }) {
+                                events.push(Event::VoltmeterRead {
+                                    positive: *a,
+                                    negative: *b,
+                                    volts: if cell.anode_is_first {
+                                        -cell.volts
+                                    } else {
+                                        cell.volts
+                                    },
+                                });
+                            }
                             events.push(Event::AcidMetalCellVoltage {
                                 anode,
                                 cathode,
@@ -7107,16 +7251,8 @@ impl Bench {
                         "a liquid medium is required".to_string(),
                     ));
                 }
-                let liquid_mass_g: f64 = v
-                    .contents
-                    .iter()
-                    .filter(|portion| portion.phase == Phase::Liquid)
-                    .filter_map(|portion| {
-                        species::lookup(&portion.species)
-                            .map(|data| portion.moles.0 * data.molar_mass)
-                    })
-                    .sum();
-                let fluid_density_kg_m3 = liquid_mass_g / liquid_volume_l;
+                let fluid_density_kg_m3 =
+                    1000.0 * crate::buoyancy::liquid_density_g_per_ml(v).unwrap_or(1.0);
                 let viscosity_cp = crate::properties::water_viscosity_cp(v.temperature.0)
                     .map_err(BenchError::CentrifugeUnavailable)?
                     .value;
@@ -7885,6 +8021,7 @@ impl Bench {
                         );
                     }
                     receiver_proposal.solute_charge += effluent.solute_charge;
+                    receiver_proposal.excess_enthalpy_j += effluent.excess_enthalpy_j;
                     receiver_proposal.free_hydroxide += effluent.free_hydroxide;
                     receiver_proposal.free_proton += effluent.free_proton;
                 }
@@ -8436,7 +8573,12 @@ impl Bench {
 
     /// Total sensible enthalpy across the bench, J (see `Vessel::enthalpy`).
     pub fn total_enthalpy(&self) -> Joules {
-        Joules(self.vessels.iter().map(|v| v.enthalpy().0).sum())
+        Joules(
+            self.vessels
+                .iter()
+                .map(|v| v.enthalpy().0 + v.excess_enthalpy_j)
+                .sum(),
+        )
     }
 }
 
@@ -8591,6 +8733,49 @@ fn recognize_lemon_paper_mark(vessel: &mut Vessel, events: &mut Vec<Event>) {
         lemon_amount_g,
         paper_amount_g,
     });
+}
+
+/// A salt that cools its water as it dissolves is found to have dissolved a
+/// little too much and gives that back within the same step. Nobody sees it
+/// go and come: the step says what dissolved, or what came out, in the end.
+fn net_dissolving(events: &mut Vec<Event>) {
+    let mut at = 0;
+    while at < events.len() {
+        let Event::Dissolved {
+            vessel,
+            species,
+            moles,
+        } = &events[at]
+        else {
+            at += 1;
+            continue;
+        };
+        let back = events[at + 1..].iter().position(|event| {
+            matches!(event, Event::Precipitated { vessel: v, species: s, dry: false, .. }
+                if v == vessel && s == species)
+        });
+        let Some(back) = back.map(|offset| at + 1 + offset) else {
+            at += 1;
+            continue;
+        };
+        let dissolved = moles.0;
+        let Event::Precipitated { moles, .. } = &mut events[back] else {
+            unreachable!("just matched")
+        };
+        let net = dissolved - moles.0;
+        moles.0 = -net;
+        if net >= 0.0 {
+            events.remove(back);
+            if let Event::Dissolved { moles, .. } = &mut events[at] {
+                moles.0 = net;
+            }
+            if net < crate::OBSERVABLE_MOLES {
+                events.remove(at);
+            }
+        } else {
+            events.remove(at);
+        }
+    }
 }
 
 /// Does sensible cooling of this vessel have to stop at the partial-freezing
@@ -9323,7 +9508,7 @@ fn op_touches(op: &Operator) -> Vec<VesselId> {
             }
             touched
         }
-        Operator::Measure { .. } | Operator::Cell { .. } => vec![],
+        Operator::Measure { .. } | Operator::Cell { .. } | Operator::Voltmeter { .. } => vec![],
         Operator::Wait { .. } => vec![],
     }
 }

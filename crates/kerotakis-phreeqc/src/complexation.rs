@@ -38,8 +38,10 @@ pub const OXALATE: &[u8] = include_bytes!("../../../data/thermo/oxalate-minteq.d
 /// Nawab, Yang and Honaker (2021), accepted manuscript OSTI 1977455, table 3,
 /// which does not state its ionic strength; used as zero. The iron(II) solid
 /// is written as the dihydrate, the form that comes out of water.
-/// Oxalic acid dihydrate: from the registry's solubility of the acid,
-/// 11.8 g in 100 mL (Apelblat and Manzurola 1987), solved on this route.
+/// Oxalic acid dihydrate: Seidell's solubilities of the acid from 0 to 90 °C
+/// (`data/solutions/solubility-v1.toml`), solved on this route and fitted. At
+/// 25 °C that is -5.65; the 11.8 g in 100 mL of Apelblat and Manzurola (1987)
+/// had given -5.64.
 /// The second calcium and nickel complexes, the third of iron(II) and those of
 /// magnesium (first), strontium and lead: the vendored sit.dat (ThermoChimie).
 pub const OXALATE_CITED: &[u8] = b"
@@ -84,11 +86,61 @@ SOLUTION_SPECIES
 PHASES
 Oxalic_acid_dihydrate
         H2(Oxalate):2H2O = Oxalate-2 + 2 H+ + 2 H2O
-        log_k -5.64
+        log_k -5.65
         delta_h 29.9 kJ
+        -analytical_expression 58.1467 0 -4061.453 -20.27729
 Humboldtine
         Fe(Oxalate):2H2O = Fe+2 + Oxalate-2 + 2 H2O
         log_k -6.69
+";
+
+/// Crystals of the aromatic acids minteq.v4 has the ions of.
+///
+/// Each is the measured solubility of the acid in water
+/// (`data/solutions/solubility-v1.toml`), less the part that database's own
+/// protonation constant ionises there, times that constant. The curve is a
+/// fit to all the temperatures of the row and lies within 6 % of each. The
+/// heat at 25 C is the calorimetric heat of solution of the acid
+/// (International Critical Tables, vol. V, 1929) less that of its protonation.
+///
+/// Aspirin has one temperature and a slope: 0.0221 mol/kg at 25 C, falling and
+/// rising by 22.9 kJ/mol (Danil de Namor and others, Int. J. Mol. Sci. 23
+/// (2022) 11750, the slope quoted there from Apelblat). At 25 C 0.0027 of the
+/// 0.0221 is ions, which leaves the molecule 24.3 kJ/mol.
+pub const AROMATIC_ACIDS: &[u8] = b"
+PHASES
+Benzoic_acid
+        H(Benzoate) = Benzoate- + H+
+        log_k -5.780
+        delta_h 27.7 kJ
+        -analytical_expression -121.4472 0 4062.923 41.23752
+Salicylic_acid
+        H2(Salicylate) = Salicylate-2 + 2 H+
+        log_k -18.718
+        delta_h 65.4 kJ
+        -analytical_expression -96.3302 0 313.627 30.94043
+Aspirin
+        H(Acetylsalicylate) = Acetylsalicylate- + H+
+        log_k -5.20
+        delta_h 24.3 kJ
+Phthalic_acid
+        H2(Phthalate) = Phthalate-2 + 2 H+
+        log_k -9.807
+        delta_h 15.5 kJ
+        -analytical_expression -147.1597 0 5131.936 48.55259
+";
+
+/// The gel that acid throws out of water glass: the amorphous silica of
+/// `wateq4f.dat`, whose constant and temperature term the other two files have
+/// too. It holds far more water than this in the beaker; the two molecules
+/// written are those that make one of silicic acid.
+pub const SILICA_GEL: &[u8] = b"
+PHASES
+Silica_gel(fresh)
+        SiO2:2H2O = H4SiO4
+        log_k -2.71
+        delta_h 14.0 kJ
+        -analytical_expression -0.26 0 -731 0 0
 ";
 
 pub const BORROWED_SOURCE_ID: &str = "shipped-complex-borrows";
@@ -166,6 +218,44 @@ Boric_acid
         H3BO3 = H3BO3
         log_k -0.03
         delta_h 22.0 kJ
+";
+
+/// Boric acid and borate join into larger ions in all but dilute solutions,
+/// which holds a borax solution near pH 9.2 whatever its strength.
+/// wateq4f.dat has none of them; these are the vendored minteq.v4.dat's own,
+/// from NIST database 46.4 at zero ionic strength.
+pub(crate) const POLYBORATES: &[u8] = b"
+SOLUTION_SPECIES
+        2 H3BO3 = H5(BO3)2- + H+
+        log_k -9.306
+        delta_h 8.4 kJ
+        -gamma 2.5 0
+        3 H3BO3 = H8(BO3)3- + H+
+        log_k -7.306
+        delta_h 29.4 kJ
+        -gamma 2.5 0
+";
+
+/// The blue complex of cobalt with chloride, for `sit.dat`.
+///
+/// The file has its constant (log K -2.09, from solubilities at high strength)
+/// but no interaction coefficient of the complex with any cation, so nothing
+/// but the limiting law held it back: a sixth of the cobalt was blue in
+/// 2.4 mol/L of hydrochloric acid, where the solution is pink. Both numbers
+/// here are fitted to the absorption at 688 nm that Y. Yamamoto, M. Tabushi,
+/// T. Kitagawa and T. Shigematsu measured in 6, 7.2 and 12 mol/L of the acid
+/// (Bull. Inst. Chem. Res. Kyoto Univ. 38 (1960) 313, table 1 and figure 2:
+/// 4.3, 14 and 160 L/(mol cm)), taking 600 for the complex itself. They give
+/// 6, 12 and 180. Below 4.2 mol/L the paper has no blue band, and the fit
+/// less than a thousandth of the cobalt. The heat is the file's.
+pub const COBALT_CHLORIDE_SIT: &[u8] = b"
+SOLUTION_SPECIES
+Co+2 + 4 Cl- = CoCl4-2
+        log_k -5.2
+        delta_h 22.57 kJ
+SIT
+-epsilon
+CoCl4-2  H+  0.04
 ";
 
 /// Ammonium hydrogencarbonate, missing in both databases. The heat follows from
@@ -274,6 +364,10 @@ Mascagnite
         (NH4)2SO4 = 2 NH4+ + SO4-2
         delta_h 6.56 kJ
         -analytic 23.735 -0.0374007 -3737.51
+Teschemacherite
+        NH4HCO3 = NH4+ + HCO3-
+        log_k 0.4
+        delta_h 24.9 kJ
 NH3(g)
         NH3 = NH3
         log_k 1.77
@@ -318,7 +412,12 @@ PITZER
 pub fn append_pitzer(database: &[u8]) -> Vec<u8> {
     insert_before_end(
         database,
-        &[BORIC_ACID_PITZER, SODA_HYDRATES_PITZER, AMMONIUM_PITZER],
+        &[
+            BORIC_ACID_PITZER,
+            SODA_HYDRATES_PITZER,
+            AMMONIUM_PITZER,
+            SILICA_GEL,
+        ],
     )
 }
 
@@ -334,6 +433,7 @@ pub fn append_to(database: &[u8]) -> Vec<u8> {
             IRON_CARBONATE,
             COPPER_HYDROXIDE,
             AMMONIUM_HYDROGENCARBONATE,
+            SILICA_GEL,
         ],
     )
 }
@@ -347,6 +447,7 @@ pub fn append_minteq_borrows(database: &[u8]) -> Vec<u8> {
             NICKEL_AMMINES,
             OXALATE,
             OXALATE_CITED,
+            AROMATIC_ACIDS,
             SULFITE_SOLIDS,
         ],
     )
@@ -471,6 +572,7 @@ mod tests {
                 IRON_CARBONATE,
                 COPPER_HYDROXIDE,
                 AMMONIUM_HYDROGENCARBONATE,
+                SILICA_GEL,
             ]
             .iter()
             .map(|block| String::from_utf8_lossy(block).matches("delta_h").count())

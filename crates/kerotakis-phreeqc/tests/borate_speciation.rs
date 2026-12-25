@@ -211,7 +211,8 @@ fn the_extraction_books_boron_and_nothing_else_moves() {
             continue;
         };
         let has_boron = els.iter().any(|(el, _)| el == "B");
-        let is_borate = matches!(s.key, "H3BO3" | "H2BO3-");
+        let is_borate = kerotakis_core::stoich::parse_formula(s.formula)
+            .is_ok_and(|formula| formula.counts.contains_key("B"));
         assert_eq!(has_boron, is_borate, "{} books boron: {els:?}", s.key);
     }
     // And the element really is in every routed dataset, which is the
@@ -229,32 +230,57 @@ fn the_extraction_books_boron_and_nothing_else_moves() {
     );
 }
 
-/// Borax is NOT given an aqueous role, and this is the reason written as
-/// a test rather than as a comment.
+/// Borax is dissolved as its ions and held to its measured solubility at
+/// once: `solubility-v1.toml` has its curve. No routed dataset spells a sodium
+/// borate solid, so an aqueous role alone would dissolve all of it.
 ///
-/// `DerivedRole::Dissolves` is phase-blind: `partition` enters a portion's
-/// element totals whatever phase it is in. Handing this salt one would
-/// have entered the crystals sitting on the bottom of the snowflake beaker
-/// into solution along with the part that actually dissolved — 25 g into
-/// 100 mL is 0.497 mol of boron in 0.1 kg of solvent — and taken the
-/// crystals with it, silently, on the same step that `saturation_moves`
-/// had just done the honest arithmetic.
+/// Forecast: 3.17 g of the dry salt in 100 g of water at 25 C (CRC Handbook)
+/// is 0.0157 mol. In water the tetraborate is boric acid and borate, half and
+/// half, so the pH is boric acid's pKa of 9.24, a little less for the ionic
+/// strength: borax is a pH standard for that reason (9.18 at 0.01 mol/kg).
 ///
-/// A routed dataset that spelled a sodium borate SOLID would settle it the
-/// way `Halite` settles table salt, and none does: minteq.v4 and wateq4f
-/// have `Pb(BO2)2`, `Zn(BO2)2`, `Cd(BO2)2` and (minteq only) `Co(BO2)2`
-/// between them and nothing else. So the curated bound is the only bound
-/// there is, and the salt keeps its own key.
+/// First reading 9.00: wateq4f.dat lacks the larger borates, which take up
+/// more boric acid than borate as the solution gets stronger. With them it is
+/// 9.41, above the forecast by as much as activity coefficients at 0.3 mol/kg
+/// can be off.
+///
+/// The crystals are borax: the dry salt under its solution takes up ten
+/// waters. That warms the glass, so it stands until it is back at 25 C, and
+/// the forecast holds for the water that the crystals leave.
 #[test]
-fn borax_keeps_its_curated_bound_and_its_own_key() {
+fn borax_is_a_buffer_over_its_own_crystals() {
+    let (bench, v) = run(&["add v1 water 100mL", "add v1 Na2B4O7 25g", "wait 20h"]);
+    let borax = moles(&bench, v, "Na2B4O7·10H2O");
+    assert!(borax > 0.1, "{borax} mol of borax");
+    let left = moles(&bench, v, "Na2B4O7") + borax;
+    let water = moles(&bench, v, "water") * 0.018_015;
+    let dissolved = (25.0 / 201.22 - left) * 0.1 / water;
     assert!(
-        derived::role("Na2B4O7").is_none(),
-        "borax must not acquire an aqueous role while its solubility bound is curated"
+        (dissolved - 0.0157).abs() < 0.0006,
+        "{dissolved} mol dissolved"
     );
-    let (bench, v) = run(&["add v1 water 100mL", "add v1 Na2B4O7 25g"]);
-    let left = moles(&bench, v, "Na2B4O7");
-    assert!(
-        left > 0.1,
-        "most of 25 g of borax is still borax after a solve, got {left} mol"
-    );
+    let p = ph(&bench, v);
+    assert!((p - 9.3).abs() < 0.2, "pH {p}");
+}
+
+/// The slime lesson's picture: too little borax leaves the glue a liquid, five
+/// times as much begins to bind it, and a spoonful gels it.
+#[test]
+fn dissolved_borax_gels_the_glue_by_the_dose() {
+    for (borax, gelled) in [("0.05g", None), ("0.25g", Some(0.149)), ("2g", Some(0.95))] {
+        let (bench, v) = run(&[
+            "add v1 water 100mL",
+            "add v1 pva_glue 50mL",
+            &format!("add v1 borax {borax}"),
+            "stir v1",
+        ]);
+        let seen = scene(&bench);
+        let seen = seen.vessels.iter().find(|s| s.id == v).expect("the beaker");
+        let fraction = seen.gel.as_ref().map(|gel| gel.gelled_fraction);
+        match (fraction, gelled) {
+            (None, None) => {}
+            (Some(now), Some(then)) => assert!((now - then).abs() < 2e-3, "{borax}: {now}"),
+            _ => panic!("{borax}: {fraction:?}, {gelled:?}"),
+        }
+    }
 }

@@ -182,6 +182,7 @@ pub fn evolved_volume_ml(vessel: &Vessel) -> f64 {
 /// A vessel bubbling a visible volume of gas sweeps the air out of its own
 /// neck, so the gas at the mouth is the evolved gas (the reason a glowing
 /// splint held in the neck of a test tube of fizzing peroxide relights).
+/// What is still dissolved adds its equilibrium vapour.
 pub fn mouth_fraction(vessel: &Vessel, key: &str) -> Option<f64> {
     if evolved_volume_ml(vessel) < crate::appearance::BUBBLES_VISIBLE_ML {
         return None;
@@ -192,8 +193,12 @@ pub fn mouth_fraction(vessel: &Vessel, key: &str) -> Option<f64> {
         .iter()
         .filter(|p| p.species.0 == key)
         .map(|p| p.moles)
-        .sum();
-    Some(of / total)
+        .sum::<f64>()
+        .max(0.0);
+    // Bubbles rise through the solution and leave with its vapour, steam as
+    // well as a reaction's gas.
+    let taken_up = vapour_over_solution_atm(vessel, key).unwrap_or(0.0);
+    Some((of / total).max(taken_up).min(1.0))
 }
 
 /// Partial pressure (atm) of a dissolved volatile above an open solution,
@@ -204,7 +209,7 @@ pub fn mouth_fraction(vessel: &Vessel, key: &str) -> Option<f64> {
 /// the vapour in equilibrium with the surface, not a collected headspace.
 pub fn vapour_over_solution_atm(vessel: &Vessel, key: &str) -> Option<f64> {
     let coeff = crate::properties::henry_lookup(key)?;
-    let v = vessel.liquid_volume().0;
+    let v = vessel.solvent_volume().0;
     if v <= 0.0 {
         return None;
     }
@@ -236,7 +241,7 @@ pub fn chlorine_film_outflux(vessel: &mut Vessel, seconds: f64, events: &mut Vec
         return 0.0;
     }
     let pool = crate::chlorine::chlorine_pool(vessel);
-    let volume_l = vessel.liquid_volume().0;
+    let volume_l = vessel.solvent_volume().0;
     if !(pool > 0.0 && volume_l > 0.0) {
         return 0.0;
     }

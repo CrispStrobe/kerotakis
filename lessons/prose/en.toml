@@ -24,6 +24,13 @@
 # `intro.2` — never `intro` plus `intro.2`, because a dotted label makes its
 # stem a TOML table and the two cannot share one.
 
+["alkali-flame-predictions"]
+title = "Predict and compare three alkali flame colours"
+intro = "Compare three separate virtual samples of sodium, potassium and lithium chloride. Make your predictions in the periodic table, then return to the challenge to see the reference wavelengths."
+part.1 = "Observe the sodium chloride sample."
+part.2 = "Observe the potassium chloride sample on its own."
+part.3 = "Observe the lithium chloride sample on its own."
+
 ["antacid-suspension"]
 title = "An antacid suspension: neutralisation stops when the acid runs out"
 intro = "Excess sparingly soluble magnesium hydroxide remains. This is chemistry, not medical advice or a dose recommendation."
@@ -66,12 +73,12 @@ boundary = "What this does not model: the plateau's leftover heat is spread over
 ["borax-snowflake"]
 title = "A borax snowflake: why some things crystallise on cooling and some do not"
 intro = "Borax is the reason this experiment is done with borax. Cold water holds almost none of it; boiling water holds twenty times as much. Dissolve all you can in hot water, let it cool, and the water has to give most of it back — as crystals."
-part.1 = "1. Cold water first, so you can see how little it takes. Twenty-five grams goes in and most of it just sits there."
+part.1 = "1. Cold water first, so you can see how little it takes. Forty grams of borax crystals go in and most of them just sit there."
 part.2 = "2. Heat it. Now the same water swallows all of it."
-part.3 = "3. And cool it right down. What the water can no longer hold comes back out — 0.115 mol of it, which is most of what dissolved."
-part.4 = "4. The contrast that makes the point, and the bench draws it sharper than the numbers alone do. Sugar's solubility also rises with temperature — 200 to 487 g per 100 mL, a bit over double, against borax's 2.5 to 53, twenty-one times. But watch what the two do on the way down: the borax comes OUT, and the sugar syrup goes SUPERSATURATED and stays dissolved at 1.25 times what the water should hold. That is the same difference a kitchen sees. A borax snowflake grows overnight on its own; rock candy sits there refusing to start until you give it a string to grow on."
+part.3 = "3. And cool it right down. What the water can no longer hold comes back out — 0.10 mol of it, which is most of what dissolved. Growing crystals give off heat, so the beaker warms itself again while you cool it."
+part.4 = "4. The contrast that makes the point, and the bench draws it sharper than the numbers alone do. Sugar's solubility also rises with temperature — 204 to 487 g per 100 mL, a bit over double, against borax's 2.5 to 53, twenty-one times. But watch what the two do on the way down: the borax comes OUT, and the sugar syrup goes SUPERSATURATED and stays dissolved at 1.3 times what the water should hold. That is the same difference a kitchen sees. A borax snowflake grows overnight on its own; rock candy sits there refusing to start until you give it a string to grow on."
 boundary.1 = "What this does not model: the crystal. There is no pipe cleaner to grow on, no habit, no six-fold symmetry — the bench says how much solid comes back, not what shape it takes, and a snowflake is entirely about shape."
-boundary.2 = "And a stated substitution: handbook solubilities for borax are for the decahydrate, Na2B4O7·10H2O, which is also what really crystallises out of a cooling solution. This registry has only the anhydrous salt, so it stands in for the decahydrate at the decahydrate's solubility, scaled by the mass ratio. The amounts are right; the solid that carries them is a stand-in."
+boundary.2 = "And one simplification: the crystals of borax, Na2B4O7·10H2O, have ten waters built in. Above about 61 °C the ones that grow hold only five; those are not on the shelf here."
 
 ["buffer"]
 title = "Buffers: why your blood does not change pH when you drink lemonade"
@@ -201,7 +208,7 @@ title = "Elephant toothpaste: catalyst dose changes how fast the foam arrives"
 intro = "Simulation activity. A real child-facing activity uses only household 3% hydrogen peroxide, adult supervision, fitted goggles and gloves. Potassium iodide demonstrations belong on a supervised school bench; stronger peroxide is virtual exploration here, not a home instruction."
 part.1 = "A fair comparison: equal peroxide, soap, vessels and elapsed time. Only the potassium iodide dose changes. The catalyst is retained in both vessels."
 part.2 = "One shared clock lets the first-order iodide dependence reach the visible gas/foam model without giving either vessel extra reaction time."
-boundary = "Prediction: v2 should make more oxygen, build a taller foam column and spill farther in the same ten seconds. Neither vessel consumes its KI inventory."
+boundary = "The higher dose produces more oxygen and builds a taller foam head in ten seconds. Both foam heads stay below the rim during this interval. Both vessels retain their potassium iodide."
 
 ["elephant-toothpaste"]
 title = "Elephant toothpaste: the soap catches oxygen; it does not make it"
@@ -274,14 +281,15 @@ title = "Same six moles and net 200 J per branch, grouped differently."
 intro = "Keep v1 empty until it receives the left branch's final mixture."
 
 ["hand-warmer"]
-title = "The hand warmer that will not click"
+title = "The hand warmer: a click, and it gets hot"
 intro.1 = "A reusable hand warmer is a pouch of sodium acetate solution holding far more salt than it should be able to. You bend a little metal disc inside it, crystals race out from the click, and the pouch gets hot — that heat is the solid forming, given back."
-intro.2 = "This lesson is here because the bench CANNOT do the click, and the reason is worth more than a demonstration would be."
+intro.2 = "Here is the same thing in a beaker. The click is a single crystal dropped in from above."
 part.1 = "Make the solution the way the pouch is made: a lot of salt into hot water."
-part.2 = "Now cool it right down, past where it should have crystallised. In a real pouch this is the state you carry around in your coat all winter: liquid, cold, and loaded."
-part.3 = "And here is the honest part. The bench knows the solution is past its limit — it says how far past — and it tells you it cannot make the solid appear. Not \"nothing happened\": *why* nothing happened."
-part.4 = "The reason is not a missing number and not the wrong database. The solid a hand warmer makes is sodium acetate trihydrate, and no PHREEQC database shipped with this project defines any acetate solid at all — not wateq4f, not minteq.v4, not pitzer, not llnl. There is nothing for the aqueous engine to precipitate."
-part.5 = "Compare that with borax, one lesson over: same idea, a solution past its limit on cooling, and there the solid exists and comes straight out. The difference between the two rows is not the chemistry a child sees. It is whether anybody has written the phase down."
+part.2 = "Now leave it on the bench until it is as cool as the room, far past where it should have crystallised. In a real pouch this is the state you carry around in your coat all winter: liquid, cold, and loaded. The bench says how far past its limit the solution is, and that it is waiting."
+part.3 = "Drop in one small crystal of sodium acetate trihydrate, a tenth of a gram. It is what the solution would like to become, and now it has something to begin on. Look at the thermometer."
+part.4 = "Most hand warmers go further than this one, up to about 58 °C, because they hold less water that has to be warmed along with the crystals. At 58 °C it stops: there the crystals melt in their own water, and that is also how the pouch is charged again, in a pan of hot water."
+part.5 = "Compare this with borax, one lesson over: same idea, a solution past its limit on cooling, but borax does not wait. Its crystals start by themselves."
+boundary = "What this does not model: the click itself. How a bent metal disc starts the first crystal, and how fast the crystals run through the pouch, is not computed. They are simply there at the end of the step."
 
 ["hard-water-soap-boundary"]
 title = "Hard water and soap: scale is not soap scum"
@@ -496,11 +504,11 @@ part.1 = "At lv3 the result also names the coefficient direction, mass balance, 
 title = "Rock candy: why the sugar comes back, and why it waits to be asked"
 intro = "Hot water holds far more sugar than cold water does. Dissolve as much as hot water will take, let it cool, and the water is now holding more than it can — but it does not let go until something gives the first crystal somewhere to start. That is why the experiment needs a string, and why the jar can sit clear on a shelf for a day and then turn solid in a minute."
 part.1 = "1. Cold water first, so the difference has something to be measured against."
-part.2 = "2. The same sugar into hot water. Far more of it goes in."
+part.2 = "2. The same sugar into hot water, kept on the stove until the last of it is gone. Far more of it goes in. The stove is needed: cold sugar, and dissolving it, cool the water a lot."
 part.3 = "3. Cool the hot one. Nothing comes out — and the bench says why rather than quietly crystallising it, because a syrup that crystallises on its own is not the experiment."
 part.4 = "4. Now give it a seed: one crystal of the same sugar is all it takes."
 boundary.1 = "The solution ends at exactly the limit for its temperature, and everything above that is now crystal. That is the yield of the experiment, and nobody had to be told it — it is the difference between two solubilities."
-boundary.2 = "What this does not model: the limit is a straight line between reviewed values at 20 °C and 100 °C, so the middle of the range is a few percent low; crystals grow instantly rather than over days, with no size, habit or purity; and nothing here nucleates spontaneously, so a real syrup's unpredictability — the reason one jar sets overnight and the next does not — is outside this model."
+boundary.2 = "What this does not model: crystals grow instantly rather than over days, with no size, habit or purity; and nothing here nucleates spontaneously, so a real syrup's unpredictability — the reason one jar sets overnight and the next does not — is outside this model."
 
 ["rubbery-bone-boundary"]
 title = "Chalk in vinegar: why this is not a rubbery-bone model"

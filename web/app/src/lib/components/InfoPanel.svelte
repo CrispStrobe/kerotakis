@@ -15,9 +15,17 @@
 
 <dl class="detail" {id}>
   {#each rows as row, index (index)}
-    <div class:block={row.block} data-tone={row.tone ?? null}>
+    <div class:block={row.block || Boolean(row.explanations?.length)} data-tone={row.tone ?? null}>
       <dt>{row.term}</dt>
-      <dd>{row.detail}</dd>
+      <dd>
+        {row.detail}
+        {#each row.explanations ?? [] as explanation}
+          <details>
+            <summary>{explanation.label}</summary>
+            <p>{explanation.text}</p>
+          </details>
+        {/each}
+      </dd>
     </div>
   {/each}
 </dl>
@@ -68,4 +76,7 @@
     color: var(--warning);
     font-weight: 700;
   }
+  details { margin-top: .2rem; }
+  summary { width: fit-content; padding-block: .15rem; cursor: pointer; }
+  details p { margin: .15rem 0 .45rem; color: var(--ink); font-weight: 400; }
 </style>

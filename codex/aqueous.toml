@@ -716,7 +716,7 @@ next = "Compare dissolved carbon before and after the hour. Most remains; the li
 
 [reaction.registers]
 lv1 = "Baking soda dissolves in water. During the hour some carbon dioxide slowly leaves the open beaker even though no acid was added. An open lid gives gas a route out, not an instant journey."
-lv2 = "The unchanged one-hour script ends near pH 8.04, with most carbon still dissolved. The modeled export is small; it does not empty the beaker to room-air equilibrium. This is a finite-time model result, not a measured degassing curve."
+lv2 = "The unchanged one-hour script ends near pH 8.15, with most carbon still dissolved. The modeled export is small; it does not empty the beaker to room-air equilibrium. This is a finite-time model result, not a measured degassing curve."
 lv3 = "Aqueous carbonate speciation is solved with WATEQ4F; the separate finite-time film owner exports a bounded parcel from actual neutral dissolved CO₂. The one-hour endpoint remains supersaturated relative to room air. The film coefficient is a low-wind lake analogy applied to beaker geometry, without empirical beaker calibration; a universal bicarbonate pH or atmospheric-equilibrium endpoint is not claimed."
 
 [reaction.provenance]
@@ -749,6 +749,15 @@ add v1 NaOAc 8.2g
 events = ["dissolved:NaOAc"]
 ph = { min = 9.0, max = 9.4 }
 temperature_c = { min = 27.5, max = 31.0 }
+
+[reaction.expect.predict]
+question = "On which side of neutral will the sodium acetate solution finish?"
+options = ["Basic.", "Acidic, because acetate comes from an acid."]
+answer = 0
+
+[[reaction.expect.predict.diagnosis]]
+option = 1
+reveals = "Acetate is the conjugate base of acetic acid. It can take up a proton from water. Check the final pH."
 
 [reaction.registers]
 lv1 = "The salt of vinegar dissolves, warms the jar slightly, and leaves water that is soapy rather than sour. The sour has become its opposite."
@@ -982,6 +991,15 @@ add v1 AgCl 1g
 [reaction.expect]
 events = ["dissolved:AgCl"]
 ph = { min = 6.9, max = 7.1 }
+
+[reaction.expect.predict]
+question = "Does the model report any silver chloride dissolving in this water?"
+options = ["No, the dissolved amount is exactly zero.", "Yes, a small amount dissolves."]
+answer = 1
+
+[[reaction.expect.predict.diagnosis]]
+option = 0
+reveals = "Poorly soluble does not mean completely insoluble. Look for a nonzero dissolved amount in the journal."
 
 [reaction.registers]
 lv1 = "The white powder that appeared when silver met salt will not dissolve again in water. Almost none of it — but not quite none."
@@ -1420,6 +1438,15 @@ add v1 MgSO4 12.0g
 [reaction.expect]
 events = ["precipitated:gypsum", "dissolved:MgSO4"]
 ph = { min = 6.3, max = 6.7 }
+
+[reaction.expect.predict]
+question = "Does mixing these solutions produce a new solid?"
+options = ["Yes. The bench reports gypsum.", "No. Both starting salts dissolve, so everything stays in solution."]
+answer = 0
+
+[[reaction.expect.predict.diagnosis]]
+option = 1
+reveals = "Dissolved starting salts can supply ions that form another solid together. Check the identity of the precipitate."
 
 [reaction.registers]
 lv1 = "Two clear liquids meet and a white solid grows — and this one is plaster. The same stuff a broken arm gets set in, made in a beaker out of two things that looked like water."
@@ -1897,7 +1924,7 @@ add v1 NaHCO3 1g
 
 [reaction.expect]
 events = ["dissolved:NaHCO3", "gas_evolved:CO2"]
-ph = { min = 7.9, max = 8.1 }
+ph = { min = 8.0, max = 8.2 }
 
 [reaction.expect.predict]
 question = "This laboratory surrogate contains hydrochloric acid at about pH 1.1. A gram of baking soda is added. What does the meter say at the end of the scripted addition?"
@@ -1921,7 +1948,7 @@ next = "Inspect the excess dissolved bicarbonate and the pH near 8. A carbonate 
 
 [reaction.registers]
 lv1 = "The powder reacts with the supplied acid and releases carbon dioxide. The laboratory mixture becomes mildly basic. This beaker does not model a stomach or tell anyone how to treat symptoms."
-lv2 = "HCO₃⁻ + H⁺ → H₂O + CO₂. One gram of NaHCO₃ supplies about 0.0119 mol against 0.0100 mol acid. The script ends near pH 8.00 with bicarbonate remaining. The gas parcel is a bounded curated endpoint, not a measured instantaneous yield or a prediction of when fizzing stops."
+lv2 = "HCO₃⁻ + H⁺ → H₂O + CO₂. One gram of NaHCO₃ supplies about 0.0119 mol against 0.0100 mol acid. The script ends near pH 8.12 with bicarbonate remaining. The gas parcel is a bounded curated endpoint, not a measured instantaneous yield or a prediction of when fizzing stops."
 lv3 = "The mole budget explains why the supplied acid is consumed before the bicarbonate capacity is exhausted. The final state retains dissolved carbon and is not forced to room-air equilibrium. Acid-front nucleation and escape times are not modeled. This one-shot laboratory surrogate omits continuing acid secretion and changing stomach volume; it does not establish clinical efficacy, dosing or safety."
 
 [reaction.provenance]

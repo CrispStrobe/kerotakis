@@ -299,12 +299,12 @@ pub fn ion_charge(name: &str) -> i32 {
         .chars()
         .take_while(|c| *c == '+' || *c == '-')
         .count();
-    let digits: String = suffix
-        .chars()
-        .skip(signs)
-        .take_while(char::is_ascii_digit)
-        .collect();
-    match digits.parse::<i32>() {
+    // Both signs are one byte. No string is made: every volume asks this.
+    let digits = &suffix[signs..];
+    let end = digits
+        .find(|c: char| !c.is_ascii_digit())
+        .unwrap_or(digits.len());
+    match digits[..end].parse::<i32>() {
         Ok(n) => sign * n,
         Err(_) => sign * signs as i32,
     }

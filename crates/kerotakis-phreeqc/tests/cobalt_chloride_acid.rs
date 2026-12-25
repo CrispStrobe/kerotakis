@@ -88,8 +88,7 @@ fn cobalt_chloride_in_concentrated_hydrochloric_acid_solves_as_chloro_cobalt_ii(
     // defines CoCl+ through CoCl4-2 with SIT activities; the solid CoCl2
     // (a phase sit.dat spells differently) is freed into the Co/Cl totals.
     // CoCl+ is asserted as the chloro complex every route carrying cobalt
-    // defines; the higher complexes' shares are SIT extrapolations above
-    // the route's ionic-strength ceiling and are not asserted here.
+    // defines; the share of the blue one has its own test below.
     let cocl = species
         .iter()
         .find(|(name, _)| name == "CoCl+")
@@ -135,4 +134,33 @@ fn dilute_cobalt_chloride_stays_free_cobalt_ii() {
         chloro / total < 0.05,
         "dilute chloride complexes cobalt: {species:?}"
     );
+}
+
+/// Yamamoto and others (1960) saw no blue band of cobalt in 2.4 and 4.2 mol/L
+/// of hydrochloric acid, one of 14 L/(mol cm) in 7.2 and of 160 in 12 mol/L;
+/// the complex itself has about 600.
+#[test]
+fn the_blue_cobalt_complex_needs_strong_hydrochloric_acid() {
+    let share = |acid: &str, water: &str| {
+        let (bench, _) = run(&[
+            &format!("add v1 water {water}"),
+            &format!("add v1 HCl {acid}"),
+            "add v1 CoCl2 0.005mol",
+        ]);
+        let species = cobalt_species(&bench);
+        let of = |wanted: &str| -> f64 {
+            species
+                .iter()
+                .filter(|(name, _)| wanted.is_empty() || name == wanted)
+                .map(|(_, m)| *m)
+                .sum()
+        };
+        of("CoCl4-2") / of("")
+    };
+    let weak = share("0.27mol", "100mL");
+    let middle = share("0.83mol", "100mL");
+    let strong = share("1.6mol", "100mL");
+    assert!(weak < 1e-3, "{weak}");
+    assert!((0.007..0.06).contains(&middle), "{middle}");
+    assert!((0.15..0.6).contains(&strong), "{strong}");
 }

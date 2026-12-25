@@ -161,7 +161,7 @@ fn ferric_ion_oxidises_undissociated_potassium_iodide() {
         );
     }
     // At K with the triiodide split.
-    let litres = v.liquid_volume().0;
+    let litres = v.solvent_volume().0;
     let s = iodine::split(i2, iodine::dissolved_iodide(&v), litres);
     let fe3 = m(&v, "Fe+3");
     let q = (fe2 / litres).powi(2) * (s.iodine / litres)

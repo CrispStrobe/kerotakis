@@ -24,8 +24,8 @@ pub mod worker;
 #[cfg(test)]
 use kerotakis_core::SolverRouteOutcome;
 use kerotakis_core::{
-    localize_events, render_events_narrated, render_vessel_in, Bench, Equilibrator, Event, Locale,
-    Narration, Operator, Refuses, Register, SolverRoute, SolverStack,
+    localize_events, render_events_for_journal, render_vessel_in, Bench, Equilibrator, Event,
+    Locale, Narration, Operator, Refuses, Register, SolverRoute, SolverStack,
 };
 use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
@@ -350,7 +350,8 @@ impl Lab {
         // English safety prose. This is the first point that knows the
         // language — `bench.rs` and the safety screen do not.
         let events = localize_events(&self.run(op)?, self.locale);
-        let rendered = render_events_narrated(&events, self.register, self.locale, self.narration);
+        let (rendered, model_limit_lines, assumptions) =
+            render_events_for_journal(&events, self.register, self.locale, self.narration);
         let charts = kerotakis_core::chart::charts_for_events(&events, self.locale);
         // GUI-092: the net ionic equation, where the solved speciation
         // supports one. Empty is the common and honest case.
@@ -359,6 +360,8 @@ impl Lab {
         let doc = serde_json::json!({
             "events": events,
             "rendered": rendered,
+            "model_limit_lines": model_limit_lines,
+                            "assumptions": assumptions,
             "charts": charts,
             "ionic": ionic,
             "quest": quest,
@@ -369,6 +372,54 @@ impl Lab {
             "bench": { "vessels": self.bench.vessels },
         });
         Ok(doc.to_string())
+    }
+
+    /// Compute one titration on a copy of the active timeline position.
+    #[wasm_bindgen(js_name = previewTitration)]
+    pub fn preview_titration(&mut self, operator_json: &str) -> Result<String, JsError> {
+        let op: Operator =
+            serde_json::from_str(operator_json).map_err(|e| JsError::new(&e.to_string()))?;
+        if !matches!(op, Operator::Titrate { .. }) {
+            return Err(JsError::new("preview requires a titration operator"));
+        }
+        let mut fork = self.bench.clone();
+        let routes = std::mem::take(&mut self.stack.last_routes);
+        let result = fork.step_with(
+            op,
+            &mut CombinedSolver {
+                stack: &mut self.stack,
+                aqueous: &mut self.aqueous,
+            },
+            &kerotakis_safety::ReactiveGroupScreen,
+        );
+        self.stack.last_routes = routes;
+        let events = result.map_err(|e| JsError::new(&e.localize(self.locale)))?;
+        Ok(serde_json::json!({
+            "events": events,
+            "charts": kerotakis_core::chart::charts_for_events(&events, self.locale),
+        })
+        .to_string())
+    }
+
+    /// Solve a file on a fresh bench, leaving the active session untouched.
+    #[wasm_bindgen(js_name = prepareScript)]
+    pub fn prepare_script(&mut self, text: &str) -> Result<String, JsError> {
+        let previous = std::mem::take(&mut self.bench);
+        let register = self.register;
+        let routes = std::mem::take(&mut self.stack.last_routes);
+        let quest = self.quest.take();
+        let prepared = (|| {
+            let mut doc: serde_json::Value = serde_json::from_str(&self.run_script(text)?)
+                .map_err(|e| JsError::new(&e.to_string()))?;
+            doc["snapshot"] = serde_json::json!(self.snapshot()?);
+            doc["register"] = serde_json::json!(format!("lv{}", self.register.level()));
+            Ok(doc.to_string())
+        })();
+        self.bench = previous;
+        self.register = register;
+        self.stack.last_routes = routes;
+        self.quest = quest;
+        prepared
     }
 
     /// Run a `.lab` lesson script — the same grammar the CLI reads, parsed
@@ -399,8 +450,12 @@ impl Lab {
                     // sites, and a hazard note that reached the reader
                     // through only one of them would be worse than neither.
                     let events = localize_events(&self.run(op.clone())?, self.locale);
-                    let rendered =
-                        render_events_narrated(&events, self.register, self.locale, self.narration);
+                    let (rendered, model_limit_lines, assumptions) = render_events_for_journal(
+                        &events,
+                        self.register,
+                        self.locale,
+                        self.narration,
+                    );
                     let charts = kerotakis_core::chart::charts_for_events(&events, self.locale);
                     let ionic = kerotakis_core::ionic::net_ionic_for(
                         &events,
@@ -409,10 +464,13 @@ impl Lab {
                     );
                     let quest = self.quest_observe(&events);
                     steps.push(serde_json::json!({
+                        "source_line": lineno + 1,
                         "canonical": canonical,
                         "operator": op,
                         "events": events,
                         "rendered": rendered,
+                        "model_limit_lines": model_limit_lines,
+                            "assumptions": assumptions,
                         "charts": charts,
                         "ionic": ionic,
                         "quest": quest,
@@ -754,9 +812,15 @@ impl Lab {
     /// Replace the bench with a snapshot taken by `snapshot()`. The
     /// session (register, solver, caches) survives — this is bench state
     /// only, exactly like `reset`.
-    pub fn restore(&mut self, snapshot: &str) -> Result<(), JsError> {
-        self.bench = serde_json::from_str(snapshot)
+    pub fn restore(&mut self, snapshot: &str, register: Option<String>) -> Result<(), JsError> {
+        let bench = serde_json::from_str(snapshot)
             .map_err(|e| JsError::new(&format!("the snapshot did not parse: {e}")))?;
+        if let Some(register) = register {
+            self.set_register(&register)?;
+            self.quest_stop();
+            self.stack.last_routes.clear();
+        }
+        self.bench = bench;
         Ok(())
     }
 
@@ -1091,48 +1155,22 @@ impl Equilibrator for CombinedSolver<'_> {
         &mut self,
         vessel: &mut kerotakis_core::Vessel,
     ) -> Result<Vec<Event>, kerotakis_core::SolveError> {
-        let mut events = Vec::new();
-
-        // Keep the browser's routing identical to the native stack: physical
-        // mixing, curated and thermal chemistry first; aqueous/ice phase
-        // coupling next; the honesty pass last. Running the whole
-        // Rust stack after the cached aqueous answer let the thermal pass
-        // overwrite the heat of precipitation. The next lesson step then
-        // described a state that had never existed during pre-warming, so a
-        // perfectly curated result looked like a cache miss on device.
-        let aqueous_at = self
+        // The order is kerotakis-stack's. Running the whole Rust stack after
+        // the cached aqueous answer once let the thermal pass overwrite the
+        // heat of precipitation, and running corrosion before it made the
+        // browser read the solution of the step before.
+        let at = self
             .stack
             .solvers
-            .iter()
-            .position(|solver| solver.name() == "honesty")
-            .unwrap_or(self.stack.solvers.len());
-        // Use the native route transaction, validation and boundary bookkeeping
-        // for both installed stages and the borrowed, phase-coupled adapter.
-        self.stack.begin_equilibration();
+            .len()
+            .saturating_sub(kerotakis_stack::SOLVERS_AFTER_AQUEOUS);
         let mut aqueous = BrowserPhaseCoupled {
             inner: BrowserAqueous {
                 inner: &mut *self.aqueous,
             },
         };
-        // The borrowed adapter participates in the same typed overlap
-        // ownership selection as an installed native aqueous route.
-        events.extend(self.stack.equilibrate_range_with_external_aqueous(
-            0..aqueous_at,
-            vessel,
-            &mut aqueous,
-        )?);
-        if self.stack.aqueous_overlap_refused() {
-            return Ok(events);
-        }
-        events.extend(self.stack.equilibrate_external(&mut aqueous, vessel));
-        if self.stack.aqueous_overlap_refused() {
-            return Ok(events);
-        }
-        events.extend(
-            self.stack
-                .equilibrate_range(aqueous_at..self.stack.solvers.len(), vessel)?,
-        );
-        Ok(events)
+        self.stack
+            .equilibrate_with_external_aqueous(at, &mut aqueous, vessel)
     }
 }
 
@@ -1158,7 +1196,7 @@ impl Equilibrator for BrowserAqueous<'_> {
     }
 
     fn chemistry_applies(&self, vessel: &kerotakis_core::Vessel) -> bool {
-        self.inner.chemistry_applies(vessel)
+        kerotakis_core::displacement::applies_over(&*self.inner, vessel)
     }
 
     fn equilibrate(

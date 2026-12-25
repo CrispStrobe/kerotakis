@@ -468,19 +468,19 @@ reason_code = "computed-route"
 id = "aq-078"
 owning_task = "CAP-22"
 outcome = "computed"
-reason_code = "typed-engine-event"
+reason_code = "computed-route"
 
 [[observation]]
 id = "aq-079"
 owning_task = "CAP-22"
 outcome = "computed"
-reason_code = "typed-engine-event"
+reason_code = "computed-route"
 
 [[observation]]
 id = "aq-080"
 owning_task = "CAP-22"
 outcome = "computed"
-reason_code = "typed-engine-event"
+reason_code = "computed-route"
 
 [[observation]]
 id = "aq-081"
@@ -516,7 +516,7 @@ reason_code = "computed-route"
 id = "aq-086"
 owning_task = "EXP-18"
 outcome = "computed"
-reason_code = "typed-engine-event"
+reason_code = "computed-route"
 
 [[observation]]
 id = "aq-087"
@@ -546,7 +546,7 @@ reason_code = "computed-route"
 id = "aq-091"
 owning_task = "BRD-014"
 outcome = "computed"
-reason_code = "computed-route"
+reason_code = "typed-engine-event"
 
 [[observation]]
 id = "aq-092"
@@ -1580,8 +1580,8 @@ reason_code = "typed-observation"
 [[observation]]
 id = "mat-013"
 owning_task = "BRD-014"
-outcome = "computed"
-reason_code = "computed-route"
+outcome = "curated"
+reason_code = "curated-route"
 
 [[observation]]
 id = "mat-014"
@@ -2365,7 +2365,7 @@ reason_code = "curated-route"
 id = "th-018"
 owning_task = "CAP-3"
 outcome = "computed"
-reason_code = "typed-engine-event"
+reason_code = "computed-route"
 
 [[observation]]
 id = "th-019"

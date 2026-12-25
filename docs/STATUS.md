@@ -1,7 +1,42 @@
 # Kerotakis current state — 2026-11-21
 
+**2026-11-14 reviewed delivery follow-through:** [Historical coverage](https://github.com/CrispStrobe/kerotakis/blob/14757d27a/audits/working-experiments-20261114-reviewed-sp012.json) is426/468 originals,42remaining,430catalog entries with all429 predecessor objects exact. [The actual predecessor failures and scoped review](https://github.com/CrispStrobe/kerotakis/blob/14757d27a/audits/pr882-reviewed-followups-20261114/README.md) preserve both platform artifacts and full original expectations. Only six lesson blocks and25 mass lines are updated;107 lesson blocks and every other scene line remain exact. Finite-owned-dose successor controls retain all genuine unsupported-stock/phase and atomic rollback cases and add strict signed-clock/overdraw checks. Runtime chemistry, routing and1e-10component/charge bounds are unchanged. Corrected-head full platform/preflight/fleet and successor-test execution remain required before readiness. Proper selector/floor guards passed on predecessor439 on both platforms, not on PR883; the zero-match filter earns no control credit. Historical qualifications do not depend on this delivery gate.
+
+**2026-11-14 current coverage:** [The catalog](https://github.com/CrispStrobe/kerotakis/blob/15b63aacc/audits/working-experiments-20261114-reviewed-mo003.json) contains 428 entries representing **424/468 originals, 44 remaining**. [MO003 evidence](https://github.com/CrispStrobe/kerotakis/blob/15b63aacc/audits/mo003-finite-carbonate-owner-20261114/README.md) earns both unchanged original criteria at source `4aca6ecd1`, with all 427 predecessor objects preserved. Its 93 output hashes, 43 matched focused tests, full physical ledgers and 500-prompt check verify the source-specific qualification. The selector filter matched zero tests: correctly matched selector/floor controls and full applicable source/platform/fleet acceptance remain delivery gates. PR882 is the separate reviewed prerequisite; its active head and acceptance must be preserved. Earlier coverage figures below describe historical checkpoints.
+
 Older checkpoints (2026-10-27/28 delivery, release acceptance, snapshot cleanup, earlier coverage
 counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-moved-2026-11-12).
+
+## The 1.0.1 app and the open branches taken in (2026-12-24)
+
+- The app of the 1.0.1 release is merged: campus, periodic table, journal,
+  saved sessions and titration studies. So are the open requests it depended
+  on (#969 to #973, #882, #883): a voltmeter with a positive and a negative
+  lead, a finite dose of gas beside the clock, prepared kitchen objects, and
+  the benchmark of potassium chloride in strong hydrochloric acid.
+- **Shares** are read as a fraction or a percentage wherever a script takes one.
+- **Reference electrodes**: a metal beside its own sparingly soluble salt reads
+  as the electrode it is. Silver on silver chloride gives 0.288 V at 0.1 mol/kg
+  potassium chloride and 0.235 V at 1; lead on lead sulfate likewise.
+- **Crucibles**: thermal equilibrium counts the porcelain, so the heat already
+  in it pays for a decomposition with the powder. Magnesium hydroxide and
+  limestone now go to the end on the heat a burner gives them. A match still
+  reports the flame's temperature.
+- **Metal against metal oxide**: magnesium, aluminium, zinc and iron take the
+  oxygen from the oxides of copper, lead and iron where the formation energies
+  allow it, as in thermite. Lit, the charge gives its own heat to the crucible.
+  Metal won from its oxide is no longer burnt back in the same step.
+- **Basic copper carbonate** comes from the equilibrium solver whenever copper
+  meets carbonate that was put in the water, in either order.
+- **Bromine on double bonds** is one reaction-family record for every alkene
+  whose dibromide has a name here. It claims no heat and no bromohydrin share.
+- **Common ion**: the solubility model meets the Bureau of Mines measurements
+  of potassium chloride in 0 to 5.5 mol/kg hydrochloric acid within 5%, without
+  having seen them (`bulk_solubility.rs`).
+- The acceptance corpus runs on a local binary:
+  `python3 tools/acceptance_corpus.py local --binary B --out DIR`. 128 of its
+  145 cases hold. Its expectations are unchanged; some that fail give less heat
+  than a real crucible needs, and others mark open gaps.
 
 ## Simulated foam, gas and flame on the bench (2026-12-23)
 
@@ -27,6 +62,123 @@ GUI-140 gives the empty bench four one-tap starters and a "What next?" that
 tries additions on a copy of the vessel and offers those that visibly react.
 The shelf has its groups back, everyday bottles first, and the result card
 stays about the last pour while the clock runs.
+
+## Strong solutions, mixed liquids and melts (2026-12-23)
+
+General models from measured tables; every number and its source is in
+[constants-checked-20261223](constants-checked-20261223.md).
+
+- **Strong electrolytes** (`electrolyte.rs`): boiling points, heats of dilution,
+  heat capacities (62 rows) and densities (58 rows) of salts, acids and
+  alkalis, mixed by charge. Sugar syrup boils where it was measured. The vessel holds the heat of its solution and
+  settles it whenever the strength changes, so no route invents or loses heat.
+- **Solubility** (`solubility.rs`): curves from 0 to 100 °C for 67 salts. What
+  goes beyond them crystallises in one place, whatever the salt. A curve runs on past
+  its last reading for a solution that boils above 100 °C. A hydrate comes out only
+  below its melting point and holds the solution there while its heat is given off; a
+  dry salt under its own solution turns into it. Sodium acetate stays dissolved
+  until a crystal drops in, so the hand warmer lesson clicks and turns warm.
+- **Heats checked against each other**: a database heat of solution more than
+  20 kJ/mol away from the NBS formation heats gives way to them. Four solids did;
+  manganese chloride used to freeze its glass. A salt whose ions have no name for
+  its electrons (persulfate, manganate) stays undissolved instead of leaving charge.
+- **Strong salts without a base** drop no hydroxide: past an ionic strength of 2
+  the activity equation of most metal ions no longer holds, and nickel nitrate
+  alone used to read pH 0.9.
+- **Liquids** (`volumetrics.rs`): expansion with heat, and volume and heat of
+  mixing for measured pairs. A millilitre holds what it does at its own
+  temperature. Distillate arrives mixed and does not warm its flask.
+- **Melts** (`melts.rs`): molten salts lower one another's melting point; heats of
+  fusion for 19 salts. Molten salts, sulfur and eight metals have the density of
+  their melt, so a melt takes more room than its solid.
+- **Lye, lime and buffers**: strong caustic alkalis have a pH; slaked lime is less
+  soluble hot; carbonate buffers read their certified pH.
+- **Chlorates and iodate by their measured solubility** (2026-12-24): with ions of their own (#1010, #1011), potassium
+  and sodium chlorate and potassium iodate dissolve and crystallise by the curve of the International Critical Tables, vol. IV (1928). The
+  held-out case `potassium-chlorate-crystallises` holds. Every registered salt now has a role in solution.
+- **Closed-carbon law, version 2** (2026-12-24): the fleet's independent check of baking soda in water still asked for
+  the ion pair that puts the NBS carbonate buffer at pH 9.87. It now has the pair of the current `phreeqc.dat`;
+  version 1 stays with its evidence ([audit](../audits/carbonate-pair-revision-20261224/README.md)).
+  Sugar as a conductivity control now allows for the cold of its dissolving
+  ([audit](../audits/sugar-conductivity-as-cooled-20261224/README.md)).
+- **Browser and desktop answer alike** (2026-12-24): all 522 held-out scripts were run through the wasm bench with
+  the wasm PHREEQC and through `kero`. 515 told the same story at first, 520 now. The browser had no `sit.dat` and
+  took another database for it, ran corrosion before the aqueous solver, and missed the melting of ice before a flame.
+  The two left lie far outside the databases' range (15 mol/kg zinc chloride, 50 % lye) and differ in late digits.
+  `tools/test-browser-parity.mjs` keeps eight scripts of it in the hosted wasm job.
+- **Minerals in strong solutions**: carbonates and hydroxides `pitzer.dat` does not
+  list keep the constant of a sister database, so barium carbonate stays solid.
+- **Volume of a solution**: what is dissolved takes room. The bench's litres used
+  to be those of the water alone, so 10 mL of 37 % hydrochloric acid stood as
+  7.5 mL and every mol/L of a strong solution was too high. Gases still dissolve
+  into the water's own volume.
+- **Bottles**: a bottle of any solution whose strength can be weighed is on the
+  shelf (`copper sulfate 100mL 1M`), measured, or refused with the most that
+  dissolves.
+- **Molecules dissolve along measured curves** (sugars, urea, malic, oxalic and
+  citric acid, lactose, iodine), the rest of the shelf up to its one measured
+  figure, and what chills the water stops where the cold solution
+  is full: 100 g of urea in 100 mL of water leaves a third undissolved near 0 °C.
+- **Heat of dissolving** for three plant acids, sugars, boric acid, borax and
+  nine more organic solids. Citric acid with baking soda now turns cold.
+- **Borax** dissolves as boric acid and borate (pH 9.2), is held to its curve, and
+  comes back as crystals with ten waters.
+- **Quicklime with little water** slakes to a hot dry powder; it used to fail.
+- **Past the equations**: from 59 mol of particles per kilogram of water the
+  engine has no answer. A salt with a measured solubility dissolves there all the
+  same; pH, activities and heat are withheld with the reason.
+- **Boiling drives out gases** (`steam.rs`): steam and the hotplate carry off
+  ammonia, carbon dioxide, sulfur dioxide and hydrogen sulfide by Henry's and
+  Rayleigh's laws, and the solution remakes them as they go. Baking soda boils down to
+  washing soda.
+- **Acids boil off with their water** (`acid_vapour.rs`): hydrochloric, nitric and
+  acetic acid from measured vapours. Strong hydrochloric acid fumes first and weak
+  acid loses water first, and both end at the 20 % that boils unchanged at 108.6 °C;
+  nitric acid ends at 68 %. Ammonia water boils well below 100 °C.
+- **Brine boils to saturation and no further**: at 108.7 °C the salt falls out while
+  the water goes. After a boil the chemistry is asked again, so the pH is that of
+  what is left, and hard water leaves its lime.
+- **Benzoic, salicylic and phthalic acid, their salts, and glycine** have their own pH
+  and buffers. A strong acid drops the crystals out of a benzoate solution, lye takes them
+  back, and hydrogen phthalate reads pH 4.0 as the standard does.
+- **Vitamin C and aspirin** are acids with a pH; both used to dissolve without one.
+  Tartaric acid and vitamin C leave what the water cannot hold.
+- **Silicate** dissolves to a strong alkali, and acid throws it out as silica gel.
+  Lye takes the gel back and leaves sand alone. Metasilicate used to lie in water unchanged.
+- **`minteq.v4.dat` runs on its own activity equation**, Davies. PHREEQC read the ion size
+  of zero in 1152 of its lines as a limiting law with no end, and in strong acid and lye
+  the highly charged complexes won. Silver phosphate with hydrochloric acid now gives
+  silver chloride, lye takes the last proton of phosphate, and salt drives benzoic acid out.
+- **Acid dissolves a sparingly soluble base whole**: what it uses up makes room for more.
+- **Hydrogen fluoride** is told from fluoride; a sodium fluoride solution reads pH 8.2.
+- **Strong cobalt chloride solutions** have their solids and gases: the carbonate fizzes in
+  acid, lye drops the hydroxide. Sulfide there no longer turns into polysulfide by itself.
+- **A solid one database lacks** borrows its constant from a sister database whenever both
+  know its ions, on all three databases. Nickel carbonate no longer dissolves
+  as a pair with a misprinted constant.
+- **Heats of solution** for 22 more salts, and a bound no salt may exceed.
+- **Oxalic acid** has one owner of its solubility, the database's crystal with a
+  constant fitted to the measured curve; two used to pull against each other.
+- **Sulfide in water** is hydrosulfide. The shipped databases counted polysulfides
+  as if solid sulfur were always there, and called it sulfide ion beside free acid.
+- **Drying**: a solution boiled dry leaves the solids its ions belong to: lye its
+  hydroxide, a bicarbonate with lye its carbonate, borax one borax.
+- **Dissolving**: crystals bring their own water into the solution from the first
+  step, and the hydroxides of the alkali metals dissolve as their salts do.
+- **Metals take the noblest ion**, also from a salt that lies undissolved: zinc in
+  silver nitrate with copper sulfate takes the silver out of the silver sulfate first.
+- **Iron(II) beside ammonium** can stand in air. The part that had rusted used to be
+  solved with electrons from nowhere, and the balance check stopped every such solution.
+- **Colour**: dilute copper(II) from a measured spectrum. Nickel solutions are green, they
+  were colourless; cobalt chloride stays red until the acid is strong, then turns blue.
+
+Open: no curve was found for
+tripotassium phosphate, aluminium, iron(III) and chromium nitrates, chromium
+chloride, copper acetate or iron(III) sulfate. Lead(II) hydroxide lies in acid and lye unchanged, because
+the pure solid is not established (IUPAC 2009); what lye throws out of a lead salt is the
+oxide. Barium salts in strong lye get no pH, the parameters end at 0.1 mol/kg. Potassium
+dichromate in hydrochloric acid stops at what dissolved first. The oxides of manganese(II),
+iron(II), cobalt and nickel, lithium fluoride and dolomite stay solid in acid.
 
 ## Held-out known gaps closed (2026-12-23)
 
@@ -102,8 +254,8 @@ overstated what the models predict. Changes:
   Three full grades in corpus B have no single basis. In corpus C, 17 scripts are
   themselves faulty and 8 cannot be asked of the bench; the last grade before this
   one had 118 full.
-- **The grader's variants** are `tests/heldout/independent.toml`: 240 cases, of
-  which 199 hold and 41 are known gaps. They replace impressions of coverage.
+- **The grader's variants** are `tests/heldout/independent.toml`: 240 cases when written, of
+  which 199 held and 41 were known gaps; 291 cases now, all hold (2026-12-24). They replace impressions of coverage.
 - **Salts and minerals**: a salt without a solubility datum follows the ion rules;
   32 sourced solubilities bound the rest between 10 and 35 °C; minerals dissolve at
   published rates; hydrates form only below their melting point.
@@ -636,6 +788,16 @@ The CLI binary SHA-256 was
 The generated Cargo lock SHA-256 was
 `3dbebedbd9375efe888248ef4ac30c538434e05543c2b8bc455887a4485960f2`.
 
+## Concentrated HCl benchmark (2026-12-07)
+
+The [KCl solubility benchmark](concentrated-hcl-coverage.md) interpolates public-domain
+saturation data for HCl, KCl and water. Two sources place the reported
+bench case below KCl saturation. Independent checks show about 2.5% mean
+absolute relative error at lower acid concentration and systematic
+underprediction against the high-acid 25 °C series. An apparent-product fit
+performs worse than interpolation on the held-out and external data.
+The engine's existing activity-range refusal remains in force.
+
 ## Release v0.1.7 (2026-11-23)
 
 - GitHub release [v0.1.7](https://github.com/CrispStrobe/kerotakis/releases/tag/v0.1.7) published (latest): AppImage, deb, universal dmg, x64 setup.exe, msi (tag `0f4ebc1b`), plus signed Android `Kerotakis_0.1.7_universal.apk` / `.aab` built from main `52de0b69` (version 0.1.7). APK (v2) and AAB certificate SHA-256 `55940a57…d345` = `ANDROID_RELEASE_CERT_SHA256`, checked in the workflow and independently.
@@ -665,16 +827,32 @@ diagnostics to solver precision (1e-8 relative, was 1e-4; see
 passed lints, clippy, curiosity, codex and all named original runs; tr-006 keeps its known
 finite-feed refusal.
 
-Production is `731931f090e3bc41059d0aef98ae64ca0223138b`. The [working catalog](https://github.com/CrispStrobe/kerotakis/blob/audit/systematic-chemistry-20261002/audits/working-experiments-20261114-pr881-reviewed-fo002.json)
-has **414 entries and 414 distinct catalog IDs**, representing **410 unique originals out of the fixed
-468**; **58 remain**. Four entries are from the separate supplied-reactions corpus and are outside
+Production is `731931f090e3bc41059d0aef98ae64ca0223138b`. The [working catalog](https://github.com/CrispStrobe/kerotakis/blob/audit/systematic-chemistry-20261002/audits/working-experiments-20261114-reviewed-an006.json)
+has **418 entries and 418 distinct catalog IDs**, representing **414 unique originals out of the fixed
+468**; **54 remain**. Four entries are from the separate supplied-reactions corpus and are outside
 that denominator. These are reviewed historical qualifications, not a uniform replay on the latest
 release. The goal is now to qualify the remaining originals without treating unsupported chemistry
 or a successful process exit as a scientific pass.
 
+## Residual solid notice follow-up
+
+The focused successor changes both live and preview notices to describe remaining solid without claiming dissolution from a registry flag. PVA without reviewed aqueous solubility now receives the existing missing-data notice. On source `1b7f2f86`, hosted solid-dissolution, liquid-contact, locale and rendering tests, generated coverage, formatting, CLI build and PO-008 replay passed. PO-008 remains unqualified: this corrects the notice, not the missing polymer dissolution model. The same source also passed the hosted 500-prompt curiosity check with zero unmet requirements, solver/runtime failures or baseline drift; two declared missing boundaries remain. Integration follows PR881; do not replace the working catalog count with this test result.
+
+## Fermentation inventory follow-up
+
+[The unchanged FE-003 comparison](https://github.com/CrispStrobe/kerotakis/blob/7e7686834/audits/fe003-finite-dose-clock-20261114/README.md) qualifies on source `0bf5205db`: zero solver failures, six known C/H/O/charge ledgers within 1.2e-15 mol/eq under the original 1e-10 bound, exact retained yeast/catalyst stock and the original three-arm response. The fixed count is now 414/468, with 54 remaining. All 414 predecessor catalog entries remain unchanged.
+
+The mass candidate passed 71 focused controls but retained three original solver failures. Its successor fixes finite-dose/clock ownership, the exact registry ethanol witness and the certified post-uptake solvent query. All 17 projection/witness controls, three selector guards, the unowned-dose/floor guard and four native boundary controls pass. A separately corrected saved reader follows the wire's omitted-Complete scope contract and rejects carbon/stock/scope/solver mutations; the first reader failure and both source failures remain preserved. The actual source-bound executable also passes one 500-prompt regression with zero unmet requirements, failures or baseline drift; two missing boundaries remain. Broader coherent-source CI, full applicable fleet and integration acceptance remain pending. No empirical calibration or new release is claimed.
+
+## Chromatography and historical original review
+
+[AN-006](https://github.com/CrispStrobe/kerotakis/blob/370c26b5a/audits/an006-chromatogram-basis-20261114/README.md) improves from 3/4 to 4/4 original criteria on `af15a2511`: an analytical base coordinate is no longer reported as a missing neutral molecule. Every physical vessel snapshot remains exactly equal to the earlier result; genuine ions and unknown neutral model refusals are preserved. Ten core/three native chromatography controls, core Clippy and the source-bound 500-prompt check pass with zero unmet requirements, failures or baseline drift; two missing boundaries remain.
+
+The separate unchanged BD-004 method-versus-inventory comparison qualifies after correcting its omitted 0.188 g retained protein. MO-011's two original criteria qualify on authenticated historical `4bd93add`, with staged ester/ethanol/acetate inventories and no mole-ratio inference from normalised areas. Its original entry stays bound to that historical source; the new replay confirms 2/2 without claiming new hydrolysis physics. Broader coherent-head platform/full-fleet checks and integration remain pending. The successor also retains the previously focused-tested prepared-object single clock/rendering and explicit signed-lead changes; RX-012's legacy automatic-polarity syntax and unsupported PVA dissolution remain holds.
+
 ## Rounds 4 and 5 — PR881 pending acceptance
 
-[PR881](https://github.com/CrispStrobe/kerotakis/pull/881) is ready with auto-merge enabled. The previous head failed preflight on two stale Cu₂O coverage tables and native codex lint on two stale magnesium temperature claims; the successor regenerates the tables and corrects the claims using an independently checked phase-aware enthalpy balance. Hosted thermal, codex lint and coverage checks pass; the updated export snapshot is being retested. It has not merged or deployed; the production identity above remains current. Its first failing head is `bb168622`: six starch display names lack German translations,
+[PR881](https://github.com/CrispStrobe/kerotakis/pull/881) is ready with auto-merge enabled. The previous head failed preflight on two stale Cu₂O coverage tables and native codex lint on two stale magnesium temperature claims; the successor regenerates the tables and corrects the claims using an independently checked phase-aware enthalpy balance. Hosted thermal, codex lint and coverage checks pass; the updated export snapshot also passes on `00784e5fe`. Required checks remain queued. It has not merged or deployed; the production identity above remains current. Its first failing head is `bb168622`: six starch display names lack German translations,
 the bicarbonate demo lacks step prose, and carbonate/gas/selectivity fleet contracts fail. Repair
 work preserves those first failures and distinguishes physical source defects from invalid oracles.
 Normal exact-head auto-merge and one bound deployment follow acceptance. Version/tag publication remains pending.

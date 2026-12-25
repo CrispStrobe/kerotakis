@@ -191,6 +191,30 @@ for (const file of lessons) {
     console.log("suggest: tried on a copy, bench unmoved");
 }
 
+// --- Prepare .lab files without changing the open bench ------------------
+{
+    const lab = new Lab();
+    lab.runScript("new\nnew");
+    const snapshot = lab.snapshot();
+    let rejected = false;
+    try { lab.prepareScript("register lv3\nnew\ninvalid-verb"); } catch { rejected = true; }
+    checks++;
+    if (!rejected || lab.snapshot() !== snapshot) {
+        fail("prepareScript", "invalid input must leave the open bench intact");
+    }
+    const prepared = JSON.parse(lab.prepareScript("register lv2\nnew"));
+    checks++;
+    if (lab.snapshot() !== snapshot || prepared.register !== "lv2"
+        || prepared.steps[0]?.source_line !== 2 || prepared.scene.vessels.length !== 2) {
+        fail("prepareScript", "preparation must start on an empty bench without installing it");
+    }
+    lab.restore(prepared.snapshot, prepared.register);
+    checks++;
+    if (JSON.parse(lab.state()).vessels.length !== 2) {
+        fail("prepareScript", "restore must install the prepared bench");
+    }
+}
+
 // --- hello carries the pack inventory (WEB-003) --------------------------
 {
     const lab = new Lab();
@@ -496,8 +520,22 @@ if (!resultsPath) {
 } else {
     const lab = new Lab();
     lab.loadResults(readFileSync(resultsPath));
+    const script = readFileSync("lessons/titration.lab", "utf8");
+    const [baseline, titration] = script.trimEnd().split(/\n(?=titrate )/);
+    lab.runScript(baseline);
+    const fork = lab.snapshot();
+    const op = JSON.parse(lab.parse(titration)).operator;
+    const trial = JSON.parse(lab.previewTitration(JSON.stringify(op)));
+    checks++;
+    if (lab.snapshot() !== fork) fail("preview_titration", "the preview changed the active bench");
+    const run = JSON.parse(lab.step(JSON.stringify(op)));
+    checks++;
+    if (!trial.charts?.length || JSON.stringify(trial.charts) !== JSON.stringify(run.charts)) {
+        fail("preview_titration", "preview and live titration from the same fork returned different curves");
+    }
+    lab.reset();
     // The exact pre-warmed lesson, so every increment's state is cached.
-    const doc = JSON.parse(lab.runScript(readFileSync("lessons/titration.lab", "utf8")));
+    const doc = JSON.parse(lab.runScript(script));
     const withCharts = doc.steps.filter((s) => Array.isArray(s.charts) && s.charts.length > 0);
     checks++;
     if (withCharts.length === 0) {

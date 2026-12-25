@@ -115,14 +115,45 @@ fn strong_acid_dissolves_calcium_oxalate_and_vinegar_hardly_does() {
     assert!(vinegar > 0.85, "{vinegar}");
 }
 
+/// Oxalic acid by itself follows Seidell's table from ice water to near the
+/// boil, dissolving and coming back out, and a beaker left alone stays as it
+/// is.
 #[test]
 fn oxalic_acid_stops_at_its_solubility_and_crystallises_with_water() {
-    // 11.8 g in 100 mL at 25 C is 0.131 mol.
-    let bench = beaker(&[("H2C2O4", 0.25)]);
-    let dissolved = moles(&bench, "H2C2O4", Phase::Aqueous);
-    assert!((0.115..0.140).contains(&dissolved), "{dissolved}");
-    let crystals = moles(&bench, "oxalic_acid_dihydrate", Phase::Solid);
-    assert!((dissolved + crystals - 0.25).abs() < 1e-4, "{crystals}");
+    let mut solvers = SolverStack::new(kerotakis_stack::standard_solvers(vec![Box::new(
+        PhreeqcEquilibrator::new().expect("engine"),
+    )]));
+    for celsius in [5.0, 25.0, 50.0, 80.0] {
+        let kelvin = Kelvin(celsius + 273.15);
+        let holds = kerotakis_core::solubility::molecule_g_per_100_g("H2C2O4", kelvin.0).unwrap();
+        let mut bench = beaker(&[]);
+        bench.vessels[0].temperature = kelvin;
+        bench.vessels[0].thermal_mode = ThermalMode::Thermostatted(kelvin);
+        let mut held = Vec::new();
+        let pour = Operator::Add {
+            vessel: VesselId(0),
+            species: SpeciesId::new("H2C2O4"),
+            moles: Moles(2.0 * holds / 90.03),
+            at: None,
+        };
+        let wait = Operator::Wait { seconds: 60.0 };
+        for step in [pour, wait.clone(), wait] {
+            bench
+                .step_with(step, &mut solvers, &PermissiveScreen)
+                .expect("step");
+            held.push(moles(&bench, "H2C2O4", Phase::Aqueous));
+        }
+        let water = moles(&bench, "water", Phase::Liquid)
+            * kerotakis_core::constants::WATER_MOLAR_MASS_G_PER_MOL
+            / 100.0;
+        let grams = held[0] * 90.03 / water;
+        assert!(
+            (grams / holds - 1.0).abs() < 0.04,
+            "{celsius}: {grams} {holds}"
+        );
+        assert!((held[2] / held[0] - 1.0).abs() < 1e-3, "{held:?}");
+        assert!(moles(&bench, "oxalic_acid_dihydrate", Phase::Solid) > 0.0);
+    }
 }
 
 #[test]

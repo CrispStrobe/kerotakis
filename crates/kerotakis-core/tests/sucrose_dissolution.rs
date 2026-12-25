@@ -40,17 +40,17 @@ fn room_temperature_capacity_leaves_excess_sugar_as_crystals() {
     // KID-7: the limit is now read at the vessel's own temperature, so this
     // says which temperature it means. The reviewed 20 °C figure is 200 g
     // per 100 mL; a vessel that is not at 20 °C gets a different number, and
-    // that is the point rather than a regression.
+    // that is the point rather than a regression. The water is weighed: 10 mL
+    // by the registry's density, whatever a millilitre holds at 20 or 100 °C.
+    // Dissolving takes 5.5 kJ/mol out of the water since 2026-12-24, so the
+    // syrup ends cooler than its parts and holds a little less.
     let mut bench = Bench::new();
-    step(&mut bench, "add v1 water 10mL @ 20C");
+    step(&mut bench, "add v1 water 9.97g @ 20C");
     step(&mut bench, "add v1 table_sugar 30g @ 20C");
     let dissolved_g = phase_moles(&bench, Phase::Aqueous) * 342.2965;
     let solid_g = phase_moles(&bench, Phase::Solid) * 342.2965;
-    assert!(
-        (dissolved_g - 20.0).abs() < 1e-9,
-        "dissolved {dissolved_g} g"
-    );
-    assert!((solid_g - 10.0).abs() < 1e-9, "solid {solid_g} g");
+    assert!((19.5..20.0).contains(&dissolved_g), "{dissolved_g}");
+    assert!((solid_g - 10.0).abs() < 0.5, "solid {solid_g} g");
     assert!((dissolved_g + solid_g - 30.0).abs() < 1e-9);
 }
 
@@ -59,24 +59,27 @@ fn room_temperature_capacity_leaves_excess_sugar_as_crystals() {
 fn the_same_sugar_and_the_same_water_go_further_when_hot() {
     let capacity_at = |celsius: &str| -> f64 {
         let mut bench = Bench::new();
-        step(&mut bench, &format!("add v1 water 10mL @ {celsius}C"));
+        step(&mut bench, &format!("add v1 water 9.97g @ {celsius}C"));
         step(&mut bench, &format!("add v1 table_sugar 60g @ {celsius}C"));
         phase_moles(&bench, Phase::Aqueous) * 342.2965
     };
     let cold = capacity_at("20");
     let hot = capacity_at("100");
     assert!(
-        (cold - 20.0).abs() < 1e-9,
+        (19.5..20.0).contains(&cold),
         "20 °C holds the reviewed 20 g: {cold}"
     );
+    // The reviewed figure at 100 °C is 48.7 g. Dissolving that much takes 0.7 kJ
+    // out of 42 J/K of water and 75 J/K of sugar, so it ends 6 K cooler, where
+    // the water holds 44 g.
     assert!(
-        (hot - 48.7).abs() < 1e-9,
-        "100 °C holds the reviewed 48.7 g: {hot}"
+        (43.5..45.0).contains(&hot),
+        "100 °C sugar water ends full at 94 °C: {hot}"
     );
     // Nothing is lost either way: what does not dissolve is still there.
     for celsius in ["20", "100"] {
         let mut bench = Bench::new();
-        step(&mut bench, &format!("add v1 water 10mL @ {celsius}C"));
+        step(&mut bench, &format!("add v1 water 9.97g @ {celsius}C"));
         step(&mut bench, &format!("add v1 table_sugar 60g @ {celsius}C"));
         let total =
             (phase_moles(&bench, Phase::Aqueous) + phase_moles(&bench, Phase::Solid)) * 342.2965;

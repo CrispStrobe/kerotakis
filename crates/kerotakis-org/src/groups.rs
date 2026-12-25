@@ -24,6 +24,7 @@ const PATTERNS: &[(&str, &str)] = &[
     ("primary amine", "[NX3H2][CX4]"),
     ("secondary amine", "[NX3H1]([CX4])[CX4]"),
     ("amide", "[NX3][CX3](=[OX1])"),
+    ("alkene", "[CX3]=[CX3]"),
 ];
 
 /// Identify functional groups in a SMILES string.

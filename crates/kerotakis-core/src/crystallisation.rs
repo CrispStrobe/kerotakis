@@ -794,24 +794,39 @@ pub fn dissolvable_moles(vessel: &Vessel, salt: &str, solid_moles: f64) -> Optio
 /// temperature.
 pub fn dissolvable_moles_chilled(vessel: &Vessel, salt: &str, solid_moles: f64) -> Option<f64> {
     let at_this_temperature = dissolvable_moles(vessel, salt, solid_moles)?;
-    let Some(dh_kj) = dissolution_enthalpy_kj(salt).filter(|dh| *dh > 0.0) else {
-        return Some(at_this_temperature);
-    };
-    if matches!(vessel.thermal_mode, crate::ThermalMode::Thermostatted(_)) {
-        return Some(at_this_temperature);
-    }
     let curve = curve_for(salt)?;
     let (lowest, _) = curve.domain_k();
     let (dissolved, water_g) = (dissolved_moles(vessel, curve), liquid_water_g(vessel));
-    let has_room = |x: f64| {
-        let chilled = vessel.temperature_after(-x * dh_kj * 1000.0);
-        curve
-            .capacity_mol(water_g, chilled.max(lowest))
-            .is_some_and(|capacity| dissolved + x <= capacity)
+    Some(dissolving_until_chilled(
+        vessel,
+        salt,
+        at_this_temperature,
+        |chilled, x| {
+            curve
+                .capacity_mol(water_g, chilled.max(lowest))
+                .is_some_and(|capacity| dissolved + x <= capacity)
+        },
+    ))
+}
+
+/// How much of `most` moles goes in before the solution, chilled by it, is
+/// full. `has_room` says whether a solution at a temperature holds as much.
+pub(crate) fn dissolving_until_chilled(
+    vessel: &Vessel,
+    solute: &str,
+    most: f64,
+    has_room: impl Fn(f64, f64) -> bool,
+) -> f64 {
+    let Some(dh_kj) = dissolution_enthalpy_kj(solute).filter(|dh| *dh > 0.0) else {
+        return most;
     };
-    let (mut low, mut high) = (0.0, at_this_temperature);
+    if matches!(vessel.thermal_mode, crate::ThermalMode::Thermostatted(_)) {
+        return most;
+    }
+    let has_room = |x: f64| has_room(vessel.temperature_after(-x * dh_kj * 1000.0), x);
+    let (mut low, mut high) = (0.0, most);
     if has_room(high) {
-        return Some(high);
+        return high;
     }
     for _ in 0..60 {
         let middle = 0.5 * (low + high);
@@ -821,7 +836,7 @@ pub fn dissolvable_moles_chilled(vessel: &Vessel, salt: &str, solid_moles: f64) 
             high = middle;
         }
     }
-    Some(low)
+    low
 }
 
 /// The part of `solid_moles` that goes in whatever its own chill does: what

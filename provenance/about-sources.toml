@@ -330,7 +330,6 @@ evidence = [
     "data/thermo/nbs-nickel-ammines.dat",
     "data/thermo/oxalate-minteq.dat",
     "data/thermo/halogen-oxyanions-minteq.dat",
-    "data/thermo/nbs-ethanol-water-density.tsv",
 ]
 
 [[source]]

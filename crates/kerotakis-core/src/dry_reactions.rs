@@ -1,6 +1,6 @@
 //! Hot dry reactions between a solid and a vapour, decided by formation data.
 //!
-//! Three classes share one decision:
+//! Four classes share one decision:
 //!
 //! * **A vapour takes the oxygen out of a metal oxide.** Hydrogen leaves as
 //!   water, carbon monoxide as carbon dioxide, and an alcohol with a hydrogen
@@ -9,6 +9,9 @@
 //! * **Hot charcoal takes it out as well**, leaving as carbon dioxide, or as
 //!   carbon monoxide where only that is downhill, as over zinc oxide above
 //!   about 990 °C.
+//! * **A more active metal takes it over**, solid from solid: zinc,
+//!   aluminium or magnesium from the oxides of copper, lead and iron, as in
+//!   thermite. Nothing leaves, and the heat stays in the vessel.
 //! * **An acid salt drives out a volatile acid.** A hydrogen sulfate heated
 //!   dry with a chloride, bromide or nitrate leaves the neutral sulfate, and
 //!   the acid goes off as gas.
@@ -233,6 +236,57 @@ pub const REDUCTANTS: &[Reductant] = &[
     carbon("graphite", "CO", (1.0, 1.0)),
 ];
 
+/// A metal that takes the oxygen out of another metal's oxide: how much of it
+/// takes up one oxygen atom, the oxide it becomes and how much of that.
+#[derive(Debug, Clone, Copy)]
+pub struct MetalReductant {
+    pub key: &'static str,
+    pub per_oxygen: f64,
+    pub oxide: &'static str,
+    pub oxide_per_oxygen: f64,
+    /// Temperature below which the pair does not start. Solid grains under
+    /// their skins of oxide meet only at points, so the metal has to melt;
+    /// iron, which does not, needs red heat. Estimate.
+    pub onset_k: f64,
+}
+
+/// Ordered with the most active first: where two are present, the one that
+/// holds oxygen tighter gets it.
+pub const METAL_REDUCTANTS: &[MetalReductant] = &[
+    metal("Mg", 1.0, "MgO", 1.0, 923.15),
+    metal("Al", 2.0 / 3.0, "Al2O3", 1.0 / 3.0, 933.47),
+    metal("Zn", 1.0, "ZnO", 1.0, 692.68),
+    metal("Fe", 0.75, "Fe3O4", 0.25, CARBON_ONSET_K),
+];
+
+const fn metal(
+    key: &'static str,
+    per_oxygen: f64,
+    oxide: &'static str,
+    oxide_per_oxygen: f64,
+    onset_k: f64,
+) -> MetalReductant {
+    MetalReductant {
+        key,
+        per_oxygen,
+        oxide,
+        oxide_per_oxygen,
+        onset_k,
+    }
+}
+
+/// The oxides a metal is let loose on, each down to its metal in one go: the
+/// step through magnetite is not seen in a reaction that runs white-hot.
+/// Zinc oxide and the oxides above it are left out, because their metals
+/// would boil or need more heat than a crucible gets.
+pub const METAL_OXIDES: &[Oxide] = &[
+    oxide("CuO", 1.0, "Cu", 1.0, COPPER_OXIDE_ONSET_K),
+    oxide("Cu2O", 1.0, "Cu", 2.0, COPPER_OXIDE_ONSET_K),
+    oxide("PbO", 1.0, "Pb", 1.0, OTHER_OXIDE_ONSET_K),
+    oxide("Fe2O3", 1.0 / 3.0, "Fe", 2.0 / 3.0, OTHER_OXIDE_ONSET_K),
+    oxide("Fe3O4", 0.25, "Fe", 0.75, OTHER_OXIDE_ONSET_K),
+];
+
 /// Hydrogen salt of a non-volatile acid and the neutral salt it leaves.
 pub const ACID_SALTS: &[(&str, &str)] = &[("NaHSO4", "Na2SO4"), ("KHSO4", "K2SO4")];
 
@@ -352,6 +406,18 @@ pub fn reduction(oxide: &Oxide, r: &Reductant) -> Reaction {
     Reaction { terms }
 }
 
+/// One metal taking the oxygen of another's oxide, per oxygen atom.
+pub fn metal_reduction(oxide: &Oxide, m: &MetalReductant) -> Reaction {
+    Reaction {
+        terms: vec![
+            (m.key, -m.per_oxygen, Phase::Solid),
+            (oxide.key, -oxide.per_oxygen, Phase::Solid),
+            (oxide.metal, oxide.metal_per_oxygen, Phase::Solid),
+            (m.oxide, m.oxide_per_oxygen, Phase::Solid),
+        ],
+    }
+}
+
 pub fn displacement(
     salt: (&'static str, &'static str, &'static str),
     acid_salt: (&'static str, &'static str),
@@ -441,6 +507,10 @@ struct Planned {
     /// Heat taken up per unit of reaction as the reagents stand, J.
     heat_j: f64,
     copper: bool,
+    /// It leaves a metal, not a lower oxide or a salt.
+    metal: bool,
+    /// Solids into solids: no gas carries heat away.
+    between_solids: bool,
 }
 
 /// The extent the available heat allows, for a reaction that takes heat.
@@ -489,6 +559,29 @@ fn planned_reduction(vessel: &Vessel, oxide: &Oxide, r: &Reductant) -> Option<Pl
         extent,
         heat_j,
         copper: oxide.metal == "Cu",
+        metal: crate::displacement::is_elemental_metal(oxide.metal),
+        between_solids: false,
+    })
+}
+
+fn planned_metal_reduction(vessel: &Vessel, oxide: &Oxide, m: &MetalReductant) -> Option<Planned> {
+    // Once lit, the reaction carries itself through the charge.
+    let hot = vessel.ignition || vessel.temperature.0 >= m.onset_k.max(oxide.onset_k);
+    if m.key == oxide.metal || !hot || held(vessel, "water", &[Phase::Liquid]) > TRACE {
+        return None;
+    }
+    let rx = metal_reduction(oxide, m);
+    let extent = limiting(vessel, &rx);
+    if extent <= TRACE || rx.gibbs_kj(vessel.temperature.0) >= 0.0 {
+        return None;
+    }
+    Some(Planned {
+        heat_j: rx.enthalpy_entropy().0 * 1000.0,
+        reaction: rx,
+        extent,
+        copper: oxide.metal == "Cu",
+        metal: crate::displacement::is_elemental_metal(oxide.metal),
+        between_solids: true,
     })
 }
 
@@ -519,6 +612,8 @@ fn planned_displacement(
         extent,
         heat_j,
         copper: false,
+        metal: false,
+        between_solids: false,
     })
 }
 
@@ -526,6 +621,7 @@ fn planned_displacement(
 /// acid salts need a dry vessel, because in water both salts are only ions.
 fn next(vessel: &Vessel) -> Option<Planned> {
     if vessel.temperature.0 < COPPER_OXIDE_ONSET_K
+        && !vessel.ignition
         && vessel.thermal_state.hot_contact.is_none()
         && !ACID_SALTS
             .iter()
@@ -536,7 +632,13 @@ fn next(vessel: &Vessel) -> Option<Planned> {
     let reduced = OXIDES
         .iter()
         .flat_map(|o| REDUCTANTS.iter().map(move |r| (o, r)))
-        .find_map(|(o, r)| planned_reduction(vessel, o, r));
+        .find_map(|(o, r)| planned_reduction(vessel, o, r))
+        .or_else(|| {
+            METAL_REDUCTANTS
+                .iter()
+                .flat_map(|m| METAL_OXIDES.iter().map(move |o| (o, m)))
+                .find_map(|(o, m)| planned_metal_reduction(vessel, o, m))
+        });
     if reduced.is_some() || held(vessel, "water", &[Phase::Liquid]) > TRACE {
         return reduced;
     }
@@ -552,6 +654,7 @@ pub fn fires(vessel: &Vessel) -> bool {
 
 pub fn apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
     let mut moved = false;
+    let mut burnt = 0.0;
     // A row can fire once per oxide step or salt pair; the bound only stops
     // a sealed vessel from creeping on in ever smaller corrections.
     for _ in 0..16 {
@@ -580,12 +683,24 @@ pub fn apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
             vessel: vessel.id,
             equation: plan.reaction.equation(),
         });
+        if let Some(start) = vessel.step_start.as_mut() {
+            start.metal_made |= plan.metal;
+        }
         if plan.copper {
             vessel.thermal_state.copper_reduced_from_oxide = true;
         }
         if matches!(vessel.thermal_mode, ThermalMode::Adiabatic) && vessel.heat_capacity() > 0.0 {
+            let released = -plan.heat_j * plan.extent;
+            // Lit, the charge glows of itself and the crucible takes the heat
+            // up: the spark warmed a spot, not the vessel.
+            if plan.between_solids && vessel.ignition {
+                if let Some(cold) = vessel.lit_from.take() {
+                    vessel.temperature = cold;
+                }
+                burnt += released;
+            }
             let from = vessel.temperature;
-            let to = Kelvin(vessel.temperature_after(-plan.heat_j * plan.extent));
+            let to = Kelvin(vessel.temperature_after(released));
             if (to.0 - from.0).abs() > 1e-6 {
                 vessel.temperature = to;
                 events.push(Event::TemperatureChanged {
@@ -595,6 +710,27 @@ pub fn apply(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
                 });
             }
         }
+    }
+    if burnt > 0.0 {
+        events.push(Event::ThermalEquilibrium {
+            vessel: vessel.id,
+            temperature: vessel.temperature,
+            reaction_energy_j: Some(burnt),
+            holds_nothing: false,
+            provenance: crate::vessel::Provenance::new(
+                "Dry reactions (Kerotakis)",
+                "NASA CEA thermo.inp",
+                Phrase::bare(
+                    "provenance.model.dry-reaction",
+                    "formation enthalpies at 25 °C; the crucible and its charge share the heat",
+                ),
+                Vec::new(),
+                Phrase::bare(
+                    "routing.dry-reaction",
+                    "one metal takes the oxygen of another's oxide, solid from solid",
+                ),
+            ),
+        });
     }
     if moved {
         events.push(Event::not_modeled(

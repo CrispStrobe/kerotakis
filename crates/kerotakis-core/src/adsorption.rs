@@ -255,7 +255,7 @@ fn dissolved_mg_at_equilibrium(isotherm: &Isotherm, total_mg: f64, litres: f64, 
 /// difference between the solution and the bound ledger.
 pub fn equilibrate(vessel: &mut Vessel) -> Vec<Event> {
     let mut events = Vec::new();
-    let litres = vessel.liquid_volume().0;
+    let litres = vessel.solvent_volume().0;
     for isotherm in ISOTHERMS {
         let sorbate_id = SpeciesId::new(isotherm.sorbate);
         let Some(sorbate) = species::lookup(&sorbate_id) else {
@@ -358,7 +358,7 @@ fn release(vessel: &mut Vessel, sorbent: &str, sorbate: &SpeciesId, moles: f64) 
 
 /// Whether any curated pair in this vessel is away from its isotherm.
 pub fn applies(vessel: &Vessel) -> bool {
-    let litres = vessel.liquid_volume().0;
+    let litres = vessel.solvent_volume().0;
     ISOTHERMS.iter().any(|isotherm| {
         let Some(sorbate) = species::lookup(&SpeciesId::new(isotherm.sorbate)) else {
             return false;

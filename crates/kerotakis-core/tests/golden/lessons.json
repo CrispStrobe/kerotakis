@@ -1,4 +1,56 @@
 {
+  "alkali-flame-predictions": {
+    "event_count": 8,
+    "events_sample": [
+      "v1: +0.0171 mol sodium chloride",
+      "v1: flame test — sodium chloride colours the flame bright yellow",
+      "v2: new vessel",
+      "v2: +0.0134 mol potassium chloride",
+      "v2: flame test — potassium chloride colours the flame lilac",
+      "v3: new vessel",
+      "v3: +0.0236 mol lithium chloride",
+      "v3: flame test — lithium chloride colours the flame crimson red"
+    ],
+    "lesson": "alkali-flame-predictions.lab",
+    "vessels": [
+      {
+        "contents": [
+          {
+            "moles": 0.01711069,
+            "phase": "Solid",
+            "species": "NaCl"
+          }
+        ],
+        "headspace": "Open",
+        "label": "beaker",
+        "temperature_k": 298.15
+      },
+      {
+        "contents": [
+          {
+            "moles": 0.01341364,
+            "phase": "Solid",
+            "species": "KCl"
+          }
+        ],
+        "headspace": "Open",
+        "label": "crucible",
+        "temperature_k": 298.15
+      },
+      {
+        "contents": [
+          {
+            "moles": 0.02359047,
+            "phase": "Solid",
+            "species": "LiCl"
+          }
+        ],
+        "headspace": "Open",
+        "label": "crucible",
+        "temperature_k": 298.15
+      }
+    ]
+  },
   "antacid-suspension": {
     "event_count": 8,
     "events_sample": [
@@ -43,20 +95,17 @@
     ]
   },
   "apple-browning": {
-    "event_count": 12,
+    "event_count": 9,
     "events_sample": [
       "v1: +20.000 g freshly cut apple (7 known ingredient(s))",
       "v1: freshly cut apple surface is 63% browned",
-      "v1: freshly cut apple surface is 86% browned",
-      "v1: A piece of freshly cut apple is in the beaker.",
+      "v1: A piece of freshly cut apple is in the beaker, its cut surface is 63% browned.",
       "v2: new vessel",
       "v2: +0.0100 mol ascorbic acid (vitamin C)",
       "v2: +20.000 g freshly cut apple (7 known ingredient(s))",
-      "v1: freshly cut apple surface is 95% browned",
-      "v1: freshly cut apple surface is 98% browned",
+      "v1: freshly cut apple surface is 86% browned",
       "v2: freshly cut apple surface is 2% browned",
-      "v2: freshly cut apple surface is 3% browned",
-      "v2: There is white ascorbic acid (vitamin C) in the beaker, a piece of freshly cut apple is in the beaker."
+      "v2: There is white ascorbic acid (vitamin C) in the beaker, a piece of freshly cut apple is in the beaker, its cut surface is 2% browned."
     ],
     "lesson": "apple-browning.lab",
     "vessels": [
@@ -341,42 +390,36 @@
     ]
   },
   "borax-snowflake": {
-    "event_count": 22,
+    "event_count": 19,
     "events_sample": [
       "v1: +5.5343 mol water",
-      "v1: +0.1242 mol sodium tetraborate (borax)",
-      "v1: 0.0157 mol sodium tetraborate (borax) dissolved",
-      "v1: not yet modelled — sodium tetraborate (borax) dissolves, but no wired engine speciates it: it contributes nothing to the pH or the ionic strength here, and those numbers are for everything else in the beaker",
-      "v1: 25.0 °C → 81.8 °C",
-      "v1: 25.00 kJ requested; 25.00 kJ delivered — time model not yet coupled",
-      "v1: 0.1086 mol sodium tetraborate (borax) dissolved",
-      "v1: 81.8 °C → 13.6 °C",
-      "v1: 30.00 kJ requested; 30.00 kJ removed — time model not yet coupled",
-      "v1: 0.1146 mol sodium tetraborate (borax) precipitated ↓",
-      "v1: not yet modelled — sodium tetraborate (borax) dissolves, but no wired engine speciates it: it contributes nothing to the pH or the ionic strength here, and those numbers are for everything else in the beaker",
+      "v1: +0.1049 mol borax",
+      "v1: not yet modelled — borax in contact with liquid: no wired solver models this dissolution/reaction",
+      "v1: 25.0 °C → 98.3 °C",
+      "v1: 35.00 kJ requested; 35.00 kJ delivered — time model not yet coupled",
+      "v1: not yet modelled — no measured heat capacity is tabulated for borax, so its share of this heat balance uses an estimate by Kopp's rule (the sum of tabulated atomic contributions, Kopp 1865); the temperature reached is approximate to that extent",
+      "v1: 98.3 °C → 14.5 °C",
+      "v1: 40.00 kJ requested; 40.00 kJ removed — time model not yet coupled",
       "v2: new vessel",
       "v2: +5.5343 mol water",
       "v2: +0.7304 mol sucrose",
-      "v2: 0.6264 mol sucrose dissolved",
-      "v2: not yet modelled — sucrose dissolves, but no wired engine speciates it: it contributes nothing to the pH or the ionic strength here, and those numbers are for everything else in the beaker",
+      "v2: 0.5970 mol sucrose dissolved",
+      "v2: not yet modelled — Some sucrose remains solid here: further dissolution or speciation of this solid is not resolved by a wired engine, so no additional contribution to pH or ionic strength is claimed",
       "v2: 25.0 °C → 57.4 °C",
       "v2: 25.00 kJ requested; 25.00 kJ delivered — time model not yet coupled",
-      "v2: 0.1039 mol sucrose dissolved",
-      "v2: 57.4 °C → 18.5 °C"
+      "v2: 0.1333 mol sucrose dissolved",
+      "v2: 57.4 °C → 18.5 °C",
+      "v2: 30.00 kJ requested; 30.00 kJ removed — time model not yet coupled",
+      "v2: supersaturated — 0.7304 mol sucrose dissolved against a limit of 0.5879 mol at this temperature (1.24× saturation); it stays in solution until something seeds it"
     ],
     "lesson": "borax-snowflake.lab",
     "vessels": [
       {
         "contents": [
           {
-            "moles": 0.00962043,
-            "phase": "Aqueous",
-            "species": "Na2B4O7"
-          },
-          {
-            "moles": 0.11462231,
+            "moles": 0.10488694,
             "phase": "Solid",
-            "species": "Na2B4O7"
+            "species": "Na2B4O7·10H2O"
           },
           {
             "moles": 5.53427699,
@@ -386,7 +429,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 286.7875
+        "temperature_k": 287.6693
       },
       {
         "contents": [
@@ -1915,19 +1958,28 @@
     ]
   },
   "distillation-cut-controls-collection": {
-    "event_count": 11,
+    "event_count": 23,
     "events_sample": [
       "v1: +3.5500 mol water",
       "v1: +0.2000 mol ethanol",
+      "v1: 25.0 °C → 30.9 °C",
+      "v1: heat of mixing released 1714.7 J",
+      "v1: 30.9 °C → 30.8 °C",
       "v1: +0.0500 mol methanol",
+      "v1: 30.8 °C → 31.8 °C",
+      "v1: heat of mixing released 292.4 J",
       "v2: new vessel",
+      "v2: 25.0 °C → 31.8 °C",
       "v1 → v2: 0.030355 mol ethanol + 0.011286 mol methanol + 0.262359 mol water; 370.69 K → 370.94 K; 1 stage(s); 12.236 kJ latent heat. Ideal-liquid Raoult/Rayleigh approximation with constant-latent Clausius-Clapeyron pressures, bounded within 40 K of every normal boiling point. USCG CHRIS June 1999 fields 9.2/9.3/9.12 for additional solvents; existing water/ethanol latent-reference data. Activity coefficients, azeotropes and dissolved-solute boiling shifts are not predicted. Dissolved solids without registered volatility are treated as nonvolatile. Stage enrichment uses a total-reflux composition cascade as a separation approximation, not a literal operating column. Reported energy counts only withdrawn condensate latent heat, excluding reflux/reboiler circulation and sensible heating. Sensible condensate mixing uses the source temperature.",
       "v3: new vessel",
       "v3: +3.5500 mol water",
       "v3: +0.2000 mol ethanol",
+      "v3: 25.0 °C → 30.9 °C",
+      "v3: heat of mixing released 1714.7 J",
+      "v3: 30.9 °C → 30.8 °C",
       "v3: +0.0500 mol methanol",
-      "v4: new vessel",
-      "v3 → v4: 0.058458 mol ethanol + 0.020778 mol methanol + 0.528764 mol water; 370.69 K → 371.18 K; 1 stage(s); 24.486 kJ latent heat. Ideal-liquid Raoult/Rayleigh approximation with constant-latent Clausius-Clapeyron pressures, bounded within 40 K of every normal boiling point. USCG CHRIS June 1999 fields 9.2/9.3/9.12 for additional solvents; existing water/ethanol latent-reference data. Activity coefficients, azeotropes and dissolved-solute boiling shifts are not predicted. Dissolved solids without registered volatility are treated as nonvolatile. Stage enrichment uses a total-reflux composition cascade as a separation approximation, not a literal operating column. Reported energy counts only withdrawn condensate latent heat, excluding reflux/reboiler circulation and sensible heating. Sensible condensate mixing uses the source temperature."
+      "v3: 30.8 °C → 31.8 °C",
+      "v3: heat of mixing released 292.4 J"
     ],
     "lesson": "distillation-cut-controls-collection.lab",
     "vessels": [
@@ -1951,7 +2003,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 304.9764
       },
       {
         "contents": [
@@ -1973,7 +2025,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 304.9764
       },
       {
         "contents": [
@@ -1995,7 +2047,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 304.9764
       },
       {
         "contents": [
@@ -2017,7 +2069,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 304.9764
       }
     ]
   },
@@ -2281,7 +2333,7 @@
       "v2: +101.000 g 3% hydrogen peroxide (2 known ingredient(s))",
       "v2 thermometer: 25.00 °C",
       "v1: 25.0 °C → 26.6 °C",
-      "v1: +1.1069 mol water — 7.0025 mol now in vessel",
+      "v1: +1.1035 mol water — 6.9991 mol now in vessel",
       "v1: +1.000 g dry yeast (1 known ingredient(s))",
       "v1: magnetic stirrer 500 rpm for 10 s — bar tip 0.654 m/s; 100% resuspension",
       "v1: 26.6 °C → 42.9 °C",
@@ -2292,7 +2344,7 @@
       "v1: foam 1.029 L, 28.6 cm high, overflow 0.828 L",
       "v1: 42.9 °C → 42.8 °C",
       "v2: 25.0 °C → 26.7 °C",
-      "v2: +1.1069 mol water — 6.5451 mol now in vessel",
+      "v2: +1.1035 mol water — 6.5417 mol now in vessel",
       "v2: +1.000 g dry yeast (1 known ingredient(s))"
     ],
     "lesson": "elephant-toothpaste.lab",
@@ -2310,14 +2362,14 @@
             "species": "catalase"
           },
           {
-            "moles": 7.09158936,
+            "moles": 7.08823687,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 314.9664
+        "temperature_k": 314.9694
       },
       {
         "contents": [
@@ -2332,14 +2384,14 @@
             "species": "catalase"
           },
           {
-            "moles": 6.63419275,
+            "moles": 6.63084026,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 316.0466
+        "temperature_k": 316.0503
       }
     ]
   },
@@ -2356,23 +2408,23 @@
       "v2: +6.02 mmol potassium iodide",
       "v2: 6.02 mmol potassium iodide dissolved",
       "v1: 25.0 °C → 25.1 °C",
-      "v1: 0.000141 mol O2 produced (1.413e-5 mol/s)",
-      "v1: peroxide-decomposition released 27.76 J",
+      "v1: 0.000141 mol O2 produced (1.412e-5 mol/s)",
+      "v1: peroxide-decomposition released 27.74 J",
       "v1: 141 µmol reacted in 10 s, sped up by potassium iodide  —  2 H₂O₂ → 2 H₂O + O₂↑",
       "v1: 141 µmol oxygen ↑ (gas escapes the open vessel)",
       "v1: foam 0.003 L, 0.1 cm high, overflow 0.000 L",
       "v2: 25.0 °C → 25.2 °C",
-      "v2: 0.000567 mol O2 produced (5.665e-5 mol/s)",
-      "v2: peroxide-decomposition released 111.27 J",
-      "v2: 567 µmol reacted in 10 s, sped up by potassium iodide  —  2 H₂O₂ → 2 H₂O + O₂↑",
-      "v2: 567 µmol oxygen ↑ (gas escapes the open vessel)"
+      "v2: 0.000565 mol O2 produced (5.649e-5 mol/s)",
+      "v2: peroxide-decomposition released 110.94 J",
+      "v2: 565 µmol reacted in 10 s, sped up by potassium iodide  —  2 H₂O₂ → 2 H₂O + O₂↑",
+      "v2: 565 µmol oxygen ↑ (gas escapes the open vessel)"
     ],
     "lesson": "elephant-toothpaste-catalyst-dose.lab",
     "vessels": [
       {
         "contents": [
           {
-            "moles": 0.08880879,
+            "moles": 0.088809,
             "phase": "Liquid",
             "species": "H2O2"
           },
@@ -2382,19 +2434,19 @@
             "species": "KI"
           },
           {
-            "moles": 5.89592517,
+            "moles": 5.89592496,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.2113
+        "temperature_k": 298.2112
       },
       {
         "contents": [
           {
-            "moles": 0.08795838,
+            "moles": 0.08796171,
             "phase": "Liquid",
             "species": "H2O2"
           },
@@ -2404,14 +2456,14 @@
             "species": "KI"
           },
           {
-            "moles": 5.89677558,
+            "moles": 5.89677226,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.3954
+        "temperature_k": 298.3947
       }
     ]
   },
@@ -2550,16 +2602,20 @@
     ]
   },
   "equilibrium-can-run-backward": {
-    "event_count": 9,
+    "event_count": 13,
     "events_sample": [
       "v1: +0.0100 mol acetic acid",
       "v1: +0.0100 mol ethanol",
-      "v1: esterification ran — CH3COOH + C2H5OH ⇌ CH3COOC2H5 + H2O (0.007 mol reacted)",
+      "v1: esterification ran — CH3COOH + C2H5OH ⇌ CH3COOC2H5 + H2O (6.67 mmol reacted)",
+      "v1: 25.0 °C → 23.3 °C",
+      "v1: heat of mixing absorbed 4.1 J",
       "v1: not yet modelled — a mixed solvent that is mostly organic (water is 33% of the liquid): the shipped activity models assume water as the solvent, and in this dielectric environment their equilibrium constants do not apply, so ionic speciation here is reported uncharacterised",
       "v2: new vessel",
       "v2: +0.0100 mol water",
       "v2: +0.0100 mol ethyl acetate",
-      "v2: esterification ran — CH3COOH + C2H5OH ⇌ CH3COOC2H5 + H2O (-0.003 mol reacted)",
+      "v2: esterification ran — CH3COOH + C2H5OH ⇌ CH3COOC2H5 + H2O (-3.33 mmol reacted)",
+      "v2: 25.0 °C → 23.3 °C",
+      "v2: heat of mixing absorbed 4.1 J",
       "v2: not yet modelled — a mixed solvent that is mostly organic (water is 33% of the liquid): the shipped activity models assume water as the solvent, and in this dielectric environment their equilibrium constants do not apply, so ionic speciation here is reported uncharacterised"
     ],
     "lesson": "equilibrium-can-run-backward.lab",
@@ -2589,7 +2645,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 296.4542
       },
       {
         "contents": [
@@ -2616,7 +2672,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 296.4542
       }
     ]
   },
@@ -2810,17 +2866,17 @@
     "event_count": 14,
     "events_sample": [
       "v1: 25.0 °C → 20.0 °C",
-      "v1: +5.5343 mol water",
+      "v1: +5.5407 mol water",
       "v1 thermometer: 20.00 °C",
-      "v1: 20.0 °C → 50.0 °C",
-      "v1: +5.5343 mol water — 11.0686 mol now in vessel",
-      "v1 thermometer: 50.01 °C",
-      "v1 balance: 199.40 g",
+      "v1: 20.0 °C → 49.6 °C",
+      "v1: +5.3941 mol water — 10.9348 mol now in vessel",
+      "v1 thermometer: 49.61 °C",
+      "v1 balance: 196.99 g",
       "v2: new vessel",
-      "v2: 25.0 °C → 50.0 °C",
+      "v2: 25.0 °C → 49.6 °C",
       "v1 → v2: 50% of the liquid",
-      "v2 thermometer: 50.01 °C",
-      "v2: 50.0 °C → 49.8 °C",
+      "v2 thermometer: 49.61 °C",
+      "v2: 49.6 °C → 49.4 °C",
       "v2: +0.0856 mol sodium chloride",
       "v2: 0.0856 mol sodium chloride dissolved"
     ],
@@ -2829,14 +2885,14 @@
       {
         "contents": [
           {
-            "moles": 5.53427699,
+            "moles": 5.46739365,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 323.1643
+        "temperature_k": 322.7619
       },
       {
         "contents": [
@@ -2846,14 +2902,14 @@
             "species": "NaCl"
           },
           {
-            "moles": 5.53427699,
+            "moles": 5.46739365,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 322.9068
+        "temperature_k": 322.5055
       }
     ]
   },
@@ -3381,34 +3437,44 @@
     ]
   },
   "hand-warmer": {
-    "event_count": 7,
+    "event_count": 12,
     "events_sample": [
-      "v1: +2.7671 mol water",
-      "v1: +0.4876 mol sodium acetate",
+      "v1: 25.0 °C → 60.0 °C",
+      "v1: +2.7287 mol water",
+      "v1: 60.0 °C → 53.8 °C",
+      "v1: +0.5486 mol sodium acetate",
       "v1: not yet modelled — sodium acetate in contact with liquid: no wired solver models this dissolution/reaction",
+      "v1 thermometer: 53.85 °C",
+      "v1: 100% of the suspended particles settle in 36000 s",
+      "v1: 53.8 °C → 25.0 °C",
       "v1 thermometer: 25.00 °C",
-      "v1: 25.0 °C → -23.2 °C",
-      "v1: 12.00 kJ requested; 12.00 kJ removed — time model not yet coupled",
-      "v1 thermometer: -23.24 °C"
+      "v1: +735 µmol sodium acetate trihydrate",
+      "v1: not yet modelled — sodium acetate trihydrate in contact with liquid: no wired solver models this dissolution/reaction",
+      "v1 thermometer: 25.00 °C"
     ],
     "lesson": "hand-warmer.lab",
     "vessels": [
       {
         "contents": [
           {
-            "moles": 0.4876027,
+            "moles": 0.00073487,
+            "phase": "Solid",
+            "species": "NaCH3COO·3H2O"
+          },
+          {
+            "moles": 0.54855304,
             "phase": "Solid",
             "species": "NaOAc"
           },
           {
-            "moles": 2.7671385,
+            "moles": 2.72872914,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 249.9074
+        "temperature_k": 298.15
       }
     ]
   },
@@ -3697,16 +3763,14 @@
     ]
   },
   "heating-proteins": {
-    "event_count": 17,
+    "event_count": 15,
     "events_sample": [
       "v1: 25.0 °C → 20.0 °C",
       "v1: +20.000 g egg white (raw) (2 known ingredient(s))",
-      "v1: 444 µmol D-glucose (dextrose) dissolved",
       "v1: The liquid is colourless and clear.",
       "v2: new vessel",
       "v2: 25.0 °C → 70.0 °C",
       "v2: +20.000 g egg white (raw) (2 known ingredient(s))",
-      "v2: 444 µmol D-glucose (dextrose) dissolved",
       "v2: The liquid is white and so cloudy you cannot see through it, the protein in egg white (raw) has denatured and coagulated into an opaque white solid.",
       "v3: new vessel",
       "v3: 25.0 °C → 20.0 °C",
@@ -3783,24 +3847,24 @@
     "event_count": 39,
     "events_sample": [
       "v1: 25.0 °C → 80.0 °C",
-      "v1: +11.0686 mol water",
+      "v1: +10.7883 mol water",
       "v2: new vessel",
       "v2: 25.0 °C → 20.0 °C",
-      "v2: +11.0686 mol water",
+      "v2: +11.0813 mol water",
       "v3: new vessel",
-      "v3: 25.0 °C → 32.0 °C",
-      "v1 (20%) + v2 (80%) → v3 at 32.00 °C",
-      "v3 thermometer: 32.00 °C",
+      "v3: 25.0 °C → 31.7 °C",
+      "v1 (20%) + v2 (80%) → v3 at 31.75 °C",
+      "v3 thermometer: 31.75 °C",
       "v4: new vessel",
       "v4: 25.0 °C → 80.0 °C",
-      "v4: +11.0686 mol water",
+      "v4: +10.7883 mol water",
       "v5: new vessel",
       "v5: 25.0 °C → 20.0 °C",
-      "v5: +11.0686 mol water",
+      "v5: +11.0813 mol water",
       "v6: new vessel",
-      "v6: 25.0 °C → 44.0 °C",
-      "v4 (40%) + v5 (60%) → v6 at 44.01 °C",
-      "v6 thermometer: 44.01 °C",
+      "v6: 25.0 °C → 43.6 °C",
+      "v4 (40%) + v5 (60%) → v6 at 43.62 °C",
+      "v6 thermometer: 43.62 °C",
       "v7: new vessel"
     ],
     "lesson": "hot-share-temperature.lab",
@@ -3808,7 +3872,7 @@
       {
         "contents": [
           {
-            "moles": 8.85484319,
+            "moles": 8.63060362,
             "phase": "Liquid",
             "species": "water"
           }
@@ -3820,7 +3884,7 @@
       {
         "contents": [
           {
-            "moles": 2.2137108,
+            "moles": 2.21626402,
             "phase": "Liquid",
             "species": "water"
           }
@@ -3832,19 +3896,19 @@
       {
         "contents": [
           {
-            "moles": 11.06855398,
+            "moles": 11.02270698,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 305.154
+        "temperature_k": 304.8987
       },
       {
         "contents": [
           {
-            "moles": 6.64113239,
+            "moles": 6.47295271,
             "phase": "Liquid",
             "species": "water"
           }
@@ -3856,7 +3920,7 @@
       {
         "contents": [
           {
-            "moles": 4.42742159,
+            "moles": 4.43252804,
             "phase": "Liquid",
             "species": "water"
           }
@@ -3868,19 +3932,19 @@
       {
         "contents": [
           {
-            "moles": 11.06855398,
+            "moles": 10.96409387,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 317.1596
+        "temperature_k": 316.7744
       },
       {
         "contents": [
           {
-            "moles": 4.42742159,
+            "moles": 4.31530181,
             "phase": "Liquid",
             "species": "water"
           }
@@ -3892,7 +3956,7 @@
       {
         "contents": [
           {
-            "moles": 6.64113239,
+            "moles": 6.64879206,
             "phase": "Liquid",
             "species": "water"
           }
@@ -3904,19 +3968,19 @@
       {
         "contents": [
           {
-            "moles": 11.06855398,
+            "moles": 10.90548075,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 329.1688
+        "temperature_k": 328.7815
       },
       {
         "contents": [
           {
-            "moles": 2.2137108,
+            "moles": 2.1576509,
             "phase": "Liquid",
             "species": "water"
           }
@@ -3928,7 +3992,7 @@
       {
         "contents": [
           {
-            "moles": 8.85484319,
+            "moles": 8.86505608,
             "phase": "Liquid",
             "species": "water"
           }
@@ -3940,14 +4004,14 @@
       {
         "contents": [
           {
-            "moles": 11.06855398,
+            "moles": 10.84686764,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 341.1696
+        "temperature_k": 340.9104
       }
     ]
   },
@@ -4076,28 +4140,28 @@
     ]
   },
   "invisible-ink-boundary": {
-    "event_count": 29,
+    "event_count": 26,
     "events_sample": [
       "v1: +2.000 g paper (1 known ingredient(s))",
       "v1: +2.060 g lemon juice surrogate (5 known ingredient(s))",
       "v1: 2.06 g lemon juice marks 2.00 g paper; the mark is still wet",
-      "v1: 114 µmol D-fructose (fruit sugar) dissolved",
-      "v1: 114 µmol D-glucose (dextrose) dissolved",
-      "v1: 30.1 µmol sucrose dissolved",
       "v1: not yet modelled — cellulose (anhydroglucose unit) stays an undissolved solid: the dissolution route has no reviewed aqueous solubility for it, so none of it is counted as dissolved",
-      "v1: not yet modelled — citric acid stays an undissolved solid: the dissolution route has no reviewed aqueous solubility for it, so none of it is counted as dissolved",
       "v1: 25.0 °C → 217.7 °C",
       "v1: 2.00 kJ requested; 2.00 kJ delivered — time model not yet coupled",
       "v1: not yet modelled — the water is at the boil and leaving as steam, so what is dissolved in the rest is concentrating while you look at it: this bench reports the transition rather than a settled pH for a composition that is still changing",
-      "v1: The liquid is white and so cloudy you cannot see through it, there is white cellulose (anhydroglucose unit) at the bottom, a piece of paper floats on top.",
+      "v1: The liquid is colourless and clear, there is white cellulose (anhydroglucose unit) at the bottom, a piece of paper floats on top.",
       "v1: 0.104 mol water evaporated",
       "v1: the lemon mark is dry and still faint",
+      "v1: 504 µmol citric acid precipitated ↓",
       "v1: 114 µmol D-fructose (fruit sugar) precipitated ↓",
       "v1: 114 µmol D-glucose (dextrose) precipitated ↓",
       "v1: 30.1 µmol sucrose precipitated ↓",
-      "v1: not yet modelled — the dry residue is booked as D-fructose (fruit sugar), D-glucose (dextrose) and sucrose: a dissolved molecule dries to its own solid, and ions that share one common partner can form only these salts; the residue is booked anhydrous, so any water of crystallisation a real dish keeps and the heat of crystallisation at dryness are not modelled",
+      "v1: not yet modelled — the dry residue is booked as citric acid, D-fructose (fruit sugar), D-glucose (dextrose) and sucrose: a dissolved molecule dries to its own solid, and ions that share one common partner can form only these salts; the residue is booked anhydrous, so any water of crystallisation a real dish keeps and the heat of crystallisation at dryness are not modelled",
       "v1: not yet modelled — sucrose heated above its decomposition temperature (188 °C): this bench has no reviewed products and reaction enthalpy for its decomposition, so the solid shown is not a prediction that it survives the heat",
-      "v1: 217.7 °C → 1065.1 °C"
+      "v1: 217.7 °C → 1065.1 °C",
+      "v1: 2.00 kJ requested; 2.00 kJ delivered — time model not yet coupled",
+      "v1: the dry lemon mark is 100% brown at 1338.2 K",
+      "v1: not yet modelled — sucrose heated above its decomposition temperature (188 °C): this bench has no reviewed products and reaction enthalpy for its decomposition, so the solid shown is not a prediction that it survives the heat"
     ],
     "lesson": "invisible-ink-boundary.lab",
     "vessels": [
@@ -4229,7 +4293,7 @@
     ]
   },
   "kitchen-ph": {
-    "event_count": 25,
+    "event_count": 17,
     "events_sample": [
       "v1: +50.300 g 5% white vinegar (2 known ingredient(s))",
       "v1: not yet modelled — the pH meter reads nothing — no aqueous solution has been characterised in this vessel",
@@ -4244,13 +4308,10 @@
       "v3: not yet modelled — the pH meter reads nothing — no aqueous solution has been characterised in this vessel",
       "v4: new vessel",
       "v4: +51.500 g lemon juice surrogate (5 known ingredient(s))",
-      "v4: 2.86 mmol D-fructose (fruit sugar) dissolved",
-      "v4: 2.86 mmol D-glucose (dextrose) dissolved",
-      "v4: 752 µmol sucrose dissolved",
-      "v4: not yet modelled — citric acid stays an undissolved solid: the dissolution route has no reviewed aqueous solubility for it, so none of it is counted as dissolved",
       "v4: not yet modelled — the pH meter reads nothing — no aqueous solution has been characterised in this vessel",
       "v5: new vessel",
-      "v5: +52.250 g apple juice surrogate (5 known ingredient(s))"
+      "v5: +52.250 g apple juice surrogate (5 known ingredient(s))",
+      "v5: not yet modelled — the pH meter reads nothing — no aqueous solution has been characterised in this vessel"
     ],
     "lesson": "kitchen-ph.lab",
     "vessels": [
@@ -4309,7 +4370,7 @@
         "contents": [
           {
             "moles": 0.0125987,
-            "phase": "Solid",
+            "phase": "Aqueous",
             "species": "citric_acid"
           },
           {
@@ -4372,13 +4433,12 @@
     ]
   },
   "kitchen-starch-hunt": {
-    "event_count": 26,
+    "event_count": 23,
     "events_sample": [
       "v1: +5.5343 mol water",
       "v1: +2.000 g granulated table sugar (1 known ingredient(s))",
       "v1: 5.84 mmol sucrose dissolved",
       "v1: +2.040 g 1% Lugol iodine solution (3 known ingredient(s))",
-      "v1: 246 µmol potassium iodide dissolved",
       "v1: 80.4 µmol iodine dissolved",
       "v1: the liquid turns from colourless to yellowish-brown",
       "v1: The liquid is yellowish-brown and clear.",
@@ -4387,13 +4447,14 @@
       "v2: +2.000 g wheat flour (1 known ingredient(s))",
       "v2: starch does not react — starch does not dissolve in water: its reviewed solubility is 0 g per 100 mL, which is below anything a beaker would show. It is still all there",
       "v2: +2.040 g 1% Lugol iodine solution (3 known ingredient(s))",
-      "v2: 246 µmol potassium iodide dissolved",
       "v2: 80.4 µmol iodine dissolved",
       "v2: the liquid turns from white to blue-black",
       "v2: The liquid is blue-black and so cloudy you cannot see through it, the flour and water form a thick, sticky dough paste with a developed gluten network.",
       "v3: new vessel",
       "v3: +5.5343 mol water",
-      "v3: +3.000 g flour-and-water dough (1 known ingredient(s))"
+      "v3: +3.000 g flour-and-water dough (1 known ingredient(s))",
+      "v3: starch does not react — starch does not dissolve in water: its reviewed solubility is 0 g per 100 mL, which is below anything a beaker would show. It is still all there",
+      "v3: +2.040 g 1% Lugol iodine solution (3 known ingredient(s))"
     ],
     "lesson": "kitchen-starch-hunt.lab",
     "vessels": [
@@ -4657,21 +4718,13 @@
     ]
   },
   "lemon-cell": {
-    "event_count": 15,
+    "event_count": 7,
     "events_sample": [
       "v1: +51.500 g lemon juice surrogate (5 known ingredient(s))",
-      "v1: 2.86 mmol D-fructose (fruit sugar) dissolved",
-      "v1: 2.86 mmol D-glucose (dextrose) dissolved",
-      "v1: 752 µmol sucrose dissolved",
-      "v1: not yet modelled — citric acid stays an undissolved solid: the dissolution route has no reviewed aqueous solubility for it, so none of it is counted as dissolved",
       "v1: +0.0153 mol zinc",
       "v1: not yet modelled — zinc in contact with liquid: no wired solver models this dissolution/reaction",
       "v2: new vessel",
       "v2: +51.500 g lemon juice surrogate (5 known ingredient(s))",
-      "v2: 2.86 mmol D-fructose (fruit sugar) dissolved",
-      "v2: 2.86 mmol D-glucose (dextrose) dissolved",
-      "v2: 752 µmol sucrose dissolved",
-      "v2: not yet modelled — citric acid stays an undissolved solid: the dissolution route has no reviewed aqueous solubility for it, so none of it is counted as dissolved",
       "v2: +0.0157 mol copper",
       "v1–v2: no cell — v1 has Zn but none of its ion in solution: a metal in water that does not contain its own ion has no defined potential here"
     ],
@@ -4686,7 +4739,7 @@
           },
           {
             "moles": 0.0125987,
-            "phase": "Solid",
+            "phase": "Aqueous",
             "species": "citric_acid"
           },
           {
@@ -4723,7 +4776,7 @@
           },
           {
             "moles": 0.0125987,
-            "phase": "Solid",
+            "phase": "Aqueous",
             "species": "citric_acid"
           },
           {
@@ -4754,7 +4807,7 @@
     ]
   },
   "lemonade-indicator": {
-    "event_count": 14,
+    "event_count": 10,
     "events_sample": [
       "v1: +5.5343 mol water",
       "v1: +1.00 mmol sodium hydroxide",
@@ -4763,12 +4816,8 @@
       "v1: The liquid is colourless and cloudy. Colour is incomplete: a finite aqueous pH is required for bromothymol blue.",
       "v2: new vessel",
       "v2: +103.000 g lemon juice surrogate (5 known ingredient(s))",
-      "v2: 5.72 mmol D-fructose (fruit sugar) dissolved",
-      "v2: 5.72 mmol D-glucose (dextrose) dissolved",
-      "v2: 1.50 mmol sucrose dissolved",
-      "v2: not yet modelled — citric acid stays an undissolved solid: the dissolution route has no reviewed aqueous solubility for it, so none of it is counted as dissolved",
       "v2: +10.0 µmol bromothymol blue",
-      "v2: The liquid is white and so cloudy you cannot see through it. Colour is incomplete: a finite aqueous pH is required for bromothymol blue.",
+      "v2: The liquid is colourless and clear. Colour is incomplete: a finite aqueous pH is required for bromothymol blue.",
       "v2: not yet modelled — the pH meter reads nothing — no aqueous solution has been characterised in this vessel"
     ],
     "lesson": "lemonade-indicator.lab",
@@ -4804,7 +4853,7 @@
           },
           {
             "moles": 0.0251974,
-            "phase": "Solid",
+            "phase": "Aqueous",
             "species": "citric_acid"
           },
           {
@@ -5609,25 +5658,23 @@
     ]
   },
   "naked-egg-osmosis": {
-    "event_count": 18,
+    "event_count": 16,
     "events_sample": [
       "v1: +8.3264 mol water",
       "v1: +50.000 g naked egg membrane surrogate (2 known ingredient(s))",
       "v1: naked egg membrane surrogate exchanged 0.005981 mol water (+0.108 g)",
-      "v1: naked egg membrane surrogate exchanged 0.005995 mol water (+0.108 g)",
       "v1: The liquid is colourless and clear, a piece of naked egg membrane surrogate is at the bottom.",
       "v2: new vessel",
       "v2: +5.5509 mol water",
       "v2: +1.0000 mol sucrose",
-      "v2: 0.6283 mol sucrose dissolved",
-      "v2: not yet modelled — sucrose dissolves, but no wired engine speciates it: it contributes nothing to the pH or the ionic strength here, and those numbers are for everything else in the beaker",
+      "v2: 0.6015 mol sucrose dissolved",
+      "v2: not yet modelled — Some sucrose remains solid here: further dissolution or speciation of this solid is not resolved by a wired engine, so no additional contribution to pH or ionic strength is claimed",
       "v2: +50.000 g naked egg membrane surrogate (2 known ingredient(s))",
-      "v1: naked egg membrane surrogate exchanged 0.006010 mol water (+0.108 g)",
-      "v1: naked egg membrane surrogate exchanged 0.006025 mol water (+0.109 g)",
+      "v2: 0.0157 mol sucrose dissolved",
+      "v1: naked egg membrane surrogate exchanged 0.005995 mol water (+0.108 g)",
       "v2: 100% of the suspended particles settle in 3600 s",
       "v2: naked egg membrane surrogate exchanged -0.039870 mol water (-0.718 g)",
-      "v2: naked egg membrane surrogate exchanged -0.039220 mol water (-0.707 g)",
-      "v2: 8.95 mmol sucrose dissolved",
+      "v2: 4.73 mmol sucrose dissolved",
       "v2: The liquid is colourless and clear, there is white sucrose at the bottom, a piece of naked egg membrane surrogate floats on top."
     ],
     "lesson": "naked-egg-osmosis.lab",
@@ -5635,7 +5682,7 @@
       {
         "contents": [
           {
-            "moles": 8.30238441,
+            "moles": 8.3144189,
             "phase": "Liquid",
             "species": "water"
           }
@@ -5647,17 +5694,17 @@
       {
         "contents": [
           {
-            "moles": 0.63724915,
+            "moles": 0.6219015,
             "phase": "Aqueous",
             "species": "sucrose"
           },
           {
-            "moles": 0.36275085,
+            "moles": 0.3780985,
             "phase": "Solid",
             "species": "sucrose"
           },
           {
-            "moles": 5.63001976,
+            "moles": 5.5908002,
             "phase": "Liquid",
             "species": "water"
           }
@@ -5809,7 +5856,7 @@
       "v1 balance: 208.55 g",
       "v2: new vessel",
       "v2: +0.0100 mol potassium permanganate",
-      "v2: +0.8563 mol ethanol",
+      "v2: +0.8517 mol ethanol",
       "v2: not yet modelled — potassium permanganate in contact with liquid: no wired solver models this dissolution/reaction",
       "v3: new vessel",
       "v3: +5.5343 mol water",
@@ -5855,7 +5902,7 @@
             "species": "KMnO4"
           },
           {
-            "moles": 0.85632421,
+            "moles": 0.85169092,
             "phase": "Liquid",
             "species": "ethanol"
           }
@@ -5975,14 +6022,22 @@
     ]
   },
   "one-thing-at-a-time": {
-    "event_count": 6,
+    "event_count": 14,
     "events_sample": [
       "v1: +5.5343 mol water",
       "v1: +0.0500 mol methanol",
+      "v1: 25.0 °C → 25.8 °C",
+      "v1: heat of mixing released 334.2 J",
+      "v1: 25.8 °C → 25.8 °C",
       "v1: +0.1000 mol ethanol",
+      "v1: 25.8 °C → 27.8 °C",
+      "v1: heat of mixing released 886.4 J",
+      "v1: 27.8 °C → 27.8 °C",
       "v1: +0.0500 mol propanone",
-      "v1: chromatogram — methanol at 63 s, Rf 0.10 (50% area); ethanol at 68 s, Rf 0.22 (100% area); propanone at 115 s, Rf 0.65 (50% area)",
-      "v1: chromatogram — methanol at 63 s, Rf 0.10 (50% area); ethanol at 68 s, Rf 0.22 (100% area); propanone at 115 s, Rf 0.65 (50% area)"
+      "v1: 27.8 °C → 27.7 °C",
+      "v1: heat of mixing absorbed 26.6 J",
+      "v1: chromatogram — methanol at 63 s, Rf 0.10 (50% area); ethanol at 69 s, Rf 0.22 (100% area); propanone at 116 s, Rf 0.65 (50% area)",
+      "v1: chromatogram — methanol at 63 s, Rf 0.10 (50% area); ethanol at 69 s, Rf 0.22 (100% area); propanone at 116 s, Rf 0.65 (50% area)"
     ],
     "lesson": "one-thing-at-a-time.lab",
     "vessels": [
@@ -6011,7 +6066,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 300.8723
       }
     ]
   },
@@ -6115,7 +6170,7 @@
       "v1: +5.5343 mol water",
       "v1: +2.00 mmol sulfuric acid",
       "v1: +200 µmol oxalic acid",
-      "v1: 200 µmol oxalic acid dissolved",
+      "v1: not yet modelled — Some oxalic acid remains solid here: further dissolution or speciation of this solid is not resolved by a wired engine, so no additional contribution to pH or ionic strength is claimed",
       "v1: not yet modelled — the pH meter reads nothing — no aqueous solution has been characterised in this vessel",
       "v1: not yet modelled — potassium permanganate in contact with liquid: no wired solver models this dissolution/reaction",
       "v1: not yet modelled — titration needs an aqueous solver to compute pH after each addition — none is wired"
@@ -6126,7 +6181,7 @@
         "contents": [
           {
             "moles": 0.0002,
-            "phase": "Aqueous",
+            "phase": "Solid",
             "species": "H2C2O4"
           },
           {
@@ -6517,11 +6572,11 @@
     "events_sample": [
       "v1: +2.0000 mol water",
       "v1: +1.00 mmol iodine",
-      "v1: 48.3 µmol iodine dissolved",
-      "v1: not yet modelled — iodine dissolves, but no wired engine speciates it: it contributes nothing to the pH or the ionic strength here, and those numbers are for everything else in the beaker",
+      "v1: 48.2 µmol iodine dissolved",
+      "v1: not yet modelled — Some iodine remains solid here: further dissolution or speciation of this solid is not resolved by a wired engine, so no additional contribution to pH or ionic strength is claimed",
       "v1: the liquid turns from colourless to yellowish-brown",
       "v2: new vessel",
-      "v1 -> v2: 0.5000 mol hexane, divided across 4 ideal extraction stage(s) — iodine: 100.0% extracted (97.9% in one equal-total-solvent stage), K=26.000",
+      "v1 -> v2: 0.5000 mol hexane, divided across 4 ideal extraction stage(s) — iodine: 99.98% extracted (97.93% in one equal-total-solvent stage), K=26.000",
       "v1: the liquid turns from yellowish-brown to yellow"
     ],
     "lesson": "repeated-liquid-extraction.lab",
@@ -6529,7 +6584,7 @@
       {
         "contents": [
           {
-            "moles": 2.1e-7,
+            "moles": 2e-7,
             "phase": "Aqueous",
             "species": "I2"
           },
@@ -6546,7 +6601,7 @@
       {
         "contents": [
           {
-            "moles": 0.00099979,
+            "moles": 0.0009998,
             "phase": "Aqueous",
             "species": "I2"
           },
@@ -6563,38 +6618,40 @@
     ]
   },
   "rock-candy": {
-    "event_count": 18,
+    "event_count": 22,
     "events_sample": [
       "v1: +5.5343 mol water",
       "v1: +300.000 g granulated table sugar (1 known ingredient(s))",
-      "v1: 0.6264 mol sucrose dissolved",
-      "v1: not yet modelled — sucrose dissolves, but no wired engine speciates it: it contributes nothing to the pH or the ionic strength here, and those numbers are for everything else in the beaker",
+      "v1: 0.5986 mol sucrose dissolved",
+      "v1: not yet modelled — Some sucrose remains solid here: further dissolution or speciation of this solid is not resolved by a wired engine, so no additional contribution to pH or ionic strength is claimed",
       "v2: new vessel",
       "v2: 25.0 °C → 95.0 °C",
-      "v2: +5.5343 mol water",
-      "v2: 95.0 °C → 59.7 °C",
+      "v2: +5.3391 mol water",
+      "v2: 95.0 °C → 59.1 °C",
       "v2: +300.000 g granulated table sugar (1 known ingredient(s))",
-      "v2: 0.8764 mol sucrose dissolved",
-      "v2: 59.7 °C → 24.1 °C",
-      "v2: 30.00 kJ requested; 30.00 kJ removed — time model not yet coupled",
-      "v2: supersaturated — 0.8764 mol sucrose dissolved against a limit of 0.6186 mol at this temperature (1.42× saturation); it stays in solution until something seeds it",
+      "v2: 0.7605 mol sucrose dissolved",
+      "v2: not yet modelled — Some sucrose remains solid here: further dissolution or speciation of this solid is not resolved by a wired engine, so no additional contribution to pH or ionic strength is claimed",
+      "v2: 59.1 °C → 95.4 °C",
+      "v2: 30.00 kJ requested; 30.00 kJ delivered — time model not yet coupled",
+      "v2: 0.1160 mol sucrose dissolved",
+      "v2: 95.4 °C → 28.9 °C",
+      "v2: 55.00 kJ requested; 55.00 kJ removed — time model not yet coupled",
+      "v2: supersaturated — 0.8764 mol sucrose dissolved against a limit of 0.6116 mol at this temperature (1.43× saturation); it stays in solution until something seeds it",
       "v2: The liquid is colourless and clear.",
       "v2: +1.000 g granulated table sugar (1 known ingredient(s))",
-      "v2: 0.2579 mol sucrose precipitated ↓",
-      "v2: not yet modelled — sucrose dissolves, but no wired engine speciates it: it contributes nothing to the pH or the ionic strength here, and those numbers are for everything else in the beaker",
-      "v2: The liquid is white and so cloudy you cannot see through it."
+      "v2: 0.2648 mol sucrose precipitated ↓"
     ],
     "lesson": "rock-candy.lab",
     "vessels": [
       {
         "contents": [
           {
-            "moles": 0.62641225,
+            "moles": 0.59856822,
             "phase": "Aqueous",
             "species": "sucrose"
           },
           {
-            "moles": 0.2500209,
+            "moles": 0.27786493,
             "phase": "Solid",
             "species": "sucrose"
           },
@@ -6611,24 +6668,24 @@
       {
         "contents": [
           {
-            "moles": 0.61856837,
+            "moles": 0.61158437,
             "phase": "Aqueous",
             "species": "sucrose"
           },
           {
-            "moles": 0.26078623,
+            "moles": 0.26777023,
             "phase": "Solid",
             "species": "sucrose"
           },
           {
-            "moles": 5.53427699,
+            "moles": 5.33912196,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 297.2323
+        "temperature_k": 302.0104
       }
     ]
   },
@@ -7023,15 +7080,15 @@
     "event_count": 15,
     "events_sample": [
       "v1: 25.0 °C → 0.0 °C",
-      "v1: +5.5343 mol water",
+      "v1: +5.5498 mol water",
       "v1: 0.0 °C → 1.0 °C",
       "v1: +0.3422 mol sodium chloride",
       "v1: 0.3422 mol sodium chloride dissolved",
-      "v1 thermometer: 0.99 °C",
+      "v1 thermometer: 0.98 °C",
       "v1: The liquid is colourless and clear.",
       "v2: new vessel",
       "v2: 25.0 °C → 0.0 °C",
-      "v2: +5.5343 mol water",
+      "v2: +5.5498 mol water",
       "v2: 0.0 °C → 1.6 °C",
       "v2: +0.0584 mol sucrose",
       "v2: 0.0584 mol sucrose dissolved",
@@ -7048,14 +7105,14 @@
             "species": "NaCl"
           },
           {
-            "moles": 5.53427699,
+            "moles": 5.54976284,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 274.136
+        "temperature_k": 274.1333
       },
       {
         "contents": [
@@ -7065,14 +7122,14 @@
             "species": "sucrose"
           },
           {
-            "moles": 5.53427699,
+            "moles": 5.54976284,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 274.7239
+        "temperature_k": 274.7197
       }
     ]
   },
@@ -7262,37 +7319,37 @@
     ]
   },
   "slime": {
-    "event_count": 22,
+    "event_count": 20,
     "events_sample": [
       "v1: +5.5343 mol water",
       "v1: +52.500 g PVA craft glue (2 known ingredient(s))",
-      "v1: not yet modelled — poly(vinyl alcohol) dissolves, but no wired engine speciates it: it contributes nothing to the pH or the ionic strength here, and those numbers are for everything else in the beaker",
+      "v1: not yet modelled — poly(vinyl alcohol) stays an undissolved solid: the dissolution route has no reviewed aqueous solubility for it, so none of it is counted as dissolved",
       "v1: +0.050 g borax powder (1 known ingredient(s))",
-      "v1: 131 µmol sodium tetraborate (borax) dissolved",
+      "v1: not yet modelled — borax in contact with liquid: no wired solver models this dissolution/reaction",
       "v1: magnetic stirrer 500 rpm for 10 s — bar tip 0.654 m/s; 100% resuspension",
       "v2: new vessel",
       "v2: +5.5343 mol water",
       "v2: +52.500 g PVA craft glue (2 known ingredient(s))",
-      "v2: not yet modelled — poly(vinyl alcohol) dissolves, but no wired engine speciates it: it contributes nothing to the pH or the ionic strength here, and those numbers are for everything else in the beaker",
+      "v2: not yet modelled — poly(vinyl alcohol) stays an undissolved solid: the dissolution route has no reviewed aqueous solubility for it, so none of it is counted as dissolved",
       "v2: +0.250 g borax powder (1 known ingredient(s))",
-      "v2: 655 µmol sodium tetraborate (borax) dissolved",
-      "v2: 15% of the poly(vinyl alcohol) is bound into a gel by 0.00065 mol sodium tetraborate (borax) across 11.55 g of polymer",
+      "v2: not yet modelled — borax in contact with liquid: no wired solver models this dissolution/reaction",
       "v2: magnetic stirrer 500 rpm for 10 s — bar tip 0.654 m/s; 100% resuspension",
       "v3: new vessel",
       "v3: +5.5343 mol water",
       "v3: +52.500 g PVA craft glue (2 known ingredient(s))",
-      "v3: not yet modelled — poly(vinyl alcohol) dissolves, but no wired engine speciates it: it contributes nothing to the pH or the ionic strength here, and those numbers are for everything else in the beaker",
+      "v3: not yet modelled — poly(vinyl alcohol) stays an undissolved solid: the dissolution route has no reviewed aqueous solubility for it, so none of it is counted as dissolved",
       "v3: +2.000 g borax powder (1 known ingredient(s))",
-      "v3: 5.24 mmol sodium tetraborate (borax) dissolved"
+      "v3: not yet modelled — borax in contact with liquid: no wired solver models this dissolution/reaction",
+      "v3: magnetic stirrer 500 rpm for 10 s — bar tip 0.654 m/s; 100% resuspension"
     ],
     "lesson": "slime.lab",
     "vessels": [
       {
         "contents": [
           {
-            "moles": 0.00013095,
-            "phase": "Aqueous",
-            "species": "Na2B4O7"
+            "moles": 0.00013111,
+            "phase": "Solid",
+            "species": "Na2B4O7·10H2O"
           },
           {
             "moles": 0.26218419,
@@ -7312,9 +7369,9 @@
       {
         "contents": [
           {
-            "moles": 0.00065476,
-            "phase": "Aqueous",
-            "species": "Na2B4O7"
+            "moles": 0.00065554,
+            "phase": "Solid",
+            "species": "Na2B4O7·10H2O"
           },
           {
             "moles": 0.26218419,
@@ -7334,9 +7391,9 @@
       {
         "contents": [
           {
-            "moles": 0.00523807,
-            "phase": "Aqueous",
-            "species": "Na2B4O7"
+            "moles": 0.00524435,
+            "phase": "Solid",
+            "species": "Na2B4O7·10H2O"
           },
           {
             "moles": 0.26218419,
@@ -7521,15 +7578,20 @@
     ]
   },
   "spirit-still": {
-    "event_count": 8,
+    "event_count": 13,
     "events_sample": [
       "v2: new vessel",
       "v3: new vessel",
       "v4: new vessel",
       "v1: +9.4000 mol water",
       "v1: +0.6000 mol ethanol",
+      "v1: 25.0 °C → 31.4 °C",
+      "v1: heat of mixing released 4985.6 J",
+      "v2: 25.0 °C → 31.4 °C",
       "v1 → v2: 0.671 mol water + 0.329 mol ethanol over; the pot boiled at 88.5 °C and climbed to 92.2 °C as the light component left",
+      "v3: 25.0 °C → 31.4 °C",
       "v2 → v3: 0.131 mol water + 0.169 mol ethanol over; the pot boiled at 81.4 °C and climbed to 82.7 °C as the light component left",
+      "v4: 25.0 °C → 31.4 °C",
       "v3 → v4: 0.017 mol water + 0.073 mol ethanol over through a 4-stage column; the pot boiled at 79.4 °C and climbed to 80.2 °C as the light component left"
     ],
     "lesson": "spirit-still.lab",
@@ -7549,7 +7611,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 304.5771
       },
       {
         "contents": [
@@ -7566,7 +7628,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 304.5771
       },
       {
         "contents": [
@@ -7583,7 +7645,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 304.5771
       },
       {
         "contents": [
@@ -7600,7 +7662,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 304.5771
       }
     ]
   },
@@ -7648,18 +7710,16 @@
     ]
   },
   "starch-iodine-test": {
-    "event_count": 16,
+    "event_count": 14,
     "events_sample": [
       "v1: +5.5343 mol water",
       "v1: +2.040 g 1% Lugol iodine solution (3 known ingredient(s))",
-      "v1: 246 µmol potassium iodide dissolved",
       "v1: 80.4 µmol iodine dissolved",
       "v1: the liquid turns from colourless to yellowish-brown",
       "v1: The liquid is yellowish-brown and clear.",
       "v2: new vessel",
       "v2: +5.5343 mol water",
       "v2: +2.040 g 1% Lugol iodine solution (3 known ingredient(s))",
-      "v2: 246 µmol potassium iodide dissolved",
       "v2: 80.4 µmol iodine dissolved",
       "v2: the liquid turns from colourless to yellowish-brown",
       "v2: The liquid is yellowish-brown and clear.",
@@ -7787,16 +7847,22 @@
     ]
   },
   "there-and-back": {
-    "event_count": 8,
+    "event_count": 14,
     "events_sample": [
       "v1: +11.0686 mol water",
       "v1: +0.1000 mol acetic acid",
       "v1: +0.1000 mol ethanol",
-      "v1: esterification ran — CH3COOH + C2H5OH ⇌ CH3COOC2H5 + H2O (0.003 mol reacted)",
+      "v1: 25.0 °C → 26.1 °C",
+      "v1: heat of mixing released 908.3 J",
+      "v1: esterification ran — CH3COOH + C2H5OH ⇌ CH3COOC2H5 + H2O (3.37 mmol reacted)",
+      "v1: 26.1 °C → 26.0 °C",
+      "v1: heat of mixing absorbed 30.8 J",
       "v1: The liquid is colourless and clear.",
       "v1: +0.1000 mol sodium hydroxide",
       "v1: not yet modelled — sodium hydroxide in contact with liquid: no wired solver models this dissolution/reaction",
-      "v1: saponification ran — CH3COOC2H5 + NaOH → NaOAc + C2H5OH (0.003 mol reacted)"
+      "v1: saponification ran — CH3COOC2H5 + NaOH → NaOAc + C2H5OH (3.37 mmol reacted)",
+      "v1: 26.0 °C → 26.1 °C",
+      "v1: heat of mixing released 30.8 J"
     ],
     "lesson": "there-and-back.lab",
     "vessels": [
@@ -7830,17 +7896,23 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 299.2018
       }
     ]
   },
   "three-components-one-cut": {
-    "event_count": 5,
+    "event_count": 11,
     "events_sample": [
       "v1: +3.0000 mol water",
       "v1: +0.3000 mol methanol",
+      "v1: 25.0 °C → 31.9 °C",
+      "v1: heat of mixing released 1724.3 J",
+      "v1: 31.9 °C → 31.1 °C",
       "v1: +0.2000 mol isopropanol",
+      "v1: 31.1 °C → 30.8 °C",
+      "v1: heat of mixing absorbed 94.0 J",
       "v2: new vessel",
+      "v2: 25.0 °C → 30.8 °C",
       "v1 → v2: 0.058907 mol isopropanol + 0.138644 mol methanol + 0.502448 mol water; 366.75 K → 368.45 K; 1 stage(s); 27.672 kJ latent heat. Ideal-liquid Raoult/Rayleigh approximation with constant-latent Clausius-Clapeyron pressures, bounded within 40 K of every normal boiling point. USCG CHRIS June 1999 fields 9.2/9.3/9.12 for additional solvents; existing water/ethanol latent-reference data. Activity coefficients, azeotropes and dissolved-solute boiling shifts are not predicted. Dissolved solids without registered volatility are treated as nonvolatile. Stage enrichment uses a total-reflux composition cascade as a separation approximation, not a literal operating column. Reported energy counts only withdrawn condensate latent heat, excluding reflux/reboiler circulation and sensible heating. Sensible condensate mixing uses the source temperature."
     ],
     "lesson": "three-components-one-cut.lab",
@@ -7865,7 +7937,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 303.9549
       },
       {
         "contents": [
@@ -7887,7 +7959,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 303.9549
       }
     ]
   },
@@ -8458,13 +8530,12 @@
     ]
   },
   "vitamin-c-detective": {
-    "event_count": 18,
+    "event_count": 16,
     "events_sample": [
       "v1: +5.5343 mol water",
       "v1: +1.000 g cornstarch (1 known ingredient(s))",
       "v1: starch does not react — starch does not dissolve in water: its reviewed solubility is 0 g per 100 mL, which is below anything a beaker would show. It is still all there",
       "v1: +2.040 g 1% Lugol iodine solution (3 known ingredient(s))",
-      "v1: 246 µmol potassium iodide dissolved",
       "v1: 80.4 µmol iodine dissolved",
       "v1: the liquid turns from white to blue-black",
       "v1: The liquid is blue-black and so cloudy you cannot see through it.",
@@ -8475,7 +8546,6 @@
       "v2: +0.0100 mol ascorbic acid (vitamin C)",
       "v2: 0.0100 mol ascorbic acid (vitamin C) dissolved",
       "v2: +2.040 g 1% Lugol iodine solution (3 known ingredient(s))",
-      "v2: 246 µmol potassium iodide dissolved",
       "v2: 80.4 µmol iodine dissolved",
       "v2: the liquid turns from white to blue-black"
     ],
@@ -8901,7 +8971,7 @@
     ]
   },
   "yeast-fermentation": {
-    "event_count": 13,
+    "event_count": 15,
     "events_sample": [
       "v1: +5.5343 mol water",
       "v1: +10.000 g granulated table sugar (1 known ingredient(s))",
@@ -8914,8 +8984,10 @@
       "v3: +10.000 g granulated table sugar (1 known ingredient(s))",
       "v3: 0.0292 mol sucrose dissolved",
       "v3: +1.000 g dry yeast (1 known ingredient(s))",
-      "v3: 0.004286 mol CO2 produced (7.144e-6 mol/s)",
-      "v3: yeast fermented 0.001072 mol sucrose in 600 s → 0.004286 mol ethanol + 0.004286 mol CO2 (0.734 g effective yeast)"
+      "v3: 0.004037 mol CO2 produced (6.728e-6 mol/s)",
+      "v3: yeast fermented 0.001009 mol sucrose in 600 s → 0.004037 mol ethanol + 0.004037 mol CO2 (0.734 g effective yeast)",
+      "v3: 25.0 °C → 25.1 °C",
+      "v3: heat of mixing released 37.0 J"
     ],
     "lesson": "yeast-fermentation.lab",
     "vessels": [
@@ -8956,7 +9028,7 @@
       {
         "contents": [
           {
-            "moles": 0.00428621,
+            "moles": 0.00403702,
             "phase": "Gas",
             "species": "CO2"
           },
@@ -8966,24 +9038,24 @@
             "species": "catalase"
           },
           {
-            "moles": 0.00428621,
+            "moles": 0.00403702,
             "phase": "Aqueous",
             "species": "ethanol"
           },
           {
-            "moles": 0.02814289,
+            "moles": 0.02820518,
             "phase": "Aqueous",
             "species": "sucrose"
           },
           {
-            "moles": 5.53320544,
+            "moles": 5.53326774,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.2357
       }
     ]
   }

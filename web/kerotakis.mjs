@@ -27,15 +27,31 @@ const DATABASES = {
     "wateq4f": "wateq4f.dat",
     "minteq.v4": "minteq.v4.dat",
     "pitzer": "pitzer.dat",
+    "sit": "sit.dat",
 };
+
+/// Loaded at the start; the rest wait for the first solve that needs them.
+const WARM = ["wateq4f", "minteq.v4", "pitzer"];
+
+/// Which instance of a database an input belongs to. DELETE clears numbered
+/// reactants, not definitions, so an input that defines species of its own
+/// must not touch the pristine instance, nor one that holds water's oxidation
+/// back the instance of the others. The native pool keeps the same three.
+const WATER_HOLD = "# water oxidation held";
+function variantOf(input) {
+    if (input.includes(WATER_HOLD)) return "#held";
+    return input.includes("SOLUTION_SPECIES") ? "#pinned" : "";
+}
 
 /// One IPhreeqc instance per database, because loading a database resets
 /// the instance — and the router picks a database per vessel state, so
 /// switching on every call would be both slow and stateful in the wrong way.
 class PhreeqcPool {
-    constructor(mod, instances) {
+    constructor(mod, api, texts) {
         this.mod = mod;
-        this.instances = instances;
+        this.api = api;
+        this.texts = texts;
+        this.instances = {};
     }
 
     static async create(createIPhreeqc, loadDatabase, preparedDatabase) {
@@ -76,52 +92,56 @@ class PhreeqcPool {
             linePtr: c("GetSelectedOutputStringLine", "number", ["number", "number"]),
         };
 
-        const instances = {};
-        const variants = Object.entries(DATABASES).flatMap(([tag, file]) => [
-            [tag, file], [tag + "#pinned", file],
-        ]);
-        const prepared = {};
-        for (const [tag, file] of variants) {
-            const baseTag = tag.split("#")[0];
-            const id = api.create();
-            if (id < 0) throw new Error(`CreateIPhreeqc failed for ${tag}`);
-            // No filesystem in this build; everything is strings in memory.
-            api.outputFileOn(id, 0);
-            api.errorFileOn(id, 0);
-            api.logFileOn(id, 0);
-            api.dumpFileOn(id, 0);
-            api.selectedFileOn(id, 0);
-            // The full report carries the species distribution and the
-            // saturation indices, and the bench reads both.
-            api.outputStringOn(id, 1);
-
-            // The Rust adapter owns the component namespace and reviewed
-            // extensions. A raw upstream file cannot solve its isolated input.
-            const text = prepared[baseTag] ??= preparedDatabase
-                ? await preparedDatabase(baseTag)
+        // The Rust adapter owns the component namespace and reviewed
+        // extensions. A raw upstream file cannot solve its isolated input.
+        // The texts are fetched now because solving is synchronous.
+        const texts = {};
+        for (const [tag, file] of Object.entries(DATABASES)) {
+            texts[tag] = preparedDatabase
+                ? await preparedDatabase(tag)
                 : await loadDatabase(file);
-            if (api.loadDb(id, text) !== 0) {
-                throw new Error(`loading ${file}: ${api.error(id)}`);
-            }
-            // Loading a database clears this flag — IPhreeqc resets it in
-            // its load path — so it must be set *after* the load, and again
-            // before every run for safety. Getting this wrong yields empty
-            // selected output with no error at all.
-            api.selectedStringOn(id, 1);
-            instances[tag] = id;
         }
-        const pool = new PhreeqcPool(mod, instances);
-        pool.api = api;
+        const pool = new PhreeqcPool(mod, api, texts);
+        for (const tag of WARM) {
+            pool.instance(tag, "");
+            pool.instance(tag, "#pinned");
+        }
         return pool;
+    }
+
+    /// The instance of a database and variant, loaded on first use.
+    instance(dbTag, variant) {
+        const key = dbTag + variant;
+        if (this.instances[key] !== undefined) return this.instances[key];
+        const text = this.texts[dbTag];
+        // Another database would answer, with other constants.
+        if (text === undefined) throw new Error(`no database ${dbTag} in this build`);
+        const id = this.api.create();
+        if (id < 0) throw new Error(`CreateIPhreeqc failed for ${key}`);
+        // No filesystem in this build; everything is strings in memory.
+        this.api.outputFileOn(id, 0);
+        this.api.errorFileOn(id, 0);
+        this.api.logFileOn(id, 0);
+        this.api.dumpFileOn(id, 0);
+        this.api.selectedFileOn(id, 0);
+        // The full report carries the species distribution and the
+        // saturation indices, and the bench reads both.
+        this.api.outputStringOn(id, 1);
+        if (this.api.loadDb(id, text) !== 0) {
+            throw new Error(`loading ${dbTag}: ${this.api.error(id)}`);
+        }
+        // Loading a database clears this flag — IPhreeqc resets it in
+        // its load path — so it must be set *after* the load, and again
+        // before every run for safety. Getting this wrong yields empty
+        // selected output with no error at all.
+        this.api.selectedStringOn(id, 1);
+        this.instances[key] = id;
+        return id;
     }
 
     /// The solver hook the Rust bench calls. Synchronous by necessity.
     solve(dbTag, input) {
-        // DELETE clears numbered reactants, not database redefinitions.
-        // Match the native pool: pinned species definitions never touch the
-        // pristine instance used by a later coupled redox calculation.
-        const suffix = input.includes("SOLUTION_SPECIES") ? "#pinned" : "";
-        const id = this.instances[dbTag + suffix] ?? this.instances["wateq4f" + suffix];
+        const id = this.instance(dbTag, variantOf(input));
         // Instances are pooled across vessels. Clear numbered solutions and
         // reactants in a separate run so a populated SURFACE 1 cannot leak
         // into the next cell, while the real run retains one clean selected-

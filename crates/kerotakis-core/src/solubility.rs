@@ -1,0 +1,1246 @@
+//! How much of a salt water holds, and what comes out when it holds too much.
+//!
+//! The figures are a table's, from 0 to 100 °C
+//! (`data/solutions/solubility-v1.toml`), for the salts whose saturation the
+//! equilibrium databases do not get right. Whoever dissolves a salt asks here
+//! how much goes in; whoever has settled a new temperature or driven water off
+//! asks here what the solution can no longer hold. A hydrate takes its water
+//! out with it.
+//!
+//! Beside other salts the figure for pure water stands: the amount counted as
+//! dissolved is what the solution's ions would make up, so a second salt with
+//! the same ion does count, while the shift of the limit itself that a common
+//! ion or a strong brine brings is not known here.
+
+use std::sync::OnceLock;
+
+use serde::Deserialize;
+
+use crate::constants::WATER_MOLAR_MASS_G_PER_MOL;
+use crate::ops::Event;
+use crate::species::{self, Phase, SpeciesId};
+use crate::units::Moles;
+use crate::vessel::{Vessel, VesselId};
+
+/// How far below its melting point a hydrate begins to come out in part, K.
+const MELTING_SPAN_K: f64 = 0.5;
+
+const ZERO_CELSIUS_K: f64 = 273.15;
+/// Moles that are too few to look for crystals in.
+const TRACE: f64 = 1e-9;
+/// How near the table a settled solution has to be.
+const SETTLED: f64 = 1e-3;
+/// How near it counts as saturated: neither dissolving nor crystallising.
+/// Wider than a settled solution can be off, or the next look at it would
+/// start correcting the last one's remainder, without end.
+const AT_REST: f64 = 2.0 * SETTLED;
+/// Rounds of correction before what there is has to do.
+const ROUNDS: usize = 10;
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DataFile {
+    schema: u32,
+    source: Vec<Source>,
+    salt: Vec<Row>,
+    molecule: Vec<Molecule>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Source {
+    pub id: String,
+    pub citation: String,
+    pub url: String,
+    pub licence: String,
+}
+
+/// One salt: the dry one it is counted as, and the crystal it comes out as.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Row {
+    pub dissolves: String,
+    pub crystal: String,
+    /// What it dissolves into, with the number of each in a formula unit.
+    pub ions: Vec<(String, f64)>,
+    #[serde(default)]
+    pub waits_for_a_seed: bool,
+    /// Moles of water that a mole of the dry salt becomes part of as it
+    /// dissolves, beside its ions.
+    #[serde(default)]
+    pub takes_up_water: f64,
+    /// Celsius and grams of the dry salt per kilogram of water.
+    #[serde(default)]
+    pub grams_per_kg: Vec<(f64, f64)>,
+    /// The same from works that print moles of the dry salt per kilogram of
+    /// water. A row has one of the two; this one is turned into the other.
+    #[serde(default)]
+    moles_per_kg: Vec<(f64, f64)>,
+    pub source: String,
+    /// A second work that fills a gap in the first.
+    #[serde(default)]
+    pub also_from: Option<String>,
+    /// Where the crystal is a hydrate, the temperature it keeps its water to.
+    #[serde(skip, default = "always")]
+    crystal_until_k: f64,
+}
+
+fn always() -> f64 {
+    f64::INFINITY
+}
+
+/// A solid that dissolves whole.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Molecule {
+    pub dissolves: String,
+    /// Its crystal is a phase of the aqueous engine's database, with a
+    /// constant fitted to this curve, and what goes in or comes out is that
+    /// engine's to say.
+    #[serde(default)]
+    pub held_by_the_engine: bool,
+    /// Celsius and grams of the dry solid per kilogram of water.
+    pub grams_per_kg: Vec<(f64, f64)>,
+    pub source: String,
+    #[serde(default)]
+    pub also_from: Option<String>,
+}
+
+fn file() -> &'static DataFile {
+    static FILE: OnceLock<DataFile> = OnceLock::new();
+    FILE.get_or_init(|| {
+        let mut file: DataFile =
+            toml::from_str(include_str!("../../../data/solutions/solubility-v1.toml"))
+                .expect("the solubility table parses");
+        assert_eq!(file.schema, 1, "solubility schema");
+        for row in &file.salt {
+            for work in std::iter::once(&row.source).chain(&row.also_from) {
+                assert!(
+                    file.source.iter().any(|source| source.id == *work),
+                    "{}: unknown source {work}",
+                    row.dissolves,
+                );
+            }
+        }
+        for molecule in &file.molecule {
+            for work in std::iter::once(&molecule.source).chain(&molecule.also_from) {
+                assert!(
+                    file.source.iter().any(|source| source.id == *work),
+                    "{}: unknown source {work}",
+                    molecule.dissolves,
+                );
+            }
+        }
+        for row in &mut file.salt {
+            assert!(
+                row.grams_per_kg.is_empty() != row.moles_per_kg.is_empty(),
+                "{}: grams or moles",
+                row.dissolves,
+            );
+            let dry = row.dry_g_per_mol();
+            let grams = |&(celsius, moles): &(f64, f64)| (celsius, moles * dry);
+            row.grams_per_kg.extend(row.moles_per_kg.iter().map(grams));
+            row.reach_the_lowest_freezing_point();
+            row.crystal_until_k = row.crystal_melts_k();
+        }
+        file
+    })
+}
+
+/// The works the numbers were read from.
+pub fn sources() -> &'static [Source] {
+    &file().source
+}
+
+pub fn rows() -> &'static [Row] {
+    &file().salt
+}
+
+/// The row for a solid, dry or with its crystal water.
+pub fn row_for(solid: &str) -> Option<&'static Row> {
+    rows()
+        .iter()
+        .find(|row| row.dissolves == solid || row.crystal == solid)
+}
+
+pub fn molecules() -> &'static [Molecule] {
+    &file().molecule
+}
+
+/// Whether a solid dissolves whole and by its measured curve alone.
+pub fn is_molecule(key: &str) -> bool {
+    match molecules().iter().find(|row| row.dissolves == key) {
+        Some(row) => !row.held_by_the_engine,
+        None => {
+            row_for(key).is_none()
+                && crate::organic_solid_solubility::g_per_100_ml(key, 293.15).is_some()
+        }
+    }
+}
+
+/// Whether the aqueous engine keeps the solubility of `key` itself.
+pub fn held_by_the_engine(key: &str) -> bool {
+    row_for(key).is_some()
+        || molecules()
+            .iter()
+            .any(|row| row.dissolves == key && row.held_by_the_engine)
+}
+
+/// Grams of a dissolved molecule that 100 g of water hold.
+pub fn molecule_g_per_100_g(key: &str, kelvin: f64) -> Option<f64> {
+    let row = molecules().iter().find(|row| row.dissolves == key)?;
+    molecule_grams_on(&row.grams_per_kg, key, kelvin).map(|grams| grams / 10.0)
+}
+
+/// Grams per kilogram of water on a molecule's curve through `points`.
+fn molecule_grams_on(points: &[(f64, f64)], key: &str, kelvin: f64) -> Option<f64> {
+    let per_mole = species::lookup_key(key)?.molar_mass / WATER_MOLAR_MASS_G_PER_MOL;
+    let reading = |i: usize| {
+        let (celsius, grams) = points[i];
+        let ratio = grams / 1000.0 / per_mole;
+        (celsius + ZERO_CELSIUS_K, ratio / (1.0 + ratio))
+    };
+    let x = mole_fraction_on(points.len(), reading, key, kelvin)?;
+    Some(1000.0 * per_mole * x / (1.0 - x))
+}
+
+/// The coldest a solution of a molecule is looked up at: below it there is ice.
+const COLDEST_K: f64 = 253.15;
+/// The hottest a curve of a salt is carried on to, C.
+const HOTTEST_C: f64 = 150.0;
+/// Beyond this much solid there is no solution left to speak of.
+const HARDLY_ANY_WATER: f64 = 0.98;
+/// A solid that water holds this little of melts under the water, not into it.
+const MIXES_WITH_WATER: f64 = 0.01;
+
+/// The mole fraction of a molecular solid in its saturated solution, on a
+/// curve through `n` readings of temperature and mole fraction.
+///
+/// ln x runs with 1/T, whose slope is the heat the solid takes up as it
+/// dissolves. Below the first reading that slope is kept. Above the last one
+/// the end of the curve is known too: at its melting point the solid is a
+/// liquid itself, and x is 1. Of all curves that leave the last reading with
+/// the slope they came with and arrive there, the plainest is taken.
+pub(crate) fn mole_fraction_on(
+    n: usize,
+    reading: impl Fn(usize) -> (f64, f64),
+    key: &str,
+    kelvin: f64,
+) -> Option<f64> {
+    if n == 0 || !kelvin.is_finite() {
+        return None;
+    }
+    let point = |i: usize| {
+        let (t, x) = reading(i);
+        (1.0 / t, x.ln())
+    };
+    if n == 1 {
+        return Some(reading(0).1);
+    }
+    let u = 1.0 / kelvin.max(COLDEST_K);
+    let above = (1..n - 1).find(|&i| point(i).0 <= u).unwrap_or(n - 1);
+    let ((u0, y0), (u1, y1)) = (point(above - 1), point(above));
+    let slope = (y1 - y0) / (u1 - u0);
+    let mut y = y1 + slope * (u - u1);
+    if u < u1 && reading(n - 1).1 >= MIXES_WITH_WATER {
+        let melts = species::lookup_key(key)
+            .and_then(|data| data.transitions)
+            .filter(|at| at.sublimation_k.is_none())
+            .and_then(|at| at.melting_k.or(at.decomposition_k))
+            .map(|t| 1.0 / t)
+            .filter(|melts| *melts < u1);
+        if let Some(melts) = melts {
+            if u <= melts {
+                return Some(HARDLY_ANY_WATER);
+            }
+            let bend = (0.0 - y1 - slope * (melts - u1)) / (melts - u1).powi(2);
+            y += bend * (u - u1).powi(2);
+        }
+    }
+    Some(y.exp().min(HARDLY_ANY_WATER))
+}
+
+/// Moles of water in a formula unit of `solid`.
+pub(crate) fn crystal_water(solid: &str) -> f64 {
+    species::lookup_key(solid)
+        .and_then(|data| data.formula.split_once('·'))
+        .and_then(|(_, water)| water.strip_suffix("H2O"))
+        .map_or(0.0, |count| count.parse().unwrap_or(1.0))
+}
+
+impl Row {
+    /// Where ice and the salt crystallise together the solution is saturated,
+    /// so the measured point belongs to this curve as well.
+    fn reach_the_lowest_freezing_point(&mut self) {
+        let lowest = crate::cryohydrate::CRYOHYDRATES
+            .iter()
+            .find(|point| point.salt == self.crystal);
+        if let Some(point) = lowest {
+            let celsius = point.kelvin - ZERO_CELSIUS_K;
+            if self.grams_per_kg.first().is_some_and(|(t, _)| celsius < *t) {
+                let grams = point.molality * self.dry_g_per_mol();
+                self.grams_per_kg.insert(0, (celsius, grams));
+            }
+        }
+    }
+
+    /// Where the hydrate melts: at its melting point, or where the saturated
+    /// solution has no more water for the salt than the crystal has, whichever
+    /// is reached first.
+    fn crystal_melts_k(&self) -> f64 {
+        let brings = crystal_water(&self.crystal) * WATER_MOLAR_MASS_G_PER_MOL;
+        if brings <= 0.0 {
+            return f64::INFINITY;
+        }
+        let melts = species::lookup_key(&self.crystal)
+            .and_then(|data| data.transitions?.melting_k)
+            .unwrap_or(f64::INFINITY);
+        let as_wet = 1000.0 * self.dry_g_per_mol() / brings;
+        (0..=HOTTEST_C as u32)
+            .map(|celsius| f64::from(celsius) + ZERO_CELSIUS_K)
+            .find(|kelvin| self.grams_per_kg_at(*kelvin) >= as_wet)
+            .unwrap_or(f64::INFINITY)
+            .min(melts)
+    }
+
+    /// What crystallises at `kelvin`: the hydrate up to where it melts, the
+    /// drier solid that is on the shelf above that, or nothing.
+    fn crystal_at(&self, kelvin: f64) -> Option<&str> {
+        if kelvin < self.crystal_until_k {
+            return Some(&self.crystal);
+        }
+        (crystal_water(&self.dissolves) < crystal_water(&self.crystal)).then_some(&self.dissolves)
+    }
+
+    /// The share of a hydrate that crystallises at `kelvin`. A solution that
+    /// its crystals warm to their melting point rests there with part of them
+    /// out; [`MELTING_SPAN_K`] below it is where that part is found.
+    fn share_out(&self, kelvin: f64) -> f64 {
+        if kelvin >= self.crystal_until_k {
+            return 1.0;
+        }
+        ((self.crystal_until_k - kelvin) / MELTING_SPAN_K).min(1.0)
+    }
+
+    /// Grams of the dry salt in a kilogram of water. Colder than measured the
+    /// first reading stands. Hotter, ln s runs on with 1/T at the slope the
+    /// curve ended with, or at that of the whole curve if it is gentler.
+    ///
+    /// An acid that is booked by its ions is a molecule in its crystal, so its
+    /// curve is a molecule's.
+    pub fn grams_per_kg_at(&self, kelvin: f64) -> f64 {
+        let points = &self.grams_per_kg;
+        if self.ions.iter().any(|(ion, _)| ion == "H+") {
+            if let Some(grams) = molecule_grams_on(points, &self.dissolves, kelvin) {
+                return grams;
+            }
+        }
+        let last = points[points.len() - 1];
+        let celsius = (kelvin - ZERO_CELSIUS_K).max(points[0].0);
+        if celsius > last.0 {
+            let per_k = |t: f64| 1.0 / (t + ZERO_CELSIUS_K);
+            let slope = |from: (f64, f64)| (last.1 / from.1).ln() / (per_k(from.0) - per_k(last.0));
+            let end = slope(points[points.len() - 2]);
+            let runs_on = end.min(slope(points[0]).max(0.0));
+            let kelvin_inverse = per_k(celsius.min(HOTTEST_C));
+            return last.1 * (runs_on * (per_k(last.0) - kelvin_inverse)).exp();
+        }
+        let above = points
+            .iter()
+            .position(|(t, _)| *t >= celsius)
+            .unwrap_or(points.len() - 1)
+            .max(1);
+        let ((t0, g0), (t1, g1)) = (points[above - 1], points[above]);
+        g0 * (g1 / g0).powf((celsius - t0) / (t1 - t0))
+    }
+
+    pub fn dry_g_per_mol(&self) -> f64 {
+        species::lookup_key(&self.dissolves).map_or(f64::NAN, |data| {
+            data.molar_mass - crystal_water(&self.dissolves) * WATER_MOLAR_MASS_G_PER_MOL
+        })
+    }
+
+    /// Grams of the dry salt in a kilogram of water beside `solid`, one of its
+    /// two forms. Without a crystal of the hydrate to begin with, a salt that
+    /// waits for one dissolves as far as its dry solid does: by the readings
+    /// above the melting point of the hydrate, carried on into the cold.
+    fn grams_beside(&self, vessel: &Vessel, solid: &str) -> f64 {
+        let kelvin = vessel.temperature.0;
+        let of_the_dry_salt = self.waits_for_a_seed
+            && solid == self.dissolves
+            && kelvin < self.crystal_until_k
+            && !holds(vessel, &self.crystal);
+        if !of_the_dry_salt {
+            return self.grams_per_kg_at(kelvin);
+        }
+        let above = |reading: &&(f64, f64)| reading.0 + ZERO_CELSIUS_K >= self.crystal_until_k;
+        let mut dry = self.grams_per_kg.iter().filter(above);
+        let (Some((t0, g0)), Some((t1, g1))) = (dry.next(), dry.next()) else {
+            return f64::INFINITY;
+        };
+        g0 * (g1 / g0).powf((kelvin - ZERO_CELSIUS_K - t0) / (t1 - t0))
+    }
+
+    /// Whether the crystals this salt comes out as have something to grow on,
+    /// or need nothing.
+    fn can_begin(&self, vessel: &Vessel) -> bool {
+        !self.waits_for_a_seed
+            || self
+                .crystal_at(vessel.temperature.0)
+                .is_some_and(|crystal| holds(vessel, crystal))
+    }
+
+    /// Moles of the salt that the ions in solution make up.
+    pub fn dissolved_moles(&self, vessel: &Vessel) -> f64 {
+        self.ions
+            .iter()
+            .map(|(ion, count)| {
+                let all = in_solution(vessel, ion)
+                    + hydrolysed(vessel, ion)
+                    + split_by_water(vessel, ion);
+                (all - from_its_base(vessel, ion)).max(0.0) / count
+            })
+            .fold(f64::INFINITY, f64::min)
+    }
+
+    /// Moles of `solid`, a form of this salt, that can still go in (positive)
+    /// or have to come out (negative) for the solution to be just saturated.
+    /// The water a hydrate brings or takes is part of the reckoning.
+    fn moles_to_saturation(&self, vessel: &Vessel, solid: &str) -> f64 {
+        let holds = vessel.crystal_limits.of(self) * self.grams_beside(vessel, solid) / 1000.0;
+        if holds.is_infinite() {
+            return f64::INFINITY;
+        }
+        let dry = self.dry_g_per_mol();
+        let brings = crystal_water(solid) * WATER_MOLAR_MASS_G_PER_MOL;
+        let dissolved = self.dissolved_moles(vessel);
+        // The table counts all the water that is not the crystal's.
+        let taken = dissolved * self.takes_up_water * WATER_MOLAR_MASS_G_PER_MOL;
+        let short = holds * (water_g(vessel) + taken) - dissolved * dry;
+        let per_mole = dry - holds * brings;
+        if per_mole <= 0.0 {
+            // The crystal brings enough water to dissolve itself.
+            return if short >= 0.0 {
+                f64::INFINITY
+            } else {
+                f64::NEG_INFINITY
+            };
+        }
+        short / per_mole
+    }
+}
+
+fn holds(vessel: &Vessel, solid: &str) -> bool {
+    vessel
+        .contents
+        .iter()
+        .any(|p| p.phase == Phase::Solid && p.moles.0 > TRACE && p.species.0 == solid)
+}
+
+/// Says which crystals a solution has too much for and nothing to begin on.
+pub fn waiting_for_a_seed(vessel: &Vessel) -> Vec<Event> {
+    if water_g(vessel) <= 0.0 {
+        return Vec::new();
+    }
+    rows()
+        .iter()
+        .filter(|row| !row.can_begin(vessel))
+        .filter_map(|row| {
+            let crystal = row.crystal_at(vessel.temperature.0)?;
+            let dissolved = row.dissolved_moles(vessel);
+            let excess = -row.moles_to_saturation(vessel, crystal);
+            (dissolved > TRACE && excess > 0.01 * dissolved).then(|| Event::Supersaturated {
+                vessel: vessel.id,
+                species: SpeciesId::new(crystal),
+                dissolved: Moles(dissolved),
+                capacity: Moles((dissolved - excess).max(0.0)),
+            })
+        })
+        .collect()
+}
+
+/// One step tells once what became of a solid: what came out and went back in
+/// before the solution was at rest is not told.
+pub fn tell_once(events: &mut Vec<Event>) {
+    for solid in rows().iter().flat_map(|row| [&row.crystal, &row.dissolves]) {
+        let came_out = |event: &Event| match event {
+            Event::Precipitated { species, moles, .. } if species.0 == *solid => Some(moles.0),
+            Event::Dissolved { species, moles, .. } if species.0 == *solid => Some(-moles.0),
+            _ => None,
+        };
+        let told: Vec<f64> = events.iter().filter_map(came_out).collect();
+        if !(told.iter().any(|moles| *moles > 0.0) && told.iter().any(|moles| *moles < 0.0)) {
+            continue;
+        }
+        let net: f64 = told.iter().sum();
+        let mut left = Some(Moles(net.abs())).filter(|moles| moles.0 > TRACE);
+        events.retain_mut(|event| {
+            if !came_out(event).is_some_and(|moles| moles * net > 0.0) {
+                return came_out(event).is_none();
+            }
+            if let (Event::Precipitated { moles, .. } | Event::Dissolved { moles, .. }, Some(net)) =
+                (event, left.take())
+            {
+                *moles = net;
+                return true;
+            }
+            false
+        });
+    }
+}
+
+fn in_solution(vessel: &Vessel, ion: &str) -> f64 {
+    let booked: f64 = vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Aqueous && p.species.0 == ion)
+        .map(|p| p.moles.0)
+        .sum();
+    if ion == "OH-" {
+        booked + vessel.free_hydroxide
+    } else {
+        booked
+    }
+}
+
+/// The ion of which water makes two out of this one, Cr2O7-2 + H2O = 2 HCrO4-,
+/// for the anions of the table.
+fn half_with_water(ion: &str) -> Option<&'static str> {
+    static HALVES: OnceLock<Vec<(&'static str, &'static str)>> = OnceLock::new();
+    HALVES
+        .get_or_init(|| {
+            let mut found: Vec<(&'static str, &'static str)> = Vec::new();
+            for (ion, _) in rows().iter().flat_map(|row| &row.ions) {
+                let whole = species::lookup_key(ion)
+                    .and_then(|data| crate::stoich::parse_formula(data.formula).ok());
+                let Some(whole) = whole.filter(|whole| whole.charge <= -2.0) else {
+                    continue;
+                };
+                let mut wanted = whole.counts.clone();
+                *wanted.entry("H".to_string()).or_insert(0.0) += 2.0;
+                *wanted.entry("O".to_string()).or_insert(0.0) += 1.0;
+                wanted.values_mut().for_each(|count| *count /= 2.0);
+                let known = species::all_species();
+                let half = known.iter().find(|data| {
+                    data.standard_phase == Phase::Aqueous
+                        && crate::stoich::parse_formula(data.formula).is_ok_and(|half| {
+                            2.0 * half.charge == whole.charge && half.counts == wanted
+                        })
+                });
+                found.extend(half.map(|half| (ion.as_str(), half.key)));
+            }
+            found
+        })
+        .iter()
+        .find(|(whole, _)| *whole == ion)
+        .map(|(_, half)| *half)
+}
+
+/// Moles of `ion` that stand in the solution as two halves. They crystallise
+/// as the ion: a dichromate solution is a fifth hydrogen chromate.
+fn split_by_water(vessel: &Vessel, ion: &str) -> f64 {
+    half_with_water(ion).map_or(0.0, |half| in_solution(vessel, half) / 2.0)
+}
+
+/// The acid an anion turns into by taking a proton from water, for the anions
+/// of the table. Hydroxide itself has none.
+fn conjugate_acid(ion: &str) -> Option<&'static str> {
+    static ACIDS: OnceLock<Vec<(&'static str, &'static str)>> = OnceLock::new();
+    ACIDS
+        .get_or_init(|| {
+            let formula = |key: &str| {
+                let data = species::lookup_key(key)?;
+                crate::stoich::parse_formula(data.formula).ok()
+            };
+            let known = species::all_species();
+            let mut found: Vec<(&'static str, &'static str)> = Vec::new();
+            for (ion, _) in rows().iter().flat_map(|row| &row.ions) {
+                if ion == "OH-" || found.iter().any(|(known, _)| known == ion) {
+                    continue;
+                }
+                let Some(base) = formula(ion).filter(|base| base.charge < 0.0) else {
+                    continue;
+                };
+                let mut wanted = base.counts.clone();
+                *wanted.entry("H".to_string()).or_insert(0.0) += 1.0;
+                let acid = known.iter().find(|data| {
+                    data.standard_phase == Phase::Aqueous
+                        && crate::stoich::parse_formula(data.formula).is_ok_and(|acid| {
+                            acid.charge == base.charge + 1.0 && acid.counts == wanted
+                        })
+                });
+                found.extend(acid.map(|acid| (ion.as_str(), acid.key)));
+            }
+            found
+        })
+        .iter()
+        .find(|(base, _)| *base == ion)
+        .map(|(_, acid)| *acid)
+}
+
+/// Moles of `ion` that stand in the solution as its acid beside the hydroxide
+/// they made, PO4-3 + H2O = HPO4-2 + OH-. They crystallise as the ion.
+fn hydrolysed(vessel: &Vessel, ion: &str) -> f64 {
+    conjugate_acid(ion).map_or(0.0, |acid| {
+        in_solution(vessel, acid).min(in_solution(vessel, species::BASE_EQUIVALENTS))
+    })
+}
+
+/// Moles of `ion` that water made of the base of another salt. Hydrogen
+/// phosphate beside as much hydroxide is trisodium phosphate, not disodium.
+fn from_its_base(vessel: &Vessel, ion: &str) -> f64 {
+    rows()
+        .iter()
+        .flat_map(|row| &row.ions)
+        .find(|(base, _)| conjugate_acid(base) == Some(ion))
+        .map_or(0.0, |(base, _)| hydrolysed(vessel, base))
+}
+
+/// The hydroxide a solver has measured is in the inventory as base
+/// equivalents, and goes with them.
+fn withdraw_hydroxide(vessel: &mut Vessel, moles: f64) {
+    let free = vessel.free_hydroxide.min(moles);
+    vessel.free_hydroxide -= free;
+    for (key, moles) in [(species::BASE_EQUIVALENTS, free), ("OH-", moles - free)] {
+        vessel.withdraw_phase(&SpeciesId::new(key), Moles(moles), Phase::Aqueous);
+    }
+}
+
+fn water_g(vessel: &Vessel) -> f64 {
+    vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Liquid && p.species.0 == "water")
+        .map(|p| p.moles.0 * WATER_MOLAR_MASS_G_PER_MOL)
+        .sum()
+}
+
+/// Moles of a solid that the water has no room for, `None` for a solid that
+/// is not in the table.
+pub fn undissolvable_moles(vessel: &Vessel, solid: &str) -> Option<f64> {
+    let row = row_for(solid)?;
+    let there: f64 = vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Solid && p.species.0 == solid)
+        .map(|p| p.moles.0)
+        .sum();
+    // Beside ice and its own saturated solution the salt rests.
+    if crate::cryohydrate::holds_solid(vessel, solid) {
+        return Some(there);
+    }
+    let room = row.moles_to_saturation(vessel, solid).max(0.0);
+    if room < AT_REST * row.dissolved_moles(vessel) {
+        return Some(there);
+    }
+    Some((there - room).max(0.0))
+}
+
+/// Whether some of this solid lies in a solution that could hold more of it.
+pub fn has_room_for_more(vessel: &Vessel, solid: &str) -> bool {
+    holds(vessel, solid)
+        && undissolvable_moles(vessel, solid).is_some_and(|stays| {
+            let there: f64 = vessel
+                .contents
+                .iter()
+                .filter(|p| p.phase == Phase::Solid && p.species.0 == solid)
+                .map(|p| p.moles.0)
+                .sum();
+            stays < there
+        })
+}
+
+/// Dissolve what the water has room for in a solution of this one salt, by the
+/// table alone. Returns the salt, the moles that went in (none, where it is
+/// dissolved or saturated already) and the dissolved
+/// particles per kilogram of water there are then. `None`, with nothing
+/// changed, where the table does not know the salt or more is in the vessel.
+pub fn dissolve_by_table(vessel: &mut Vessel) -> Option<(SpeciesId, Moles, f64)> {
+    let row = rows().iter().find(|row| {
+        row.dissolved_moles(vessel) > TRACE
+            || vessel.contents.iter().any(|p| {
+                p.phase == Phase::Solid && p.moles.0 > TRACE && p.species.0 == row.dissolves
+            })
+    })?;
+    let own = |p: &crate::vessel::Portion| match p.phase {
+        Phase::Liquid => p.species.0 == "water",
+        Phase::Solid => p.species.0 == row.dissolves || p.species.0 == row.crystal,
+        Phase::Aqueous => row.ions.iter().any(|(ion, _)| *ion == p.species.0),
+        Phase::Gas => true,
+    };
+    let there: f64 = vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Solid && p.species.0 == row.dissolves)
+        .map(|p| p.moles.0)
+        .sum();
+    let foreign: f64 = vessel
+        .contents
+        .iter()
+        .filter(|p| !own(p))
+        .map(|p| p.moles.0)
+        .sum();
+    // A solution of the salt has a little hydrolysed.
+    if foreign > 0.01 * (there + row.dissolved_moles(vessel)) {
+        return None;
+    }
+    let goes_in = there - undissolvable_moles(vessel, &row.dissolves)?;
+    let salt = SpeciesId::new(&row.dissolves);
+    vessel.withdraw_phase(&salt, Moles(goes_in), Phase::Solid);
+    for (ion, count) in &row.ions {
+        vessel.deposit(SpeciesId::new(ion), Moles(goes_in * count), Phase::Aqueous);
+    }
+    let water = SpeciesId::new("water");
+    vessel.deposit(
+        water.clone(),
+        Moles(goes_in * crystal_water(&row.dissolves)),
+        Phase::Liquid,
+    );
+    vessel.withdraw_phase(&water, Moles(goes_in * row.takes_up_water), Phase::Liquid);
+    let ions: f64 = row
+        .ions
+        .iter()
+        .map(|(ion, _)| in_solution(vessel, ion))
+        .sum();
+    Some((salt, Moles(goes_in), ions / (water_g(vessel) / 1000.0)))
+}
+
+/// Crystals that have come out of a solution: the solid and how much of it,
+/// less than nothing for a dry salt that has turned into its hydrate.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Crystals {
+    pub solid: SpeciesId,
+    pub moles: Moles,
+}
+
+impl Crystals {
+    pub fn event(self, vessel: VesselId) -> Event {
+        let (species, moles) = (self.solid, self.moles.0);
+        if moles < 0.0 {
+            return Event::Dissolved {
+                vessel,
+                species,
+                moles: Moles(-moles),
+            };
+        }
+        Event::Precipitated {
+            vessel,
+            species,
+            moles: Moles(moles),
+            dry: false,
+        }
+    }
+}
+
+/// Factors on the measured limits, by the salt.
+///
+/// A salt of a weak acid is not all its own ion: sulfite is part hydrogen
+/// sulfite, and how much changes when half of it has crystallised. A solver
+/// that lets the crystals out first and the ions settle afterwards corrects
+/// the limit until the settled solution is at the measured one.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Limits {
+    factors: Vec<(&'static str, f64)>,
+    rounds: usize,
+}
+
+impl Limits {
+    fn of(&self, row: &Row) -> f64 {
+        self.factors
+            .iter()
+            .find(|(salt, _)| *salt == row.dissolves)
+            .map_or(1.0, |(_, factor)| *factor)
+    }
+
+    /// Compare the settled solution with the table. Whether another round is
+    /// needed.
+    pub fn correct(&mut self, settled: &Vessel, crystals: &[Crystals]) -> bool {
+        let mut measured = settled.clone();
+        measured.crystal_limits = Limits::default();
+        let more = crystallise(&mut measured);
+        // The last drop under crystals that drank the rest.
+        let bound: f64 = crystals
+            .iter()
+            .map(|out| out.moles.0 * crystal_water(&out.solid.0) * WATER_MOLAR_MASS_G_PER_MOL)
+            .sum();
+        let water = water_g(settled);
+        if water < 0.01 * (water + bound) || self.rounds >= ROUNDS {
+            return false;
+        }
+        let mut again = false;
+        for row in rows() {
+            let of_it = |out: &Crystals| out.solid.0 == row.crystal || out.solid.0 == row.dissolves;
+            let partly_out = row.share_out(settled.temperature.0) < 1.0;
+            if partly_out || !crystals.iter().chain(&more).any(of_it) {
+                continue;
+            }
+            let holds = row.grams_per_kg_at(settled.temperature.0) / 1000.0;
+            let dissolved = row.dissolved_moles(settled);
+            let taken = dissolved * row.takes_up_water * WATER_MOLAR_MASS_G_PER_MOL;
+            let strength = dissolved * row.dry_g_per_mol() / (water + taken);
+            let off = strength / holds;
+            if (off - 1.0).abs() < SETTLED || !off.is_finite() || off <= 0.0 {
+                continue;
+            }
+            let factor = (self.of(row) / off).clamp(0.2, 5.0);
+            self.factors.retain(|(salt, _)| *salt != row.dissolves);
+            self.factors.push((&row.dissolves, factor));
+            again = true;
+        }
+        self.rounds += usize::from(again);
+        again
+    }
+}
+
+/// Take `moles` of a salt out of the solution as `solid`.
+fn come_out(vessel: &mut Vessel, row: &Row, solid: &str, moles: f64, out: &mut Vec<Crystals>) {
+    if moles <= 0.0 {
+        return;
+    }
+    for (ion, count) in &row.ions {
+        let wanted = moles * count;
+        if ion == "OH-" {
+            withdraw_hydroxide(vessel, wanted);
+            continue;
+        }
+        let missing = (wanted - in_solution(vessel, ion)).clamp(0.0, hydrolysed(vessel, ion));
+        if let Some(acid) = conjugate_acid(ion).filter(|_| missing > 0.0) {
+            vessel.withdraw_phase(&SpeciesId::new(acid), Moles(missing), Phase::Aqueous);
+            let base = SpeciesId::new(species::BASE_EQUIVALENTS);
+            vessel.withdraw_phase(&base, Moles(missing), Phase::Aqueous);
+            vessel.free_hydroxide = (vessel.free_hydroxide - missing).max(0.0);
+            vessel.deposit(SpeciesId::new("water"), Moles(missing), Phase::Liquid);
+        }
+        let split =
+            (wanted - missing - in_solution(vessel, ion)).clamp(0.0, split_by_water(vessel, ion));
+        if let Some(half) = half_with_water(ion).filter(|_| split > 0.0) {
+            vessel.withdraw_phase(&SpeciesId::new(half), Moles(2.0 * split), Phase::Aqueous);
+            vessel.deposit(SpeciesId::new("water"), Moles(split), Phase::Liquid);
+        }
+        vessel.withdraw_phase(
+            &SpeciesId::new(ion),
+            Moles(wanted - missing - split),
+            Phase::Aqueous,
+        );
+    }
+    let water = SpeciesId::new("water");
+    vessel.withdraw_phase(&water, Moles(moles * crystal_water(solid)), Phase::Liquid);
+    if row.takes_up_water > 0.0 {
+        vessel.deposit(water, Moles(moles * row.takes_up_water), Phase::Liquid);
+    }
+    let solid = SpeciesId::new(solid);
+    vessel.deposit(solid.clone(), Moles(moles), Phase::Solid);
+    book(out, solid, moles);
+}
+
+fn book(out: &mut Vec<Crystals>, solid: SpeciesId, moles: f64) {
+    match out.iter_mut().find(|known| known.solid == solid) {
+        Some(known) => known.moles.0 += moles,
+        None => out.push(Crystals {
+            solid,
+            moles: Moles(moles),
+        }),
+    }
+}
+
+/// A dry salt under its own saturated solution becomes the hydrate that the
+/// solution would let out, as far as there is water for it.
+fn take_up_crystal_water(vessel: &mut Vessel, row: &Row, out: &mut Vec<Crystals>) {
+    let binds = crystal_water(&row.crystal) - crystal_water(&row.dissolves);
+    if binds <= 0.0 || vessel.temperature.0 >= row.crystal_until_k {
+        return;
+    }
+    let dry = SpeciesId::new(&row.dissolves);
+    let solid = |key: &str| -> f64 {
+        let of_it = |p: &&crate::vessel::Portion| p.phase == Phase::Solid && p.species.0 == key;
+        vessel
+            .contents
+            .iter()
+            .filter(of_it)
+            .map(|p| p.moles.0)
+            .sum()
+    };
+    let there = solid(&row.dissolves);
+    let at_rest = TRACE.max(AT_REST * (there + solid(&row.crystal)));
+    if there <= TRACE
+        || !row.can_begin(vessel)
+        || crate::cryohydrate::holds_solid(vessel, &row.crystal)
+    {
+        return;
+    }
+    // As if it had dissolved: what is then too much crystallises.
+    let holds = vessel.crystal_limits.of(row) * row.grams_per_kg_at(vessel.temperature.0) / 1000.0;
+    let brings = crystal_water(&row.crystal) * WATER_MOLAR_MASS_G_PER_MOL;
+    let left = there - row.moles_to_saturation(vessel, &row.dissolves).max(0.0);
+    let own =
+        row.dry_g_per_mol() + holds * crystal_water(&row.dissolves) * WATER_MOLAR_MASS_G_PER_MOL;
+    let stays_dry = row.dry_g_per_mol() - holds * brings;
+    if stays_dry <= 0.0 {
+        return;
+    }
+    let becomes = left * own / stays_dry;
+    let water_for = 0.999 * water_g(vessel) / WATER_MOLAR_MASS_G_PER_MOL / binds;
+    let moles = becomes.min(there).min(water_for) * row.share_out(vessel.temperature.0);
+    if moles <= at_rest {
+        return;
+    }
+    let water = SpeciesId::new("water");
+    vessel.withdraw_phase(&dry, Moles(moles), Phase::Solid);
+    vessel.withdraw_phase(&water, Moles(moles * binds), Phase::Liquid);
+    let hydrate = SpeciesId::new(&row.crystal);
+    vessel.deposit(hydrate.clone(), Moles(moles), Phase::Solid);
+    book(out, dry, -moles);
+    book(out, hydrate, moles);
+}
+
+/// Whether a settled solution is past a measured limit: what has just
+/// dissolved can make crystals with what was there. A hydrate that is partly
+/// out at its melting point is at rest.
+pub fn holds_too_much(vessel: &Vessel) -> bool {
+    let mut probe = vessel.clone();
+    probe.crystal_limits = Limits::default();
+    crystallise(&mut probe).iter().any(|out| {
+        row_for(&out.solid.0).is_some_and(|row| row.share_out(vessel.temperature.0) >= 1.0)
+    })
+}
+
+/// Let everything crystallise that the water can no longer hold at the
+/// vessel's temperature, salt by salt, the one furthest past its limit first.
+/// Matter only; the heat is the caller's.
+pub fn crystallise(vessel: &mut Vessel) -> Vec<Crystals> {
+    let mut out: Vec<Crystals> = Vec::new();
+    if water_g(vessel) <= 0.0 {
+        return out;
+    }
+    for row in rows() {
+        take_up_crystal_water(vessel, row, &mut out);
+    }
+    let mut partly_out: Vec<&str> = Vec::new();
+    for _ in 0..rows().len() {
+        let worst = rows()
+            .iter()
+            .filter(|row| !partly_out.contains(&row.dissolves.as_str()))
+            .filter(|row| row.can_begin(vessel))
+            .filter_map(|row| {
+                let crystal = row.crystal_at(vessel.temperature.0)?;
+                let dissolved = row.dissolved_moles(vessel);
+                if dissolved <= TRACE || crate::cryohydrate::holds_solid(vessel, crystal) {
+                    return None;
+                }
+                let share = row.share_out(vessel.temperature.0);
+                let excess = -row.moles_to_saturation(vessel, crystal) * share;
+                (excess > TRACE.max(AT_REST * dissolved))
+                    .then(|| (row, excess.min(dissolved), dissolved, crystal))
+            })
+            .max_by(|a, b| (a.1 / a.2).total_cmp(&(b.1 / b.2)));
+        let Some((row, excess, _, crystal)) = worst else {
+            break;
+        };
+        if row.share_out(vessel.temperature.0) < 1.0 {
+            partly_out.push(&row.dissolves);
+        }
+        // Not more than the water that has to go along.
+        let along = crystal_water(crystal);
+        let there_is_water_for = if along > 0.0 {
+            0.999 * water_g(vessel) / WATER_MOLAR_MASS_G_PER_MOL / along
+        } else {
+            f64::INFINITY
+        };
+        come_out(
+            vessel,
+            row,
+            crystal,
+            excess.min(there_is_water_for),
+            &mut out,
+        );
+        if excess > there_is_water_for {
+            // The crystals have drunk the solution dry. What the last drop
+            // cannot hold is left without water, where the shelf has the dry
+            // salt.
+            if crystal_water(&row.dissolves) > 0.0 {
+                break;
+            }
+            let holds = vessel.crystal_limits.of(row) * row.grams_per_kg_at(vessel.temperature.0)
+                / 1000.0
+                * water_g(vessel);
+            let dry = row.dissolved_moles(vessel) - holds / row.dry_g_per_mol();
+            come_out(vessel, row, &row.dissolves, dry, &mut out);
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    /// Only where the registry has the half; sulfate has none.
+    #[test]
+    fn water_splits_dichromate_and_nothing_else_of_the_table() {
+        let split: Vec<_> = rows()
+            .iter()
+            .flat_map(|row| &row.ions)
+            .filter_map(|(ion, _)| half_with_water(ion).map(|half| (ion.as_str(), half)))
+            .collect();
+        assert_eq!(split, [("Cr2O7-2", "HCrO4-")]);
+    }
+
+    use super::*;
+
+    /// Handbook figures the curves were not made from.
+    #[test]
+    fn molecules_follow_their_curves_between_and_beyond_the_readings() {
+        // Borax: 3.17 g in 100 g at 25 C is the CRC Handbook's.
+        let borax = row_for("Na2B4O7").unwrap().grams_per_kg_at(298.15);
+        assert!((borax - 31.7).abs() < 0.3, "{borax}");
+        for (key, celsius, handbook, off) in [
+            ("urea", 0.0, 67.0, 0.03),
+            ("urea", 20.0, 107.9, 0.02),
+            ("urea", 100.0, 733.0, 0.20),
+            ("glucose", 25.0, 103.0, 0.03),
+            ("H2C2O4", 25.0, 11.8, 0.05),
+            ("I2", 0.0, 0.0162, 0.05),
+            ("fructose", 25.0, 404.0, 0.02),
+        ] {
+            let got = molecule_g_per_100_g(key, celsius + ZERO_CELSIUS_K).unwrap();
+            assert!(
+                (got / handbook - 1.0).abs() < off,
+                "{key} at {celsius}: {got}"
+            );
+        }
+        assert!(molecule_g_per_100_g("NaCl", 298.15).is_none());
+        let citric = row_for("citric_acid").unwrap();
+        for (celsius, handbook, off) in [(20.0, 1450.0, 0.03), (100.0, 5250.0, 0.15)] {
+            let got = citric.grams_per_kg_at(celsius + ZERO_CELSIUS_K);
+            assert!((got / handbook - 1.0).abs() < off, "{celsius}: {got}");
+        }
+    }
+
+    #[test]
+    fn hotter_water_holds_more_of_every_molecule() {
+        for row in molecules() {
+            let at = |c: f64| molecule_g_per_100_g(&row.dissolves, c + ZERO_CELSIUS_K).unwrap();
+            for c in -10..140 {
+                let (cooler, warmer) = (at(f64::from(c)), at(f64::from(c) + 1.0));
+                assert!(warmer >= cooler, "{} at {c}", row.dissolves);
+                assert!(warmer < cooler * 1.25 || c > 90, "{} at {c}", row.dissolves);
+            }
+            for (c, grams) in &row.grams_per_kg {
+                assert!(
+                    (at(*c) * 10.0 / grams - 1.0).abs() < 1e-6,
+                    "{} at {c}",
+                    row.dissolves
+                );
+            }
+        }
+    }
+
+    use crate::units::Kelvin;
+    use crate::vessel::VesselId;
+
+    #[test]
+    fn every_row_is_sound() {
+        for row in rows() {
+            let name = &row.dissolves;
+            assert!(row.grams_per_kg.len() > 1, "{name}");
+            for pair in row.grams_per_kg.windows(2) {
+                assert!(pair[1].0 > pair[0].0, "{name}: temperatures");
+                assert!(pair[0].1 > 0.0 && pair[1].1 > 0.0, "{name}: grams");
+            }
+            assert!(species::lookup_key(name).is_some(), "{name} unknown");
+            assert!(
+                crystal_water(name) == 0.0 || *name == row.crystal,
+                "{name} is neither dry nor the crystal"
+            );
+            let dry = row.dry_g_per_mol();
+            let crystal = species::lookup_key(&row.crystal)
+                .unwrap_or_else(|| panic!("{} unknown", row.crystal));
+            let water = crystal_water(&row.crystal) * WATER_MOLAR_MASS_G_PER_MOL;
+            assert!(
+                (crystal.molar_mass - water - dry).abs() < 0.05,
+                "{name} is not {} without its water",
+                row.crystal
+            );
+            let ions: f64 = row
+                .ions
+                .iter()
+                .map(|(ion, count)| {
+                    let data = species::lookup_key(ion).unwrap_or_else(|| panic!("{ion} unknown"));
+                    data.molar_mass * count
+                })
+                .sum();
+            let taken_up = row.takes_up_water * WATER_MOLAR_MASS_G_PER_MOL;
+            assert!((ions - taken_up - dry).abs() < 0.05, "{name}: {ions}");
+        }
+    }
+
+    fn solution(ions: &[(&str, f64)], celsius: f64) -> Vessel {
+        let mut vessel = Vessel::new(VesselId(0), "beaker");
+        vessel.temperature = Kelvin(ZERO_CELSIUS_K + celsius);
+        vessel.deposit(
+            SpeciesId::new("water"),
+            Moles(100.0 / WATER_MOLAR_MASS_G_PER_MOL),
+            Phase::Liquid,
+        );
+        for (ion, moles) in ions {
+            vessel.deposit(SpeciesId::new(ion), Moles(*moles), Phase::Aqueous);
+        }
+        vessel
+    }
+
+    #[test]
+    fn what_stays_dissolved_is_what_the_table_says() {
+        let mut vessel = solution(&[("K+", 0.2), ("Cr2O7-2", 0.1)], 20.0);
+        let row = row_for("K2Cr2O7").unwrap();
+        let crystals = crystallise(&mut vessel);
+        assert_eq!(crystals.len(), 1);
+        let left = row.dissolved_moles(&vessel) * row.dry_g_per_mol();
+        assert!((left - 13.1).abs() < 1e-3, "{left} g in 100 g water");
+        assert!(crystallise(&mut vessel).is_empty(), "nothing more to come");
+    }
+
+    /// 12 mol of water go with every mole of the crystals; there are 11.
+    /// More of the salt than any equations reach still dissolves as measured,
+    /// and only where nothing else is there to react.
+    #[test]
+    fn one_salt_dissolves_by_the_table_alone() {
+        let mut vessel = solution(&[], 80.0);
+        let dry = species::lookup_key("FeCl3").unwrap().molar_mass;
+        vessel.deposit(SpeciesId::new("FeCl3"), Moles(439.0 / dry), Phase::Solid);
+        let mut other = vessel.clone();
+        let (salt, moles, particles) = dissolve_by_table(&mut vessel).unwrap();
+        assert_eq!(salt.0, "FeCl3");
+        assert!((moles.0 - 439.0 / dry).abs() < 1e-9);
+        let water = water_g(&vessel) / 1000.0;
+        assert!((particles - 4.0 * moles.0 / water).abs() < 1e-6);
+        assert!((in_solution(&vessel, "Cl-") - 3.0 * moles.0).abs() < 1e-9);
+        other.deposit(SpeciesId::new("NaOH"), Moles(1.0), Phase::Solid);
+        assert!(dissolve_by_table(&mut other).is_none());
+    }
+
+    #[test]
+    fn crystals_that_need_more_water_than_there_is_leave_dry_salt() {
+        let mut vessel = solution(&[("Na+", 1.0), ("HPO4-2", 0.5)], 20.0);
+        let crystals = crystallise(&mut vessel);
+        let of = |solid: &str| {
+            crystals
+                .iter()
+                .find(|c| c.solid.0 == solid)
+                .map_or(0.0, |c| c.moles.0)
+        };
+        let (wet, dry) = (of("Na2HPO4·12H2O"), of("Na2HPO4"));
+        assert!((wet - 0.4621).abs() < 1e-3, "{wet}");
+        assert!((dry - 0.0379).abs() < 1e-3, "{dry}");
+        let row = row_for("Na2HPO4").unwrap();
+        let strength = row.dissolved_moles(&vessel) * row.dry_g_per_mol() / water_g(&vessel);
+        assert!((strength - 0.093).abs() < 1e-4, "{strength} g/g");
+        assert!(crystallise(&mut vessel).is_empty(), "nothing more to come");
+    }
+
+    #[test]
+    fn a_hydrate_takes_its_water_along() {
+        let mut vessel = solution(&[("Cu+2", 0.24), ("SO4-2", 0.24)], 30.0);
+        let crystals = crystallise(&mut vessel);
+        assert_eq!(crystals[0].solid.0, "chalcanthite");
+        let grams = row_for("CuSO4").unwrap().dissolved_moles(&vessel) * 159.6;
+        let water = water_g(&vessel);
+        assert!(water < 99.0, "{water}");
+        assert!(
+            (grams / water - 0.255).abs() < 1e-3,
+            "{grams} g in {water} g"
+        );
+    }
+
+    #[test]
+    fn iron_vitriol_and_soda_are_least_soluble_at_the_ends() {
+        let grams = |celsius: f64| {
+            row_for("FeSO4")
+                .unwrap()
+                .grams_per_kg_at(ZERO_CELSIUS_K + celsius)
+        };
+        assert!(grams(65.0) > grams(20.0) && grams(65.0) > grams(90.0));
+    }
+
+    /// The readings of copper(II) nitrate end at 80 C. International Critical
+    /// Tables vol. IV has 13.28 mol/kg at 100 C, which is not in the table.
+    #[test]
+    fn a_curve_runs_on_past_its_last_reading() {
+        let row = row_for("Cu(NO3)2").unwrap();
+        let moles =
+            |celsius: f64| row.grams_per_kg_at(ZERO_CELSIUS_K + celsius) / row.dry_g_per_mol();
+        assert!((moles(100.0) / 13.28 - 1.0).abs() < 0.1, "{}", moles(100.0));
+        assert_eq!(moles(HOTTEST_C), moles(HOTTEST_C + 50.0));
+    }
+
+    /// Most of the phosphate of a trisodium phosphate solution can be hydrogen
+    /// phosphate and hydroxide, and the crystals take both back.
+    #[test]
+    fn a_salt_of_a_weak_acid_is_counted_with_what_water_made_of_it() {
+        let mut vessel = solution(
+            &[
+                ("Na+", 0.6),
+                ("PO4-3", 0.05),
+                ("HPO4-2", 0.15),
+                (species::BASE_EQUIVALENTS, 0.15),
+            ],
+            20.0,
+        );
+        let row = row_for("Na3PO4").unwrap();
+        assert!((row.dissolved_moles(&vessel) - 0.2).abs() < 1e-9);
+        // Hydrogen phosphate can find sodium for crystals of its own.
+        let out: f64 = crystallise(&mut vessel).iter().map(|c| c.moles.0).sum();
+        let of = |ion: &str| in_solution(&vessel, ion);
+        assert!((of("PO4-3") + of("HPO4-2") + out - 0.2).abs() < 1e-9);
+        let charge = of("Na+") - 3.0 * of("PO4-3") - 2.0 * of("HPO4-2");
+        assert!((charge - of(species::BASE_EQUIVALENTS)).abs() < 1e-9);
+        assert!(of("HPO4-2") < 0.15 && out > 0.05, "{out}");
+    }
+
+    /// Cobalt vitriol melts at 41 C. Hotter, the dry salt comes out; colder,
+    /// dry salt under the solution turns into the vitriol; and right at the
+    /// melting point part of it is out.
+    #[test]
+    fn a_hydrate_comes_out_only_below_its_melting_point() {
+        let ions = [("Co+2", 0.6), ("SO4-2", 0.6)];
+        let mut hot = solution(&ions, 70.0);
+        let crystals = crystallise(&mut hot);
+        assert_eq!(crystals.len(), 1);
+        assert_eq!(crystals[0].solid.0, "CoSO4");
+        assert!((water_g(&hot) - 100.0).abs() < 1e-9);
+
+        hot.temperature = Kelvin(ZERO_CELSIUS_K + 20.0);
+        let turned = crystallise(&mut hot);
+        let dry = hot.contents.iter().find(|p| p.species.0 == "CoSO4");
+        assert!(dry.is_none_or(|p| p.moles.0 < 1e-9), "{:?}", hot.contents);
+        assert!(turned[0].moles.0 < 0.0, "{turned:?}");
+        let vitriol = turned.iter().find(|c| c.solid.0 == "CoSO4·7H2O").unwrap();
+        let left = row_for("CoSO4").unwrap().dissolved_moles(&hot);
+        assert!((vitriol.moles.0 + left - 0.6).abs() < 1e-9);
+
+        let out = |below: f64| {
+            let mut vessel = solution(&ions, 0.0);
+            vessel.temperature = Kelvin(314.0 - below);
+            crystallise(&mut vessel)
+                .iter()
+                .map(|c| c.moles.0)
+                .sum::<f64>()
+        };
+        assert!(out(0.1) > 0.0 && out(0.1) < 0.3 * out(1.0));
+    }
+
+    #[test]
+    fn a_dilute_solution_and_dry_salts_are_left_alone() {
+        let mut dilute = solution(&[("K+", 0.01), ("ClO3-", 0.01)], 25.0);
+        assert!(crystallise(&mut dilute).is_empty());
+        let mut dry = Vessel::new(VesselId(0), "beaker");
+        dry.deposit(SpeciesId::new("KClO3"), Moles(0.1), Phase::Solid);
+        assert!(crystallise(&mut dry).is_empty());
+    }
+
+    #[test]
+    fn thiosulfate_waits_for_a_seed() {
+        let ions = [("Na+", 1.4), ("S2O3-2", 0.7)];
+        let mut clear = solution(&ions, 20.0);
+        assert!(crystallise(&mut clear).is_empty());
+        clear.deposit(SpeciesId::new("Na2S2O3·5H2O"), Moles(1e-4), Phase::Solid);
+        assert!(crystallise(&mut clear)[0].moles.0 > 0.1);
+    }
+}

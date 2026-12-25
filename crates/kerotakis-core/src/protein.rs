@@ -194,7 +194,7 @@ fn chemical_fraction(vessel: &Vessel) -> f64 {
     if crate::tannin::coagulates_protein(vessel, protein_mass) {
         return 1.0;
     }
-    let litres = vessel.liquid_volume().0;
+    let litres = vessel.solvent_volume().0;
     if litres <= 0.0 {
         return 0.0;
     }

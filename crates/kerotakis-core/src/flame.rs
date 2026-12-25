@@ -95,7 +95,7 @@ pub const EMISSIONS: &[CationEmission] = &[
 ];
 
 /// Elements that are never the emitting cation of a salt.
-const NONMETALS: &[&str] = &[
+pub(crate) const NONMETALS: &[&str] = &[
     "H", "He", "B", "C", "N", "O", "F", "Ne", "Si", "P", "S", "Cl", "Ar", "As", "Se", "Br", "Kr",
     "Te", "I", "Xe", "At", "Rn",
 ];

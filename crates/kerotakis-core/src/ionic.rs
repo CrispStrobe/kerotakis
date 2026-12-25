@@ -953,13 +953,7 @@ fn phase_suffix(phase: Phase) -> &'static str {
 /// where that is worth the characters.
 pub fn typeset(name: &str) -> String {
     let (body, charge) = split_trailing_charge(name);
-    let mut out = String::with_capacity(name.len());
-    for ch in body.chars() {
-        out.push(match ch {
-            '0'..='9' => SUBSCRIPTS[ch as usize - '0' as usize],
-            other => other,
-        });
-    }
+    let mut out = subscript(body);
     let magnitude = charge.unsigned_abs();
     if magnitude > 1 {
         for digit in magnitude.to_string().chars() {
@@ -972,6 +966,23 @@ pub fn typeset(name: &str) -> String {
         _ => {}
     }
     out
+}
+
+/// `Na2SO4·10H2O` → `Na₂SO₄·10H₂O`. The number after a hydrate's dot counts
+/// molecules and stays on the line.
+pub fn subscript(formula: &str) -> String {
+    let mut counts_molecules = false;
+    formula
+        .chars()
+        .map(|ch| {
+            counts_molecules =
+                matches!(ch, '·' | ':') || (counts_molecules && matches!(ch, '0'..='9' | '.'));
+            match ch {
+                '0'..='9' if !counts_molecules => SUBSCRIPTS[ch as usize - '0' as usize],
+                other => other,
+            }
+        })
+        .collect()
 }
 
 const SUBSCRIPTS: [char; 10] = ['₀', '₁', '₂', '₃', '₄', '₅', '₆', '₇', '₈', '₉'];
@@ -1423,5 +1434,7 @@ mod tests {
         assert_eq!(typeset("Ca+2"), "Ca²⁺");
         assert_eq!(typeset("H2O"), "H₂O");
         assert_eq!(typeset("Mg(OH)2"), "Mg(OH)₂");
+        assert_eq!(typeset("Na2SO4·10H2O"), "Na₂SO₄·10H₂O");
+        assert_eq!(typeset("SiO2:2H2O"), "SiO₂:2H₂O");
     }
 }

@@ -48,6 +48,19 @@ fn words(text: &str, mut replace: impl FnMut(&str) -> String) -> String {
     out
 }
 
+/// The formula of a solid in terms of the isolated elements. The ions it
+/// dissolves to carry the oxidation state: `Fe2(SO4)3` is written with the
+/// sulfur of `SO4-2`.
+fn solid_formula(db: &IsolatedDatabase, word: &str, ions: &str) -> String {
+    let states = db
+        .totals
+        .iter()
+        .filter(|(state, component)| state.contains('(') && ions.contains(component.as_str()))
+        .map(|(_, component)| (component.clone(), 1.0))
+        .collect();
+    crate::redox_isolation::rename_formula(word, &states).unwrap_or_else(|_| word.into())
+}
+
 pub(crate) fn input(db: &IsolatedDatabase, source: &str) -> String {
     let mut result = String::new();
     let mut section = "";
@@ -110,13 +123,19 @@ pub(crate) fn input(db: &IsolatedDatabase, source: &str) -> String {
                 }
             }));
         } else if (section == "SOLUTION_SPECIES" && line.contains('='))
-            || (section == "PHASES" && line.contains('='))
             || matches!(section, "EXCHANGE" | "SURFACE")
             || matches!(first, "-molalities" | "-activities")
         {
             result.push_str(&words(line, |word| {
                 db.species.get(word).cloned().unwrap_or_else(|| word.into())
             }));
+        } else if let ("PHASES", Some((solid, ions))) = (section, line.split_once('=')) {
+            let ions = words(ions, |word| {
+                db.species.get(word).cloned().unwrap_or_else(|| word.into())
+            });
+            result.push_str(&words(solid, |word| solid_formula(db, word, &ions)));
+            result.push('=');
+            result.push_str(&ions);
         } else {
             // A phase name can also be an aqueous species name (CuSO4).
             // Phase selection/output and solid-solution component names are
@@ -223,6 +242,24 @@ pub(crate) fn selected(db: &IsolatedDatabase, mut rows: Vec<Vec<String>>) -> Vec
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The browser runs these databases through `web/kerotakis.mjs`. One it
+    /// does not list cannot be solved there.
+    #[test]
+    fn the_browser_bridge_knows_every_database() {
+        let bridge = include_str!("../../../web/kerotakis.mjs");
+        for tag in ["wateq4f", "minteq.v4", "pitzer", "sit"] {
+            assert!(database(tag).is_ok(), "{tag}");
+            assert!(
+                bridge.contains(&format!("\"{tag}\": \"{tag}.dat\"")),
+                "{tag}"
+            );
+        }
+        let marker = crate::aqueous::WATER_OXIDATION_HOLD.split('#').nth(1);
+        let marker = marker.expect("the hold ends in its comment").trim();
+        assert!(bridge.contains(marker), "{marker}");
+    }
+
     fn fixture() -> IsolatedDatabase {
         IsolatedDatabase {
             database: vec![],

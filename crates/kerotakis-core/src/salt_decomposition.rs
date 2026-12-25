@@ -435,7 +435,11 @@ pub fn equation(row: &Row) -> String {
         } else {
             format!("{n} ")
         };
-        format!("{lead}{}{}", subscript(key), if gas { "↑" } else { "" })
+        format!(
+            "{lead}{}{}",
+            crate::ionic::subscript(key),
+            if gas { "↑" } else { "" }
+        )
     };
     let rhs: Vec<String> = row
         .residues
@@ -444,16 +448,6 @@ pub fn equation(row: &Row) -> String {
         .chain(row.gases.iter().map(|(key, n)| term(*n, key, true)))
         .collect();
     format!("{} →Δ {}", term(1.0, row.salt, false), rhs.join(" + "))
-}
-
-fn subscript(formula: &str) -> String {
-    formula
-        .chars()
-        .map(|c| match c {
-            '0'..='9' => char::from_u32(0x2080 + c as u32 - '0' as u32).unwrap_or(c),
-            other => other,
-        })
-        .collect()
 }
 
 /// Whether the vessel holds liquid water: then the salt is in solution and
@@ -617,11 +611,17 @@ fn apply_with(vessel: &mut Vessel, events: &mut Vec<Event>, beside_fuel: bool) -
 /// missing one.
 const UNSOURCED_MARGIN_K: f64 = 1.0;
 
+/// Solids with a decomposition point that the thermal engine takes apart on
+/// its own, out of formation enthalpies and entropies. `kerotakis-cea` holds
+/// this list against its data.
+pub const BY_THE_THERMAL_ENGINE: &[&str] = &["Ca(OH)2", "FeSO4"];
+
 /// Whether some route of this bench takes `key` apart on heating: a row
-/// here, the nitrate rule, or a curated thermal row whose only reactant
-/// is the salt (2 NaHCO3 ->Δ ...).
-fn has_decomposition_route(key: &str) -> bool {
+/// here, the nitrate rule, the thermal engine, or a curated thermal row whose
+/// only reactant is the salt (2 NaHCO3 ->Δ ...).
+pub fn has_decomposition_route(key: &str) -> bool {
     ROWS.iter().any(|row| row.salt == key)
+        || BY_THE_THERMAL_ENGINE.contains(&key)
         || crate::nitrate_decomposition::decomposition(key).is_some()
         || crate::curated::REACTIONS.iter().any(|reaction| {
             reaction.min_temp_k.is_some()

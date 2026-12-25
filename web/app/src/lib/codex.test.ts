@@ -1,7 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { checkExpect, parseCodexIndex, scriptKit } from "./codex";
+import { checkExpect, codexEventClaims, parseCodexIndex, scriptKit } from "./codex";
 
 describe("the codex checker compares, never computes", () => {
+  it("uses the chemistry and observations carried in typed wire fields", () => {
+    const observed = [
+      { event: "adsorbed", sorbate: "methyl_orange" },
+      { event: "reacted", reaction: "thiosulfate-acid" },
+      { event: "polymer_heated", material: "thermoplastic sheet" },
+      { event: "state_changed", from: "liquid", to: "solid", species: "ethanol" },
+      { event: "state_changed", from: "liquid", to: "gas", species: "liquid_nitrogen" },
+      { event: "not_yet_modeled" },
+    ].flatMap(codexEventClaims);
+    expect(checkExpect({
+      events: ["adsorbed:methyl_orange", "reacted:thiosulfate-acid", "polymer_heated:thermoplastic sheet",
+        "froze:ethanol", "boiled:liquid_nitrogen", "not_yet_modelled"],
+      absent: ["boiled:ethanol"],
+    }, observed, { phValues: [], temperaturesC: [] }).allOk).toBe(true);
+  });
+
   it("events must occur, forbidden ones must not", () => {
     const r = checkExpect(
       { events: ["precipitated:AgCl", "solution_characterized"], absent: ["hazard_warning"] },

@@ -1,0 +1,263 @@
+{
+  "schema": "kerotakis-source-analysis-v2",
+  "families": 1,
+  "cases": 24,
+  "checks": [
+    {
+      "check": "681-sugar-control-1: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "682-sugar-control-2: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "683-sugar-control-3: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "684-sugar-control-4: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "685-vinegar-dilution-50: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "686-vinegar-dilution-100: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "687-vinegar-dilution-200: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "688-vinegar-dilution-400: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "689-baking-soda-dose-1: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "690-baking-soda-dose-2: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "691-baking-soda-dose-3: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "692-baking-soda-dose-4: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "693-starch-then-iodine: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "694-iodine-then-starch: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "695-split-starch: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "696-split-iodine: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "697-milk-then-acid: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "698-acid-then-milk: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "699-split-acid-milk: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "700-split-milk-acid: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "701-lemon-dilution-25: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "702-lemon-dilution-50: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "703-lemon-dilution-100: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "704-lemon-dilution-200: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "household-biochemistry:v2b-household-biochemistry-sugar-conductivity",
+      "kind": "metamorphic",
+      "assertion": "event-scalar-equal",
+      "passed": false,
+      "evidence": [
+        0.055065768866293614,
+        0.055043936385069867,
+        0.05507650378359527,
+        0.05506540189796876
+      ]
+    },
+    {
+      "check": "household-biochemistry:v2b-household-biochemistry-vinegar-dilution",
+      "kind": "independent-law",
+      "assertion": "event-scalar-order",
+      "passed": true,
+      "evidence": [
+        2.80634791388,
+        2.939555571998,
+        3.08165533645,
+        3.228992272078
+      ]
+    },
+    {
+      "check": "household-biochemistry:v2b-household-biochemistry-soda-ph",
+      "kind": "independent-law",
+      "assertion": "event-scalar-order",
+      "passed": true,
+      "evidence": [
+        4.170573433526,
+        4.642886168064,
+        5.252548505898,
+        7.45571617456
+      ]
+    },
+    {
+      "check": "household-biochemistry:v2b-household-biochemistry-starch-routes",
+      "kind": "conservation",
+      "assertion": "final-elements-equal",
+      "passed": true,
+      "evidence": [
+        {
+          "C": 0.0024000000000000002,
+          "I": 0.00020326474577278943,
+          "H": 22.250949764085487,
+          "O": 11.125474882042743
+        },
+        {
+          "C": 0.0024000000000000002,
+          "I": 0.00020326474577278943,
+          "H": 22.250949764085487,
+          "O": 11.125474882042743
+        },
+        {
+          "C": 0.0024,
+          "I": 0.00020326474577278943,
+          "H": 22.250949764085487,
+          "O": 11.125474882042743
+        },
+        {
+          "C": 0.0024000000000000002,
+          "I": 0.00020326474577278943,
+          "H": 22.250949764085483,
+          "O": 11.125474882042742
+        }
+      ]
+    },
+    {
+      "check": "household-biochemistry:v2b-household-biochemistry-milk-acid-routes",
+      "kind": "conservation",
+      "assertion": "final-elements-equal",
+      "passed": true,
+      "evidence": [
+        {
+          "C": 0.014061638773344725,
+          "H": 10.505278843523742,
+          "O": 5.264646317251884
+        },
+        {
+          "C": 0.01406163877334264,
+          "H": 10.505278843523742,
+          "O": 5.264646317251884
+        },
+        {
+          "C": 0.014061638773342865,
+          "H": 10.505278843523742,
+          "O": 5.264646317251884
+        },
+        {
+          "C": 0.014061638773344,
+          "H": 10.505278843523739,
+          "O": 5.264646317251883
+        }
+      ]
+    },
+    {
+      "check": "household-biochemistry:v2b-household-biochemistry-lemon-dilution",
+      "kind": "independent-law",
+      "assertion": "event-scalar-order",
+      "passed": true,
+      "evidence": [
+        2.278487386886,
+        2.421216976035,
+        2.576661852156,
+        2.742633452479
+      ]
+    }
+  ],
+  "passed": 29,
+  "unmet": 1,
+  "commit": "e3988177b4fc83d656be64a34a9198fb3c3bc3fd",
+  "binary_sha256": "f60b8735ab20ee4e81b8ed210343de292a9c0d83b91d53d9eec544808fa04bdd"
+}

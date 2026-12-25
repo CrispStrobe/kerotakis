@@ -506,28 +506,6 @@ path = "data/thermo/halogen-oxyanions-minteq.dat"
 sha256 = "98c0f7a61b6c9faaa873af17c4204f3ce0fece4704fc9f7a2a70ad799b60fdf3"
 
 [[source]]
-id = "nbs-ethanol-water-density"
-name = "National Bureau of Standards density of ethanol-water mixtures, 10 to 40 °C"
-kind = "data"
-lane = "runtime-data"
-decision = "approved"
-licence = "LicenseRef-NBS-Public-Domain"
-origin = "https://nvlpubs.nist.gov/nistpubs/bulletin/09/nbsbulletinv9n3p327_A2b.pdf"
-terms = "https://www.nist.gov/open/copyright-fair-use-and-licensing-statements-srd-data-software-and-technical-series-publications"
-copyright = "National Bureau of Standards; work of the United States Government"
-retrieved = "2026-12-23"
-attribution = "N. S. Osborne, E. C. McKelvy and H. W. Bearce (1913), Density and thermal expansion of ethyl alcohol and of its mixtures with water, Bulletin of the Bureau of Standards 9, 327, Table XLIX."
-paths = ["data/thermo/nbs-ethanol-water-density.tsv"]
-allowed_outputs = ["embedded-runtime-database", "web-runtime-database"]
-targets = ["native", "web", "ios", "android"]
-reviewer = "Kerotakis chemistry audit; page and row selection are stated in the file"
-notes = "Every fifth row of the table. PDF SHA-256 58367a8c1c884fa8e1c0e5b197e1454168ff8705c8abb4924636fedfcfac3260."
-
-[[source.checksum]]
-path = "data/thermo/nbs-ethanol-water-density.tsv"
-sha256 = "c772ce0636c089daba7ace4a40a8436a6671c755ded76e71eba4c3fef3bc9e2f"
-
-[[source]]
 id = "sander-2023-hbr-reference"
 name = "Sander 2023 hydrogen bromide dissociative Henry constant and local slope"
 kind = "data"

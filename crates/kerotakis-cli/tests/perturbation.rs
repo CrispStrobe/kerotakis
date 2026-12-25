@@ -862,15 +862,15 @@ fn a_slot_named_hydroxide_moves_like_hydroxide() {
             );
         }
     }
-    // The carrier did not vanish with its old name: the buffer still needs
-    // it, and it is still the number that used to be published as `OH-`.
-    // Without this the claim above could be satisfied by dropping the slot.
+    // The slot was not just dropped: what is published adds up to no charge.
+    // Until 2026-12-24 it took the carrier for that, because the acetate was
+    // booked as poured in; now the share that the acid gives is in it.
+    let charge = moles_of(&before, "Na+") + moles_of(&before, "H+")
+        - moles_of(&before, "CH3COO-")
+        - moles_of(&before, BASE_EQUIVALENTS);
     assert!(
-        moles_of(&before, BASE_EQUIVALENTS) > 100.0 * implied_hydroxide(&before),
-        "the analytical basis carrier is still published, and is still not \
-         hydroxide: {} mol against {} mol of hydroxide at pH {:.4}",
-        moles_of(&before, BASE_EQUIVALENTS),
-        implied_hydroxide(&before),
+        charge.abs() < 1e-3 * moles_of(&before, "H+"),
+        "{charge} mol of charge is left over at pH {:.4}",
         ph(&before)
     );
 

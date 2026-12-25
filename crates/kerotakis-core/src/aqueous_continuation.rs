@@ -472,7 +472,7 @@ pub fn continue_without_reaction_heat(
         ));
     }
     if candidate.temperature != vessel.temperature
-        || candidate.excess_enthalpy_j != vessel.excess_enthalpy_j
+        || candidate.solution_heat() != vessel.solution_heat()
     {
         return Err(refused(
             ContinuationRefusal::ThermalMutation,
@@ -520,7 +520,7 @@ pub fn continue_without_reaction_heat(
         ));
     }
     if candidate.temperature != before_readback.temperature
-        || candidate.excess_enthalpy_j != before_readback.excess_enthalpy_j
+        || candidate.solution_heat() != before_readback.solution_heat()
     {
         return Err(refused(
             ContinuationRefusal::ThermalMutation,

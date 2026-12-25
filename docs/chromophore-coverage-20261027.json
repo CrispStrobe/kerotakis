@@ -23,11 +23,11 @@
     "brown"
   ],
   "counts": {
-    "missing_absorptivity": 78,
-    "outside_method": 145,
+    "missing_absorptivity": 79,
+    "outside_method": 144,
     "parameterised": 7,
     "parameterised_ph": 5,
-    "unclassified": 42
+    "unclassified": 44
   },
   "species": [
     {
@@ -312,6 +312,11 @@
     },
     {
       "species": "Ni(OH)2",
+      "appearance": "green",
+      "class": "missing_absorptivity"
+    },
+    {
+      "species": "Ni+2",
       "appearance": "green",
       "class": "missing_absorptivity"
     },
@@ -788,11 +793,6 @@
     {
       "species": "NaOH",
       "appearance": "white",
-      "class": "outside_method"
-    },
-    {
-      "species": "Ni+2",
-      "appearance": "colourless",
       "class": "outside_method"
     },
     {
@@ -1281,12 +1281,22 @@
       "class": "unclassified"
     },
     {
+      "species": "H4SiO4",
+      "appearance": null,
+      "class": "unclassified"
+    },
+    {
       "species": "HCO3-",
       "appearance": null,
       "class": "unclassified"
     },
     {
       "species": "HClO",
+      "appearance": null,
+      "class": "unclassified"
+    },
+    {
+      "species": "HF",
       "appearance": null,
       "class": "unclassified"
     },

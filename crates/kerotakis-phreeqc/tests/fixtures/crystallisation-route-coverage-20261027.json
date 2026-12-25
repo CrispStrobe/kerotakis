@@ -527,23 +527,23 @@
   {
     "solid": "Ca(OH)2",
     "route": "wateq4f",
-    "class": "refused",
+    "class": "crystallises-with-priced-heat",
     "phase": "Portlandite",
-    "reason": "the phase saturates at ionic strength >= 126191468896039863320576.00 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
+    "reason": "PHREEQC phase saturation, delta_h -16.730 kJ/mol; solid priced"
   },
   {
     "solid": "Ca(OH)2",
     "route": "minteq.v4",
-    "class": "refused",
+    "class": "crystallises-with-priced-heat",
     "phase": "Portlandite",
-    "reason": "the phase saturates at ionic strength >= 127359104181582925135872.00 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
+    "reason": "PHREEQC phase saturation, delta_h -16.730 kJ/mol; solid priced"
   },
   {
     "solid": "Ca(OH)2",
     "route": "pitzer",
-    "class": "solubility-only",
+    "class": "crystallises-with-priced-heat",
     "phase": "Portlandite",
-    "reason": "the phase states no dissolution enthalpy: its log K does not move with temperature, so crystallisation on cooling is not temperature-resolved"
+    "reason": "PHREEQC phase saturation, delta_h -16.730 kJ/mol; solid priced"
   },
   {
     "solid": "Ca3(PO4)2",
@@ -1187,7 +1187,7 @@
     "route": "minteq.v4",
     "class": "refused",
     "phase": "K2CrO4",
-    "reason": "the phase saturates at ionic strength >= 1.52 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
+    "reason": "the phase saturates at ionic strength >= 3.63 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
   },
   {
     "solid": "K2CrO4",
@@ -1523,7 +1523,7 @@
     "route": "minteq.v4",
     "class": "crystallises-with-priced-heat",
     "phase": "Magnesite",
-    "reason": "PHREEQC phase saturation, delta_h 20.000 kJ/mol; solid priced"
+    "reason": "PHREEQC phase saturation, delta_h -25.810 kJ/mol; solid priced"
   },
   {
     "solid": "MgCO3",
@@ -1885,9 +1885,9 @@
   {
     "solid": "NaHCO3",
     "route": "pitzer",
-    "class": "solubility-only",
+    "class": "crystallises-with-priced-heat",
     "phase": "Nahcolite",
-    "reason": "the phase states no dissolution enthalpy: its log K does not move with temperature, so crystallisation on cooling is not temperature-resolved"
+    "reason": "PHREEQC phase saturation, delta_h 33.550 kJ/mol; solid priced"
   },
   {
     "solid": "NaHSO3",
@@ -2020,7 +2020,7 @@
     "route": "wateq4f",
     "class": "refused",
     "phase": "Ni(OH)2",
-    "reason": "the phase saturates at ionic strength >= 126191468896.04 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
+    "reason": "the phase saturates at ionic strength >= 12446005703383.25 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route"
   },
   {
     "solid": "Ni(OH)2",
@@ -2662,9 +2662,9 @@
   {
     "solid": "bischofite",
     "route": "pitzer",
-    "class": "solubility-only",
+    "class": "crystallises-with-priced-heat",
     "phase": "Bischofite",
-    "reason": "PHREEQC phase saturation, but the solid is unpriced (bischofite: the reviewed phase states no 25 C dissolution enthalpy)"
+    "reason": "PHREEQC phase saturation, delta_h -21.174 kJ/mol; solid priced"
   },
   {
     "solid": "brochantite",

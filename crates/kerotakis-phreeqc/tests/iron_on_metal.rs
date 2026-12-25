@@ -50,7 +50,9 @@ impl Run {
     }
 }
 
-const ETCH: &str = "add v1 water 100mL\nadd v1 FeCl3 0.04mol\nadd v1 Cu 5g";
+/// Dry iron(III) chloride warms its water by 14 degrees; the etch starts when
+/// that is gone.
+const ETCH: &str = "add v1 water 100mL\nadd v1 FeCl3 0.04mol\ncool v1 6kJ\nadd v1 Cu 5g";
 
 #[test]
 fn adding_the_metal_takes_no_time_and_changes_nothing() {

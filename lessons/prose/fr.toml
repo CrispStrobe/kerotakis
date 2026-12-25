@@ -64,12 +64,12 @@ boundary = "Ce que ceci ne modélise pas : la chaleur restante du palier est ré
 ["borax-snowflake"]
 title = "Un flocon de neige en borax : pourquoi certaines choses cristallisent en refroidissant et d'autres non"
 intro = "Le borax est la raison pour laquelle cette expérience se fait avec du borax. L'eau froide n'en tient presque pas ; l'eau bouillante en tient vingt fois plus. Dissous-en autant que possible dans l'eau chaude, laisse refroidir, et l'eau doit en rendre la majeure partie — sous forme de cristaux."
-part.1 = "1. D'abord l'eau froide, pour voir combien peu elle en prend. Vingt-cinq grammes y entrent, et la plupart restent simplement là."
+part.1 = "1. D'abord l'eau froide, pour voir combien peu elle en prend. Quarante grammes de cristaux de borax y entrent, et la plupart restent simplement là."
 part.2 = "2. Chauffe-la. La même eau avale maintenant tout."
-part.3 = "3. Et refroidis-la tout à fait. Ce que l'eau ne peut plus tenir ressort — 0,115 mol, soit la majeure partie de ce qui s'était dissous."
-part.4 = "4. Le contraste qui fait tout l'argument, et la paillasse le dessine plus nettement que les chiffres seuls. La solubilité du sucre monte aussi avec la température — de 200 à 487 g pour 100 mL, un peu plus du double, contre 2,5 à 53 pour le borax, vingt et une fois plus. Mais regarde ce que font les deux en redescendant : le borax RESSORT, et le sirop de sucre devient SURSATURÉ et reste dissous à 1,25 fois ce que l'eau devrait tenir. C'est exactement la différence que voit une cuisine. Un flocon de borax pousse tout seul pendant la nuit ; le sucre candi reste là et refuse de commencer tant qu'on ne lui donne pas une ficelle sur laquelle pousser."
+part.3 = "3. Et refroidis-la tout à fait. Ce que l'eau ne peut plus tenir ressort — 0,10 mol, soit la majeure partie de ce qui s'était dissous. Les cristaux qui poussent dégagent de la chaleur : le bécher se réchauffe donc tout seul pendant que tu le refroidis."
+part.4 = "4. Le contraste qui fait tout l'argument, et la paillasse le dessine plus nettement que les chiffres seuls. La solubilité du sucre monte aussi avec la température — de 204 à 487 g pour 100 mL, un peu plus du double, contre 2,5 à 53 pour le borax, vingt et une fois plus. Mais regarde ce que font les deux en redescendant : le borax RESSORT, et le sirop de sucre devient SURSATURÉ et reste dissous à 1,3 fois ce que l'eau devrait tenir. C'est exactement la différence que voit une cuisine. Un flocon de borax pousse tout seul pendant la nuit ; le sucre candi reste là et refuse de commencer tant qu'on ne lui donne pas une ficelle sur laquelle pousser."
 boundary.1 = "Ce que ceci ne modélise pas : le cristal. Pas de cure-pipe sur lequel pousser, pas de faciès, pas de symétrie senaire — la paillasse dit combien de solide revient, pas quelle forme il prend, et un flocon de neige, c'est entièrement une question de forme."
-boundary.2 = "Et une substitution déclarée : les solubilités du manuel pour le borax valent pour le décahydrate, Na2B4O7·10H2O, qui est aussi ce qui cristallise vraiment à partir d'une solution en train de refroidir. Ce registre ne connaît que le sel anhydre, qui tient donc lieu du décahydrate, à la solubilité du décahydrate, mis à l'échelle par le rapport de masse. Les quantités sont justes ; le solide qui les porte est un substitut."
+boundary.2 = "Et une simplification : les cristaux du borax, Na2B4O7·10H2O, contiennent dix molécules d'eau. Au-dessus d'environ 61 °C, ceux qui poussent n'en contiennent que cinq ; ils ne sont pas dans l'armoire ici."
 
 ["buffer"]
 title = "Tampons : pourquoi ton sang ne change pas de pH quand tu bois de la limonade"
@@ -199,7 +199,7 @@ title = "Le dentifrice d'éléphant : la dose de catalyseur change la vitesse d'
 intro = "Activité simulée. Une vraie activité destinée aux enfants n'utilise que du peroxyde d'hydrogène domestique à 3 %, sous la surveillance d'un adulte, avec des lunettes adaptées et des gants. Les démonstrations à l'iodure de potassium ont leur place sur une paillasse scolaire surveillée ; un peroxyde plus concentré est ici une exploration virtuelle, pas une instruction pour la maison."
 part.1 = "Une comparaison équitable : même peroxyde, même savon, mêmes récipients, même temps écoulé. Seule la dose d'iodure de potassium change. Le catalyseur est conservé dans les deux récipients."
 part.2 = "Une horloge commune laisse la dépendance de premier ordre à l'iodure atteindre le modèle visible de gaz et de mousse sans donner à l'un ou l'autre récipient de temps de réaction supplémentaire."
-boundary = "Prédiction : v2 devrait produire plus d'oxygène, bâtir une colonne de mousse plus haute et déborder plus loin dans les mêmes dix secondes. Aucun des deux récipients ne consomme son stock de KI."
+boundary = "Avec la dose la plus élevée, davantage d’oxygène se dégage et la mousse monte plus haut en dix secondes. Dans les deux récipients, la mousse reste sous le bord pendant cet intervalle. L’iodure de potassium est conservé dans les deux récipients."
 
 ["elephant-toothpaste"]
 title = "Le dentifrice d'éléphant : le savon capte l'oxygène, il ne le fabrique pas"
@@ -272,14 +272,15 @@ title = "Les mêmes six moles et un net de 200 J par branche, groupées différe
 intro = "Garde v1 vide jusqu'à ce qu'il reçoive le mélange final de la branche de gauche."
 
 ["hand-warmer"]
-title = "La chaufferette de poche qui ne veut pas cliquer"
+title = "La chaufferette de poche : un clic, et elle chauffe"
 intro.1 = "Une chaufferette de poche réutilisable est un sachet de solution d'acétate de sodium qui tient bien plus de sel qu'elle ne le devrait. Tu plies un petit disque métallique à l'intérieur, des cristaux jaillissent depuis le clic, et le sachet devient chaud — cette chaleur, c'est le solide qui se forme, rendu."
-intro.2 = "Cette leçon est là parce que la paillasse NE PEUT PAS faire le clic, et la raison vaut plus qu'une démonstration ne le ferait."
+intro.2 = "Voici la même chose dans un bécher. Le clic, c'est un seul cristal qu'on laisse tomber dedans."
 part.1 = "Prépare la solution comme le sachet est préparé : beaucoup de sel dans de l'eau chaude."
-part.2 = "Refroidis-la maintenant tout à fait, au-delà du point où elle aurait dû cristalliser. Dans un vrai sachet, c'est l'état que tu trimballes dans ton manteau tout l'hiver : liquide, froid, et chargé."
-part.3 = "Et voici la partie honnête. La paillasse sait que la solution a dépassé sa limite — elle dit de combien — et elle te dit qu'elle ne peut pas faire apparaître le solide. Pas « il ne s'est rien passé » : *pourquoi* il ne s'est rien passé."
-part.4 = "La raison n'est ni un nombre manquant ni la mauvaise base de données. Le solide que forme une chaufferette est l'acétate de sodium trihydraté, et aucune base de données PHREEQC livrée avec ce projet ne définit le moindre solide acétate — ni wateq4f, ni minteq.v4, ni pitzer, ni llnl. Il n'y a rien que le moteur de solution aqueuse puisse précipiter."
-part.5 = "Compare cela au borax, une leçon plus loin : même idée, une solution qui dépasse sa limite en refroidissant, et là, le solide existe et ressort tout de suite. La différence entre les deux n'est pas la chimie que voit un enfant. C'est de savoir si quelqu'un a couché la phase par écrit."
+part.2 = "Laisse-la maintenant sur la paillasse jusqu'à ce qu'elle soit aussi fraîche que la pièce, bien au-delà du point où elle aurait dû cristalliser. Dans un vrai sachet, c'est l'état que tu trimballes dans ton manteau tout l'hiver : liquide, froid, et chargé. La paillasse dit de combien la solution a dépassé sa limite, et qu'elle attend."
+part.3 = "Laisse tomber un petit cristal d'acétate de sodium trihydraté, un dixième de gramme. C'est ce que la solution voudrait devenir, et elle a maintenant quelque chose pour commencer. Regarde le thermomètre."
+part.4 = "La plupart des chaufferettes vont plus loin que celle-ci, jusqu'à 58 °C environ, parce qu'elles contiennent moins d'eau à réchauffer avec les cristaux. À 58 °C, cela s'arrête : les cristaux y fondent dans leur propre eau, et c'est aussi comme cela qu'on recharge le sachet, dans une casserole d'eau chaude."
+part.5 = "Compare cela au borax, une leçon plus loin : même idée, une solution qui dépasse sa limite en refroidissant, mais le borax n'attend pas. Ses cristaux démarrent tout seuls."
+boundary = "Ce que ceci ne modélise pas : le clic lui-même. Comment un disque métallique plié déclenche le premier cristal, et à quelle vitesse les cristaux traversent le sachet, n'est pas calculé. Ils sont simplement là à la fin de l'étape."
 
 ["hard-water-soap-boundary"]
 title = "Eau dure et savon : le tartre n'est pas le dépôt calcaire de savon"
@@ -494,11 +495,11 @@ part.1 = "Au niveau lv3, le résultat nomme aussi le sens du coefficient, le bil
 title = "Le sucre candi : pourquoi le sucre revient, et pourquoi il attend qu'on le lui demande"
 intro = "L'eau chaude tient bien plus de sucre que l'eau froide. Dissous-en autant que l'eau chaude peut en prendre, laisse refroidir, et l'eau tient maintenant plus qu'elle ne peut — mais elle ne lâche rien tant que quelque chose ne donne pas au premier cristal un endroit où commencer. C'est pourquoi l'expérience a besoin d'une ficelle, et pourquoi le bocal peut rester clair sur une étagère pendant un jour puis devenir solide en une minute."
 part.1 = "1. D'abord l'eau froide, pour que la différence ait quelque chose contre quoi se mesurer."
-part.2 = "2. Le même sucre dans l'eau chaude. Il en entre bien davantage."
+part.2 = "2. Le même sucre dans l'eau chaude, gardée sur le feu jusqu'à ce que tout ait disparu. Il en entre bien davantage. Le feu est nécessaire : le sucre froid, et sa dissolution, refroidissent beaucoup l'eau."
 part.3 = "3. Refroidis celle qui était chaude. Rien n'en ressort — et la paillasse dit pourquoi plutôt que de discrètement le cristalliser, car un sirop qui cristallise tout seul n'est pas l'expérience."
 part.4 = "4. Donne-lui maintenant un germe : un seul cristal du même sucre suffit."
 boundary.1 = "La solution finit exactement à la limite pour sa température, et tout ce qui dépasse est maintenant du cristal. C'est le rendement de l'expérience, et personne n'a eu besoin de le dire — c'est la différence entre deux solubilités."
-boundary.2 = "Ce que ceci ne modélise pas : la limite est une droite entre des valeurs vérifiées à 20 °C et 100 °C, le milieu de l'intervalle est donc légèrement sous-estimé de quelques pour cent ; les cristaux poussent instantanément plutôt qu'en plusieurs jours, sans taille, faciès ni pureté ; et rien ici ne germe spontanément, si bien que l'imprévisibilité d'un vrai sirop — la raison pour laquelle un bocal prend en une nuit et pas le suivant — est en dehors de ce modèle."
+boundary.2 = "Ce que ceci ne modélise pas : les cristaux poussent instantanément plutôt qu'en plusieurs jours, sans taille, faciès ni pureté ; et rien ici ne germe spontanément, si bien que l'imprévisibilité d'un vrai sirop — la raison pour laquelle un bocal prend en une nuit et pas le suivant — est en dehors de ce modèle."
 
 ["rubbery-bone-boundary"]
 title = "De la craie dans le vinaigre : pourquoi ce n'est pas un modèle d'os caoutchouteux"
@@ -662,3 +663,10 @@ part.4 = "Dix minutes passent pour chaque récipient à la fois. Seul v3 a du su
 boundary.1 = "Essaie de la levure fraîche à masse sèche égale, une autre température ou une dose de sucre plus petite. C'est un modèle borné pour la classe, pas une preuve qu'un vrai mélange soit sûr à boire, cuire, mettre en bouteille ou sceller ; la croissance, le basculement vers l'oxygène, l'inhibition, les composés aromatiques et les ballons souples restent explicitement un travail à venir."
 boundary.2 = "À QUELLE VITESSE, ET QUELLE PART DE CELA EST REVENDIQUÉE. Le 16/09/2026, la vitesse de la levure a été ajustée pour la première fois : la constante est celle qui fait qu'un gramme de levure dans un litre de cette même force de sucre donne 1,5 g d'éthanol dans la première heure à 30 °C, ce qui est la vitesse spécifique la plus rapide publiée pour la levure de bière et de boulanger anaérobie (Pagliardini et al. 2013, Microbial Cell Factories 12:29). Avant cela, dix minutes ici consommaient 58,6 % du sucre et produisaient environ 1,7 litre de dioxyde de carbone à partir d'un bécher de 100 mL — plus de gaz que le bécher n'en contient. Cela prend maintenant environ 3,7 % et produit environ 105 mL, soit un ballon qu'une classe peut voir."
 boundary.3 = "C'EST UNE BORNE SUPÉRIEURE ET NON UNE PRÉDICTION. La vitesse citée appartient à une souche de laboratoire qui pousse dans un fermenteur, pas à une levure de supermarché dans de l'eau sucrée froide ; un gramme de levure sèche est compté ici comme un gramme de cellules vivantes, ce qu'il n'est pas ; et la levure de ce modèle ne se multiplie jamais, ne fait jamais de pause pour se réveiller et n'est jamais ralentie par l'alcool qu'elle produit. Un point publié est reproduit. La forme de la courbe qui le traverse n'est pas revendiquée, une attente plus longue sur cette paillasse s'exécute donc plus vite qu'une vraie attente ne le ferait, et la montée en puissance d'hydratation qui la précède est une affaire de secondes là où un vrai paquet de levure séchée veut dix à quinze minutes dans l'eau tiède."
+
+[alkali-flame-predictions]
+title = "Prédire et comparer les couleurs de flamme de trois métaux alcalins"
+intro = "Comparez trois échantillons virtuels séparés de chlorures de sodium, de potassium et de lithium. Saisissez vos prédictions dans le tableau périodique, puis revenez au défi pour consulter les longueurs d’onde de référence."
+part.1 = "Observez l’échantillon de chlorure de sodium."
+part.2 = "Observez séparément l’échantillon de chlorure de potassium."
+part.3 = "Observez séparément l’échantillon de chlorure de lithium."

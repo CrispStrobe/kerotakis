@@ -472,6 +472,9 @@ export interface QuestOutput {
 export interface StepResult {
   events: unknown[];
   rendered: string[];
+  /** Indices in rendered that describe model coverage limits. */
+  model_limit_lines?: number[];
+  assumptions?: Record<number, string>;
   /** GUI-092: the net ionic equations the step earned, validated on
    * arrival by `ionic.ts` rather than trusted here. */
   ionic?: unknown[];
@@ -487,6 +490,7 @@ export interface StepResult {
 export interface ScriptResult {
   steps: {
     operator: unknown;
+    source_line?: number;
     /** The line as the engine understood it, always in the canonical
      * English grammar however it was typed (I18N). What the log keeps,
      * so a session typed in German replays on any bench. Absent from an
@@ -494,12 +498,21 @@ export interface ScriptResult {
     canonical?: string;
     events: unknown[];
     rendered: string[];
+    model_limit_lines?: number[];
+    assumptions?: Record<number, string>;
+    charts?: unknown[];
     ionic?: unknown[];
     /** GUI-052; see `StepResult.routes`. */
     routes?: unknown[];
     quest?: QuestOutput[];
   }[];
   scene?: Scene;
+}
+
+export interface PreparedScript extends ScriptResult {
+  snapshot: string;
+  register: string;
+  scene: Scene;
 }
 
 /**
@@ -607,7 +620,10 @@ export interface EngineHost {
     }[];
   }>;
   step(operatorJson: string): Promise<StepResult>;
+  /** A titration from the current timeline position on a detached bench. */
+  previewTitration?(operatorJson: string): Promise<{ events: unknown[]; charts: unknown[] }>;
   runScript(script: string): Promise<ScriptResult>;
+  prepareScript?(script: string): Promise<PreparedScript>;
   /** Validate one line without executing it (GUI-005). */
   parse(line: string): Promise<{ ok: boolean; operator?: unknown; error?: string; canonical?: string }>;
   /** Resolve saved history against engine-owned historical defaults, without execution.
@@ -663,7 +679,7 @@ export interface EngineHost {
   /** The bench as an opaque restorable token (O(1) undo/scrub). */
   snapshot(): Promise<string>;
   /** Replace the bench with a `snapshot()` token; session state survives. */
-  restore(snapshot: string): Promise<void>;
+  restore(snapshot: string, register?: string): Promise<void>;
   /** GUI-140: try addition `index` of the engine's menu on a copy of the
    * vessel. Optional: a host without it offers no ideas. */
   suggest?(vessel: number, index: number): Promise<SuggestReply>;

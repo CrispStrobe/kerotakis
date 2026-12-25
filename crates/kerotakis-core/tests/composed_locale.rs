@@ -487,39 +487,6 @@ fn unknown_composers_are_declared() {
     );
 }
 
-/// The salts held past saturation whose solid no shipped database
-/// defines, keyed by the row of `UNAVAILABLE_SOLID_PHASES` they came
-/// from — the `INERT_IN_SOLVENT` shape, and the same argument: the
-/// verdict is curated prose with no holes, so a key built out of its own
-/// English orphans the German the moment somebody rewords the row.
-///
-/// The table is the denominator, read from the engine's own `const`. A
-/// salt added without German fails here on the commit that adds it.
-#[test]
-fn every_unavailable_solid_verdict_is_translated() {
-    let salts = kerotakis_core::solve::unavailable_solid_phase_salts();
-    assert!(
-        !salts.is_empty(),
-        "the curated table is empty — this gate is checking nothing"
-    );
-    for locale in Locale::available().into_iter().filter(|l| !l.is_english()) {
-        let missing: Vec<&str> = salts
-            .iter()
-            .copied()
-            .filter(|salt| {
-                locale
-                    .lookup(&format!("unavailable-solid.{salt}"))
-                    .is_none()
-            })
-            .collect();
-        assert!(
-            missing.is_empty(),
-            "{}: no `[unavailable-solid]` row for {missing:?}",
-            locale.code(),
-        );
-    }
-}
-
 /// The curated corrosion verdicts, keyed by the lot source they answer
 /// about.
 ///

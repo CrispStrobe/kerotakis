@@ -70,6 +70,7 @@ MULTIWORD_INGREDIENT_ALIASES = {
     ('acide', 'nitrique'): 'HNO3',
     ('acide', 'oxalique'): 'H2C2O4',
     ('acide', 'phosphorique'): 'H3PO4',
+    ('acide', 'silicique'): 'H4SiO4',
     ('acide', 'sulfurique'): 'H2SO4',
     ('acide', 'tartrique'): 'tartaric_acid',
     ('activated', 'charcoal'): 'activated_charcoal',
@@ -236,6 +237,7 @@ MULTIWORD_INGREDIENT_ALIASES = {
     ('dioxyde', 'de', 'silicium', '(quartz)'): 'SiO2',
     ('dioxyde', 'de', 'soufre'): 'SO2',
     ('dissolved', 'carbon', 'dioxide'): 'CO2(aq)',
+    ('dissolved', 'hydrogen', 'fluoride'): 'HF',
     ('dissolved', 'hydrogen', 'sulfide'): 'H2S(aq)',
     ('dry', 'ice'): 'dry_ice',
     ('eau', 'de', 'javel', '(hypochlorite', 'de', 'sodium)'): 'NaOCl',
@@ -243,9 +245,11 @@ MULTIWORD_INGREDIENT_ALIASES = {
     ('eisen(iii)-oxid', '(hämatit)'): 'Fe2O3',
     ('ethyl', 'acetate'): 'ethyl_acetate',
     ('fluoride', 'ion'): 'F-',
+    ('fluorure', "d'hydrogène", 'dissous'): 'HF',
     ('flüssiger', 'stickstoff'): 'liquid_nitrogen',
     ('gebleichtes', 'haarpigment'): 'hair_pigment_ox',
     ('gebleichtes', 'haarpigment', '(oxidiert)'): 'hair_pigment_ox',
+    ('gelöster', 'fluorwasserstoff'): 'HF',
     ('gelöster', 'schwefelwasserstoff'): 'H2S(aq)',
     ('gelöstes', 'kohlenstoffdioxid'): 'CO2(aq)',
     ('gips', '(calciumsulfat-dihydrat)'): 'gypsum',
@@ -510,6 +514,7 @@ MULTIWORD_INGREDIENT_ALIASES = {
     ('prussian', 'blue'): 'Prussian_blue',
     ('prussian', 'blue', '(iron(iii)', 'hexacyanoferrate(ii))'): 'Prussian_blue',
     ('quicklime', '(calcium', 'oxide)'): 'CaO',
+    ('silicic', 'acid'): 'H4SiO4',
     ('siliciumdioxid', '(quarz)'): 'SiO2',
     ('silicon', 'dioxide'): 'SiO2',
     ('silicon', 'dioxide', '(quartz)'): 'SiO2',
@@ -753,9 +758,14 @@ def validate_script(script: str):
             raise HTTPException(422, "Vessel lifecycle command expects one vessel")
         if verb == "stock" and len(words) != 3:
             raise HTTPException(422, "Stock expects an ingredient and amount")
-        if verb in ("cell", "voltmeter") and (
-                len(words) != 3 or any(not re.fullmatch(r"v[1-9][0-9]*", word) for word in words[1:])):
-            raise HTTPException(422, "Cell measurement expects two vessels")
+        if verb in ("cell", "voltmeter"):
+            legacy_leads = len(words) == 3 and all(
+                re.fullmatch(r"v[1-9][0-9]*", word) for word in words[1:])
+            signed_leads = (verb == "voltmeter" and len(words) == 5
+                and words[1] == "positive" and words[3] == "negative"
+                and all(re.fullmatch(r"v[1-9][0-9]*", words[i]) for i in (2, 4)))
+            if not (legacy_leads or signed_leads):
+                raise HTTPException(422, "Use cell <vessel> <vessel> or voltmeter positive <vessel> negative <vessel>")
         if verb in ("look", "observe", "explain", "smell", "waft", "particles", "zoom", "inspect") and (
                 len(words) > 2 or len(words) == 2 and not re.fullmatch(r"v[1-9][0-9]*", words[1])):
             raise HTTPException(422, "Observation expects an optional vessel")

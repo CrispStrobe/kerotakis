@@ -755,9 +755,12 @@ fn execute_prompt(
         ));
     }
     let physical_observation = single_substance_phase_observation(prompt, &all_events);
+    // The note that comes with a bounded endpoint is the terms of an answer.
+    let endpoint_answered = !curated_event_routes(&events).is_empty();
     if events
         .iter()
-        .any(|event| matches!(event, Event::NotYetModeled { .. }))
+        .any(|event| matches!(event, Event::NotYetModeled { reason, .. }
+            if !(endpoint_answered && reason.as_ref().is_some_and(|r| r.key.ends_with("-fast-endpoint")))))
         && !physical_observation
         && !all_events.iter().any(|event| {
             matches!(
@@ -981,6 +984,7 @@ fn execute_prompt(
         matches!(
             event,
             Event::Plated { .. }
+                | Event::VoltmeterRead { .. }
                 | Event::CellVoltage { .. }
                 | Event::AcidMetalCellVoltage { .. }
                 // Electrolytic plating is plating. `mat-064` asks why

@@ -1,5 +1,5 @@
 //! EXP-44 on the bench: mixing heat as a state function, applied only
-//! for verified pairs, withheld where the parameters would lie.
+//! for pairs that were measured.
 
 use kerotakis_core::*;
 
@@ -56,21 +56,34 @@ fn the_pour_path_cannot_change_the_answer() {
     assert!((h_one - h_five).abs() < 1e-6, "stored Hᴱ agrees too");
 }
 
+/// Bose's measurements at 25 °C: a quarter ethanol by moles gives off
+/// 735 J per mole of mixture, most near one part in six. The group model that
+/// was tried first had the wrong sign at the dilute end.
 #[test]
-fn the_unverified_pair_is_withheld_not_guessed() {
-    // Ethanol–water mixing warms a real beaker — but this parameter
-    // set inverts the dilute-end sign, so the bench withholds the
-    // number rather than teaching a wrong one. The thermo crate pins
-    // the deviation; if parameters improve, the allowlist reopens.
+fn ethanol_warms_water_by_what_was_measured() {
     let mut bench = Bench::new();
     add(&mut bench, "water", 3.0);
     let events = add(&mut bench, "ethanol", 1.0);
-    assert!(
-        !events
-            .iter()
-            .any(|e| matches!(e, Event::HeatOfMixing { .. })),
-        "withheld: {events:?}"
-    );
+    let q = events
+        .iter()
+        .find_map(|e| match e {
+            Event::HeatOfMixing { joules, .. } => Some(*joules),
+            _ => None,
+        })
+        .expect("a measured pair");
+    assert!((2600.0..3000.0).contains(&q), "{q} J from four moles");
+}
+
+/// Two solvents that are not water can take heat up: ethyl acetate and
+/// ethanol cool on mixing.
+#[test]
+fn some_pairs_cool() {
+    let mut bench = Bench::new();
+    add(&mut bench, "ethanol", 1.0);
+    let t0 = bench.vessel(VesselId(0)).unwrap().temperature.0;
+    add(&mut bench, "ethyl_acetate", 1.0);
+    let t1 = bench.vessel(VesselId(0)).unwrap().temperature.0;
+    assert!(t1 < t0 - 1.0, "{t0} to {t1}");
 }
 
 #[test]
@@ -86,32 +99,23 @@ fn layered_liquids_get_no_mixing_heat() {
     );
 }
 
-/// The design question EXP-44 asked first, answered structurally.
-///
-/// `total_excess_j` used to look for water and one verified organic. That
-/// shape was an accident of the first verified pair, not a claim about
-/// chemistry: hᴱ is a property of a binary and nothing privileges water.
-/// The cost was a wrong answer wearing an honest refusal's costume — a
-/// non-aqueous binary read 0.0 J *structurally*, so acetone–chloroform
-/// (the textbook exothermic pair, and one of EXP-44's stated gaps) would
-/// have reported "no heat" even with a complete, verified table behind it.
-///
-/// The allowlist is still one pair long, and widening it is a question
-/// about literature and parameters rather than about code. What this pins
-/// is that the answer to "why no heat?" is now *this pair is not
-/// verified*, and never *neither of these is water*.
+/// The heat of mixing is a property of a pair, and nothing privileges water:
+/// what decides is whether somebody measured these two liquids.
 #[test]
-fn the_allowlist_is_asked_about_pairs_not_about_water() {
+fn a_heat_is_known_for_pairs_not_for_water() {
     use kerotakis_core::hmix::verified_pair;
     // Unordered: which one was poured first is not a thermodynamic fact.
-    assert!(verified_pair("propanone", "water").is_some());
-    assert!(verified_pair("water", "propanone").is_some());
-    // A non-aqueous pair is refused by the allowlist — the only gate left
-    // — rather than by the absence of water.
-    assert!(verified_pair("propanone", "trichloromethane").is_none());
-    // And water is not a free pass: it is one member of one verified pair,
-    // not a qualification on its own.
-    assert!(verified_pair("water", "ethanol").is_none());
+    for (a, b) in [
+        ("propanone", "water"),
+        ("ethanol", "water"),
+        ("methanol", "propanone"),
+    ] {
+        assert!(verified_pair(a, b), "{a} with {b}");
+        assert!(verified_pair(b, a), "{b} with {a}");
+    }
+    assert!(!verified_pair("propanone", "trichloromethane"));
+    // Being water is not a qualification on its own.
+    assert!(!verified_pair("water", "hexane"));
 }
 
 /// A pair is a pair whichever order it was poured in.
@@ -135,20 +139,29 @@ fn the_verified_pair_gives_the_same_heat_poured_either_way() {
     assert!((a - b).abs() < 1e-6, "and by either route: {a} vs {b}");
 }
 
-/// A third liquid stands the model down, and that refusal is deliberate:
-/// hᴱ over a ternary is not the sum of its binaries, and this model has no
-/// ternary claim to make.
+/// Three liquids are put together from their pairs (Kohler's rule). A third
+/// liquid must not wipe out the heat of the first two, a trace of it must
+/// change next to nothing, and the order of pouring must not matter.
 #[test]
-fn a_third_liquid_stands_the_model_down() {
-    let mut bench = Bench::new();
-    add(&mut bench, "water", 3.0);
-    add(&mut bench, "propanone", 1.0);
-    let before = bench.vessel(VesselId(0)).unwrap().excess_enthalpy_j;
-    assert!(before.abs() > 0.0, "the binary computes first: {before} J");
-    add(&mut bench, "ethanol", 1.0);
-    let after = bench.vessel(VesselId(0)).unwrap().excess_enthalpy_j;
-    assert_eq!(
-        after, 0.0,
-        "a ternary is outside the model, so the claim is withdrawn: {after} J"
+fn a_third_liquid_joins_the_pairs() {
+    let pour = |order: &[(&str, f64)]| {
+        let mut bench = Bench::new();
+        for (key, moles) in order {
+            add(&mut bench, key, *moles);
+        }
+        bench.vessel(VesselId(0)).unwrap().excess_enthalpy_j
+    };
+    let pair = pour(&[("water", 3.0), ("propanone", 1.0)]);
+    let trace = pour(&[("water", 3.0), ("propanone", 1.0), ("ethanol", 1e-4)]);
+    assert!((pair - trace).abs() < 2.0, "{pair} J against {trace} J");
+    let three = pour(&[("water", 3.0), ("propanone", 1.0), ("ethanol", 1.0)]);
+    let turned = pour(&[("ethanol", 1.0), ("propanone", 1.0), ("water", 3.0)]);
+    assert!(
+        (three - turned).abs() < 1e-6,
+        "{three} J against {turned} J"
+    );
+    assert!(
+        three < -1000.0,
+        "water with two solvents still warms: {three} J"
     );
 }

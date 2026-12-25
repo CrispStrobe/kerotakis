@@ -43,7 +43,6 @@ describe("the merged equipment catalogue", () => {
       "burette",
       "mix",
       "transport",
-      "react",
       ...KIDS_EQUIPMENT.map((item) => item.id),
     ];
     expect([...EQUIPMENT_CATALOGUE.map((entry) => entry.id)].sort()).toEqual([...expected].sort());
@@ -128,21 +127,16 @@ describe("the merged equipment catalogue", () => {
   });
 
   it("counts a denominator that cannot move mid-session", () => {
-    // The defect: the list the wall counted dropped `react` while the
-    // session had no curated reaction to offer, so the fraction read
-    // "31/33" and then "32/34" one command later. A denominator that grows
-    // when the numerator does is not a measure of anything. `react` is a
-    // tool this learner can EVER have, so it is always in the bottom half.
-    expect(GATED_IDS).toContain("react");
+    expect(GATED_IDS).not.toContain("react");
     const everything = cupboardTally(() => true);
     expect(everything.total).toBe(GATED_IDS.length);
     expect(everything.available).toBe(GATED_IDS.length);
     // "34/34" is a fact, not progress: Sandbox prints no fraction at all.
     expect(everything.show).toBe(false);
-    const withoutReact = cupboardTally((id) => id !== "react");
-    expect(withoutReact.total).toBe(everything.total);
-    expect(withoutReact.available).toBe(everything.available - 1);
-    expect(withoutReact.show).toBe(true);
+    const withoutBurette = cupboardTally((id) => id !== "burette");
+    expect(withoutBurette.total).toBe(everything.total);
+    expect(withoutBurette.available).toBe(everything.available - 1);
+    expect(withoutBurette.show).toBe(true);
     expect(cupboardTally(() => false)).toEqual({ available: 0, total: GATED_IDS.length, show: true });
   });
 

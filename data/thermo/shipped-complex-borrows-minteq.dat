@@ -33,6 +33,14 @@ SOLUTION_SPECIES
     # llnl.dat line 9399
     Zn+2 + 4 Cyanide- = Zn(Cyanide)4-2
         log_k 16.704
+    # sit.dat (97MAR/SMI, the NIST critical constants): -18.07 and -18.26 from
+    # H2PO4-, with the -19.56 of the same file for its two protons. minteq.v4
+    # pairs sodium and potassium with hydrogen phosphate only, from the same
+    # constants, so that lye could not take the last proton.
+    Na+ + PO4-3 = NaPO4-2
+        log_k 1.49
+    K+ + PO4-3 = KPO4-2
+        log_k 1.30
     # sit.dat lines 1466 and 1472 (ANDRA SIT, from Hogfeldt 1982 IUPAC
     # Stability Constants Part A: 74BEL/MAR, 72POU/RIG)
     Ag+ + Thiosulfate-2 = Ag(Thiosulfate)-

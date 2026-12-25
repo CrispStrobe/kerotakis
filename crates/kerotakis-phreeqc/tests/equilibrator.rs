@@ -52,6 +52,8 @@ fn element_total(bench: &Bench, element: &str) -> f64 {
         // a bare silver cation can be booked as Ag2O.
         ("Ag2O", &[("Ag", 2.0), ("O", 1.0)]),
         ("Na+", &[("Na", 1.0)]),
+        // Comes out of a lye past its solubility.
+        ("NaOH", &[("Na", 1.0)]),
         ("Cl-", &[("Cl", 1.0)]),
         ("Ag+", &[("Ag", 1.0)]),
         ("NO3-", &[("N", 1.0)]),

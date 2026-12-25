@@ -1,0 +1,311 @@
+# Constants checked against their sources (2026-12-23)
+
+This continues [the check of 2026-12-22](constants-checked-20261222.md) for the data files added with the general models for concentrated electrolytes, liquid mixtures, salt melts and solubility. All numbers were read on page images, not from recognised text. Every source is a publication of the United States government or appeared in the United States before 1931.
+
+## Strong electrolytes (`data/solutions/electrolyte-solutions-v1.toml`)
+
+| rows | source | what is read | how it was compared |
+|---|---|---|---|
+| 25 boiling curves | Smithsonian Physical Tables, 7th ed. (1920), Table 226, p. 210 | grams of salt in 100 g of water and the rise of the boiling point | against the vapour-pressure rows for the same salt, a different author |
+| 36 vapour-pressure rows | the same, Table 182, pp. 181-182 | lowering at 100 °C, mmHg, at 0.5 to 10 mol in a kilogram of water | against the boiling curves |
+| boiling of sulfuric acid | International Critical Tables III (1928), p. 303 | boiling point against mass percent | one source only |
+| 30 heats of dilution | NBS Circular 500 (1952), Series I, page with each row | heat of formation in stated moles of water and at infinite dilution, 25 °C | the infinite-dilution value against the registry's ions |
+
+### Warming a solution, and sugar
+
+| rows | source | how it was compared |
+|---|---|---|
+| heat capacity of NaOH, KOH, HCl, H2SO4, NaCl and KCl solutions, 18 to 20 °C | International Critical Tables V (1929), p. 115 | the salt's share, solution less water, falls smoothly towards dilution |
+| the same for CuSO4 and ZnSO4 | Smithsonian 1920, Table 248, p. 228 | one source |
+| boiling point of sucrose solutions, 50 to 1600 g in 100 g of water | NBS Circular C440 (1942), Table 145, p. 695 | at 50 g the count of particles gives the same 0.75 K |
+
+Two very weak potassium hydroxide solutions were left out: there the last printed digit is worth more than the whole effect. The heat capacities are used at every temperature as measured near 20 °C. An ion pair without a row still adds nothing.
+
+### Carbonate beside sodium, and lye past its fit
+
+`wateq4f.dat` and `minteq.v4.dat` pair sodium with carbonate (log K 1.27). That puts the buffer of 0.025 mol/kg each of sodium hydrogen carbonate and carbonate at pH 9.87. The National Bureau of Standards certified 10.012 (Staples and Bates 1969). The current `phreeqc.dat` of the USGS, shipped beside them, has no such pair and gives 10.02, so both take its two pairs with hydrogen carbonate.
+
+The parameters for caustic soda and caustic potash are fitted to 6 and 5.5 mol/kg. Beyond that the pH follows the boiling points and heats of dilution above through the Gibbs-Duhem relation, up to 16 mol/kg and between 0 and 50 °C. The note at the bench calls it good to about 0.2. That figure is a judgement from how the two alkalis compare with commonly quoted activity coefficients, not a fitted error. Mixtures, and alkalis without both kinds of measurement, are still refused.
+
+## Liquids and their mixtures (`data/solutions/liquid-mixtures-v1.toml`)
+
+| rows | source | how it was compared |
+|---|---|---|
+| density of water, -10 to 250 °C | Smithsonian 1920, Table 106, p. 120 | against the equation of Tanaka et al. (2001) between 0 and 40 °C |
+| expansion of ethanol, methanol, bromine, sulfuric and hydrochloric acid | the same, Table 241, p. 221 | shape only; the level is the registry's own density |
+| density of six organic liquids | International Critical Tables III, pp. 28-29 | against the registry: acetone 0.7844 and 0.7845 g/mL, bromoethane 1.4602 and 1.46 |
+| ethanol and water | Smithsonian 1920, Table 109, pp. 124-125 | identical to International Critical Tables III, p. 118 |
+| methanol, isopropanol, acetone with water | Smithsonian 1920, Table 110, p. 126; International Critical Tables III, pp. 112, 120-121 | both ends against the pure liquids |
+| heats of mixing with water | International Critical Tables V (1929), pp. 159-160 | ethanol at its maximum interpolates to 735 J/mol at 25 °C |
+| heats of mixing of six organic pairs | International Critical Tables V, pp. 155-156 | not compared with a second source |
+
+Two ethanol and ethyl acetate rows that the table itself questions were left out.
+
+## Salts melting (`data/solutions/salt-melts-v1.toml`)
+
+Melting points and heats of fusion come from the JANAF Thermochemical Tables, 2nd ed., NSRDS-NBS 37 (1971), and for NaNO3, KNO3, BaCl2 and SrCl2 from International Critical Tables V, p. 131. Melting diagrams come from International Critical Tables IV (1928), pp. 66-70.
+
+| salt | heat of fusion used, kJ/mol | the other table read | remark |
+|---|---|---|---|
+| NaF | 33.35 | 32.71 | |
+| KF | 27.20 | 26.3 | |
+| CaCl2 | 28.54 | 25.21 | 12 % apart |
+| PbCl2 | 23.85 | 24.3 | |
+| NaCl | 28.16 | 30.2 | already in the engine |
+| KCl | 26.28 | 23.1 ± 3.7 | already in the engine |
+| NaNO3, KNO3 | 16.1, 10.8 | none | the page prints the two melting points the wrong way round (333 °C beside NaNO3, 308 °C beside KNO3); the heats were taken as printed |
+| the others | see the file | none | one source |
+
+The model has one interaction energy per pair and phase, worked out from the measured points when the file loads. What is an estimate and not a measurement:
+
+- For NaNO3 with KNO3, NaBr with KBr, and NaOH with KOH no unmixing temperature of the crystals was found. The melt's own interaction is set to -2 or -3 kJ/mol there, after the sodium and potassium chlorides. For the two pairs with one shared cation or anion of similar size (KCl with KBr, NaCl with NaBr) it is set to zero.
+- The hydroxides measured were technical ones, with carbonate and water in them.
+- A pair missing from the file counts as ideal.
+
+## Bromine
+
+| constant | value | source |
+|---|---|---|
+| boiling point and heat of vaporisation | 332.62 K, 29.64 kJ/mol (7.084 kcal) | JANAF, 2nd ed., Br2 |
+
+## Solubility from 0 to 100 °C (`data/solutions/solubility-v1.toml`)
+
+24 salts from Smithsonian Physical Tables, 7th ed. (1920), Table 165, pp. 169-170, in grams of the dry salt per kilogram of water at every ten degrees. Nothing is fitted; between two temperatures the logarithm is interpolated.
+
+Only salts are listed whose saturation the equilibrium databases have wrong or do not know. Potassium and sodium chlorate and sodium pyrophosphate are in the table and were left out, because the engine has no ion for them.
+
+A second set comes from Seidell, *Solubilities of Inorganic and Organic Substances*, 2nd ed. (1919), read from the page images because the scanned text garbles the columns. Where the crystals hold water that the shelf does not have, the row names the dry salt, and the comment beside it says so.
+
+Two solids of the first set went back to the databases when ammonium brines were modelled there (#1007): ammonium sulfate and ammonium hydrogen carbonate. For potassium dichromate the table has nothing between 20 and 40 °C, where the curve bends; the value at 30 °C, 181.3 g/kg, is Koppel and Blumenthal's (1907, Seidell p. 528), and Le Blanc and Schmandt (1911, p. 529) have 179. Without it the interpolation gave 196. A held-out case led to the gap; the two measurements decided the value.
+
+Where ice and a salt have a measured common crystallising point (`cryohydrate.rs`), the row runs on to it below 0 °C.
+
+## Heat capacity of solutions (`data/solutions/electrolyte-solutions-v1.toml`)
+
+International Critical Tables, vol. V (1929), pp. 122-124, for 56 salts and nitric acid, beside the six rows of p. 115. The values are the printed ones, or the page's own equation over the range it is given for. What goes into the model is the difference between the solution and its water.
+
+| left out | why |
+|---|---|
+| magnesium bromide | takes four times as much from its water as magnesium chloride |
+| iron(II) sulfate below 10 % | the three weak solutions fall out of line with the seven strong ones |
+
+Check: 45 % ammonium nitrate 2.45 J/(g·K). With the heat of formation in that much water (NBS 500) equal masses of the salt and water, mixed at 25 °C, end near -14 °C by hand and at -12.5 °C on the bench. The measured mixture of Smithsonian Table 227 (60 g in 100 g of water, from 13.6 °C to -13.6 °C) is not reached: the bench has no loss to the glass and the air while the salt dissolves, and goes to the ice point.
+
+## Density of solutions (same file)
+
+Smithsonian Physical Tables, 7th ed. (1920), Table 108, pp. 122-123, for 58 salts, acids and alkalis from 5 to 60 %, turned into the room an equivalent of the solute takes. Below the weakest solution of a row the ion volumes of the databases take over. They were fitted up to 6 mol/kg and were held there, which made 40 % potash 1.44 g/mL; it was weighed as 1.417.
+
+| left out | why |
+|---|---|
+| calcium bromide 25 % (2.250), potassium ferricyanide 15 % (1.070) | misprints by their neighbours |
+| copper(II) chloride | the room its ions take falls and rises again, as in no other salt |
+
+The litres of the bench are those of the whole solution since 2026-12-24. What was measured per litre of liquid (rates, absorbances, conductance) uses them. What settles between the water and something else keeps the volume of the water alone: gases by Henry's law, triiodide, adsorption, bisulfite adducts, solubility products outside the databases. Dissolved gases without an ion volume are given 34 mL/mol, an estimate: carbon dioxide, oxygen and nitrogen all lie near it, and a saturated liter holds a few hundredths of a mole at most.
+
+The milk culture's constant was solved for the 89.61 mL of water in 100 mL of milk. The serum with its salts is up to 0.8 % more, so the culture is that much slower than the citation, less than the third figure of the constant.
+
+## Heats of dissolution for five solids of `pitzer.dat`
+
+The file gives slaked lime, baking soda, washing soda, potassium hydrogen carbonate and boric acid a solubility at 25 °C and no change with temperature. The heat of each reaction now stands beside it, as the difference of heats of formation from the NBS tables of 1982 (single values; the ions are the engine's own).
+
+In the two other databases slaked lime was written as dissolving in acid. The same constant is now written with hydroxide, because the heat of neutralising water, which the other form contains, changes by a fifth up to 90 °C. As a check that went into nothing: 0.085 g of slaked lime dissolve in 100 g of water at 90 °C, and the engine now gives 0.085, against 0.059 with the old form of the reaction.
+
+## Colour of copper(II) in water
+
+| constant | value | source |
+|---|---|---|
+| molar absorptivity of Cu²⁺, 405 to 705 nm | 0.0262 to 6.98 L/(mol·cm) in 16 bands | NBS Letter Circular LC 1017 (1967), Table 4, p. 14 |
+
+The table gives the absorbance of 20.000 g/L copper sulfate pentahydrate in dilute sulfuric acid every 10 nm. Each 20 nm band of the bench takes the mean of the two readings 5 nm to either side. The smooth curve it replaces had no source and was too strong at both ends. Where blue-green ends and blue begins for a solution is a choice of words, set so that this spectrum reads blue at every dilution.
+
+## Minerals the strong-solution database does not list
+
+`pitzer.dat` has no barium, strontium, manganese or iron carbonate, so in a strong solution they had nothing to stay solid as. Such a solid now keeps the reaction and constant that `wateq4f.dat`, or else `minteq.v4.dat`, gives it, but only when it dissolves to ions both files write the same way and has no measured solubility here. The constant was fitted beside another activity model, so it is a borrowed value and not a calibrated one.
+
+## Molecules: solubility curves, volumes, heats of dissolving (2026-12-24)
+
+| substance | constant | source |
+|---|---|---|
+| sucrose, glucose, fructose | solubility, 0 to 100 °C | NBS Circular C440 (1942) |
+| urea, malic, oxalic, citric acid, iodine | solubility against temperature | ThermoML deposits (NIST) and Seidell 1919; each row of `data/solutions/solubility-v1.toml` names its own |
+| borax | solubility, 0 to 100 °C | U.S. Borax data sheet (9/2024), the values the bench had before |
+| CO₂, NH₃, H₃BO₃ and six other dissolved molecules | room they take in water | `-Vm` in `phreeqc.dat` |
+| citric, malic, tartaric acid | 17.5, 21.8, 15.2 kJ/mol | Apelblat and Manzurola 1986, less the heat of the first proton |
+| glucose, fructose, galactose | 10.85, 10.08, 17.14 kJ/mol | Goldberg and Tewari, J. Phys. Chem. Ref. Data 18 (1989) 809, Table 11 |
+| sucrose and nine more organic solids | −3.3 to 35.5 kJ/mol | International Critical Tables, vol. V (1929), pp. 148-150 |
+| boric acid (solid), borate | formation −1094.33, −1058.20 kJ/mol | NBS Technical Note 270-3 (1968), Table 28(3) |
+
+The registry's 54.5 g (urea) and 55.8 g (malic acid) per 100 mL were per cent of solution read as grams per 100 mL of water. The curves replace them.
+
+`pitzer.dat` and `minteq.v4.dat` write a zero where they have no heat of reaction. Such a zero is no longer taken for a measurement where formation enthalpies give the value: borate from boric acid takes 14.1 kJ/mol. How far the borates form at another temperature was fixed by the same zeros in `pitzer.dat`; it now has 13.49 kJ/mol for borate (`wateq4f.dat`) and 29.4 kJ/mol for the ion of three (`minteq.v4.dat`). For the ion of four nobody states a heat: 26.98 kJ/mol, twice the first, is an estimate.
+
+The abstract of Apelblat and Manzurola was read as a search index quotes it, the paper itself was not opened. The critical tables of 1929 give 22.6 (citric), 13.8 (malic, the natural form) and 14.4 kJ/mol (tartaric) for comparison.
+
+## Density of melts (2026-12-24)
+
+| substance | constant | source |
+|---|---|---|
+| molten salts | ρ = a − bT between the measured temperatures | Janz and others, NSRDS-NBS 15 (1968), Table 176 |
+| sulfur, copper, iron, sodium, potassium, tin, zinc, silver, lead | ρ of the liquid metal or element | Smithsonian Physical Tables, 7th ed. (1920), Table 95 |
+
+A melt had the density of its solid. Molten sodium chloride is more than a quarter lighter than the crystal, 1.55 against 2.17 g/mL. Outside the measured temperatures a melt keeps the value of the nearer end, and a substance without a row keeps its solid's density.
+
+## Gases at the boil, and sulfide in water (2026-12-24)
+
+| quantity | constant | source |
+|---|---|---|
+| gases driven out by steam | Henry coefficients at 25 °C and their temperature terms, already in `properties.rs` | Sander 2015; NIST WebBook for SO₂ and H₂S |
+| HS⁻ ⇌ S²⁻ + H⁺ | log K −17.3, 49.4 kJ/mol in both databases (`wateq4f.dat` had −12.918) | `minteq.v4.dat`, which cites NIST database 2.1.1 |
+
+The Henry coefficients are carried from 25 to 100 °C by one constant heat. For carbon dioxide that gives 0.0067 mol/(L·atm) at the boil; how far off it is matters little, because the gas leaves with the first bubbles either way. For ammonia the relative volatility against water comes out as 16.
+
+`wateq4f.dat` and `minteq.v4.dat` hold ten reactions marked `-no_check`, all polysulfides or their copper and silver complexes. `HS⁻ = S₅²⁻ + H⁺` leaves four sulfurs out: the constant is for a solution in contact with solid sulfur. Without any, the solver still made them, and 0.38 mol/kg sodium sulfide read as 0.003 % hydrosulfide. They are left out. Sulfur dissolving in sulfide to a yellow solution is not modelled.
+
+`docs/sulfide-coverage-20261119.md` describes the two databases as they were.
+
+## Acids at the boil (`data/solutions/acid-vapour-v1.toml`, 2026-12-24)
+
+| what | value | source |
+| --- | --- | --- |
+| HCl over 6 to 40 % acid | partial pressures of acid and water | International Critical Tables, vol. III (1928), p. 301 |
+| HNO₃ over its solutions | partial pressures of acid and water | same, pp. 304-305 |
+| acetic acid and water | boiling point, liquid and vapour at 760 mmHg | same, p. 310 |
+| heats of leaving | gas less dissolved acid | NIST Chemistry WebBook, single values |
+
+Transcribed from the scanned pages and read against them. Not used to make the rows, and met by them: the mixtures that boil unchanged, 20.2 % at 108.6 °C for hydrochloric acid and 68 % at 121 °C for nitric acid. Rayleigh's law put through the same rows outside the engine gives, for 10 g of HCl in 90 mL of water boiled down to 2.107 mol of water, 0.2225 mol of acid left (engine 0.2236); for 40 g of HNO₃ in 60 mL down to 1.017 mol, 0.4062 (0.4068); for 5 g of acetic acid in 100 mL after 180 kJ, 0.039 mol gone (0.0390).
+
+Beside salts the acid's vapour is read at the ionic strength of the whole solution, which is an estimate; above the strongest row it no longer grows.
+
+## Oxalic acid dihydrate (2026-12-24)
+
+Seidell's ten solubilities from 0 to 90 °C, solved as acid, hydrogen oxalate and oxalate with this route's constants, give log K = 58.1467 − 4061.453/T − 20.27729 log₁₀ T with none off by more than 0.012. At 25 °C that is −5.650; the solubility of Apelblat and Manzurola had given −5.64 independently.
+
+## Solubility of 21 more salts (`data/solutions/solubility-v1.toml`, 2026-12-24)
+
+| salts | value | source |
+| --- | --- | --- |
+| carbonate of lithium; fluoride, dihydrogen phosphate, phosphate, oxalate, disulfite, sulfide and acetate of sodium; bromide, both hydrogen phosphates, oxalate and thiocyanate of ammonium; magnesium, nickel nitrate; zinc, copper chloride; cobalt sulfate; lead acetate; silver sulfate | moles of anhydrous salt in 1000 g of water | International Critical Tables, vol. IV (1928), pp. 216-252 |
+| nickel chloride and sodium hydroxide above their last reading | same | same |
+| ammonium iron(II) sulfate | grams of anhydrous salt in 100 g of water | Seidell, 2nd ed. (1919), p. 67 |
+
+Transcribed from the scanned pages. The compiler of the critical tables gives rounded values for many salts and asks the reader to interpolate; the row of copper chloride says where that was done. Where a hydrate is missing from the shelf the row names it, and what comes out is the nearest crystal the registry has.
+
+Beyond the last reading the logarithm keeps the slope of the last two, up to 150 °C. This is an extrapolation; it decides at what strength a boiling solution is full, above 100 °C.
+
+The temperature above which a hydrate no longer comes out is the lower of its melting point in the registry and the point where its saturated solution holds no more water for each salt than the crystal does.
+
+## Heats of solution in the databases against the formation heats (2026-12-24)
+
+Every solid that has both was compared: the heat its database writes, and the one that follows from the NBS formation enthalpies of the solid and its ions. That gives 201 pairs over four databases. All but six solids agree within 20 kJ/mol, three quarters of the pairs within 4. The six are corrected in the databases the engine loads (`WATEQ4F_VALUES`, `MINTEQ_VALUES` in `lib.rs`), so that the heat of the step and the change of solubility with temperature follow the same number:
+
+| solid | database | heat of solution written, kJ/mol | now |
+| --- | --- | --- | --- |
+| Ni(OH)2, in acid | WATEQ4F | +127.4 | −96.0 (`minteq.v4.dat`; NBS −97) |
+| Cu2O, in acid | MINTEQ | −124.0 | +26.1 (`wateq4f.dat`; NBS +27) |
+| MnCl2·4H2O | WATEQ4F | +72.7 | −11.0 |
+| Mn3(PO4)2 | WATEQ4F, MINTEQ | +8.9 | −100.3 |
+| Mg3(PO4)2 | MINTEQ | 0 (a placeholder) | −176.4 |
+| PbF2 | MINTEQ | +20 | −3.0 |
+| MgCO3 | MINTEQ | +20 | −25.8 (`wateq4f.dat`; NBS −48.6, `llnl.dat` −44.5) |
+
+Until then only the heat of the step was replaced. In lye warmed by its own dissolving, from 25 to 33 °C, the wrong sign let ten times too much nickel hydroxide dissolve. Magnesium carbonate keeps a value 23 kJ/mol from the NBS solid's; the two databases describe less well-ordered solids, and the sign is what matters here.
+
+Between 10 and 20 kJ/mol apart, and left as they were: the carbonate of iron, copper(II) chloride, tin(II) hydroxide and calcium sulfate. For iron carbonate it is the NBS value that is the odd one, so the distance alone does not say who is right there.
+
+## Nickel in the default database (2026-12-24)
+
+| constant | was, log K | now | source |
+| --- | --- | --- | --- |
+| Ni²⁺ + CO₃²⁻ = NiCO₃(aq) | 6.87 | 4.5718 | `minteq.v4.dat` (NIST 46); `sit.dat` has 4.20 |
+| Ni²⁺ + 2 CO₃²⁻ | 10.11 | 6.2 | `sit.dat` (Baeyens and others 2003) |
+| Ni(OH)₂ + 2 H⁺ = Ni²⁺ + 2 H₂O | 10.8, the aged crystal | 12.794, the fresh solid | `minteq.v4.dat` |
+
+6.87 is the solubility product of the carbonate with its sign turned, so a mole of it per litre would have dissolved as the pair alone. All metal pairs that several of the shipped databases have were compared. Two more differ by over two powers of ten and were left as they are, because no lesson rests on them: FeHPO₄⁺ (17.78 in `wateq4f.dat`, 22.3 in `minteq.v4.dat`) and Cu(OH)₂(aq) (−13.68, −16.19).
+
+A solid that the database in use does not list keeps the constant of a sister database if it falls apart into ions both know. That rule held for strong solutions only and now holds for all three databases.
+
+## Heats of solution of 22 more salts (2026-12-24)
+
+| salts | value | source |
+| --- | --- | --- |
+| dihydrogen phosphate of sodium, phosphate and hydrogen sulfate of potassium, both hexacyanoferrates of potassium, hydrogen phosphate and thiocyanate of ammonium; acetates of zinc, copper and lead, manganese(II) sulfate, magnesium chloride (6 H₂O), iron(III) chloride | formation enthalpy of the solid | NBS tables (Wagman and others 1982), single values |
+| chrome alum, green chromium(III) chloride | formation of the solid less that in 800 mol of water; 41.1 and −0.2 kJ/mol | same |
+| ammonium iron(II) and iron(III) sulfate, trisodium phosphate (12 H₂O) | 41, 69, 47 kJ/mol | International Critical Tables, vol. V (1929), pp. 191-206 |
+| Rochelle salt | 51.64 kJ/mol | same, p. 150 |
+
+Trisodium phosphate: the table's 61 kJ/mol includes 14 given off as part of the phosphate takes a proton from the water, which the engine works out by itself.
+
+The registry's potassium ferrocyanide is the trihydrate. With the value of the dry salt 5 g of it would have warmed 100 mL of water by 23 °C; it cools it by 1.6. `no_salt_has_an_impossible_heat_of_solution` now bounds every salt.
+
+Left out because sources disagree or none was found: sodium disulfite (8.6 against 22 kJ/mol), sodium hydrogen sulfite, dry calcium sulfite, chromium(III) nitrate, dipotassium hydrogen phosphate, ammonium carbonate, trisodium citrate, potassium hydrogen phthalate, maltose, acetanilide, paracetamol.
+
+## Organic solids in water (2026-12-24)
+
+| substance | constant | source |
+| --- | --- | --- |
+| benzoic acid | solubility, 0 to 100 °C | Seidell, 2nd ed. (1919), p. 133 |
+| salicylic acid | the same, 0 to 80 °C, g/L turned into g/kg of water | same, p. 588, the averaged curve |
+| phthalic acid | the same, 25 to 85 °C | International Critical Tables, vol. IV (1928), p. 252 |
+| lactose monohydrate | the same, 0 to 89 °C, after a week | Seidell, p. 696 (Hudson 1908) |
+| galactose | 68.3 g in 100 g of water at 20 to 25 °C | Seidell, p. 305 |
+| sodium benzoate, potassium hydrogen phthalate | solubility, 0 to 100 and 25 to 35 °C | International Critical Tables, vol. IV, pp. 216-249 |
+| protonation of benzoate, salicylate, phthalate, glycinate | log K and heats | `minteq.v4.dat` (NIST 46), unchanged |
+
+From the three curves the crystals of the acids get a constant on `minteq.v4.dat`: the undissociated part of the saturated solution times the acid's own constant, fitted as A + C/T + D log₁₀ T. Benzoic acid lies within 5 % of each reading, salicylic within 6.5, phthalic within 0.3. The slope of the benzoic curve at 25 °C is a heat of solution of 24.0 kJ/mol; the calorimeter has 27.2.
+
+Not used to make them, and met by them: benzoic acid in 1, 2, 3 and 4 g/L of sodium acetate at 25 °C dissolves to 4.65, 5.70, 6.70 and 7.60 g/L (Noyes and Chapin 1898, Philip 1905, in Seidell p. 134), and the engine is within 3 % of each. A 0.05 mol/kg solution of potassium hydrogen phthalate reads pH 3.99; the standard is 4.005. Common salt lowers the solubility of benzoic acid by a sixth at 0.5 mol/L; the engine gives a tenth (see the next but one section).
+
+Any other molecular solid of the bulk shelf dissolves up to the one figure its row has, and where the row has a heat of solution too, that is the slope with temperature. How far this holds away from 20 °C was not checked.
+
+## Vitamin C, aspirin and silica (2026-12-24)
+
+| substance | constant | source |
+| --- | --- | --- |
+| ascorbic acid | pKa 4.2 and 11.6 | Wagner and Buettner 2023, a review |
+| ascorbic acid | heat of solution 21.9 kJ/mol | slope of the solubilities of Shalmashi and Eliassi 2008, 20 to 50 °C (NIST ThermoML) |
+| aspirin | pKa 3.49, log K of the crystal −5.20, heat 22.9 kJ/mol | Danil de Namor and others 2022, who quote the pKa and measured 3.76 |
+| tartaric acid | solubility, 0 to 100 °C | Leidie, in Seidell, 2nd ed. (1919), p. 710 |
+| silica gel | log K −2.71 with its slope | amorphous silica of `wateq4f.dat`, the same in the other two databases |
+| silicic acid | formation enthalpy −1468.6 kJ/mol | NBS tables (Wagman and others 1982) |
+
+Tenth-molar vitamin C reads pH 2.6. A saturated aspirin solution reads pH 2.6 too, and baking soda takes the tablet up with a fizz. For neither acid was a heat of ionisation found, so their constants do not move with temperature.
+
+A silicate falls apart into its oxides, as a borate does: metasilicate gives one silicic acid and two hydroxides. Acid drops the silica as gel, which is written with two molecules of water and holds far more in the beaker. Quartz neither dissolves nor grows. Dissolved silica is counted as single molecules; commercial water glass (3.3 SiO₂ to one Na₂O) is mostly chains, so that bottle is not on the shelf.
+
+## The activity equation of `minteq.v4.dat` (2026-12-24)
+
+The constants of MINTEQA2 version 4 were brought to zero ionic strength with the Davies equation ([User Manual Supplement, EPA 1999](https://www.epa.gov/sites/default/files/documents/SUPPLE1.PDF), section 5.2), and the Davies equation is what the program uses with them. The PHREEQC translation gives 1152 species a line `-gamma 0 0`. In PHREEQC that line does not mean "no parameters": it [selects the WATEQ equation](https://water.usgs.gov/water-resources/software/PHREEQC/documentation/phreeqc3-html/phreeqc3-50.htm) with an ion size and a slope of zero, a limiting law that never turns round. At 2 mol/L the activity coefficient of an ion of charge 3 came out as 10⁻⁶ and that of its partner of charge 1 as 0.2, so highly charged complexes grew without bound; hydrochloric acid turned silver phosphate into a dissolved chloride complex instead of silver chloride. The lines are left out when the file is loaded, and PHREEQC then uses the Davies equation. The vendored file is not touched. Neutral molecules get the usual 0.1 I.
+
+What this changed: silver phosphate and hydrochloric acid give silver chloride, salt lowers the solubility of the organic acids, and the constants fitted to measured solubilities on this file moved with it (`solubility-anchors-minteq.dat`).
+
+| constant | value | source |
+| --- | --- | --- |
+| Na⁺ + PO₄³⁻ = NaPO₄²⁻ | log K 1.49 | `sit.dat` (97MAR/SMI, NIST critical constants) |
+| K⁺ + PO₄³⁻ = KPO₄²⁻ | log K 1.30 | the same |
+| hydrogen fluoride, dissolved | formation enthalpy −320.08 kJ/mol | NBS tables (Wagman and others 1982) |
+
+`minteq.v4.dat` pairs sodium and potassium with hydrogen phosphate only, taken from the same constants, so lye could not take the last proton. A tenth-molar solution of trisodium phosphate now reads pH 12.15, where it was 12.31.
+
+## Solids that acid takes up, and the cobalt route (2026-12-24)
+
+A solid that is less soluble than what was put in dissolves up to its limit; if an acid then uses up what it gave, there is room for more. The chemistry and the solids are now gone through again until neither changes. Strontium hydroxide, sodium oxalate, silver sulfate and sodium fluoride dissolve whole in enough hydrochloric acid.
+
+Strong cobalt chloride solutions are solved on `sit.dat`. Its phases stand in the first column of the file and were not read, so cobalt carbonate gave no gas and lye no hydroxide. They are read now, and a solid that only another database has is borrowed on the condition that holds everywhere else: it falls apart into ions both files have. `sit.dat` also lets electrons alone make chlorine and perchlorate out of chloride, iodate out of iodide and polysulfides out of sulfide, the last still counted as sulfide. The bench holds the oxidation state of a total and the other databases have only the reduced forms, so these 29 entries are left out on loading.
+
+`pitzer.dat` has the interaction of ammonium with hydrogencarbonate but not the crystal; the crystal is set from the same solubilities as in the other two files.
+
+## Cobalt and nickel in colour (2026-12-24)
+
+Two papers of one laboratory (Yamamoto, Tabushi, Kitagawa and Shigematsu, [Bull. Inst. Chem. Res. Kyoto Univ. 38 (1960)](https://repository.kulib.kyoto-u.ac.jp/dspace/handle/2433/75766), 307 for nickel and 313 for cobalt) have the molar extinction coefficients in water and in mineral acids.
+
+| | acid, mol/L | measured at 688 nm, L/(mol cm) | before | now |
+| --- | --- | --- | --- | --- |
+| cobalt(II) in hydrochloric acid | 2.4 | 0.3, no band | 23 | 0.02 |
+| | 4.2 | 0.35, no band | 237 | 0.5 |
+| | 6 | 4.3 | 576 | 6 |
+| | 7.2 | 14 | 583 | 12 |
+| | 12 | 160 | 600 | 180 |
+
+`sit.dat` has the constant of CoCl₄²⁻ but no interaction coefficient with a cation. The constant (log K −5.2, was −2.09) and the coefficient with H⁺ (0.04) are fitted to the last three rows, taking 600 for the complex itself; the first two were not used beyond the check that the band is absent. The three lower chloro complexes are drawn pink, since no other band exists where they are most of the cobalt. A strong cobalt chloride solution used to read black; it is red now, and purple in 6 mol/L acid.
+
+Nickel had no colour in water at all. Its bands are 394 nm (4.72), 650 nm (1.80) and 718 nm (2.06), the same in water, perchloric and sulfuric acid; the widths are read off figure 2. The ion pairs are drawn like the ion.

@@ -804,35 +804,69 @@ min = 0.010
 [[case]]
 id = "lye-with-ammonium-sulfate-warms-by-its-heat-of-solution"
 status = "holds"
-why = "0.05 mol of NaOH gives 2.2 kJ to about 30 J/K of paste: some 70 K."
+# Corrected 2026-12-24. The paste cannot get as hot as its heat alone would make
+# it: 0.05 mol of ammonia in 5.8 g of water is 8.6 mol/kg, a 13 % solution, and
+# that boils near 70 C at one atmosphere, somewhat above it once ammonia has
+# left. The range was 80 to 102 C, reckoned without the boil.
+why = "0.05 mol of NaOH gives 2.2 kJ to about 30 J/K of paste, enough for some 70 K, but the ammonia it sets free boils out of the water from about 70 C."
 script = """
 add v1 (NH4)2SO4 5g
 add v1 NaOH 2g
 add v1 water 5mL
 """
 [case.celsius]
-min = 80.0
-max = 102.0
+min = 66.0
+max = 85.0
 
+# Corrected 2026-12-23. The two packs mixed at room temperature stood at
+# -16.8 C, reckoned with the 25.7 kJ/mol of a thin solution. Dissolving up to
+# saturation takes 18 (NBS Circular 500: -87.27 kcal/mol for the salt, -83.0 in
+# five moles of water), and the solution 2.45 J/(g K) (International Critical
+# Tables V, p. 122). That ends near -14 C, short of the ice. Mixed at 10 C the
+# same packs get there.
 [[case]]
-id = "cold-pack-with-little-water-stops-where-ice-forms"
+id = "cold-pack-with-little-water-stays-short-of-ice"
 status = "holds"
-why = "Ice and ammonium nitrate crystallise together at -16.8 C (Linke 1965); equal masses of salt and water would otherwise go far below it."
+why = "Dissolving to saturation takes 18 kJ/mol; that and the heat capacity of the solution end near -14 C, where ice does not form yet."
 script = """
 add v1 water 5mL
 add v1 NH4NO3 5g
+"""
+[case.celsius]
+min = -16.7
+max = -11.0
+
+[[case]]
+id = "larger-cold-pack-stays-short-of-ice-too"
+status = "holds"
+why = "How cold it gets does not depend on the amounts."
+script = """
+add v1 water 50mL
+add v1 NH4NO3 45g
+"""
+[case.celsius]
+min = -16.7
+max = -11.0
+
+[[case]]
+id = "chilled-cold-pack-stops-where-ice-forms"
+status = "holds"
+why = "Ice and ammonium nitrate crystallise together at -16.8 C (Linke 1965); mixed at 10 C, equal masses of salt and water would otherwise go below it."
+script = """
+add v1 water 5g @ 10C
+add v1 NH4NO3 5g @ 10C
 """
 [case.celsius]
 min = -18.8
 max = -14.8
 
 [[case]]
-id = "larger-cold-pack-stops-at-the-same-point"
+id = "larger-chilled-cold-pack-stops-at-the-same-point"
 status = "holds"
 why = "The lowest point does not depend on the amounts."
 script = """
-add v1 water 50mL
-add v1 NH4NO3 45g
+add v1 water 50g @ 10C
+add v1 NH4NO3 50g @ 10C
 """
 [case.celsius]
 min = -18.8
@@ -1452,6 +1486,23 @@ species = "pentan_1_ol"
 min = 0.049
 
 [[case]]
+id = "potassium-iodate-dissolves-to-its-limit"
+status = "holds"
+why = "A kilogram of water holds 0.38 mol at 20 C and 0.49 mol at 30 C (International Critical Tables): of 30 g in 100 mL some 9 g dissolve."
+script = """
+add v1 water 100mL
+add v1 KIO3 30g
+"""
+[[case.amount]]
+species = "K+"
+min = 0.037
+max = 0.044
+[[case.amount]]
+species = "KIO3"
+min = 0.096
+max = 0.104
+
+[[case]]
 id = "nitrous-acid-with-peroxide"
 status = "holds"
 why = "Nitrous acid and hydrogen peroxide give nitrate, k = 6.3e3 M^-2 s^-1 (Lee and Lind 1986). At pH 2 with 10 mmol/L of each that is over in seconds, long before nitrous acid falls apart into nitrogen monoxide."
@@ -1565,7 +1616,7 @@ min = 0.0995
 [[case]]
 id = "permanganate-ethanol-takes-minutes"
 status = "holds"
-why = "k = 1.67e-3 at 20 °C and 4.03e-3 M^-1 s^-1 at 30 °C (Barter and Littler). With 0.95 mol/L ethanol at 25 °C, 23 % of the permanganate is left after ten minutes."
+why = "k = 1.67e-3 at 20 °C and 4.03e-3 M^-1 s^-1 at 30 °C (Barter and Littler). The heat of mixing (9 kJ per mole of ethanol) warms the beaker by 2 °C and it stands near 26.8 °C, where k = 3.05e-3: with 0.95 mol/L ethanol 17 % of the permanganate is left after ten minutes, 23 % had it stayed at 25 °C."
 script = """
 add v1 water 100mL
 add v1 KMnO4 0.0002mol
@@ -1574,8 +1625,8 @@ wait 10min
 """
 [[case.amount]]
 species = "MnO4-"
-min = 0.00004
-max = 0.00005
+min = 0.000032
+max = 0.00004
 
 [[case]]
 id = "permanganate-solid-into-watery-ethanol"
@@ -1589,8 +1640,8 @@ wait 10min
 """
 [[case.amount]]
 species = "MnO4-"
-min = 0.00004
-max = 0.00005
+min = 0.000032
+max = 0.00004
 
 [[case]]
 id = "permanganate-methanol-is-slower"

@@ -129,9 +129,11 @@ fn potassium_permanganate_carries_one_permanganate() {
     aq(&mut b, "MnO4-", 2e-5);
     let ra = uv::absorbance_at(&a, 525.0, 1.0);
     assert!(ra.blocked.is_empty(), "{:?}", ra.blocked);
+    // The potassium takes room as well, so it is the same dye in a hair more
+    // liquid.
     assert!(close(
-        ra.absorbance,
-        uv::absorbance_at(&b, 525.0, 1.0).absorbance
+        ra.absorbance * a.liquid_volume().0,
+        uv::absorbance_at(&b, 525.0, 1.0).absorbance * b.liquid_volume().0
     ));
 }
 

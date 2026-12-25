@@ -121,6 +121,9 @@ pub struct MobileParcel {
     /// Free proton measured by the last aqueous solve, in moles.
     #[serde(default)]
     pub free_proton: f64,
+    /// Heat of mixing and dilution this liquid still holds, J.
+    #[serde(default)]
+    pub excess_enthalpy_j: f64,
     /// See [`Vessel::bound_heat_j`].
     #[serde(
         default = "crate::vessel::nothing_bound",
@@ -143,6 +146,7 @@ impl MobileParcel {
             solute_charge: vessel.solute_charge,
             free_hydroxide: vessel.free_hydroxide,
             free_proton: vessel.free_proton,
+            excess_enthalpy_j: vessel.solution_heat().at(vessel.temperature.0),
             bound_heat_j: vessel.bound_heat_j,
         }
     }
@@ -160,7 +164,7 @@ impl MobileParcel {
     /// Measured out at 25 °C. A column is balanced by the amount of liquid
     /// that moves: a warm plug pushes out the same amount of cold water.
     pub fn liquid_volume(&self) -> Liters {
-        crate::liquid_expansion::reference_volume(&self.contents)
+        crate::volumetrics::reference_volume(&self.contents)
     }
 
     /// Heat capacity of the parcel where it currently is, J/K.
@@ -219,6 +223,7 @@ impl MobileParcel {
             solute_charge: self.solute_charge * fraction,
             free_hydroxide: self.free_hydroxide * fraction,
             free_proton: self.free_proton * fraction,
+            excess_enthalpy_j: self.excess_enthalpy_j * fraction,
             bound_heat_j: self.bound_heat_j.map(|heat| heat * fraction),
         }
     }
@@ -432,6 +437,7 @@ impl CellChain {
                 cell.deposit(portion.species.clone(), portion.moles, portion.phase);
             }
             cell.solute_charge += incoming.solute_charge;
+            cell.excess_enthalpy_j += incoming.excess_enthalpy_j;
             cell.free_hydroxide += incoming.free_hydroxide;
             cell.free_proton += incoming.free_proton;
             cell.bound_heat_j = cell
@@ -556,13 +562,16 @@ fn debit(vessel: &mut Vessel, parcel: &MobileParcel, whole: bool) {
     vessel
         .contents
         .retain(|portion| !is_mobile(portion.phase) || portion.moles.0 > 0.0);
+    vessel.fold_solution_heat();
     if whole {
         vessel.solute_charge = 0.0;
+        vessel.excess_enthalpy_j = 0.0;
         vessel.free_hydroxide = 0.0;
         vessel.free_proton = 0.0;
         vessel.bound_heat_j = Some(0.0);
     } else {
         vessel.solute_charge -= parcel.solute_charge;
+        vessel.excess_enthalpy_j -= parcel.excess_enthalpy_j;
         vessel.free_hydroxide = (vessel.free_hydroxide - parcel.free_hydroxide).max(0.0);
         vessel.free_proton = (vessel.free_proton - parcel.free_proton).max(0.0);
         vessel.bound_heat_j = vessel

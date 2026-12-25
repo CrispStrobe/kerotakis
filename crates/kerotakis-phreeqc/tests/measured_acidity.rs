@@ -67,11 +67,34 @@ fn a_bicarbonate_holds_measured_hydroxide_it_was_never_given() {
         "hydrolysis, not an alkali: {}",
         v.free_hydroxide
     );
+    // And with sodium's pairs counted as the carbonate they hold, that
+    // hydroxide is all the charge the named ions leave over.
     assert!(
-        v.solute_charge > 100.0 * v.free_hydroxide,
-        "the charge excess is carbonate alkalinity and dwarfs the hydroxide: \
-         charge {} against measured {}",
+        (v.solute_charge / v.free_hydroxide - 1.0).abs() < 0.05,
+        "charge {} against measured {}",
         v.solute_charge,
         v.free_hydroxide
     );
+}
+
+/// The pH standard of 0.025 mol/kg each of sodium hydrogen carbonate and
+/// sodium carbonate reads 10.012 at 25 °C (B. R. Staples and R. G. Bates,
+/// Journal of Research of the National Bureau of Standards 73A, 37, 1969).
+#[test]
+fn the_carbonate_buffer_reads_what_it_was_certified_at() {
+    let v = brew(&[("water", 55.508), ("NaHCO3", 0.025), ("Na2CO3", 0.025)]);
+    let ph = v.solution.as_ref().expect("a solution").ph;
+    assert!((ph - 10.012).abs() < 0.03, "{ph}");
+    let of = |key: &str| {
+        let id = SpeciesId::new(key);
+        v.contents
+            .iter()
+            .filter(|p| p.species == id)
+            .map(|p| p.moles.0)
+            .sum::<f64>()
+    };
+    // What was weighed in, less the little that water takes apart.
+    for (key, moles) in [("HCO3-", 0.025), ("CO3-2", 0.025), ("Na+", 0.075)] {
+        assert!((of(key) - moles).abs() < 3e-4, "{key}: {}", of(key));
+    }
 }

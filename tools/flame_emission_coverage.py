@@ -8,7 +8,8 @@ classifies every registry species that carries a metal (same nonmetal list as
   emits        every metal in it has a row (or the species has a curated colour)
   refused      a metal without a row: `not-modeled.flame-emission-no-data`
 
-Writes docs/flame-emission-coverage-20261110.md; `--check` fails when stale.
+Writes the coverage report and the frontend's emission data; `--check` fails
+when either is stale.
 """
 from __future__ import annotations
 
@@ -21,6 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "crates/kerotakis-core/src/flame.rs"
 OUT = ROOT / "docs/flame-emission-coverage-20261110.md"
+FRONTEND = ROOT / "web/app/src/lib/generated/flame-emission-v1.json"
 
 
 def table():
@@ -46,6 +48,7 @@ def main():
     ap.add_argument("--check", action="store_true")
     a = ap.parse_args()
     rows, nonmetals = table()
+    frontend = json.dumps(rows, indent=2) + "\n"
     have = {r["element"] for r in rows}
     reg = json.loads((ROOT / "data/registry/registry-source-v1.json").read_text(encoding="utf-8"))
     flame = {o["species_id"]: o.get("flame_colour") for o in reg["optical"]}
@@ -80,11 +83,14 @@ def main():
     md += [f"| {c} | {s} | {m} | {f} |" for c, s, m, f in species]
     text = "\n".join(md) + "\n"
     if a.check:
-        if not OUT.exists() or OUT.read_text(encoding="utf-8") != text:
-            print("stale:", OUT, file=sys.stderr)
-            return 1
-        return 0
+        stale = False
+        for path, expected in ((OUT, text), (FRONTEND, frontend)):
+            if not path.exists() or path.read_text(encoding="utf-8") != expected:
+                print("stale:", path, file=sys.stderr)
+                stale = True
+        return int(stale)
     OUT.write_text(text, encoding="utf-8")
+    FRONTEND.write_text(frontend, encoding="utf-8")
     print(json.dumps(counts))
     return 0
 

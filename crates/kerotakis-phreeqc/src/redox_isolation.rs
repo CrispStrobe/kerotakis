@@ -140,7 +140,7 @@ fn inferred(reaction: &Reaction, known: &BTreeMap<String, Counts>) -> Option<Cou
     (result.values().all(|n| *n >= 0.0)).then_some(result)
 }
 
-fn rename_formula(name: &str, states: &Counts) -> Result<String, String> {
+pub(crate) fn rename_formula(name: &str, states: &Counts) -> Result<String, String> {
     if states.is_empty() {
         return Ok(name.to_string());
     }

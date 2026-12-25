@@ -28,7 +28,10 @@
 //!    ions could make: `min(m_cation / nu_cation, m_anion / nu_anion)`.
 //!    In a mixture this is an upper bound per pair, so the rule is
 //!    conservative in the direction of refusing.
-//! 4. Any row with a stated `max_molality` exceeded refuses; the row with
+//! 4. A caustic alkali past its row is followed further where its boiling
+//!    points and heats of dilution were measured ([`alkali_ph`]): the pH is
+//!    given with that basis, activities and saturation indices are not.
+//! 5. Any other row with a stated `max_molality` exceeded refuses; the row with
 //!    the largest ratio is named. Rows without a stated range are not
 //!    checked and not claimed.
 
@@ -164,26 +167,39 @@ pub struct Breach {
 }
 
 impl Breach {
+    /// What a pH from [`alkali_ph`] rests on.
+    pub fn measured_phrase(&self) -> Phrase {
+        Phrase::new(
+            "not-modeled.alkali-beyond-activity-model",
+            "activities and saturation indices of this lye: the Pitzer parameters for {electrolyte} are fitted up to about {range} mol/kg water, and this solution holds {molality} mol/kg of it. Its pH is followed further by measured boiling points and heats of dilution, and is good to about 0.2",
+            self.slots(),
+        )
+    }
+
     /// The typed refusal the solver records and the pH meter reports.
     pub fn phrase(&self) -> Phrase {
         Phrase::new(
             "not-modeled.activity-model-outside-range",
             "the activity model's stated range: the Pitzer parameters for {electrolyte} are fitted up to about {range} mol/kg water, and this solution holds {molality} mol/kg of it, so pH, activities and saturation indices are not reported (the inventory is unchanged)",
-            vec![
-                (
-                    "electrolyte".to_string(),
-                    Slot::text(self.electrolyte.clone()),
-                ),
-                (
-                    "range".to_string(),
-                    Slot::number(format!("{}", self.max_molality)),
-                ),
-                (
-                    "molality".to_string(),
-                    Slot::number(format!("{:.1}", self.molality)),
-                ),
-            ],
+            self.slots(),
         )
+    }
+
+    fn slots(&self) -> Vec<(String, Slot)> {
+        vec![
+            (
+                "electrolyte".to_string(),
+                Slot::text(self.electrolyte.clone()),
+            ),
+            (
+                "range".to_string(),
+                Slot::number(format!("{}", self.max_molality)),
+            ),
+            (
+                "molality".to_string(),
+                Slot::number(format!("{:.1}", self.molality)),
+            ),
+        ]
     }
 }
 
@@ -243,14 +259,10 @@ pub fn breach_of(totals: &BTreeMap<String, f64>, conditions: Conditions<'_>) -> 
         })
 }
 
-/// Read the solved dissolved totals for `elements` through the solver's
-/// selected-output reader and check them. A valence-tagged column is used
-/// only when its base element has no untagged column of its own.
-pub fn breach(
-    elements: &[String],
-    value: &dyn Fn(&str) -> Option<f64>,
-    conditions: Conditions<'_>,
-) -> Option<Breach> {
+/// The solved dissolved totals of `elements`, mol/kgw by base element. A
+/// valence-tagged column is used only when its base element has no untagged
+/// column of its own.
+fn totals_of(elements: &[String], value: &dyn Fn(&str) -> Option<f64>) -> BTreeMap<String, f64> {
     let mut totals: BTreeMap<String, f64> = BTreeMap::new();
     let untagged: Vec<&str> = elements
         .iter()
@@ -266,12 +278,116 @@ pub fn breach(
             *totals.entry(base.to_string()).or_insert(0.0) += m;
         }
     }
-    breach_of(&totals, conditions)
+    totals
+}
+
+/// β0, β1 and Cφ of a salt in `pitzer.dat` at 25 °C.
+type Fit = [f64; 3];
+
+const KCL: Fit = [0.04835, 0.2122, -0.00084];
+/// Chloride beside hydroxide: θ, and ψ with either cation.
+const CL_OH: (f64, f64) = (-0.05, -0.006);
+
+/// The alkalis, their cation, their row and the row of its chloride.
+const ALKALIS: &[(&str, &str, Fit, Fit)] = &[
+    (
+        "NaOH",
+        "Na",
+        [0.0864, 0.253, 0.0044],
+        [0.0765, 0.2664, 0.00127],
+    ),
+    ("KOH", "K", [0.1298, 0.32, 0.0041], KCL),
+];
+
+/// Everything else dissolved may be this share of the alkali.
+const ALKALI_ALONE: f64 = 0.05;
+
+/// The pH, less that of neutral water, which the rows give an alkali of `m`
+/// mol/kg: Pitzer's equations for one 1-1 electrolyte, on the scale of
+/// MacInnes that PHREEQC reports in, where the coefficient of chloride is
+/// that of potassium chloride of the same strength.
+fn fitted_ph(m: f64, alkali: &Fit, chloride: &Fit) -> f64 {
+    const A: f64 = 0.3915;
+    let s = m.sqrt();
+    let x = 2.0 * s;
+    let g = 2.0 * (1.0 - (1.0 + x) * (-x).exp()) / (x * x);
+    let slope = -2.0 * (1.0 - (1.0 + x + x * x / 2.0) * (-x).exp()) / (x * x);
+    let long_range =
+        |fit: &Fit| -A * (s / (1.0 + 1.2 * s) + 2.0 / 1.2 * (1.2 * s).ln_1p()) + m * fit[1] * slope;
+    let pair = |fit: &Fit| fit[0] + fit[1] * g;
+    let mean = |fit: &Fit| long_range(fit) + 2.0 * m * pair(fit) + 1.5 * m * m * fit[2];
+    let osmotic = 1.0 - A * s / (1.0 + 1.2 * s)
+        + m * (alkali[0] + alkali[1] * (-x).exp())
+        + m * m * alkali[2];
+    let a_trace_of_chloride = long_range(alkali)
+        + 2.0 * m * (pair(chloride) + CL_OH.0)
+        + m * m * (chloride[2] + CL_OH.1 + alkali[2] / 2.0);
+    let scale = mean(&KCL) - a_trace_of_chloride;
+    let water = 2.0 * m * osmotic * kerotakis_core::constants::WATER_MOLAR_MASS_KG_PER_MOL;
+    (m.ln() + mean(alkali) + scale + water) / std::f64::consts::LN_10
+}
+
+/// The pH of an alkali stronger than its parameters were fitted for. The
+/// solver's own `ph` is taken back along the parameters to where they end,
+/// and from there on the measurements lead
+/// ([`kerotakis_core::electrolyte::alkali_ph_rise`]). `None` for anything
+/// else, for mixtures, and where the measurements end too.
+pub fn alkali_ph(
+    breach: &Breach,
+    elements: &[String],
+    value: &dyn Fn(&str) -> Option<f64>,
+    ph: f64,
+    temperature_k: f64,
+) -> Option<f64> {
+    let (_, cation, alkali, chloride) = ALKALIS.iter().find(|row| row.0 == breach.electrolyte)?;
+    let others: f64 = totals_of(elements, value)
+        .iter()
+        .filter(|(element, _)| element.as_str() != *cation)
+        .map(|(_, molality)| molality)
+        .sum();
+    if others > ALKALI_ALONE * breach.molality {
+        return None;
+    }
+    let (end, now) = (breach.max_molality, breach.molality);
+    let rise = kerotakis_core::electrolyte::alkali_ph_rise(
+        &format!("{cation}+"),
+        end,
+        now,
+        temperature_k,
+    )?;
+    let fitted = fitted_ph(now, alkali, chloride) - fitted_ph(end, alkali, chloride);
+    Some(ph - fitted + rise)
+}
+
+/// Read the solved dissolved totals for `elements` through the solver's
+/// selected-output reader and check them. A valence-tagged column is used
+/// only when its base element has no untagged column of its own.
+pub fn breach(
+    elements: &[String],
+    value: &dyn Fn(&str) -> Option<f64>,
+    conditions: Conditions<'_>,
+) -> Option<Breach> {
+    breach_of(&totals_of(elements, value), conditions)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What PHREEQC reports for these with the same rows, at 25 °C.
+    #[test]
+    fn the_closed_form_is_the_engines() {
+        for (name, m, ph) in [
+            ("NaOH", 3.0092, 14.47),
+            ("NaOH", 5.5167, 15.04),
+            ("KOH", 3.0092, 14.71),
+            ("KOH", 5.2157, 15.38),
+        ] {
+            let (_, _, alkali, chloride) = ALKALIS.iter().find(|row| row.0 == name).unwrap();
+            let ours = 13.995 + fitted_ph(m, alkali, chloride);
+            assert!((ours - ph).abs() < 0.01, "{name} {m}: {ours} against {ph}");
+        }
+    }
 
     fn totals(pairs: &[(&str, f64)]) -> BTreeMap<String, f64> {
         pairs.iter().map(|(e, m)| (e.to_string(), *m)).collect()

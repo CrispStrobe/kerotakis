@@ -697,6 +697,40 @@ fn a_vessel_exposes_its_electrode() {
     assert!(displacement::electrode(vessel(&bench)).is_none());
 }
 
+/// A silver wire beside silver chloride is the reference electrode: the salt
+/// holds the free silver at Ksp / a(Cl-), whatever little of it there is.
+/// E° is 0.2223 V, and the mean activity coefficient of potassium chloride is
+/// 0.770 at 0.1 mol/kg and 0.604 at 1 (Robinson and Stokes), which makes
+/// 0.288 V and 0.235 V. Lead on lead sulfate, E° = -0.359 V, is the same
+/// thing in a car battery. A skin of hydroxide does not make one.
+#[test]
+fn a_metal_beside_its_own_salt_is_a_reference_electrode() {
+    for (chloride, expected) in [(0.01, 0.288), (0.1, 0.235)] {
+        let (bench, _) = run(&[("KCl", chloride), ("AgCl", 0.005), ("Ag", 0.01)]);
+        let e = displacement::open_circuit_electrode(vessel(&bench)).expect("a silver electrode");
+        assert!(
+            (e.volts - expected).abs() < 0.006,
+            "{chloride} mol KCl: {} V, measured {expected}",
+            e.volts
+        );
+    }
+    let (bench, _) = run(&[("KCl", 0.01), ("AgCl", 0.005), ("Ag", 0.01)]);
+    let e = displacement::open_circuit_electrode(vessel(&bench)).expect("a silver electrode");
+    assert_eq!(e.label(), "Ag | AgCl | Ag+");
+    assert!(
+        displacement::electrode(vessel(&bench)).is_none(),
+        "read on a trace, never plated from one"
+    );
+
+    let (bench, _) = run(&[("Na2SO4", 0.01), ("PbSO4", 0.005), ("Pb", 0.01)]);
+    let e = displacement::open_circuit_electrode(vessel(&bench)).expect("a lead electrode");
+    assert!((-0.34..-0.29).contains(&e.volts), "{}", e.volts);
+
+    let (bench, _) = run(&[("NaCl", 0.01), ("Mg(OH)2", 0.005), ("Mg", 0.01)]);
+    let e = displacement::open_circuit_electrode(vessel(&bench));
+    assert!(e.is_none_or(|e| e.salt.is_none()));
+}
+
 /// Two copper electrodes, two strengths of copper sulfate: E° cancels
 /// exactly and what is left is the Nernst term alone — a few tens of
 /// millivolts, with the dilute side as the anode, because copper there
@@ -880,6 +914,138 @@ fn vinegar_spends_its_bound_protons_and_then_runs_out() {
     );
 }
 
+fn ordered_read(
+    bench: &mut Bench,
+    stack: &mut SolverStack,
+    positive: usize,
+    negative: usize,
+) -> Vec<Event> {
+    let command = format!(
+        "voltmeter positive v{} negative v{}",
+        positive + 1,
+        negative + 1
+    );
+    bench
+        .step_with(
+            kerotakis_core::script::parse_op(&command).unwrap().unwrap(),
+            stack,
+            &PermissiveScreen,
+        )
+        .expect("ordered voltmeter")
+}
+
+fn signed_volts(events: &[Event]) -> f64 {
+    events
+        .iter()
+        .find_map(|event| match event {
+            Event::VoltmeterRead { volts, .. } => Some(*volts),
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("no signed readout: {events:?}"))
+}
+
+#[test]
+fn signed_leads_reverse_without_changing_the_admitted_cell_or_its_activities() {
+    for (left, right) in [
+        (("Zn", "ZnSO4", 0.0001), ("Zn", "ZnSO4", 0.01)),
+        (("Cu", "CuSO4", 0.01), ("Cu", "CuSO4", 0.1)),
+        (("Zn", "ZnSO4", 0.1), ("Cu", "CuSO4", 0.1)),
+        (("Cu", "CuSO4", 0.1), ("Ag", "AgNO3", 0.1)),
+    ] {
+        let (mut bench, mut stack) = half_cells(left, right);
+        let before = serde_json::to_string(&bench.vessels).unwrap();
+        let ea = displacement::electrode(bench.vessel(VesselId(0)).unwrap()).unwrap();
+        let eb = displacement::electrode(bench.vessel(VesselId(1)).unwrap()).unwrap();
+        let forward_events = ordered_read(&mut bench, &mut stack, 0, 1);
+        let forward = signed_volts(&forward_events);
+        let reverse = signed_volts(&ordered_read(&mut bench, &mut stack, 1, 0));
+        assert!(
+            forward < 0.0 && reverse > 0.0,
+            "{left:?} / {right:?}: {forward}, {reverse}"
+        );
+        assert_eq!(forward, -reverse, "same model, reversed leads");
+        assert!((forward - (ea.volts - eb.volts)).abs() < 1e-12);
+        assert_eq!(before, serde_json::to_string(&bench.vessels).unwrap());
+        for events in [forward_events, wire(&mut bench, &mut stack)] {
+            assert!(events.iter().any(
+                |event| matches!(event, Event::CellVoltage { volts, .. } if *volts == forward.abs())
+            ));
+        }
+        let legacy_reverse = bench
+            .step_with(
+                Operator::Cell {
+                    a: VesselId(1),
+                    b: VesselId(0),
+                },
+                &mut stack,
+                &PermissiveScreen,
+            )
+            .unwrap();
+        assert!(legacy_reverse.iter().any(
+            |event| matches!(event, Event::CellVoltage { volts, .. } if *volts == forward.abs())
+        ));
+        assert!(!legacy_reverse
+            .iter()
+            .any(|event| matches!(event, Event::VoltmeterRead { .. })));
+    }
+}
+
+#[test]
+fn signed_leads_preserve_missing_electrode_and_invalid_pair_guards() {
+    for (left, right) in [
+        (("Cu", "NaCl", 0.1), ("Zn", "ZnSO4", 0.1)),
+        (("Zn", "NaCl", 0.1), ("Cu", "CuSO4", 0.1)),
+    ] {
+        let (mut bench, mut stack) = half_cells(left, right);
+        for (positive, negative) in [(0, 1), (1, 0)] {
+            let events = ordered_read(&mut bench, &mut stack, positive, negative);
+            assert!(events
+                .iter()
+                .any(|event| matches!(event, Event::NoCell { .. })));
+            assert!(!events
+                .iter()
+                .any(|event| matches!(event, Event::VoltmeterRead { .. })));
+        }
+    }
+    let (mut bench, mut stack) = half_cells(("Zn", "ZnSO4", 0.01), ("Cu", "CuSO4", 0.01));
+    assert!(matches!(
+        bench.step_with(
+            Operator::Voltmeter {
+                positive: VesselId(0),
+                negative: VesselId(0)
+            },
+            &mut stack,
+            &PermissiveScreen
+        ),
+        Err(BenchError::SelfTransfer)
+    ));
+    assert!(bench
+        .step_with(
+            Operator::Voltmeter {
+                positive: VesselId(0),
+                negative: VesselId(99)
+            },
+            &mut stack,
+            &PermissiveScreen
+        )
+        .is_err());
+}
+
+#[test]
+fn signed_equal_half_cells_read_zero_while_legacy_cell_keeps_its_refusal() {
+    let (mut bench, mut stack) = half_cells(("Cu", "CuSO4", 0.01), ("Cu", "CuSO4", 0.01));
+    for (positive, negative) in [(0, 1), (1, 0)] {
+        let events = ordered_read(&mut bench, &mut stack, positive, negative);
+        assert_eq!(signed_volts(&events), 0.0);
+        assert!(!events
+            .iter()
+            .any(|event| matches!(event, Event::NoCell { .. })));
+    }
+    assert!(wire(&mut bench, &mut stack)
+        .iter()
+        .any(|event| matches!(event, Event::NoCell { .. })));
+}
+
 // ── Heat-note ownership (2026-11-19) ────────────────────────────────────
 //
 // The displacement solver charges the formation-enthalpy heat of a metal
@@ -910,14 +1076,14 @@ fn heat_unpriced_notes(events: &[Event]) -> usize {
 #[test]
 fn magnesium_in_acid_states_no_false_unmodelled_heat() {
     let (bench, events) = run(&[("HCl", 0.1), ("Mg", 0.0099)]);
-    // Kaggle da (2026-11-19): for Mg the aqueous tail still names Mg as
-    // unpriced after the booked swap, unlike Zn; the note stays an open item
-    // (handoff). Only the unchanged temperature is asserted here.
-    let _ = heat_unpriced_notes(&events);
+    assert_eq!(heat_unpriced_notes(&events), 0, "{events:?}");
     let t = vessel(&bench).temperature.0 - 273.15;
+    // 0.0099 mol x 467 kJ/mol into 99.7 g of water, less the 10 J/K that the
+    // acid takes from the water's heat capacity (-136 J/(K mol) at infinite
+    // dilution): 25 + 4620 / 407 = 36.35 C. It was 36.05 C with the water's own.
     assert!(
-        (t - 36.05).abs() < 0.15,
-        "Mg + 2H+ heat alone, unchanged: expected ~36.05 C, got {t:.3} C"
+        (t - 36.35).abs() < 0.15,
+        "Mg + 2H+ heat alone, unchanged: expected ~36.35 C, got {t:.3} C"
     );
 }
 
@@ -1337,4 +1503,20 @@ fn iron_in_neutral_water_does_not_dissolve_by_the_acid_row() {
         Event::GasProduced { species, .. } if species.0 == "H2"
     )));
     assert!(moles_of(&bench, "Fe+2", Phase::Aqueous) < 1e-9);
+}
+
+/// The hydrogen a metal drives off has left the beaker when the solution is
+/// settled again. In 1 mol/kg acid, on a database that has no heat for it, the
+/// balance missed it and said that part of the heat was not modelled.
+#[test]
+fn hydrogen_that_has_left_is_not_missing_from_the_heat() {
+    let (_, events) = run(&[("HCl", 0.1), ("Mg", 0.01)]);
+    assert!(
+        !events.iter().any(|event| matches!(
+            event,
+            Event::NotYetModeled { reason: Some(r), .. }
+                if r.key.starts_with("not-modeled.aqueous-heat-unpriced")
+        )),
+        "{events:?}"
+    );
 }

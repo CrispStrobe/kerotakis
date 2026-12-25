@@ -45,7 +45,8 @@ fn saturation_keeps_the_excess_and_every_atom() {
     let bench = run("add v1 water 50mL\nadd v1 BaCl2·2H2O 40g\nwait 1h");
     let added = 40.0 / species::lookup_key(salt).unwrap().molar_mass;
     let left = solid(&bench, salt);
-    // 35.7 g BaCl2 per 100 g of water, the hydrate's own water included.
+    // 35.7 g BaCl2 per 100 g of water at 20 C and 38.2 g at 30 C, the
+    // hydrate's own water included; the beaker stands at the room's 25 C.
     let dissolved = added - left;
     let water_g = contents(&bench)
         .iter()
@@ -54,7 +55,7 @@ fn saturation_keeps_the_excess_and_every_atom() {
         .sum::<f64>();
     let grams = dissolved * 208.23;
     assert!(
-        (grams / water_g - 0.357).abs() < 0.003,
+        (grams / water_g - 0.369).abs() < 0.003,
         "{grams} g in {water_g} g"
     );
     assert!((element(&bench, "Ba") - added).abs() < 1e-6 * added);
@@ -72,4 +73,48 @@ fn more_water_takes_up_the_rest() {
 fn hot_water_has_no_datum_and_no_bound() {
     let bench = run("add v1 water 50mL\nheat v1 11kJ\nadd v1 BaCl2·2H2O 20g\nwait 1min");
     assert!(solid(&bench, "BaCl2·2H2O") < 1e-9);
+}
+
+/// Potassium chloride in hydrochloric acid of growing strength, at 25 °C: mol
+/// of KCl per kg of water, interpolated from Table B-4 of Bureau of Mines
+/// RI 8991 (public domain) by `tools/kcl-hcl-benchmark.py`. The model carries
+/// only the salt's solubility in plain water and the activities of the mixed
+/// solution; none of these numbers was used to build it.
+#[test]
+fn a_common_ion_drives_potassium_chloride_out_as_measured() {
+    for (acid, measured) in [(1.0, 3.856), (3.0, 2.246), (5.5, 1.007)] {
+        let bench = run(&format!(
+            "add v1 water 100g\nadd v1 HCl {}mol\nadd v1 KCl 0.6mol\nwait 4h",
+            acid / 10.0
+        ));
+        let dissolved = 10.0 * (0.6 - solid(&bench, "KCl"));
+        assert!(
+            (dissolved / measured - 1.0).abs() < 0.03,
+            "{acid} mol/kg HCl: {dissolved}, measured {measured}"
+        );
+    }
+}
+
+/// Dissolving potassium chloride cools the water, and cold water holds less of
+/// it. The step says what dissolved in the end, not that some came back out.
+#[test]
+fn a_salt_that_chills_its_water_is_not_said_to_precipitate() {
+    let mut bench = Bench::new();
+    let mut stack = SolverStack::new(kerotakis_stack::standard_solvers(vec![Box::new(
+        PhreeqcEquilibrator::new().expect("engine"),
+    )]));
+    let mut last = Vec::new();
+    for line in ["add v1 water 100g", "add v1 KCl 0.6mol"] {
+        let op = kerotakis_core::script::parse_op(line).unwrap().unwrap();
+        last = bench.step_with(op, &mut stack, &PermissiveScreen).unwrap();
+    }
+    assert!(!last.iter().any(|e| matches!(e, Event::Precipitated { .. })));
+    let dissolved: f64 = last
+        .iter()
+        .filter_map(|e| match e {
+            Event::Dissolved { moles, .. } => Some(moles.0),
+            _ => None,
+        })
+        .sum();
+    assert!((dissolved - (0.6 - solid(&bench, "KCl"))).abs() < 1e-6);
 }

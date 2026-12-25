@@ -668,6 +668,127 @@ pub struct DryResidue {
     pub stranded: Vec<&'static str>,
 }
 
+fn dissolved(vessel: &Vessel, key: &str) -> f64 {
+    vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Aqueous && p.species.0 == key)
+        .map(|p| p.moles.0)
+        .sum()
+}
+
+/// The aqueous species one proton short of `key`, by exact formula.
+/// Hydrosulfide keeps its proton: it is a weaker acid than water.
+fn conjugate_base_of(key: &str) -> Option<&'static str> {
+    if key == "HS-" {
+        return None;
+    }
+    let acid = formula_of(key)?;
+    let mut target = acid.counts.clone();
+    let hydrogen = target.get_mut("H")?;
+    *hydrogen -= 1.0;
+    if *hydrogen < 1e-9 {
+        target.remove("H");
+    }
+    species::all_species().iter().find_map(|candidate| {
+        if candidate.standard_phase != Phase::Aqueous {
+            return None;
+        }
+        let f = parse_formula(candidate.formula).ok()?;
+        ((f.charge - acid.charge + 1.0).abs() <= 1e-9 && same_counts(&f, &target))
+            .then_some(candidate.key)
+    })
+}
+
+/// A base takes the protons it can still take as the last water goes:
+/// HCO3- + OH- -> CO3-2 + H2O. In water the two stand side by side.
+fn spend_base_on_weak_acids(vessel: &mut Vessel, events: &mut Vec<Event>) {
+    const MOST_PROTONS: usize = 3;
+    for _ in 0..MOST_PROTONS {
+        let acids: Vec<(SpeciesId, &'static str)> = vessel
+            .contents
+            .iter()
+            .filter(|p| p.phase == Phase::Aqueous && p.moles.0 > TRACE)
+            .filter(|p| p.species.0 != SOLVENT && !species::is_acid_base_basis(&p.species.0))
+            .filter_map(|p| Some((p.species.clone(), conjugate_base_of(&p.species.0)?)))
+            .collect();
+        for (acid, conjugate) in acids {
+            for base in ["OH-", species::BASE_EQUIVALENTS] {
+                let n = dissolved(vessel, &acid.0).min(dissolved(vessel, base));
+                if n <= TRACE {
+                    continue;
+                }
+                vessel.withdraw_phase(&acid, Moles(n), Phase::Aqueous);
+                vessel.withdraw_phase(&SpeciesId::new(base), Moles(n), Phase::Aqueous);
+                vessel.deposit(SpeciesId::new(conjugate), Moles(n), Phase::Aqueous);
+                crate::gas_boundary::release(vessel, SpeciesId::new(SOLVENT), Moles(n), events);
+            }
+        }
+    }
+}
+
+/// Salts that took up water as they dissolved give it back:
+/// 2 Na+ + 2 H3BO3 + 2 H2BO3- -> Na2B4O7 + 5 H2O.
+fn rejoin_salts_that_took_up_water(vessel: &mut Vessel, out: &mut DryResidue) -> Vec<&'static str> {
+    let mut booked = Vec::new();
+    for row in crate::solubility::rows() {
+        if row.takes_up_water <= 0.0 {
+            continue;
+        }
+        let units = row
+            .ions
+            .iter()
+            .map(|(ion, count)| dissolved(vessel, ion) / count)
+            .fold(f64::INFINITY, f64::min);
+        if !units.is_finite() || units <= TRACE {
+            continue;
+        }
+        for (ion, count) in &row.ions {
+            vessel.withdraw_phase(&SpeciesId::new(ion), Moles(units * count), Phase::Aqueous);
+        }
+        let water = Moles(units * row.takes_up_water);
+        crate::gas_boundary::release(vessel, SpeciesId::new(SOLVENT), water, &mut out.events);
+        let salt = SpeciesId::new(row.dissolves.as_str());
+        vessel.deposit(salt.clone(), Moles(units), Phase::Solid);
+        out.events.push(Event::Precipitated {
+            vessel: vessel.id,
+            species: salt.clone(),
+            moles: Moles(units),
+            dry: false,
+        });
+        booked.extend(species::lookup(&salt).map(|data| data.name));
+    }
+    booked
+}
+
+/// Whether what is dissolved is a strong base, alone or with salts and
+/// molecules that have no proton left for it. Only there do the base
+/// equivalents count hydroxide ions; beside an aluminate they are a share
+/// of it.
+fn is_plain_lye(vessel: &Vessel) -> bool {
+    const STRONG_BASES: &[&str] = &[
+        "Li+", "Na+", "K+", "Rb+", "Cs+", "Mg+2", "Ca+2", "Sr+2", "Ba+2",
+    ];
+    vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Aqueous && p.moles.0 > TRACE)
+        .all(|p| {
+            let key = p.species.0.as_str();
+            if species::is_acid_base_basis(key) {
+                return key != "H+";
+            }
+            STRONG_BASES.contains(&key)
+                || formula_of(key).is_some_and(|f| {
+                    f.charge <= 0.0
+                        && f.counts
+                            .keys()
+                            .all(|element| crate::flame::NONMETALS.contains(&element.as_str()))
+                        && conjugate_base_of(key).is_none()
+                })
+        })
+}
+
 /// Book the residue of a vessel whose solvent has just left.
 ///
 /// Called only by the two passes that removed the water (`evaporate`, and
@@ -678,6 +799,10 @@ pub fn crystallise_to_dryness(vessel: &mut Vessel) -> DryResidue {
     let mut out = DryResidue::default();
     let id = vessel.id;
     let mut booked: Vec<&'static str> = Vec::new();
+
+    // 0. What water had taken apart further than into ions.
+    spend_base_on_weak_acids(vessel, &mut out.events);
+    booked.extend(rejoin_salts_that_took_up_water(vessel, &mut out));
 
     // Aqueous inventory by species (a species may sit in several lots).
     let mut aqueous: Vec<(String, f64)> = Vec::new();
@@ -726,6 +851,7 @@ pub fn crystallise_to_dryness(vessel: &mut Vessel) -> DryResidue {
     free_volatile_bases(vessel, &mut out.events);
 
     // 2. Ions, across a common ion only (re-read after protonation).
+    let lye = is_plain_lye(vessel);
     let mut cations: Vec<(String, f64)> = Vec::new();
     let mut anions: Vec<(String, f64)> = Vec::new();
     for p in &vessel.contents {
@@ -733,7 +859,7 @@ pub fn crystallise_to_dryness(vessel: &mut Vessel) -> DryResidue {
             continue;
         }
         let key = p.species.0.as_str();
-        if species::is_acid_base_basis(key) {
+        if species::is_acid_base_basis(key) && !(lye && key != "H+") {
             continue;
         }
         let Some(f) = formula_of(key) else { continue };
@@ -809,6 +935,10 @@ pub fn crystallise_to_dryness(vessel: &mut Vessel) -> DryResidue {
     vent_dissolved_gases(vessel, &mut out.events);
     neutralise_dry_acidity(vessel, &mut out.events, &mut booked);
     settle_molecular_liquids(vessel, &mut out.events);
+    // The rounding left over from a pairing is no ion in a dry dish.
+    vessel
+        .contents
+        .retain(|p| p.phase != Phase::Aqueous || p.moles.0 > TRACE);
 
     if !booked.is_empty() {
         out.events.push(Event::not_modeled(
@@ -1015,5 +1145,42 @@ mod tests {
         assert!((held(&v, "glycerol", Phase::Liquid) - 1e-3).abs() < 1e-15);
         assert!((held(&v, "sucrose", Phase::Solid) - 2e-3).abs() < 1e-15);
         assert!(out.stranded.is_empty(), "{:?}", out.stranded);
+    }
+
+    #[test]
+    fn a_base_dries_to_its_hydroxide_or_to_the_salt_it_can_still_make() {
+        let base = species::BASE_EQUIVALENTS;
+        // Lye with table salt in it.
+        let mut v = dish(&[("Na+", 5e-3), (base, 3e-3), ("Cl-", 2e-3)]);
+        let out = crystallise_to_dryness(&mut v);
+        assert!((held(&v, "NaOH", Phase::Solid) - 3e-3).abs() < 1e-12);
+        assert!((held(&v, "NaCl", Phase::Solid) - 2e-3).abs() < 1e-12);
+        assert!(out.stranded.is_empty(), "{:?}", out.stranded);
+
+        // Washing soda: bicarbonate and base are the carbonate.
+        let mut v = dish(&[
+            ("Na+", 2e-3),
+            ("CO3-2", 9e-4),
+            ("HCO3-", 1e-4),
+            (base, 1e-4),
+        ]);
+        let out = crystallise_to_dryness(&mut v);
+        assert!((held(&v, "Na2CO3", Phase::Solid) - 1e-3).abs() < 1e-12);
+        assert!((gone(&out.events, SOLVENT) - 1e-4).abs() < 1e-12);
+        assert!(out.stranded.is_empty(), "{:?}", out.stranded);
+
+        // Beside an aluminate the base is not free hydroxide.
+        let mut v = dish(&[("Na+", 2e-3), ("Al+3", 1e-3), (base, 5e-3)]);
+        crystallise_to_dryness(&mut v);
+        assert_eq!(held(&v, "NaOH", Phase::Solid), 0.0);
+    }
+
+    #[test]
+    fn borax_dries_to_one_salt_again() {
+        let mut v = dish(&[("Na+", 2e-3), ("H3BO3", 2e-3), ("H2BO3-", 2e-3)]);
+        let out = crystallise_to_dryness(&mut v);
+        assert!((held(&v, "Na2B4O7", Phase::Solid) - 1e-3).abs() < 1e-12);
+        assert!((gone(&out.events, SOLVENT) - 5e-3).abs() < 1e-12);
+        assert!(v.contents.iter().all(|p| p.phase != Phase::Aqueous));
     }
 }

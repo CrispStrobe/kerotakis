@@ -6,7 +6,7 @@ A complex is any `SOLUTION_SPECIES` reaction whose left-hand master elements are
 
 ## Summary
 
-- enumerated (metal, ligand) families: 486
+- enumerated (metal, ligand) families: 487
 - route-deciding families: 66
 - route-deciding, defined on wateq4f: 4
 - route-deciding, defined only on minteq.v4: 61
@@ -113,7 +113,7 @@ Counts of complex species per database.
 | Ag | Nta | background (Nta) | 0 | 1 | 0 |
 | Ag | OH | hydroxide | 2 | 2 | 0 |
 | Ag | Propylamine | background (Propylamine) | 0 | 2 | 0 |
-| Ag | S(-2) | background (S(-2)) | 5 | 5 | 0 |
+| Ag | S(-2) | background (S(-2)) | 2 | 2 | 0 |
 | Ag | S(6) | background (S(6)) | 1 | 1 | 0 |
 | Ag | Se(-2) | background (Se(-2)) | 0 | 2 | 0 |
 | Ag | Se(4) | background (Se(4)) | 0 | 2 | 0 |
@@ -278,7 +278,7 @@ Counts of complex species per database.
 | Cu | Phenylacetate | background (Phenylacetate) | 0 | 1 | 0 |
 | Cu | Phthalate | background (Phthalate) | 0 | 3 | 0 |
 | Cu | Propionate | background (Propionate) | 0 | 2 | 0 |
-| Cu | S(-2) | background (S(-2)) | 1 | 3 | 0 |
+| Cu | S(-2) | background (S(-2)) | 1 | 1 | 0 |
 | Cu | S(6) | background (S(6)) | 1 | 1 | 0 |
 | Cu | Salicylate | background (Salicylate) | 0 | 3 | 0 |
 | Cu | Tartarate | background (Tartarate) | 0 | 2 | 0 |
@@ -324,9 +324,10 @@ Counts of complex species per database.
 | Hg | S(6) | background (S(6)) | 0 | 1 | 0 |
 | Hg | Tartarate | background (Tartarate) | 0 | 1 | 0 |
 | K | Acetate | acetate | 0 | 1 | 0 |
+| K | C | background (C) | 1 | 1 | 0 |
 | K | Citrate | citrate | 0 | 1 | 0 |
 | K | Edta | EDTA | 0 | 1 | 0 |
-| K | P | background (P) | 1 | 1 | 0 |
+| K | P | background (P) | 1 | 2 | 0 |
 | K | Phthalate | background (Phthalate) | 0 | 1 | 0 |
 | K | S(6) | background (S(6)) | 1 | 1 | 0 |
 | K | Tartarate | background (Tartarate) | 0 | 1 | 0 |
@@ -371,11 +372,11 @@ Counts of complex species per database.
 | Mo | Nta | background (Nta) | 0 | 3 | 0 |
 | Na | Acetate | acetate | 0 | 1 | 0 |
 | Na | B | background (B) | 0 | 1 | 0 |
-| Na | C | background (C) | 2 | 2 | 0 |
+| Na | C | background (C) | 1 | 1 | 0 |
 | Na | Citrate | citrate | 0 | 3 | 0 |
 | Na | Edta | EDTA | 0 | 1 | 0 |
 | Na | F | background (F) | 1 | 1 | 0 |
-| Na | P | background (P) | 1 | 1 | 0 |
+| Na | P | background (P) | 1 | 2 | 0 |
 | Na | Phthalate | background (Phthalate) | 0 | 1 | 0 |
 | Na | S(6) | background (S(6)) | 1 | 1 | 0 |
 | Na | Tartarate | background (Tartarate) | 0 | 2 | 0 |

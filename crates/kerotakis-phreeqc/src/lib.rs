@@ -29,6 +29,7 @@ pub mod enthalpy;
 pub mod gas_phases;
 pub mod hydroxide_heats;
 mod inventory;
+pub mod ion_pairs;
 mod ligand_heats;
 pub mod ligand_routing;
 mod native_namespace;
@@ -115,7 +116,10 @@ pub mod databases {
     /// A route's database before [`crate::solubility_anchor`].
     pub(crate) fn unanchored(tag: &str) -> Vec<u8> {
         match tag {
-            "sit" => SIT.to_vec(),
+            "sit" => super::complexation::insert_before_end(
+                &with_held_states(SIT),
+                &[super::complexation::COBALT_CHLORIDE_SIT],
+            ),
             _ => super::gas_phases::reconcile(tag, route_base(tag)),
         }
     }
@@ -185,6 +189,34 @@ SOLUTION_SPECIES
         log_k 5.20
     2 H+ + Malate-2 = H2(Malate)
         log_k 8.60
+";
+
+    /// Two more acids of the kitchen and the medicine chest that no vendored
+    /// database has, added like malate.
+    ///
+    /// Ascorbic acid: pKa 4.2 at 25 C and no ionic strength, and 11.6 (Wagner
+    /// and Buettner, Adv. Redox Res. 9 (2023) 100077, a review). The total is
+    /// the reduced acid only; what oxidises it is decided elsewhere.
+    /// Acetylsalicylic acid: 3.49 (as collected by Danil de Namor and others,
+    /// Int. J. Mol. Sci. 23 (2022) 11750, who measured 3.76 themselves).
+    ///
+    /// No source for either gives a heat of ionisation, so none is stated and
+    /// the constants keep their value when the beaker is warmed.
+    const MEDICINE_ACIDS: &[u8] = b"
+SOLUTION_MASTER_SPECIES
+    Ascorbate   Ascorbate-2  2   174.108   174.108
+    Acetylsalicylate   Acetylsalicylate-  1   179.150   179.150
+SOLUTION_SPECIES
+    Ascorbate-2 = Ascorbate-2
+        log_k 0
+    H+ + Ascorbate-2 = H(Ascorbate)-
+        log_k 11.6
+    2 H+ + Ascorbate-2 = H2(Ascorbate)
+        log_k 15.8
+    Acetylsalicylate- = Acetylsalicylate-
+        log_k 0
+    H+ + Acetylsalicylate- = H(Acetylsalicylate)
+        log_k 3.49
 ";
 
     /// One reviewed couple added to minteq.v4: hypochlorite / hypochlorous
@@ -507,13 +539,14 @@ SOLUTION_SPECIES
             // block the engine ignores loudly — it is one it never sees.
             // The element went in as a 0.0038 mol total and came back as
             // exactly 0.0, and the acid's mass left the ledger with it.
-            let split = super::tin::split(MINTEQ_V4);
+            let split = super::tin::split(&by_the_davies_equation(&without_unbalanced(MINTEQ_V4)));
             let text = split.as_slice();
             let insert_at = find_last_end(text).unwrap_or(text.len());
             let mut bytes = Vec::with_capacity(
                 text.len()
                     + LACTATE_EXTENSION.len()
                     + MALATE_EXTENSION.len()
+                    + MEDICINE_ACIDS.len()
                     + HYPOCHLORITE_EXTENSION.len()
                     + THIOSULFATE_EXTENSION.len()
                     + SULFITE_EXTENSION.len()
@@ -523,6 +556,7 @@ SOLUTION_SPECIES
             bytes.extend_from_slice(&text[..insert_at]);
             bytes.extend_from_slice(LACTATE_EXTENSION);
             bytes.extend_from_slice(MALATE_EXTENSION);
+            bytes.extend_from_slice(MEDICINE_ACIDS);
             bytes.extend_from_slice(HYPOCHLORITE_EXTENSION);
             bytes.extend_from_slice(THIOSULFATE_EXTENSION);
             bytes.extend_from_slice(SULFITE_EXTENSION);
@@ -531,13 +565,15 @@ SOLUTION_SPECIES
             bytes.extend_from_slice(&text[insert_at..]);
             // The reviewed neutral S(IV)/SO2(g) slice extends the Sulfite
             // pseudo-element defined above, so it goes on this route only.
-            super::ligand_heats::complete(&super::aqueous_gases::append_to(
+            let extended = super::ligand_heats::complete(&super::aqueous_gases::append_to(
                 &super::aqueous_gases::sulfur_dioxide::append_to(
                     &super::complexation::append_minteq_borrows(&super::complexation::append_to(
                         &bytes,
                     )),
                 ),
-            ))
+            ));
+            let own = carbonate_with_sodium_and_potassium(&lime_by_its_own_ions(extended));
+            with_values(&own, MINTEQ_VALUES)
         })
     }
 
@@ -553,9 +589,16 @@ SOLUTION_SPECIES
         use std::sync::OnceLock;
         static EXTENDED: OnceLock<Vec<u8>> = OnceLock::new();
         EXTENDED.get_or_init(|| {
-            super::ligand_heats::complete(&super::aqueous_gases::append_to(
-                &super::complexation::append_to(WATEQ4F),
-            ))
+            let extended = super::ligand_heats::complete(&super::aqueous_gases::append_to(
+                &super::complexation::insert_before_end(
+                    &super::complexation::append_to(&hydrosulfide_as_revised(&without_unbalanced(
+                        WATEQ4F,
+                    ))),
+                    &[super::complexation::POLYBORATES],
+                ),
+            ));
+            let own = carbonate_with_sodium_and_potassium(&lime_by_its_own_ions(extended));
+            with_values(&own, WATEQ4F_VALUES)
         })
     }
 
@@ -570,8 +613,341 @@ SOLUTION_SPECIES
         use std::sync::OnceLock;
         static EXTENDED: OnceLock<Vec<u8>> = OnceLock::new();
         EXTENDED.get_or_init(|| {
-            super::aqueous_gases::append_to(&super::complexation::append_pitzer(PITZER))
+            super::aqueous_gases::append_to(&super::complexation::append_pitzer(&with_values(
+                &with_phase_heats(PITZER),
+                PITZER_VALUES,
+            )))
         })
+    }
+
+    /// Solids to which `pitzer.dat` gives a solubility at 25 °C and nothing
+    /// about how it changes: as shipped, slaked lime dissolved as well in
+    /// boiling water as in cold, where it is half as soluble. The heat of
+    /// each reaction as the file writes it, in kJ/mol, is the difference of
+    /// the heats of formation in the NBS tables (Wagman et al. 1982): the
+    /// solids Ca(OH)2 -986.09, NaHCO3 -950.81 and KHCO3 -963.2, the ions as in
+    /// `kerotakis_core::formation`. Soda and boric acid have theirs in
+    /// `complexation`.
+    const PHASE_HEATS: &[(&str, f64)] = &[
+        ("Portlandite", -16.73),
+        ("Nahcolite", 33.55),
+        ("Kalicinite", 33.68),
+    ];
+
+    /// Slaked lime written with the hydroxide it gives off instead of the acid
+    /// that would take it up, with the same constant at 25 °C. Written with
+    /// acid, the reaction is mostly the neutralisation of water, whose heat
+    /// falls by a fifth on the way to 90 °C; a constant heat for it made
+    /// hot limewater a third weaker than it is. `log_k` is the file's own
+    /// less twice 14.00, the heat is the one of [`PHASE_HEATS`].
+    fn lime_by_its_own_ions(database: Vec<u8>) -> Vec<u8> {
+        let mut out = Vec::with_capacity(database.len());
+        let mut left = 0;
+        let mut placed = false;
+        for line in database.split_inclusive(|b| *b == b'\n') {
+            if left > 0 {
+                left -= 1;
+                if let Some(at) = line.windows(5).position(|w| w == b"log_k") {
+                    let log_k: f64 = String::from_utf8_lossy(&line[at + 5..])
+                        .trim()
+                        .parse()
+                        .expect("Portlandite states a log_k");
+                    out.extend_from_slice(
+                        format!(
+                            "\tCa(OH)2 = Ca+2 + 2 OH-\n\tlog_k {:.3}\n\tdelta_h -16.73 kJ\n",
+                            log_k - 28.0
+                        )
+                        .as_bytes(),
+                    );
+                    placed = true;
+                }
+                continue;
+            }
+            out.extend_from_slice(line);
+            if line.starts_with(b"Portlandite") {
+                left = 3;
+            }
+        }
+        assert!(placed, "Portlandite is missing from the database");
+        out
+    }
+
+    /// How sodium and potassium hold on to carbonate, as the USGS has it in
+    /// the current `phreeqc.dat`. `wateq4f.dat` and `minteq.v4.dat` carry an
+    /// older pair of sodium with carbonate, log K 1.27, which puts the buffer
+    /// of 0.025 mol/kg each of sodium hydrogen carbonate and carbonate at pH
+    /// 9.87 where the National Bureau of Standards certified 10.012; the
+    /// revision has no such pair and gives 10.02. The constants are the
+    /// file's own at 25 °C: `-analytic -3.589 7.94e-3 273` for sodium, with
+    /// the heat that follows from its slope, and the stated ones for
+    /// potassium.
+    const CARBONATE_PAIRS: &str = "\
+Na+ + HCO3- = NaHCO3
+\tlog_k -0.306
+\tdelta_h 8.29 kJ
+\t-gamma 0 0.151
+K+ + HCO3- = KHCO3
+\tlog_k -0.35
+\tdelta_h 12 kJ
+\t-gamma 0 0.1
+";
+
+    /// Put [`CARBONATE_PAIRS`] in place of the database's own.
+    fn carbonate_with_sodium_and_potassium(database: &[u8]) -> Vec<u8> {
+        let mut out = Vec::with_capacity(database.len() + CARBONATE_PAIRS.len());
+        let (mut dropping, mut dropped) = (false, 0);
+        for line in database.split_inclusive(|b| *b == b'\n') {
+            let text = String::from_utf8_lossy(line);
+            let text = text.split('#').next().unwrap_or("").trim();
+            if let Some((_, made)) = text.split_once('=') {
+                dropping = matches!(made.trim(), "NaCO3-" | "NaHCO3");
+                if dropping {
+                    if dropped == 0 {
+                        out.extend_from_slice(CARBONATE_PAIRS.as_bytes());
+                    }
+                    dropped += 1;
+                }
+            }
+            if !dropping {
+                out.extend_from_slice(line);
+            }
+        }
+        assert_eq!(dropped, 2, "the pairs of sodium with carbonate are missing");
+        out
+    }
+
+    /// The pairs of nickel with carbonate. `wateq4f.dat` gives the first log K
+    /// 6.87, which is the solubility product of the solid with its sign
+    /// turned: a mole of nickel carbonate per litre would dissolve as the pair
+    /// alone. `minteq.v4.dat` (NIST 46) has 4.57 and `sit.dat` 4.20. For the
+    /// second pair, 10.11 here, only `sit.dat` has another value, 6.2 (Baeyens
+    /// and others 2003). A comparison of every complex the files share found no
+    /// other metal pair this far off that a solid here depends on.
+    ///
+    /// The hydroxide is the third: 10.8 in `wateq4f.dat` is the aged crystal
+    /// (`sit.dat` has 11.02 for it), 12.794 in `minteq.v4.dat` the solid that
+    /// falls out of a beaker. With the crystal, a tenth-molar nickel salt went
+    /// cloudy at pH 5.9 instead of 6.9, and nickel carbonate turned into it.
+    ///
+    /// Its heat, 127 kJ/mol taken up, is the wrong way round: the NBS formation
+    /// heats and `minteq.v4.dat` have 96 given off. So is that of the first
+    /// salt after it, 73 against 11 given off, and the phosphate's is 109 off.
+    const WATEQ4F_VALUES: &[Value] = &[
+        ("Ni+2 + CO3-2 = NiCO3", LOG_K, 4.5718),
+        ("Ni+2 + 2 CO3-2 = Ni(CO3)2-2", LOG_K, 6.2),
+        ("Ni(OH)2 + 2 H+ = Ni+2 + 2 H2O", LOG_K, 12.794),
+        ("Ni(OH)2 + 2 H+ = Ni+2 + 2 H2O", HEAT, -95.96),
+        ("MnCl2:4H2O = Mn+2 + 2 Cl- + 4 H2O", HEAT, -11.0),
+        ("Mn3(PO4)2 = 3 Mn+2 + 2 PO4-3", HEAT, -100.3),
+    ];
+
+    /// Heats in `minteq.v4.dat` that the NBS formation heats contradict, by
+    /// 150 kJ/mol for copper(I) oxide, where `wateq4f.dat` agrees with them.
+    /// The magnesium phosphate's is a zero that stands for none. Magnesite's
+    /// is from `wateq4f.dat`; the NBS solid gives off more.
+    const MINTEQ_VALUES: &[Value] = &[
+        ("Cu2O + 2 H+ = 2 Cu+ + H2O", HEAT, 26.13),
+        ("Mg3(PO4)2 = 3 Mg+2 + 2 PO4-3", HEAT, -176.4),
+        ("Mn3(PO4)2 = 3 Mn+2 + 2 PO4-3", HEAT, -100.3),
+        ("PbF2 = Pb+2 + 2 F-", HEAT, -3.0),
+        ("MgCO3 = Mg+2 + CO3-2", HEAT, -25.81),
+    ];
+
+    /// A reaction as the file writes it, the line under it, and what goes there.
+    type Value = (&'static str, &'static str, f64);
+    const LOG_K: &str = "log_k";
+    /// In kJ/mol.
+    const HEAT: &str = "delta_h";
+
+    /// Put measured values in place of the file's own.
+    fn with_values(database: &[u8], values: &[Value]) -> Vec<u8> {
+        let mut out = Vec::with_capacity(database.len());
+        let (mut reaction, mut placed) = (String::new(), 0);
+        for line in database.split_inclusive(|b| *b == b'\n') {
+            let text = String::from_utf8_lossy(line);
+            let text = text.trim();
+            if text.contains(" = ") {
+                reaction = text.to_string();
+            }
+            let value = values
+                .iter()
+                .find(|(of, field, _)| *of == reaction && text.starts_with(field));
+            let Some((_, field, value)) = value else {
+                out.extend_from_slice(line);
+                continue;
+            };
+            let unit = if *field == HEAT { " kJ" } else { "" };
+            out.extend_from_slice(format!("\t{field} {value}{unit}\n").as_bytes());
+            placed += 1;
+        }
+        assert_eq!(placed, values.len(), "a reaction to correct is missing");
+        out
+    }
+
+    /// Borate and its larger ions: `pitzer.dat` writes a zero for their heats,
+    /// so its borax buffer kept one pH from freezing to boiling. In kJ/mol for
+    /// the reactions as the file writes them: borate from `wateq4f.dat`, the
+    /// ion of three from `minteq.v4.dat` (NIST database 46.4). Nobody states
+    /// the ion of four; twice the first is an estimate.
+    const PITZER_VALUES: &[Value] = &[
+        ("B(OH)3 + H2O = B(OH)4- + H+", HEAT, 13.489),
+        ("3 B(OH)3 = B3O3(OH)4- + 2 H2O + H+", HEAT, 29.4),
+        ("4 B(OH)3 = B4O5(OH)4-2 + 3 H2O + 2 H+", HEAT, 26.978),
+    ];
+
+    /// Leave out the species whose reactions do not balance, which the files
+    /// mark `-no_check`: polysulfides and their complexes, and nothing else.
+    /// `HS- = S5-2 + H+` takes its other four sulfurs from solid sulfur, there
+    /// or not. In alkaline sulfide without any, the five ions took nearly all
+    /// of the hydrosulfide, and the solution read as sulfide ion beside free
+    /// acid. What sulfur dissolves in sulfide is not modelled.
+    fn without_unbalanced(database: &[u8]) -> Vec<u8> {
+        let mut out: Vec<u8> = Vec::with_capacity(database.len());
+        // Where the definition being read began, until the next one or the
+        // next block.
+        let mut from: Option<usize> = None;
+        let mut unbalanced = false;
+        let mut dropped = 0;
+        for line in database.split_inclusive(|b| *b == b'\n') {
+            let text = String::from_utf8_lossy(line);
+            let text = text.split('#').next().unwrap_or("").trim_end();
+            let heading = text.starts_with(|c: char| c.is_ascii_uppercase())
+                && text.chars().all(|c| c.is_ascii_uppercase() || c == '_');
+            if heading || text.contains('=') {
+                if let (true, Some(from)) = (unbalanced, from) {
+                    out.truncate(from);
+                    dropped += 1;
+                }
+                unbalanced = false;
+                from = (!heading).then_some(out.len());
+            }
+            unbalanced |= text.trim() == "-no_check";
+            out.extend_from_slice(line);
+        }
+        assert!(dropped >= 8, "{dropped} unbalanced reactions");
+        out
+    }
+
+    /// `sit.dat` without the species that electrons alone would make.
+    ///
+    /// The bench holds the oxidation state of a total, and the other databases
+    /// have chloride, iodide and sulfide only as such. This one also lets
+    /// chloride become chlorine and perchlorate, iodide iodate, and sulfide the
+    /// chains `5 HS- = S5-2 + 5 H+ + 8 e-`, which it goes on counting as
+    /// sulfide. In oxygenated acid the hydrogen sulfide of a metal sulfide went
+    /// into those. Persulfate and the polythionates are counted likewise.
+    fn with_held_states(database: &[u8]) -> Vec<u8> {
+        const OXIDISED_HALOGENS: [&str; 9] = [
+            "Cl2",
+            "ClO4-",
+            "I3-",
+            "ICl2-",
+            "IO-",
+            "IO3-",
+            "IO4-",
+            "UO2(IO3)2",
+            "UO2IO3+",
+        ];
+        let text = String::from_utf8_lossy(database);
+        let mut dropped = 0;
+        let kept: Vec<&str> = text
+            .split("\n\n")
+            .filter(|entry| {
+                let equation = entry
+                    .lines()
+                    .find(|line| !line.starts_with('#') && line.contains('='))
+                    .unwrap_or("");
+                let mut words = equation.split_whitespace();
+                let leaves = words.any(|word| OXIDISED_HALOGENS.contains(&word))
+                    || (equation.contains(" e- ") && entry.contains("species will be in the S("));
+                dropped += usize::from(leaves);
+                !leaves
+            })
+            .collect();
+        assert_eq!(dropped, 29, "species made by electrons");
+        // Their master species and their interaction coefficients.
+        let names_one = |line: &&str| {
+            line.split_whitespace()
+                .take(2)
+                .any(|word| OXIDISED_HALOGENS.contains(&word))
+        };
+        let joined = kept.join("\n\n");
+        let mut out: Vec<&str> = joined.lines().filter(|line| !names_one(line)).collect();
+        out.push("");
+        out.join("\n").into_bytes()
+    }
+
+    /// Give the species of `minteq.v4.dat` the activity equation their constants
+    /// were made with.
+    ///
+    /// Over 1150 of them carry `-gamma 0 0`. In the EPA's file two zeros stand for no
+    /// ion size, and the program falls back on the Davies equation: "All such
+    /// activity coefficients used in this database review were computed from
+    /// the Davies Equation" (MINTEQA2 User Manual Supplement for Version 4.0,
+    /// section 5.2, 1999). PHREEQC takes the zeros as they stand and is left
+    /// with the bare limiting law, which only fits below 0.01 mol/kg. In 2 mol/kg
+    /// of acid it held AgCl4-3 for 10^8 times as stable as it is, so silver
+    /// phosphate gave no silver chloride, and in lye phosphate read as hydrogen
+    /// phosphate. The free ions of the same file have no such line and always
+    /// went by Davies. Without the line PHREEQC goes by Davies too, and by
+    /// 0.1 times the ionic strength for a neutral molecule.
+    fn by_the_davies_equation(database: &[u8]) -> Vec<u8> {
+        let mut out: Vec<u8> = Vec::with_capacity(database.len());
+        let mut dropped = 0;
+        for line in database.split_inclusive(|b| *b == b'\n') {
+            if line.trim_ascii() == b"-gamma 0 0" {
+                dropped += 1;
+            } else {
+                out.extend_from_slice(line);
+            }
+        }
+        assert_eq!(dropped, 1152, "species without an ion size");
+        out
+    }
+
+    /// The second proton of hydrogen sulfide as `minteq.v4.dat` has it (NIST
+    /// database 2.1.1). `wateq4f.dat` keeps the older log K of -12.918, by
+    /// which a third of the sulfide in a strong solution would be bare; no
+    /// later measurement found any.
+    fn hydrosulfide_as_revised(database: &[u8]) -> Vec<u8> {
+        let text = String::from_utf8_lossy(database);
+        let old = "log_k -12.918\n\tdelta_h 12.1 kcal\n";
+        let old = if text.contains(old) {
+            old.to_string()
+        } else {
+            old.replace('\t', "        ")
+        };
+        assert_eq!(text.matches(&old).count(), 1, "HS- = S-2 + H+");
+        text.replace(&old, "log_k -17.3\n\tdelta_h 49.4 kJ\n")
+            .into_bytes()
+    }
+
+    /// Put each of [`PHASE_HEATS`] behind the `log_k` of its phase.
+    fn with_phase_heats(database: &[u8]) -> Vec<u8> {
+        let mut out = Vec::with_capacity(database.len() + 40 * PHASE_HEATS.len());
+        let mut heat = None;
+        let mut placed = 0;
+        for line in database.split_inclusive(|b| *b == b'\n') {
+            out.extend_from_slice(line);
+            let text = String::from_utf8_lossy(line);
+            if let Some((_, kj)) = PHASE_HEATS
+                .iter()
+                .find(|(name, _)| *name == text.trim_end())
+            {
+                heat = Some(*kj);
+            } else if text.trim_start().starts_with("log_k") {
+                if let Some(kj) = heat.take() {
+                    out.extend_from_slice(format!("\tdelta_h {kj} kJ\n").as_bytes());
+                    placed += 1;
+                }
+            }
+        }
+        assert_eq!(
+            placed,
+            PHASE_HEATS.len(),
+            "a phase is missing from pitzer.dat"
+        );
+        out
     }
 
     /// A route's database before gas reconciliation (for the coverage audit).

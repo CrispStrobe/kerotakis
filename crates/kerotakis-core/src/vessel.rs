@@ -1411,6 +1411,9 @@ pub struct StepStart {
     /// someone else already paid for; it never charges these again.
     #[serde(default)]
     pub heat_paid: Vec<(SpeciesId, Phase, Moles)>,
+    /// A dry reduction of this step left metal: a lump under its slag, or a
+    /// powder still bathed in the gas that made it. Air has not reached it.
+    pub metal_made: bool,
     /// Share of the heat a solver releases or takes up in this step that is
     /// still in the vessel at its end: 1 for a step without a duration, less
     /// for a wait, during which the room evens it out
@@ -1438,6 +1441,7 @@ impl StepStart {
             free_proton: vessel.free_proton,
             bound_heat_j: vessel.bound_heat_j,
             heat_paid: Vec::new(),
+            metal_made: false,
             heat_kept: 1.0,
         }
     }
@@ -1543,6 +1547,13 @@ pub struct Vessel {
     /// state-function anchor for incremental heat-of-mixing.
     #[serde(default)]
     pub excess_enthalpy_j: f64,
+    /// What dissolved ions add to the heat capacity of the water they are
+    /// in, J/K, as last settled together with `excess_enthalpy_j`. It is held
+    /// here and not read off the contents, because a solution that changes
+    /// its strength away from 25 °C changes its enthalpy with it, and that
+    /// has to be paid for.
+    #[serde(default)]
+    pub solution_heat_capacity_j_per_k: f64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) retained_brine: Option<RetainedBrine>,
     pub id: VesselId,
@@ -1677,6 +1688,11 @@ pub struct Vessel {
     /// so neither answer stands at the limit; cleared before it returns.
     #[serde(skip)]
     pub hydrates_withheld: bool,
+    /// Solve-local: how far from the measured solubility a salt's crystals
+    /// have to stop for the settled solution to end up on it. Set and cleared
+    /// by the aqueous solver.
+    #[serde(skip)]
+    pub crystal_limits: crate::solubility::Limits,
     /// Step-local: this solve belongs to an operation with NO elapsed time
     /// (including additions, separation and native mixing). An open boundary then releases only gas
     /// whose partial pressure exceeds the vessel's total pressure — the
@@ -1728,6 +1744,10 @@ pub struct Vessel {
     /// Never persisted; cleared after the step's solves.
     #[serde(skip)]
     pub ignition: bool,
+    /// Step-local, with [`Self::ignition`]: how warm the vessel was before
+    /// the spark was held to it, for a reaction that keeps its heat inside.
+    #[serde(skip)]
+    pub lit_from: Option<Kelvin>,
     /// Free hydroxide the aqueous solver last MEASURED, in moles.
     ///
     /// Kept beside `solute_charge` and for the same reason — the heat
@@ -2003,6 +2023,7 @@ impl Vessel {
             elapsed_seconds: 0.0,
             nuclides: Default::default(),
             excess_enthalpy_j: 0.0,
+            solution_heat_capacity_j_per_k: 0.0,
             retained_brine: None,
             id,
             label,
@@ -2038,6 +2059,7 @@ impl Vessel {
             aqueous_heat: AqueousHeatOwnership::WholeStep,
             heat_input: None,
             hydrates_withheld: false,
+            crystal_limits: Default::default(),
             zero_time_dose: false,
             metal_reach: Vec::new(),
             step_seconds: 0.0,
@@ -2045,6 +2067,7 @@ impl Vessel {
             oxygen_deficit: 0.0,
             co2_film_boundary: false,
             ignition: false,
+            lit_from: None,
             free_hydroxide: 0.0,
             bound_heat_j: Some(0.0),
             free_proton: 0.0,
@@ -2363,7 +2386,39 @@ impl Vessel {
                 Some(portion.moles.0 * molar)
             })
             .sum();
-        resolved + crate::plastics::unresolved_heat_capacity(self) + self.wall_heat_capacity()
+        resolved + self.flat_heat_capacity()
+    }
+
+    /// The part of the heat capacity that has no curve over temperature:
+    /// unresolved matter, the wall, and what dissolved ions make of the water
+    /// they are in.
+    fn flat_heat_capacity(&self) -> f64 {
+        crate::plastics::unresolved_heat_capacity(self)
+            + self.wall_heat_capacity()
+            + self.solution_heat_capacity_j_per_k
+    }
+
+    /// What the solution in here holds beyond its parts taken apart, as last
+    /// settled.
+    pub fn solution_heat(&self) -> crate::hmix::SolutionHeat {
+        crate::hmix::SolutionHeat {
+            held_j: self.excess_enthalpy_j,
+            capacity_j_per_k: self.solution_heat_capacity_j_per_k,
+        }
+    }
+
+    pub fn set_solution_heat(&mut self, heat: crate::hmix::SolutionHeat) {
+        self.excess_enthalpy_j = heat.held_j;
+        self.solution_heat_capacity_j_per_k = heat.capacity_j_per_k;
+    }
+
+    /// Count the heat the solution holds as so many joules, whatever its
+    /// strength: for a solution that is about to come apart.
+    pub(crate) fn fold_solution_heat(&mut self) {
+        self.set_solution_heat(crate::hmix::SolutionHeat {
+            held_j: self.solution_heat().at(self.temperature.0),
+            capacity_j_per_k: 0.0,
+        });
     }
 
     /// The vessel's own wall heat capacity while it holds anything, J/K.
@@ -2390,6 +2445,11 @@ impl Vessel {
     /// unresolved-material term is a specific heat with no curve behind it
     /// and stays a rectangle.
     pub fn energy_between(&self, t0: f64, t1: f64) -> f64 {
+        self.energy_between_with(self.flat_heat_capacity(), t0, t1)
+    }
+
+    /// [`Self::energy_between`] with the flat part already worked out.
+    fn energy_between_with(&self, flat: f64, t0: f64, t1: f64) -> f64 {
         let sealed = self.is_sealed();
         let dry = self.solvent_gone();
         let resolved: f64 = self
@@ -2407,9 +2467,7 @@ impl Vessel {
                 Some(portion.moles.0 * molar)
             })
             .sum();
-        resolved
-            + (crate::plastics::unresolved_heat_capacity(self) + self.wall_heat_capacity())
-                * (t1 - t0)
+        resolved + flat * (t1 - t0)
     }
 
     /// The temperature this vessel reaches when `joules` are put into it -
@@ -2431,10 +2489,22 @@ impl Vessel {
     /// what is left over has to be spent from there over the contents it
     /// has now, not over the ones it started with.
     pub fn temperature_after_from(&self, from: f64, joules: f64) -> f64 {
+        self.temperature_after_from_with(self.flat_heat_capacity(), from, joules)
+    }
+
+    /// The temperature at which these contents hold `joules` more than at
+    /// 25 °C, had their solution the heat capacity of `heat`.
+    pub fn temperature_holding(&self, joules: f64, heat: crate::hmix::SolutionHeat) -> f64 {
+        let flat =
+            self.flat_heat_capacity() - self.solution_heat_capacity_j_per_k + heat.capacity_j_per_k;
+        self.temperature_after_from_with(flat, Kelvin::STANDARD.0, joules)
+    }
+
+    fn temperature_after_from_with(&self, flat: f64, from: f64, joules: f64) -> f64 {
         if joules == 0.0 {
             return from;
         }
-        let guess = self.heat_capacity_at(from);
+        let guess = self.heat_capacity_at(from) - self.flat_heat_capacity() + flat;
         if guess <= 0.0 {
             return from;
         }
@@ -2443,13 +2513,13 @@ impl Vessel {
         for _ in 0..60 {
             if joules > 0.0 {
                 hi = from + span;
-                if self.energy_between(from, hi) >= joules {
+                if self.energy_between_with(flat, from, hi) >= joules {
                     break;
                 }
                 lo = hi;
             } else {
                 lo = (from - span).max(0.0);
-                if self.energy_between(from, lo) <= joules || lo <= 0.0 {
+                if self.energy_between_with(flat, from, lo) <= joules || lo <= 0.0 {
                     break;
                 }
                 hi = lo;
@@ -2463,7 +2533,7 @@ impl Vessel {
             if mid <= lo || mid >= hi {
                 return mid;
             }
-            let delta = self.energy_between(from, mid) - joules;
+            let delta = self.energy_between_with(flat, from, mid) - joules;
             if delta == 0.0 {
                 return mid;
             }
@@ -2601,24 +2671,42 @@ impl Vessel {
         )
     }
 
-    /// Volume of the liquid at its own temperature. Solids, gases and
-    /// dissolved species are excluded: the solution's volume is carried by its
-    /// liquid phase. Water expands with temperature, ethanol and water contract
-    /// on mixing ([`crate::liquid_expansion`]); other liquids simply add.
+    /// The room the liquid takes with what is dissolved in it: what a
+    /// measuring cylinder reads, and the litres of a mol/L.
     pub fn liquid_volume(&self) -> Liters {
-        crate::liquid_expansion::liquid_volume(&self.contents, self.temperature)
+        match crate::buoyancy::liquid_mass_and_volume(self) {
+            Some((_, ml)) => Liters(ml / 1000.0),
+            None => Liters(0.0),
+        }
     }
 
-    /// The same liquid measured out at 25 °C, each component on its own.
+    /// The room the liquids alone would take at the vessel's own temperature,
+    /// with the shrinkage of those that dissolve in one another
+    /// ([`crate::volumetrics`]). Solids, gases and dissolved species are
+    /// excluded. It is what gases dissolve into: Henry's constants count per
+    /// amount of water.
+    pub fn solvent_volume(&self) -> Liters {
+        crate::volumetrics::liquid_volume(
+            self.contents
+                .iter()
+                .filter(|p| p.phase == Phase::Liquid)
+                .filter_map(|p| species::lookup(&p.species).map(|d| (d, p.moles.0))),
+            self.temperature.0,
+        )
+    }
+
+    /// The same liquids measured out at 25 °C, each on its own. This adds up
+    /// exactly when portions move from cell to cell, which a real volume does
+    /// not, so it is what the plug-flow transport counts in.
     pub fn reference_liquid_volume(&self) -> Liters {
-        crate::liquid_expansion::reference_volume(&self.contents)
+        crate::volumetrics::reference_volume(&self.contents)
     }
 
     /// How much larger the liquid is than its components at 25 °C.
     pub fn liquid_expansion(&self) -> f64 {
         let reference = self.reference_liquid_volume().0;
         if reference > 0.0 {
-            self.liquid_volume().0 / reference
+            self.solvent_volume().0 / reference
         } else {
             1.0
         }

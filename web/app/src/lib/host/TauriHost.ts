@@ -18,6 +18,7 @@ import {
   type ParticleCensus,
   type Scene,
   type ScriptResult,
+  type PreparedScript,
   type StepResult,
   type SuggestReply,
 } from "./EngineHost";
@@ -51,6 +52,14 @@ export class TauriHost implements EngineHost {
   async step(operatorJson: string): Promise<StepResult> {
     return JSON.parse(await this.req("step", { operator_json: operatorJson }));
   }
+  async previewTitration(operatorJson: string): Promise<{ events: unknown[]; charts: unknown[] }> {
+    return JSON.parse(await this.req("preview_titration", { operator_json: operatorJson }));
+  }
+
+  async prepareScript(script: string): Promise<PreparedScript> {
+    return JSON.parse(await this.req("prepare_script", { script }));
+  }
+
   async runScript(script: string): Promise<ScriptResult> {
     return JSON.parse(await this.req("run_script", { script }));
   }
@@ -100,8 +109,8 @@ export class TauriHost implements EngineHost {
     const doc = JSON.parse(await this.req("snapshot")) as { snapshot: string };
     return doc.snapshot;
   }
-  async restore(snapshot: string): Promise<void> {
-    await this.req("restore", { snapshot });
+  async restore(snapshot: string, register?: string): Promise<void> {
+    await this.req("restore", { snapshot, register });
   }
   async setLocale(code: string): Promise<void> {
     await this.req("set_locale", { code });

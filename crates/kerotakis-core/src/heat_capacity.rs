@@ -479,7 +479,11 @@ pub fn kopp_solid_heat_capacity(formula: &str) -> Option<f64> {
 /// Heat capacity of a registry SOLID that has no reviewed figure,
 /// J/(mol·K), estimated by Kopp's rule from its formula; `None` whenever a
 /// reviewed figure exists (a positive registry value or a Cp curve for the
-/// solid) or the species is not a solid.
+/// phase) or the species is not a solid.
+///
+/// Molten, it keeps the estimate, as a species with one registry figure keeps
+/// that: a melt that cost nothing to warm would swallow whatever heat it is
+/// given and never give it back.
 ///
 /// The registry records "no reviewed heat capacity" as 0 J/(mol·K), and
 /// its source citation for such a species says the figure is estimated
@@ -491,10 +495,11 @@ pub fn estimated_solid_heat_capacity(
     data: &crate::species::SpeciesData,
     phase: Phase,
 ) -> Option<f64> {
-    if phase != Phase::Solid || data.heat_capacity > 0.0 || data.key == "water" {
+    let molten = phase == Phase::Liquid && data.standard_phase == Phase::Solid;
+    if !(phase == Phase::Solid || molten) || data.heat_capacity > 0.0 || data.key == "water" {
         return None;
     }
-    if polynomial_for(data.heat_capacity_polys, Phase::Solid).is_some() {
+    if polynomial_for(data.heat_capacity_polys, phase).is_some() {
         return None;
     }
     kopp_solid_heat_capacity(data.formula)

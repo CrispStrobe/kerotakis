@@ -1,0 +1,224 @@
+{
+  "schema": "kerotakis-source-analysis-v2",
+  "families": 1,
+  "cases": 24,
+  "checks": [
+    {
+      "check": "513-phosphoric-dose-0.0003: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "514-phosphoric-dose-0.0006: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "515-phosphoric-dose-0.0012: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "516-phosphoric-dose-0.0024: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "517-phosphoric-dilution-100: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "518-phosphoric-dilution-200: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "519-phosphoric-dilution-400: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "520-phosphoric-dilution-800: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "521-bicarbonate-dose-0.0005: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "522-bicarbonate-dose-0.001: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "523-bicarbonate-dose-0.002: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "524-bicarbonate-dose-0.004: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "525-carbonate-dose-0.00025: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "526-carbonate-dose-0.0005: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "527-carbonate-dose-0.001: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "528-carbonate-dose-0.002: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "529-carbonate-acid-0.0002: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "530-carbonate-acid-0.0005: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "531-carbonate-acid-0.001: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "532-carbonate-acid-0.002: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "533-carbonate-scale-1: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "534-carbonate-scale-2: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "535-carbonate-scale-3: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "536-carbonate-scale-4: complete finite registered execution",
+      "kind": "execution",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "polyprotic-carbonate:pc-phosphoric-dose",
+      "kind": "independent-law",
+      "assertion": "event-scalar-order",
+      "passed": true,
+      "evidence": [
+        3.061769362528,
+        2.801025463809,
+        2.558089889864,
+        2.333921445249
+      ]
+    },
+    {
+      "check": "polyprotic-carbonate:pc-phosphoric-dilution",
+      "kind": "independent-law",
+      "assertion": "event-scalar-order",
+      "passed": true,
+      "evidence": [
+        2.265554382658,
+        2.483904748196,
+        2.72077292391,
+        2.976050917251
+      ]
+    },
+    {
+      "check": "polyprotic-carbonate:pc-bicarbonate-closed-carbon-v1",
+      "kind": "independent-law",
+      "assertion": "carbonate-closed-equilibrium-v1",
+      "passed": false,
+      "evidence": {
+        "missing_or_invalid_evidence": "missing, duplicate or unreviewed aqueous species"
+      }
+    },
+    {
+      "check": "polyprotic-carbonate:pc-carbonate-dose",
+      "kind": "independent-law",
+      "assertion": "event-scalar-order",
+      "passed": true,
+      "evidence": [
+        10.47758465575,
+        10.64186685681,
+        10.79141359548,
+        10.92772026212
+      ]
+    },
+    {
+      "check": "polyprotic-carbonate:pc-carbonate-acid",
+      "kind": "independent-law",
+      "assertion": "event-scalar-order",
+      "passed": true,
+      "evidence": [
+        10.76396368765,
+        10.51881845104,
+        10.13032313496,
+        8.447009800959
+      ]
+    },
+    {
+      "check": "polyprotic-carbonate:pc-carbonate-scale",
+      "kind": "metamorphic",
+      "assertion": "event-scalar-equal",
+      "passed": true,
+      "evidence": [
+        10.87267797062,
+        10.87267797062,
+        10.87267797062,
+        10.87267797062
+      ]
+    }
+  ],
+  "passed": 29,
+  "unmet": 1,
+  "commit": "cd18d1f19446e257efbc22b39c4760c65b396da8",
+  "binary_sha256": "d7c2fb6e043283ae550aa34cd045e3da0c67c3a544bb23799a1f9dc27a3b04a0"
+}

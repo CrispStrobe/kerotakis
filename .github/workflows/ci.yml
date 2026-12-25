@@ -580,6 +580,11 @@ jobs:
         run: |
           node tools/test-wasm-bridge.mjs "$RUNNER_TEMP/kero-wasm" \
             "$RUNNER_TEMP/iphreeqc-wasm" "$RUNNER_TEMP/expected.json"
+      - name: The browser tells a script as the desktop does
+        run: |
+          cargo build -p kerotakis-cli
+          node tools/test-browser-parity.mjs "$RUNNER_TEMP/kero-wasm" \
+            "$RUNNER_TEMP/iphreeqc-wasm" target/debug/kero
 
   demo:
     needs: changes

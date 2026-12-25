@@ -544,7 +544,7 @@ const IODINE_PHASES: &[Phase] = &[Phase::Aqueous, Phase::Solid];
 const PEROXIDE_PHASES: &[Phase] = &[Phase::Liquid, Phase::Aqueous];
 
 fn litres(vessel: &Vessel) -> f64 {
-    vessel.liquid_volume().0.max(1e-9)
+    vessel.solvent_volume().0.max(1e-9)
 }
 
 /// Free proton concentration (mol/L): the ledger's H⁺ row, or the

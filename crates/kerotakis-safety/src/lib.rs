@@ -140,6 +140,9 @@ pub fn handling_hazards(species_key: &str) -> &'static [HandlingHazard] {
         // ICSC 0485: corrosive to the eyes, the skin and the respiratory
         // tract. It is a weak acid all the same, so it is in no acid group.
         "formic_acid" => &[Corrosive],
+        // ICSC 0283: hydrogen fluoride is corrosive to the eyes, the skin and
+        // the respiratory tract, and its burns may not hurt at first.
+        "HF" => &[Corrosive],
         _ => &[],
     }
 }
@@ -517,7 +520,7 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
         "Ni+2" => &[ToxicSoluble],
         // Dissolved fluoride is toxic, and with acids it gives toxic and
         // corrosive fumes (ILO/WHO ICSC 0951, sodium fluoride).
-        "F-" | "LiF" | "NaF" | "KF" | "NH4F" => &[ToxicSoluble, Fluoride],
+        "F-" | "HF" | "LiF" | "NaF" | "KF" | "NH4F" => &[ToxicSoluble, Fluoride],
         // Fluorspar is nearly insoluble, so it is not `ToxicSoluble`, yet
         // strong acid makes hydrogen fluoride from it.
         "CaF2" => &[Fluoride],
@@ -683,6 +686,8 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
         // here rather than left to the default arm.
         | "H3BO3"
         | "H2BO3-"
+        // Dissolved silica, what a silicate solution or water glass holds.
+        | "H4SiO4"
         // KID-12: a wax burns, which is a hazard of temperature rather than
         // of mixing. The L0 screen classes substances by what they do to
         // each other, and paraffin does nothing to anything here.
@@ -1115,6 +1120,8 @@ pub const COVERED_KEYS: &[&str] = &[
     "Sr+2",
     "Li+",
     "F-",
+    "HF",
+    "H4SiO4",
     "Zn",
     "Zn(OH)2",
     "Zn+2",
@@ -1342,14 +1349,20 @@ const FLUORIDE_FLOOR: f64 = 1e-3;
 /// log K of H⁺ + F⁻ = HF at 25 °C, the value in the shipped `wateq4f.dat`.
 const LOG_K_HF: f64 = 3.18;
 
-/// Dissolved fluoride, protonated or not (mol/L). The bench books both as `F-`.
+fn is_dissolved_fluoride(key: &str) -> bool {
+    matches!(key, "F-" | "HF")
+}
+
+/// Dissolved fluoride, protonated or not (mol/L). A solver without the acid
+/// among its species books both as `F-`.
 fn dissolved_fluoride(vessel: &Vessel) -> f64 {
     let volume_l = vessel.liquid_volume().0;
     if volume_l <= 0.0 {
         return 0.0;
     }
-    let moles = |p: &kerotakis_core::Portion| if p.species.0 == "F-" { p.moles.0 } else { 0.0 };
-    vessel.contents.iter().map(moles).sum::<f64>() / volume_l
+    let fluoride = |p: &&kerotakis_core::Portion| is_dissolved_fluoride(&p.species.0);
+    let moles = vessel.contents.iter().filter(fluoride).map(|p| p.moles.0);
+    moles.sum::<f64>() / volume_l
 }
 
 /// Whether the solved liquid holds a harmful amount of hydrogen fluoride. The
@@ -1419,7 +1432,7 @@ pub fn assess_exposures<'a>(
             {
                 continue;
             }
-            if portion.species.0 == "F-"
+            if is_dissolved_fluoride(&portion.species.0)
                 && vessel.liquid_volume().0 > 0.0
                 && dissolved_fluoride(vessel) < FLUORIDE_FLOOR
             {
@@ -1832,7 +1845,7 @@ fn final_species_identity(key: &str) -> &str {
     match key {
         "ClO-" | "HClO" => "NaOCl",
         "MnO4-" => "KMnO4",
-        "LiF" | "NaF" | "KF" | "NH4F" | "CaF2" => "F-",
+        "HF" | "LiF" | "NaF" | "KF" | "NH4F" | "CaF2" => "F-",
         _ => key,
     }
 }
@@ -2425,11 +2438,18 @@ mod tests {
                 .into_iter()
                 .any(|f| f.rule == "acid-fluoride-hf" && f.severity == Severity::Danger)
         };
-        for salt in ["LiF", "NaF", "KF", "NH4F", "CaF2", "F-"] {
+        for salt in ["LiF", "NaF", "KF", "NH4F", "CaF2", "F-", "HF"] {
             assert!(raised(&["water", salt, "HCl"]), "{salt}");
             assert!(!raised(&["water", salt, "NaOH"]), "{salt}");
         }
         assert!(!raised(&["water", "NaCl", "HCl"]));
+    }
+
+    #[test]
+    fn hydrofluoric_acid_is_toxic_and_corrosive() {
+        let (labels, assessed) = hazard_assessment("HF");
+        assert!(assessed);
+        assert_eq!(labels, ["toxic", "corrosive"]);
     }
 
     /// D9 (2026-12-01 sweep): sodium in water is told about sodium, and

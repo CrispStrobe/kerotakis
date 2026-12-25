@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FeedEntry } from "./session.svelte";
-import { JOURNAL_WINDOW, displayText, entryVessel, journalEntries, statusIcon } from "./journalFeed";
+import { JOURNAL_WINDOW, displayText, entryVessel, journalEntries, resultFeedEntries, statusIcon } from "./journalFeed";
 
 /**
  * The feed a returning learner actually has.
@@ -96,4 +96,82 @@ describe("the session's own bookkeeping", () => {
     expect(statusIcon({ kind: "note", status: "restore-failed", text: "" })).toBe("⚠");
     expect(statusIcon({ kind: "note", text: "the bench is empty again" })).toBeUndefined();
   });
+});
+
+
+describe("solver sources next to results", () => {
+  const routed = (vessel: number, dataset: string) => ({
+    event: "solution_routed",
+    vessel,
+    provenance: { engine: "PHREEQC", dataset },
+  });
+
+  it("attaches each vessel's dataset to its own result", () => {
+    const rendered = ["v1: added water", "v2: pH 7.00", "v1: pH 2.04"];
+    const entries = resultFeedEntries({
+      rendered,
+      events: [routed(0, "wateq4f.dat"), routed(1, "phreeqc.dat")],
+    }, "solver sources");
+    expect(entries.map((entry) => entry.text)).toEqual(rendered);
+    expect(entries.map((entry) => entry.solverProvenance?.sources[0]?.dataset)).toEqual([undefined, "phreeqc.dat", "wateq4f.dat"]);
+  });
+
+  it("keeps the vessel label when a route produces no rendered result", () => {
+    expect(resultFeedEntries({
+      rendered: ["v2: pH 7.00"],
+      events: [routed(0, "phreeqc.dat")],
+    }, "solver sources")).toEqual([
+      { kind: "line", text: "v2: pH 7.00" },
+      expect.objectContaining({ text: "v1: solver sources", solverProvenance: expect.objectContaining({ vessel: 0, sources: [expect.objectContaining({ dataset: "phreeqc.dat" })] }) }),
+    ]);
+  });
+});
+
+describe("collapsed model limits", () => {
+  const limit = (vessel: number, what: string) => ({ event: "not_yet_modeled", vessel, what });
+
+  it("keeps each distinct limit beside its result without adding journal rows", () => {
+    const rendered = ["v1: added solute", "warning", "v2: added solvent", "warning", "another warning", "warning"];
+    const entries = resultFeedEntries({
+      rendered,
+      model_limit_lines: [1, 3, 4, 5],
+      events: [limit(0, "pH unavailable"), limit(1, "heat unavailable"),
+        limit(0, "speciation withheld"), limit(0, "pH unavailable")],
+    }, "solver sources");
+    expect(entries).toEqual([
+      { kind: "line", text: "v1: added solute", modelLimits: ["pH unavailable", "speciation withheld"] },
+      { kind: "line", text: "v2: added solvent", modelLimits: ["heat unavailable"] },
+    ]);
+  });
+
+  it("keeps a vessel warning when there is no other observation to attach to", () => {
+    const entries = resultFeedEntries({
+      rendered: ["warning"], model_limit_lines: [0], events: [limit(1, "pH unavailable")],
+    }, "solver sources");
+    expect(entries).toEqual([{ kind: "line", text: "v2:", modelLimits: ["pH unavailable"] }]);
+  });
+
+  it("finds the affected vessel in a beginner-level observation", () => {
+    const text = "You add water to v1.";
+    expect(resultFeedEntries({
+      rendered: [text, "warning"], model_limit_lines: [1], events: [limit(0, "pH unavailable")],
+    }, "solver sources")).toEqual([{ kind: "line", text, modelLimits: ["pH unavailable"] }]);
+  });
+
+  it("keeps the transcript when an older host supplies no line indices", () => {
+    expect(resultFeedEntries({ rendered: ["warning"], events: [limit(0, "pH unavailable")] }, "solver sources"))
+      .toEqual([{ kind: "line", text: "warning" }]);
+  });
+});
+
+it("keeps a translated caution once beside the result for its vessel", () => {
+  const caution = "GEFAHR [Vorsicht]: Die Mischung schäumt; sie kann spritzen.";
+  const warning = { event: "hazard_warning", vessel: 0, hazard: "Die Mischung schäumt", real_world: "sie kann spritzen." };
+  expect(resultFeedEntries({
+    rendered: [caution, caution, "v1: pH 1,40", "v2: pH 7,00"],
+    events: [warning, warning],
+  }, "solver sources")).toEqual([
+    { kind: "line", text: "v1: pH 1,40", warnings: [caution] },
+    { kind: "line", text: "v2: pH 7,00" },
+  ]);
 });

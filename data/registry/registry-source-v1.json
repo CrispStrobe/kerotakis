@@ -1362,7 +1362,7 @@
     },
     {
       "id": "legacy/Na2B4O7",
-      "citation": "Anhydrous sodium tetraborate as the formula unit. Household borax is the decahydrate; the ten waters are not carried here, so a dose given in grams of this species is grams of the anhydrous salt rather than of the box. Molar mass from IUPAC/CIAAW 2021 atomic weights; density and the Kopp's-rule heat capacity are explicit teaching approximations. Borate speciation IS modelled - the sentence that used to stand here said `no shipped database is asked for it`, which was true about this lab's wiring and shipped as a claim about the databases. wateq4f.dat line 16 and minteq.v4.dat line 17 both define the element as `B  H3BO3`, both carry `H3BO3 = H2BO3- + H+` (log_k -9.24 and -9.236) and minteq adds the polyborates, the Na/Mg/Ca/Sr/Ba/Ag borate pairs and Hfo sorption; pitzer spells the same element `B  B(OH)3`. What this SALT does not do is hand its dissolved part to the engine, and the reason is the two solubilities above it: an aqueous role is phase-blind, so it would enter the crystals on the bottom of the beaker into solution together with the part that dissolved, and no dataset this lab routes spells a sodium borate solid that could bound it instead (minteq.v4 and wateq4f have Pb, Zn, Cd and Co metaborates between them and nothing more). The curated bound is therefore the only bound there is, this dissolves without contributing to pH or ionic strength, and the bench says so",
+      "citation": "Anhydrous sodium tetraborate as the formula unit; household borax is the decahydrate, which has its own entry. Molar mass from IUPAC/CIAAW 2021 atomic weights; density and the Kopp's-rule heat capacity are explicit teaching approximations. It dissolves as boric acid and borate (H3BO3 = H2BO3- + H+, log_k -9.24 in wateq4f.dat and -9.236 in minteq.v4.dat), and its measured solubility is in data/solutions/solubility-v1.toml",
       "licence": "LicenseRef-Kerotakis-Legacy-Provenance-Review-Required",
       "lane": "build_oracle",
       "origin": "crates/kerotakis-core/src/species.rs",
@@ -1866,7 +1866,7 @@
     },
     {
       "id": "legacy/Ni+2",
-      "citation": "Kerotakis analytical aqueous basis ion for nickel, added with nickel(II) hydroxide (2026-11-27); identity PubChem CID 934, InChIKey VEQPNABPJHWNSG-UHFFFAOYSA-N. Molar mass 58.6934 g/mol, IUPAC/CIAAW 2021. Aqueous partial heat capacities are not modeled (zero); density is an unused placeholder because solvent carries volume. Ni+2 is the master species of Ni in wateq4f.dat and minteq.v4.dat, so its hydrolysis and complexes are the database's own; no equilibrium or kinetic constant is introduced here. APPEARANCE: the dilute ion's pale green tint is not modelled here (no reviewed absorptivity); `colourless` follows the Al+3 basis-ion convention of an untinted basis ion.",
+      "citation": "Kerotakis analytical aqueous basis ion for nickel, added with nickel(II) hydroxide (2026-11-27); identity PubChem CID 934, InChIKey VEQPNABPJHWNSG-UHFFFAOYSA-N. Molar mass 58.6934 g/mol, IUPAC/CIAAW 2021. Aqueous partial heat capacities are not modeled (zero); density is an unused placeholder because solvent carries volume. Ni+2 is the master species of Ni in wateq4f.dat and minteq.v4.dat, so its hydrolysis and complexes are the database's own; no equilibrium or kinetic constant is introduced here. APPEARANCE: green; its absorption bands are a cited row of kerotakis_core::complex_optics.",
       "licence": "LicenseRef-Kerotakis-Legacy-Provenance-Review-Required",
       "lane": "build_oracle",
       "origin": "crates/kerotakis-core/src/species.rs",
@@ -3233,6 +3233,15 @@
       "retrieved": "2026-11-20"
     },
     {
+      "id": "literature/transition-points/Br2",
+      "citation": "Melting point 265.90 K and normal boiling point 332.62 K: D. R. Stull and H. Prophet, JANAF Thermochemical Tables, 2nd ed., National Standard Reference Data Series NSRDS-NBS 37 (1971), doi:10.6028/NBS.NSRDS.37, a United States Government work in the public domain; https://nvlpubs.nist.gov/nistpubs/Legacy/NSRDS/nbsnsrds37.pdf, read from the page image (PDF page 325).",
+      "licence": "LicenseRef-US-Public-Domain",
+      "lane": "runtime",
+      "origin": "https://doi.org/10.6028/NBS.NSRDS.37",
+      "revision": "NSRDS-NBS 37 (1971), Br2 table",
+      "retrieved": "2026-12-23"
+    },
+    {
       "id": "kerotakis/dissolution-enthalpies-v1",
       "citation": "Kerotakis curated dissolution-enthalpy tranche v1: molar enthalpy of dissolution in water at 298.15 K and infinite dilution, in kJ/mol, positive = endothermic. These values used to ride each species' molar-mass citation, which for three of them said nothing about the enthalpy at all; they are separated here for the same reason the phase-transition tranche was, because an enthalpy of dissolution is a different claim with a different origin from a molar mass, and a heat balance built on it will print it. Fourteen of the seventeen values are consistent with the difference of the standard formation enthalpies commonly tabulated for the aqueous ions and the solid; each row's own `notes` field states that arithmetic explicitly so a reviewer can check it rather than take it on trust. Four of those rows already carried their derivation or a CRC Handbook 97th ed. citation in the species' own provenance line (KOH, NH4Cl, Na2SO4, NH4NO3, plus the NBS/Wagman derivations recorded for ZnSO4 and Pb(NO3)2) and are unchanged in substance. TWO ROWS ARE UNRESOLVED AND ARE NOT SILENTLY FIXED HERE: potassium permanganate's +16.2 kJ/mol reproduces from nothing the reviewer could find and is roughly 27 kJ/mol away from the commonly tabulated heat of solution near +43.6, which is not a sign, unit or hydrate difference; sodium bicarbonate's +16.7 matches neither the formation-enthalpy difference (about +18.7) nor the commonly tabulated figure (about +17.5). Both values are LEFT AS THEY STAND, because changing a number is a separate decision from sourcing one, and both are flagged by name for that decision. The vendored PHREEQC databases were checked as a candidate source and are deliberately NOT cited: Halite's delta_h is 3.84 kJ in wateq4f.dat and 3.7 kJ in minteq.v4.dat against this table's 3.88; Thenardite's is -2.39 kJ and -9.12 kJ in the two files, which disagree with each other; Portlandite's dissolution is written with two protons so its delta_h is the enthalpy of a different reaction entirely; and Chalcanthite is the pentahydrate while this table's copper sulfate is anhydrous. Where a database row IS the better source for a future value it should be cited as the file and reaction line, and none of these seventeen is that case. As with the phase-transition tranche, this is NOT a transcription from a positively identified copy of any single handbook edition, and no edition-level provenance is claimed. THE TWO INTENDED PRIMARY REFERENCES THIS LINE NAMED ARE NOT EQUIVALENT AND ARE NO LONGER TREATED AS IF THEY WERE. The NBS/Wagman 1982 tables (NBS Technical Note 270 / J. Phys. Chem. Ref. Data 11 Suppl. 2) are a United States Government work and carry no avoid-row problem, and the fourteen rows whose `notes` field shows the formation-enthalpy arithmetic rest on them and are unaffected. The CRC Handbook of Chemistry and Physics, 97th ed. is on PLAN.md's commercial row, and the three rows that rest on it alone - KOH, NH4Cl and Na2SO4, each named in its own note - lose that support here rather than keep it. NO PRIMARY REFERENCE IS CLAIMED FOR THESE VALUES, AND THE ONE THIS LINE USED TO NAME HAS BEEN WITHDRAWN. PLAN.md's provenance audit puts the CRC Handbook of Chemistry and Physics on the commercial row and the NIST WebBook and JANAF-online on the do-not-redistribute row, and states the remedy for an avoid-row source: the claim stops and the prose stays as commentary. Naming a reference the project may not ship from as the source behind a shipped number is a claim, not a citation, and so is saying the number agrees with it. Both are gone. What a row here needs and does not have is its own primary measurement with a DOI, in the shape `literature/hartley-campbell-iodine-water` already uses in this registry; a cleared vendored source such as vendor/nasa-cea/thermo.inp is the acceptable second choice. Until a row has one of those it is supported by this paragraph and nothing else. Withdrawn 2026-09-13. Compiled 2026-09-05",
       "licence": "CC-BY-4.0",
@@ -3386,6 +3395,60 @@
       "retrieved": "2026-11-21"
     },
     {
+      "id": "literature/shalmashi-eliassi-2008",
+      "citation": "A. Shalmashi and A. Eliassi, Solubility of L-(+)-ascorbic acid in water and seven other solvents, J. Chem. Eng. Data 53 (2008) 1332-1334, values in water as deposited in NIST ThermoML.",
+      "licence": "CC-BY-4.0",
+      "lane": "runtime",
+      "origin": "https://doi.org/10.1021/je800056h",
+      "revision": "J. Chem. Eng. Data 53 (2008) 1332",
+      "retrieved": "2026-12-24"
+    },
+    {
+      "id": "kerotakis/organic-acid-dissolution-enthalpies-v1",
+      "citation": "Kerotakis table of the enthalpies of solution of three organic acids, each a single measured value from A. Apelblat and E. Manzurola, Enthalpy of solution of oxalic, succinic, adipic, maleic, malic, tartaric, and citric acids, oxalic acid dihydrate, and citric acid monohydrate in water at 298.15 K, J. Chem. Thermodyn. 18 (1986), doi:10.1016/0021-9614(86)90080-7. Three measured values, read from the published abstract as a search index quotes it; the full text was not opened.",
+      "licence": "CC-BY-4.0",
+      "lane": "runtime",
+      "origin": "https://doi.org/10.1016/0021-9614(86)90080-7",
+      "revision": "J. Chem. Thermodyn. 18 (1986)",
+      "retrieved": "2026-12-23"
+    },
+    {
+      "id": "kerotakis/silicic-acid-v1",
+      "citation": "Orthosilicic acid, H4SiO4, the master species of silicon in wateq4f.dat, minteq.v4.dat and pitzer.dat; books all dissolved silica, its two anions included. Molar mass from CIAAW 2021 atomic weights. No heat capacity, as for the other solutes.",
+      "licence": "CC-BY-4.0",
+      "lane": "runtime",
+      "origin": "vendor/iphreeqc/database/wateq4f.dat",
+      "revision": "v1",
+      "retrieved": "2026-12-24"
+    },
+    {
+      "id": "kerotakis/hydrofluoric-acid-v1",
+      "citation": "Undissociated hydrofluoric acid, HF, a species of wateq4f.dat, minteq.v4.dat and phreeqc.dat. Molar mass from CIAAW 2021 atomic weights. No heat capacity, as for the other solutes.",
+      "licence": "CC-BY-4.0",
+      "lane": "runtime",
+      "origin": "vendor/iphreeqc/database/wateq4f.dat",
+      "revision": "v1",
+      "retrieved": "2026-12-24"
+    },
+    {
+      "id": "kerotakis/sugar-dissolution-enthalpies-v1",
+      "citation": "Kerotakis table of the enthalpies of solution of three sugars, single values of Table 11 of R. N. Goldberg and Y. B. Tewari (National Institute of Standards and Technology), Thermodynamic and transport properties of carbohydrates and their monophosphates: the pentoses and hexoses, J. Phys. Chem. Ref. Data 18 (1989) 809-880, NIST reprint https://srd.nist.gov/jpcrdreprint/1.555831.pdf (SHA-256 7e1c4a05263d0a5c6e3c63429291c6e307755a0f777bf650b73565babb439e8e).",
+      "licence": "CC-BY-4.0",
+      "lane": "runtime",
+      "origin": "https://srd.nist.gov/jpcrdreprint/1.555831.pdf",
+      "revision": "J. Phys. Chem. Ref. Data 18 (1989) 809",
+      "retrieved": "2026-12-23"
+    },
+    {
+      "id": "literature/ict-5-1929-heats-of-solution",
+      "citation": "International Critical Tables of Numerical Data, Physics, Chemistry and Technology, vol. V (National Research Council, McGraw-Hill, 1929), Heats of solution of organic substances, E. Anderson, Table 1, pp. 148-150; heats evolved per mole of solute at infinite dilution. In the public domain by age. Each value read from the page image.",
+      "licence": "LicenseRef-US-Public-Domain",
+      "lane": "runtime",
+      "origin": "https://archive.org/details/international-critical-tables_1929_5",
+      "revision": "vol. V, 1929",
+      "retrieved": "2026-12-23"
+    },
+    {
       "id": "literature/hsdb-urea-water",
       "citation": "Urea aqueous solubility: 'In water, 5.45X10+5 mg/l @ 25 °C', Hazardous Substances Data Bank (HSDB, US National Library of Medicine) as quoted in PubChem CID 1176, Solubility section, read 2026-11-24.",
       "licence": "LicenseRef-US-Public-Domain",
@@ -3402,6 +3465,15 @@
       "origin": "https://pubchem.ncbi.nlm.nih.gov/compound/24408",
       "revision": "HSDB via PubChem, accessed 2026-11-21",
       "retrieved": "2026-11-21"
+    },
+    {
+      "id": "literature/nbs-lc1017-copper",
+      "citation": "Standards for checking the calibration of spectrophotometers (200 to 1000 nm), National Bureau of Standards Letter Circular LC 1017, reissued January 1967, Table 4, p. 14: absorbance of 10 mm at 25 °C of 20.000 g/L CuSO4·5H2O with 10 mL/L sulfuric acid. Page image read 2026-12-23.",
+      "licence": "LicenseRef-US-Public-Domain",
+      "lane": "runtime",
+      "origin": "https://www.govinfo.gov/content/pkg/GOVPUB-C13-ab3350bb69a51f315374fd98faf82880/pdf/GOVPUB-C13-ab3350bb69a51f315374fd98faf82880.pdf",
+      "revision": "January 1967",
+      "retrieved": "2026-12-23"
     }
   ],
   "identities": [
@@ -3992,6 +4064,38 @@
         "method": {
           "kind": "imported",
           "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "H4SiO4",
+      "canonical_key": "RMAQACBXLXPBSY-UHFFFAOYSA-N",
+      "name": "silicic acid",
+      "identifiers": {
+        "inchikey": "RMAQACBXLXPBSY-UHFFFAOYSA-N"
+      },
+      "synonyms": [],
+      "evidence": {
+        "source_id": "kerotakis/silicic-acid-v1",
+        "method": {
+          "kind": "curated",
+          "detail": "the row of the source"
+        }
+      }
+    },
+    {
+      "id": "HF",
+      "canonical_key": "KRHYYFGTRYWZRS-UHFFFAOYSA-N",
+      "name": "dissolved hydrogen fluoride",
+      "identifiers": {
+        "inchikey": "KRHYYFGTRYWZRS-UHFFFAOYSA-N"
+      },
+      "synonyms": [],
+      "evidence": {
+        "source_id": "kerotakis/hydrofluoric-acid-v1",
+        "method": {
+          "kind": "curated",
+          "detail": "the row of the source"
         }
       }
     },
@@ -11543,6 +11647,217 @@
         "method": {
           "kind": "imported",
           "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "composition/H4SiO4",
+      "species_id": "H4SiO4",
+      "formula": "H4SiO4",
+      "elements": [
+        {
+          "element": "H",
+          "count": {
+            "value": 4.0,
+            "unit": {
+              "symbol": "1",
+              "dimension": "dimensionless"
+            },
+            "conditions": {
+              "temperature": null,
+              "pressure": null,
+              "ph": null,
+              "ionic_strength": null,
+              "medium": null,
+              "phase": null,
+              "notes": null
+            },
+            "uncertainty": {
+              "kind": "exact"
+            },
+            "source_id": "kerotakis/silicic-acid-v1",
+            "method": {
+              "kind": "derived",
+              "detail": "parsed from the verbatim legacy declaration"
+            }
+          }
+        },
+        {
+          "element": "O",
+          "count": {
+            "value": 4.0,
+            "unit": {
+              "symbol": "1",
+              "dimension": "dimensionless"
+            },
+            "conditions": {
+              "temperature": null,
+              "pressure": null,
+              "ph": null,
+              "ionic_strength": null,
+              "medium": null,
+              "phase": null,
+              "notes": null
+            },
+            "uncertainty": {
+              "kind": "exact"
+            },
+            "source_id": "kerotakis/silicic-acid-v1",
+            "method": {
+              "kind": "derived",
+              "detail": "parsed from the verbatim legacy declaration"
+            }
+          }
+        },
+        {
+          "element": "Si",
+          "count": {
+            "value": 1.0,
+            "unit": {
+              "symbol": "1",
+              "dimension": "dimensionless"
+            },
+            "conditions": {
+              "temperature": null,
+              "pressure": null,
+              "ph": null,
+              "ionic_strength": null,
+              "medium": null,
+              "phase": null,
+              "notes": null
+            },
+            "uncertainty": {
+              "kind": "exact"
+            },
+            "source_id": "kerotakis/silicic-acid-v1",
+            "method": {
+              "kind": "derived",
+              "detail": "parsed from the verbatim legacy declaration"
+            }
+          }
+        }
+      ],
+      "net_charge": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "1",
+          "dimension": "dimensionless"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "exact"
+        },
+        "source_id": "kerotakis/silicic-acid-v1",
+        "method": {
+          "kind": "derived",
+          "detail": "parsed from the verbatim legacy declaration"
+        }
+      },
+      "evidence": {
+        "source_id": "kerotakis/silicic-acid-v1",
+        "method": {
+          "kind": "curated",
+          "detail": "the row of the source"
+        }
+      }
+    },
+    {
+      "id": "composition/HF",
+      "species_id": "HF",
+      "formula": "HF",
+      "elements": [
+        {
+          "element": "F",
+          "count": {
+            "value": 1.0,
+            "unit": {
+              "symbol": "1",
+              "dimension": "dimensionless"
+            },
+            "conditions": {
+              "temperature": null,
+              "pressure": null,
+              "ph": null,
+              "ionic_strength": null,
+              "medium": null,
+              "phase": null,
+              "notes": null
+            },
+            "uncertainty": {
+              "kind": "exact"
+            },
+            "source_id": "kerotakis/hydrofluoric-acid-v1",
+            "method": {
+              "kind": "derived",
+              "detail": "parsed from the verbatim legacy declaration"
+            }
+          }
+        },
+        {
+          "element": "H",
+          "count": {
+            "value": 1.0,
+            "unit": {
+              "symbol": "1",
+              "dimension": "dimensionless"
+            },
+            "conditions": {
+              "temperature": null,
+              "pressure": null,
+              "ph": null,
+              "ionic_strength": null,
+              "medium": null,
+              "phase": null,
+              "notes": null
+            },
+            "uncertainty": {
+              "kind": "exact"
+            },
+            "source_id": "kerotakis/hydrofluoric-acid-v1",
+            "method": {
+              "kind": "derived",
+              "detail": "parsed from the verbatim legacy declaration"
+            }
+          }
+        }
+      ],
+      "net_charge": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "1",
+          "dimension": "dimensionless"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "exact"
+        },
+        "source_id": "kerotakis/hydrofluoric-acid-v1",
+        "method": {
+          "kind": "derived",
+          "detail": "parsed from the verbatim legacy declaration"
+        }
+      },
+      "evidence": {
+        "source_id": "kerotakis/hydrofluoric-acid-v1",
+        "method": {
+          "kind": "curated",
+          "detail": "the row of the source"
         }
       }
     },
@@ -41677,6 +41992,186 @@
       }
     },
     {
+      "id": "molar-mass/H4SiO4",
+      "species_id": "H4SiO4",
+      "phase": "aqueous",
+      "property": "molar_mass",
+      "quantity": {
+        "value": 96.113,
+        "unit": {
+          "symbol": "g/mol",
+          "dimension": "molar_mass"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "aqueous",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/silicic-acid-v1",
+        "method": {
+          "kind": "curated",
+          "detail": "the row of the source"
+        }
+      }
+    },
+    {
+      "id": "heat-capacity/H4SiO4",
+      "species_id": "H4SiO4",
+      "phase": "aqueous",
+      "property": "molar_heat_capacity",
+      "quantity": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "J/(mol.K)",
+          "dimension": "molar_heat_capacity"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "aqueous",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/silicic-acid-v1",
+        "method": {
+          "kind": "curated",
+          "detail": "the row of the source"
+        }
+      }
+    },
+    {
+      "id": "density/H4SiO4",
+      "species_id": "H4SiO4",
+      "phase": "aqueous",
+      "property": "mass_density",
+      "quantity": {
+        "value": 1.0,
+        "unit": {
+          "symbol": "g/mL",
+          "dimension": "mass_density"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "aqueous",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/silicic-acid-v1",
+        "method": {
+          "kind": "curated",
+          "detail": "the row of the source"
+        }
+      }
+    },
+    {
+      "id": "molar-mass/HF",
+      "species_id": "HF",
+      "phase": "aqueous",
+      "property": "molar_mass",
+      "quantity": {
+        "value": 20.006,
+        "unit": {
+          "symbol": "g/mol",
+          "dimension": "molar_mass"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "aqueous",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/hydrofluoric-acid-v1",
+        "method": {
+          "kind": "curated",
+          "detail": "the row of the source"
+        }
+      }
+    },
+    {
+      "id": "heat-capacity/HF",
+      "species_id": "HF",
+      "phase": "aqueous",
+      "property": "molar_heat_capacity",
+      "quantity": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "J/(mol.K)",
+          "dimension": "molar_heat_capacity"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "aqueous",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/hydrofluoric-acid-v1",
+        "method": {
+          "kind": "curated",
+          "detail": "the row of the source"
+        }
+      }
+    },
+    {
+      "id": "density/HF",
+      "species_id": "HF",
+      "phase": "aqueous",
+      "property": "mass_density",
+      "quantity": {
+        "value": 1.0,
+        "unit": {
+          "symbol": "g/mL",
+          "dimension": "mass_density"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "aqueous",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/hydrofluoric-acid-v1",
+        "method": {
+          "kind": "curated",
+          "detail": "the row of the source"
+        }
+      }
+    },
+    {
       "id": "molar-mass/KCl",
       "species_id": "KCl",
       "phase": "solid",
@@ -48342,6 +48837,43 @@
       }
     },
     {
+      "id": "dissolution-enthalpy/ascorbic_acid",
+      "species_id": "ascorbic_acid",
+      "phase": "solid",
+      "property": "enthalpy_of_dissolution",
+      "quantity": {
+        "value": 21.9,
+        "unit": {
+          "symbol": "kJ/mol",
+          "dimension": "molar_energy"
+        },
+        "conditions": {
+          "temperature": {
+            "lower": 298.15,
+            "upper": 298.15,
+            "unit": {
+              "symbol": "K",
+              "dimension": "temperature"
+            }
+          },
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": "water, infinite-dilution standard state",
+          "phase": "solid",
+          "notes": "C6H8O6(cr) -> C6H8O6(aq), near saturation. The slope of ln x against 1/T of the seven measured solubilities from 293 to 323 K (NIST ThermoML deposit), by van 't Hoff's relation; no calorimetric value was found."
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "literature/shalmashi-eliassi-2008",
+        "method": {
+          "kind": "curated",
+          "detail": "van 't Hoff slope of a measured solubility curve"
+        }
+      }
+    },
+    {
       "id": "molar-mass/I2",
       "species_id": "I2",
       "phase": "solid",
@@ -53032,6 +53564,43 @@
       }
     },
     {
+      "id": "dissolution-enthalpy/sucrose",
+      "species_id": "sucrose",
+      "phase": "solid",
+      "property": "enthalpy_of_dissolution",
+      "quantity": {
+        "value": 5.52,
+        "unit": {
+          "symbol": "kJ/mol",
+          "dimension": "molar_energy"
+        },
+        "conditions": {
+          "temperature": {
+            "lower": 298.15,
+            "upper": 298.15,
+            "unit": {
+              "symbol": "K",
+              "dimension": "temperature"
+            }
+          },
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": "water, infinite-dilution standard state",
+          "phase": "solid",
+          "notes": "Table 1, p. 150: Sucrose, -5.52 kJ evolved per mole at infinite dilution, 23 C."
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "literature/ict-5-1929-heats-of-solution",
+        "method": {
+          "kind": "curated",
+          "detail": "One measured enthalpy of solution, read from the page named in `notes`."
+        }
+      }
+    },
+    {
       "id": "molar-mass/Fe2O3",
       "species_id": "Fe2O3",
       "phase": "solid",
@@ -54806,6 +55375,43 @@
       }
     },
     {
+      "id": "dissolution-enthalpy/glucose",
+      "species_id": "glucose",
+      "phase": "solid",
+      "property": "enthalpy_of_dissolution",
+      "quantity": {
+        "value": 10.85,
+        "unit": {
+          "symbol": "kJ/mol",
+          "dimension": "molar_energy"
+        },
+        "conditions": {
+          "temperature": {
+            "lower": 298.15,
+            "upper": 298.15,
+            "unit": {
+              "symbol": "K",
+              "dimension": "temperature"
+            }
+          },
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": "water, infinite-dilution standard state",
+          "phase": "solid",
+          "notes": "C6H12O6(cr, alpha) -> C6H12O6(aq). Table 11, measurements 134 to 143; the value the review settles on is the observed less its residual, 11.1 - 0.254."
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/sugar-dissolution-enthalpies-v1",
+        "method": {
+          "kind": "curated",
+          "detail": "One measured enthalpy of solution, read from the page named in `notes`."
+        }
+      }
+    },
+    {
       "id": "molar-mass/fructose",
       "species_id": "fructose",
       "phase": "solid",
@@ -54894,6 +55500,43 @@
         "method": {
           "kind": "imported",
           "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "dissolution-enthalpy/fructose",
+      "species_id": "fructose",
+      "phase": "solid",
+      "property": "enthalpy_of_dissolution",
+      "quantity": {
+        "value": 10.08,
+        "unit": {
+          "symbol": "kJ/mol",
+          "dimension": "molar_energy"
+        },
+        "conditions": {
+          "temperature": {
+            "lower": 298.15,
+            "upper": 298.15,
+            "unit": {
+              "symbol": "K",
+              "dimension": "temperature"
+            }
+          },
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": "water, infinite-dilution standard state",
+          "phase": "solid",
+          "notes": "C6H12O6(cr) -> C6H12O6(aq). Table 11, measurement 162, which the review takes over with no residual."
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/sugar-dissolution-enthalpies-v1",
+        "method": {
+          "kind": "curated",
+          "detail": "One measured enthalpy of solution, read from the page named in `notes`."
         }
       }
     },
@@ -55023,6 +55666,43 @@
         "method": {
           "kind": "curated",
           "detail": "EXP-33 transition value, re-sourced 2026-11-11: transcribed from the primary measurement or public-domain table named in the source citation"
+        }
+      }
+    },
+    {
+      "id": "dissolution-enthalpy/malic_acid",
+      "species_id": "malic_acid",
+      "phase": "solid",
+      "property": "enthalpy_of_dissolution",
+      "quantity": {
+        "value": 21.8,
+        "unit": {
+          "symbol": "kJ/mol",
+          "dimension": "molar_energy"
+        },
+        "conditions": {
+          "temperature": {
+            "lower": 298.15,
+            "upper": 298.15,
+            "unit": {
+              "symbol": "K",
+              "dimension": "temperature"
+            }
+          },
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": "water, infinite-dilution standard state",
+          "phase": "solid",
+          "notes": "C4H6O5(cr) -> C4H6O5(aq). Measured at 0.0318 mol/kg. A tenth of the acid is ionised there; the shipped constants of malic acid state no heat for that step, so none is taken off."
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/organic-acid-dissolution-enthalpies-v1",
+        "method": {
+          "kind": "curated",
+          "detail": "One measured enthalpy of solution, brought to the un-ionised acid by the arithmetic in `notes`."
         }
       }
     },
@@ -55281,6 +55961,43 @@
         "method": {
           "kind": "curated",
           "detail": "EXP-33 transition value, re-sourced 2026-11-11: transcribed from the primary measurement or public-domain table named in the source citation"
+        }
+      }
+    },
+    {
+      "id": "dissolution-enthalpy/citric_acid",
+      "species_id": "citric_acid",
+      "phase": "solid",
+      "property": "enthalpy_of_dissolution",
+      "quantity": {
+        "value": 17.5,
+        "unit": {
+          "symbol": "kJ/mol",
+          "dimension": "molar_energy"
+        },
+        "conditions": {
+          "temperature": {
+            "lower": 298.15,
+            "upper": 298.15,
+            "unit": {
+              "symbol": "K",
+              "dimension": "temperature"
+            }
+          },
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": "water, infinite-dilution standard state",
+          "phase": "solid",
+          "notes": "C6H8O7(cr) -> C6H8O7(aq, un-ionised). Measured 18.211 +/- 0.069 kJ/mol at 0.0200 mol/kg, where about 17 per cent of the acid has given up its first proton (pK 3.13, +4.06 kJ/mol, minteq.v4.dat): 18.21 - 0.17 x 4.06 = 17.5."
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/organic-acid-dissolution-enthalpies-v1",
+        "method": {
+          "kind": "curated",
+          "detail": "One measured enthalpy of solution, brought to the un-ionised acid by the arithmetic in `notes`."
         }
       }
     },
@@ -65842,6 +66559,80 @@
       }
     },
     {
+      "id": "melting-point/Br2",
+      "species_id": "Br2",
+      "phase": "liquid",
+      "property": "melting_temperature",
+      "quantity": {
+        "value": 265.9,
+        "unit": {
+          "symbol": "K",
+          "dimension": "temperature"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": {
+            "lower": 101325.0,
+            "upper": 101325.0,
+            "unit": {
+              "symbol": "Pa",
+              "dimension": "pressure"
+            }
+          },
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "liquid",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "literature/transition-points/Br2",
+        "method": {
+          "kind": "curated",
+          "detail": "EXP-33 transition value, re-sourced 2026-11-11: transcribed from the primary measurement or public-domain table named in the source citation"
+        }
+      }
+    },
+    {
+      "id": "boiling-point/Br2",
+      "species_id": "Br2",
+      "phase": "liquid",
+      "property": "boiling_temperature",
+      "quantity": {
+        "value": 332.62,
+        "unit": {
+          "symbol": "K",
+          "dimension": "temperature"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": {
+            "lower": 101325.0,
+            "upper": 101325.0,
+            "unit": {
+              "symbol": "Pa",
+              "dimension": "pressure"
+            }
+          },
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "liquid",
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "literature/transition-points/Br2",
+        "method": {
+          "kind": "curated",
+          "detail": "EXP-33 transition value, re-sourced 2026-11-11: transcribed from the primary measurement or public-domain table named in the source citation"
+        }
+      }
+    },
+    {
       "id": "dissolution-enthalpy/Br2",
       "species_id": "Br2",
       "phase": "liquid",
@@ -68434,6 +69225,43 @@
         "method": {
           "kind": "imported",
           "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "dissolution-enthalpy/tartaric_acid",
+      "species_id": "tartaric_acid",
+      "phase": "solid",
+      "property": "enthalpy_of_dissolution",
+      "quantity": {
+        "value": 15.2,
+        "unit": {
+          "symbol": "kJ/mol",
+          "dimension": "molar_energy"
+        },
+        "conditions": {
+          "temperature": {
+            "lower": 298.15,
+            "upper": 298.15,
+            "unit": {
+              "symbol": "K",
+              "dimension": "temperature"
+            }
+          },
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": "water, infinite-dilution standard state",
+          "phase": "solid",
+          "notes": "C4H6O6(cr) -> C4H6O6(aq, un-ionised). Measured 15.7 kJ/mol at 0.0310 mol/kg, where about 16 per cent of the acid has given up its first proton (pK 3.04, +2.93 kJ/mol, minteq.v4.dat): 15.7 - 0.16 x 2.93 = 15.2."
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "kerotakis/organic-acid-dissolution-enthalpies-v1",
+        "method": {
+          "kind": "curated",
+          "detail": "One measured enthalpy of solution, brought to the un-ionised acid by the arithmetic in `notes`."
         }
       }
     },
@@ -71797,14 +72625,14 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "curated",
+              "detail": "the bench's own 20 nm bands"
             }
           },
           "molar_absorptivity": {
-            "value": 0.6,
+            "value": 0.0262,
             "unit": {
               "symbol": "L/(mol.cm)",
               "dimension": "molar_absorptivity"
@@ -71821,10 +72649,10 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "derived",
+              "detail": "absorbance of 10 mm over the molar concentration, mean of the two tabulated wavelengths 5 nm to either side"
             }
           }
         },
@@ -71847,14 +72675,14 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "curated",
+              "detail": "the bench's own 20 nm bands"
             }
           },
           "molar_absorptivity": {
-            "value": 0.6462222222222223,
+            "value": 0.0187,
             "unit": {
               "symbol": "L/(mol.cm)",
               "dimension": "molar_absorptivity"
@@ -71871,10 +72699,10 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "derived",
+              "detail": "absorbance of 10 mm over the molar concentration, mean of the two tabulated wavelengths 5 nm to either side"
             }
           }
         },
@@ -71897,14 +72725,14 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "curated",
+              "detail": "the bench's own 20 nm bands"
             }
           },
           "molar_absorptivity": {
-            "value": 0.7848888888888889,
+            "value": 0.0144,
             "unit": {
               "symbol": "L/(mol.cm)",
               "dimension": "molar_absorptivity"
@@ -71921,10 +72749,10 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "derived",
+              "detail": "absorbance of 10 mm over the molar concentration, mean of the two tabulated wavelengths 5 nm to either side"
             }
           }
         },
@@ -71947,14 +72775,14 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "curated",
+              "detail": "the bench's own 20 nm bands"
             }
           },
           "molar_absorptivity": {
-            "value": 1.016,
+            "value": 0.0144,
             "unit": {
               "symbol": "L/(mol.cm)",
               "dimension": "molar_absorptivity"
@@ -71971,10 +72799,10 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "derived",
+              "detail": "absorbance of 10 mm over the molar concentration, mean of the two tabulated wavelengths 5 nm to either side"
             }
           }
         },
@@ -71997,14 +72825,14 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "curated",
+              "detail": "the bench's own 20 nm bands"
             }
           },
           "molar_absorptivity": {
-            "value": 1.3395555555555556,
+            "value": 0.02,
             "unit": {
               "symbol": "L/(mol.cm)",
               "dimension": "molar_absorptivity"
@@ -72021,10 +72849,10 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "derived",
+              "detail": "absorbance of 10 mm over the molar concentration, mean of the two tabulated wavelengths 5 nm to either side"
             }
           }
         },
@@ -72047,14 +72875,14 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "curated",
+              "detail": "the bench's own 20 nm bands"
             }
           },
           "molar_absorptivity": {
-            "value": 1.7555555555555555,
+            "value": 0.0399,
             "unit": {
               "symbol": "L/(mol.cm)",
               "dimension": "molar_absorptivity"
@@ -72071,10 +72899,10 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "derived",
+              "detail": "absorbance of 10 mm over the molar concentration, mean of the two tabulated wavelengths 5 nm to either side"
             }
           }
         },
@@ -72097,14 +72925,14 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "curated",
+              "detail": "the bench's own 20 nm bands"
             }
           },
           "molar_absorptivity": {
-            "value": 2.264,
+            "value": 0.0836,
             "unit": {
               "symbol": "L/(mol.cm)",
               "dimension": "molar_absorptivity"
@@ -72121,10 +72949,10 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "derived",
+              "detail": "absorbance of 10 mm over the molar concentration, mean of the two tabulated wavelengths 5 nm to either side"
             }
           }
         },
@@ -72147,14 +72975,14 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "curated",
+              "detail": "the bench's own 20 nm bands"
             }
           },
           "molar_absorptivity": {
-            "value": 2.8648888888888893,
+            "value": 0.166,
             "unit": {
               "symbol": "L/(mol.cm)",
               "dimension": "molar_absorptivity"
@@ -72171,10 +72999,10 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "derived",
+              "detail": "absorbance of 10 mm over the molar concentration, mean of the two tabulated wavelengths 5 nm to either side"
             }
           }
         },
@@ -72197,14 +73025,14 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "curated",
+              "detail": "the bench's own 20 nm bands"
             }
           },
           "molar_absorptivity": {
-            "value": 3.558222222222222,
+            "value": 0.3171,
             "unit": {
               "symbol": "L/(mol.cm)",
               "dimension": "molar_absorptivity"
@@ -72221,10 +73049,10 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "derived",
+              "detail": "absorbance of 10 mm over the molar concentration, mean of the two tabulated wavelengths 5 nm to either side"
             }
           }
         },
@@ -72247,14 +73075,14 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "curated",
+              "detail": "the bench's own 20 nm bands"
             }
           },
           "molar_absorptivity": {
-            "value": 4.343999999999999,
+            "value": 0.5668,
             "unit": {
               "symbol": "L/(mol.cm)",
               "dimension": "molar_absorptivity"
@@ -72271,10 +73099,10 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "derived",
+              "detail": "absorbance of 10 mm over the molar concentration, mean of the two tabulated wavelengths 5 nm to either side"
             }
           }
         },
@@ -72297,14 +73125,14 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "curated",
+              "detail": "the bench's own 20 nm bands"
             }
           },
           "molar_absorptivity": {
-            "value": 5.222222222222221,
+            "value": 0.9769,
             "unit": {
               "symbol": "L/(mol.cm)",
               "dimension": "molar_absorptivity"
@@ -72321,10 +73149,10 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "derived",
+              "detail": "absorbance of 10 mm over the molar concentration, mean of the two tabulated wavelengths 5 nm to either side"
             }
           }
         },
@@ -72347,14 +73175,14 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "curated",
+              "detail": "the bench's own 20 nm bands"
             }
           },
           "molar_absorptivity": {
-            "value": 6.192888888888888,
+            "value": 1.5948,
             "unit": {
               "symbol": "L/(mol.cm)",
               "dimension": "molar_absorptivity"
@@ -72371,10 +73199,10 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "derived",
+              "detail": "absorbance of 10 mm over the molar concentration, mean of the two tabulated wavelengths 5 nm to either side"
             }
           }
         },
@@ -72397,14 +73225,14 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "curated",
+              "detail": "the bench's own 20 nm bands"
             }
           },
           "molar_absorptivity": {
-            "value": 7.256,
+            "value": 2.5218,
             "unit": {
               "symbol": "L/(mol.cm)",
               "dimension": "molar_absorptivity"
@@ -72421,10 +73249,10 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "derived",
+              "detail": "absorbance of 10 mm over the molar concentration, mean of the two tabulated wavelengths 5 nm to either side"
             }
           }
         },
@@ -72447,14 +73275,14 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "curated",
+              "detail": "the bench's own 20 nm bands"
             }
           },
           "molar_absorptivity": {
-            "value": 8.411555555555557,
+            "value": 3.7827,
             "unit": {
               "symbol": "L/(mol.cm)",
               "dimension": "molar_absorptivity"
@@ -72471,10 +73299,10 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "derived",
+              "detail": "absorbance of 10 mm over the molar concentration, mean of the two tabulated wavelengths 5 nm to either side"
             }
           }
         },
@@ -72497,14 +73325,14 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "curated",
+              "detail": "the bench's own 20 nm bands"
             }
           },
           "molar_absorptivity": {
-            "value": 9.659555555555556,
+            "value": 5.3119,
             "unit": {
               "symbol": "L/(mol.cm)",
               "dimension": "molar_absorptivity"
@@ -72521,10 +73349,10 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "derived",
+              "detail": "absorbance of 10 mm over the molar concentration, mean of the two tabulated wavelengths 5 nm to either side"
             }
           }
         },
@@ -72547,14 +73375,14 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "curated",
+              "detail": "the bench's own 20 nm bands"
             }
           },
           "molar_absorptivity": {
-            "value": 11.0,
+            "value": 6.9848,
             "unit": {
               "symbol": "L/(mol.cm)",
               "dimension": "molar_absorptivity"
@@ -72571,10 +73399,10 @@
             "uncertainty": {
               "kind": "unestablished"
             },
-            "source_id": "legacy/Cu+2",
+            "source_id": "literature/nbs-lc1017-copper",
             "method": {
-              "kind": "imported",
-              "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+              "kind": "derived",
+              "detail": "absorbance of 10 mm over the molar concentration, mean of the two tabulated wavelengths 5 nm to either side"
             }
           }
         }
@@ -79445,7 +80273,7 @@
       "id": "optical/Ni+2",
       "species_id": "Ni+2",
       "phase": "aqueous",
-      "appearance": "colourless",
+      "appearance": "green",
       "flame_colour": null,
       "reflective_srgb": null,
       "spectrum": [],
@@ -82152,6 +82980,72 @@
           "kind": "exact"
         },
         "source_id": "legacy/H2PO4-",
+        "method": {
+          "kind": "derived",
+          "detail": "parsed from the verbatim legacy declaration"
+        }
+      }
+    },
+    {
+      "id": "dissolves-without-speciation/H4SiO4",
+      "subject": {
+        "kind": "species",
+        "id": "H4SiO4"
+      },
+      "model": "legacy-runtime",
+      "parameter": "dissolves-without-speciation",
+      "quantity": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "1",
+          "dimension": "dimensionless"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "exact"
+        },
+        "source_id": "kerotakis/silicic-acid-v1",
+        "method": {
+          "kind": "derived",
+          "detail": "parsed from the verbatim legacy declaration"
+        }
+      }
+    },
+    {
+      "id": "dissolves-without-speciation/HF",
+      "subject": {
+        "kind": "species",
+        "id": "HF"
+      },
+      "model": "legacy-runtime",
+      "parameter": "dissolves-without-speciation",
+      "quantity": {
+        "value": 0.0,
+        "unit": {
+          "symbol": "1",
+          "dimension": "dimensionless"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": null,
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": null,
+          "notes": null
+        },
+        "uncertainty": {
+          "kind": "exact"
+        },
+        "source_id": "kerotakis/hydrofluoric-acid-v1",
         "method": {
           "kind": "derived",
           "detail": "parsed from the verbatim legacy declaration"
@@ -92624,7 +93518,14 @@
           "dimension": "mass_concentration"
         },
         "conditions": {
-          "temperature": null,
+          "temperature": {
+            "lower": 298.15,
+            "upper": 298.15,
+            "unit": {
+              "symbol": "K",
+              "dimension": "temperature"
+            }
+          },
           "pressure": null,
           "ph": null,
           "ionic_strength": null,
@@ -92635,10 +93536,10 @@
         "uncertainty": {
           "kind": "unestablished"
         },
-        "source_id": "legacy/urea",
+        "source_id": "literature/hsdb-urea-water",
         "method": {
-          "kind": "imported",
-          "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+          "kind": "derived",
+          "detail": "545 g/L at 25 C from HSDB, converted by an exact factor to 54.5 g/100 mL."
         }
       }
     },
@@ -104105,10 +105006,10 @@
       "bulk_density": null,
       "components": [
         {
-          "species_id": "Na2B4O7",
+          "species_id": "Na2B4O7·10H2O",
           "fraction": {
-            "lower": 0.527,
-            "upper": 0.527
+            "lower": 1.0,
+            "upper": 1.0
           },
           "evidence": {
             "source_id": "kerotakis/material-recipes-v1",
@@ -104119,18 +105020,14 @@
           }
         }
       ],
-      "unresolved_fraction": {
-        "lower": 0.473,
-        "upper": 0.473
-      },
+      "unresolved_fraction": null,
       "physical_form": {
         "kind": "powder"
       },
       "roles": [],
-      "preparation": "household borax as sold: the decahydrate, so a little over half its mass is the anhydrous salt and the rest is water of crystallisation",
+      "preparation": "household borax as sold: the decahydrate, so nearly half its mass is water of crystallisation, which joins the solution as it dissolves",
       "lot_assumptions": [
-        "borax is sold as the decahydrate Na2B4O7·10H2O; 52.7% of that mass is the anhydrous salt, and the ten waters stay in the conserved remainder rather than being released as free water, because dehydrating a hydrate is a phase change this recipe does not perform",
-        "the dissolved borax is not handed to the aqueous engine, and the reason written here before was wrong about why. It said \"no shipped database is asked for it\", which was a true sentence about this lab's wiring that read as a claim about the databases: all three routed datasets define boron, two of them carry `H3BO3 = H2BO3- + H+` at pKa 9.24, and the bench speciates boric acid and borate from those rows today. What borax has that a dissolved borate does not is a curated solubility bound - 2.5 g/100 mL at 20 degC, 27.4 at 100 - and an aqueous role is phase-blind: handing this salt one would enter the crystals sitting on the bottom of the beaker into solution along with the part that actually dissolved. The bound could move to the engine instead if any routed dataset spelled a sodium borate SOLID, and none does (minteq.v4 and wateq4f between them have Pb, Zn, Cd and Co metaborates and nothing else). So the bound stays curated, the salt keeps its own key, and it still contributes no pH and no ionic strength - which the bench still says out loud",
+        "borax is sold as the decahydrate Na2B4O7·10H2O. What dissolves of it is half boric acid and half borate, a buffer at about pH 9.2, and no more goes in than the measured solubility allows",
         "borax is a mild irritant and not for eating; the L0 screen classes it by what it does to other substances, which is nothing it knows"
       ],
       "substitutions": [],

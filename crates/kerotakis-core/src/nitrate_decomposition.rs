@@ -287,7 +287,11 @@ pub fn equation(d: &Decomposition) -> String {
             } else {
                 format!("{n} ")
             };
-            format!("{lead}{}{}", subscript(key), if gas { "↑" } else { "" })
+            format!(
+                "{lead}{}{}",
+                crate::ionic::subscript(key),
+                if gas { "↑" } else { "" }
+            )
         })
     };
     let rhs: Vec<String> = [
@@ -303,16 +307,6 @@ pub fn equation(d: &Decomposition) -> String {
         term(1.0, d.nitrate, false).unwrap_or_default(),
         rhs.join(" + ")
     )
-}
-
-fn subscript(formula: &str) -> String {
-    formula
-        .chars()
-        .map(|c| match c {
-            '0'..='9' => char::from_u32(0x2080 + c as u32 - '0' as u32).unwrap_or(c),
-            other => other,
-        })
-        .collect()
 }
 
 /// Whether the vessel holds liquid water: then the salt is in solution and

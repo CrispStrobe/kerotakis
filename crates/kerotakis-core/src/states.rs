@@ -390,8 +390,11 @@ pub fn freezing_point_from_activity(water_activity: f64) -> f64 {
 /// false for a volatile solute, which is distillation's question rather
 /// than this one's.
 pub fn boiling_point_from_activity(water_activity: f64) -> f64 {
+    // Water so bound that no heat of the bench would free it. Past an
+    // activity of 2e-6 the relation has no temperature left to give.
+    const NEVER_K: f64 = 3000.0;
     let a = clamp_activity(water_activity);
-    1.0 / (1.0 / WATER_BOILING_K + (R / WATER_H_VAP) * a.ln())
+    1.0 / (1.0 / WATER_BOILING_K + (R / WATER_H_VAP) * a.ln()).max(1.0 / NEVER_K)
 }
 
 /// An activity outside (0, 1] is not a solvent activity. Rather than
@@ -827,6 +830,11 @@ pub struct Transitions {
     /// under.
     #[serde(default)]
     pub solvent: SolventActivity,
+    /// `boiling_k` was read from boiling points measured on these ions
+    /// ([`crate::electrolyte`]), so it stands even where `solvent` does not
+    /// reach. The freezing point never comes from there.
+    #[serde(default)]
+    pub boiling_measured: bool,
 }
 
 impl Transitions {
@@ -873,6 +881,11 @@ impl Transitions {
     /// declines the transition and names the boundary.
     pub fn within_model_range(&self) -> bool {
         self.solvent.covers(self.solute_molality)
+    }
+
+    /// Can the boiling point be believed, whatever the freezing point does?
+    pub fn boiling_within_range(&self) -> bool {
+        self.boiling_measured || self.within_model_range()
     }
 
     /// The van 't Hoff factor a textbook would have looked up, reported
@@ -1073,6 +1086,7 @@ pub fn transitions_with(
             solute_molality: m,
             pressure_shift_k: shift,
             solvent: activity,
+            boiling_measured: false,
         },
         route,
     )

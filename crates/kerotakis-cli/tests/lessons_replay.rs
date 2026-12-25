@@ -509,9 +509,12 @@ fn the_boiling_plateau_holds_while_the_water_leaves() {
         water_in("v3"),
         water_in("v2")
     );
-    // And a dissolved solute raises the plateau by the colligative amount.
+    // And a dissolved solute raises the plateau. The 29 kJ left past the boil
+    // take 13 g of the water, and what remains holds 23 g of salt to 100 g:
+    // measured brines of that strength boil 4.2 to 4.4 K above water. (An
+    // ideal solution would stop at 4.0, where the upper bound used to stand.)
     assert!(
-        reading("v4") > 103.0 && reading("v4") < 104.0,
+        reading("v4") > 104.0 && reading("v4") < 104.6,
         "salt water must boil above 100 °C: {}",
         reading("v4")
     );
@@ -737,11 +740,11 @@ fn slime_is_a_dose_response_and_the_borax_survives_it() {
     );
     assert!(!gelled.is_empty());
 
-    // The point a reaction would miss: every gram of borax is still there.
-    // A crosslinker links; it is not a reagent.
+    // The point a reaction would miss: every borate ion the borax gave is
+    // still there. A crosslinker links; it is not a reagent.
     let borax_lines: Vec<&str> = out
         .lines()
-        .filter(|line| line.contains("mol  sodium tetraborate"))
+        .filter(|line| line.contains("mol  dihydrogenborate"))
         .collect();
     assert_eq!(
         borax_lines.len(),
@@ -932,11 +935,12 @@ fn density_tells_apart_what_the_balance_cannot() {
     }
 
     // Liquids climb with what is dissolved in them — the numbers a
-    // density tower is built on.
+    // density tower is built on. Dissolving sugar cools it (5.5 kJ/mol), and
+    // the last one is 1.286 at its 21 C, no longer 1.284 at 25 C.
     assert!(
         out.contains("v4 density meter: 1.00 g/mL")
             && out.contains("v5 density meter: 1.14 g/mL")
-            && out.contains("v6 density meter: 1.28 g/mL"),
+            && out.contains("v6 density meter: 1.29 g/mL"),
         "the sugar ladder must climb:\n{out}"
     );
 
@@ -1030,27 +1034,33 @@ fn plastics_sort_themselves_by_density_in_water() {
 /// The row said "no borate in the registry" long after KID-14 put one
 /// there; what was actually missing was a solubility at two temperatures.
 /// With it, KID-7's machinery does the rest — and does something more
-/// interesting than the numbers alone suggest.
+/// interesting than the numbers alone suggest. Since 2026-12-23 the dissolved
+/// salt is boric acid and borate, and the crystals carry their water.
 #[test]
 fn borax_crystallises_on_cooling_where_sugar_supersaturates() {
     let lesson = lessons_dir().join("borax-snowflake.lab");
     let (out, err, ok) = run(&["run", lesson.to_str().expect("utf-8 path")]);
     assert!(ok, "lesson replays: {err}");
 
-    // Cold water holds almost none of it; hot water swallows it.
+    // Cold water holds almost none of it; hot water swallows it. The lesson
+    // takes borax itself since 2026-12-24: the dry salt it used to take binds
+    // ten waters under its solution and warms the glass to 53 C. Measured
+    // (`solubility-v1.toml`), in grams of the dry salt per kilogram of water:
+    // 27 at 21.6 C, where 40 g have chilled it to, so 0.0138 mol here; 200
+    // and more at 73 C, where all of it is in.
     assert!(
-        out.contains("0.0157 mol sodium tetraborate (borax) dissolved"),
-        "25 g into cold water is mostly undissolved:\n{out}"
+        out.contains("0.0138 mol borax dissolved"),
+        "40 g into cold water is mostly undissolved:\n{out}"
     );
-    // Measured, not fitted (`borax_solubility.rs`): 3.2 g of the anhydrous
-    // salt in 100 g of water at 25 C and 31 g at 80 C, so all 25 g goes in.
     assert!(
-        out.contains("0.1086 mol sodium tetraborate (borax) dissolved"),
+        out.contains("0.0910 mol borax dissolved"),
         "heating dissolves the rest:\n{out}"
     );
-    // And cooling gives it back, which is the experiment.
+    // And cooling gives it back, which is the experiment. By hand, at the
+    // 12.3 C it comes to rest at, water holds 18.3 g/kg: of 0.1049 mol there
+    // stay 0.0183 x 5.58 x 18.02 / 201.2 = 0.0092 dissolved, 0.0957 come out.
     assert!(
-        out.contains("0.1146 mol sodium tetraborate (borax) precipitated"),
+        out.contains("0.0957 mol borax precipitated"),
         "cooling must return the solid:\n{out}"
     );
 
@@ -1062,39 +1072,36 @@ fn borax_crystallises_on_cooling_where_sugar_supersaturates() {
     );
 }
 
-/// K51: the refusal IS the deliverable.
+/// K51: the hand warmer clicks.
 ///
-/// A reusable hand warmer is a supersaturated sodium acetate solution, and
-/// the bench cooled one from 65 °C to 8 °C while saying nothing at all.
-/// It cannot be fixed by a datum or by another database — every `.dat`
-/// vendored with iphreeqc was searched and not one defines an acetate
-/// solid phase — so what the row wanted was for the silence to become a
-/// sentence.
+/// A reusable hand warmer is a supersaturated sodium acetate solution. Until
+/// 2026-12-24 the bench could only say that no PHREEQC database has an acetate
+/// solid. The solubility table has the trihydrate, and the salt is marked as
+/// one that waits for a seed.
 #[test]
-fn the_hand_warmer_says_why_it_cannot_click() {
+fn the_hand_warmer_waits_for_a_crystal_and_turns_warm() {
     let lesson = lessons_dir().join("hand-warmer.lab");
     let (out, err, ok) = run(&["run", lesson.to_str().expect("utf-8 path")]);
     assert!(ok, "lesson replays: {err}");
 
-    // It knows the solution is past its limit, and by how much.
+    // Cooled to the room, all of it is still dissolved.
+    let (waits, clicks) = out
+        .split_once("+735 µmol sodium acetate trihydrate")
+        .expect("a crystal is dropped in");
     assert!(
-        out.contains("the crystallisation of sodium acetate"),
-        "the refusal must name what it cannot do:\n{out}"
+        waits.contains("supersaturated") && !waits.contains("precipitated"),
+        "it waits:\n{waits}"
     );
-    assert!(
-        out.contains("0.488 mol is dissolved against a limit of 0.283 mol"),
-        "and say how far past saturation it is:\n{out}"
-    );
-    // And why: the phase, not the number, is what is missing.
-    assert!(
-        out.contains("trihydrate") && out.contains("acetate solid phase"),
-        "the cause is an absent phase, not an absent datum:\n{out}"
-    );
-    // The solution really is still liquid and still all there.
-    assert!(
-        out.contains("0.4876 mol  acetate ion"),
-        "nothing crystallised, and the ledger says so:\n{out}"
-    );
+    assert!(waits.contains("v1 thermometer: 25.00 °C"), "{waits}");
+    // By hand: the trihydrate melts with 36 kJ/mol, 0.17 mol of it give back
+    // 6.2 kJ, and in 94 g at 3 J/(g K) that is 22 K.
+    let warm: f64 = clicks
+        .split_once("v1 thermometer: ")
+        .and_then(|(_, rest)| rest.split_once(' '))
+        .and_then(|(reading, _)| reading.parse().ok())
+        .expect("a reading");
+    assert!((40.0..58.0).contains(&warm), "{warm}");
+    assert!(clicks.contains("sodium acetate trihydrate precipitated"));
 }
 
 /// K16: the green that comes back on a wet copper coin.
@@ -1378,6 +1385,10 @@ fn newly_guided_kids_rows_keep_their_evidence() {
         // below, which asserts PV = nRT at both of them. A snapshot that
         // agrees with a wrong number is not evidence; a snapshot beside an
         // invariant is a record of which answer the invariant accepted.
+        // 284.01 kPa and 1479.06 mL, from 284.46 and 1481.05: sodium acetate
+        // at this strength still holds back 1.55 kJ/mol against endless
+        // dilution (NBS Circular 500, p. 470), 65 J that the bottle does not
+        // get, and it ends 0.2 K colder.
         (
             "balloon-pressure.lab",
             // Current canonical inventory: independent reference-enthalpy,
@@ -1390,7 +1401,20 @@ fn newly_guided_kids_rows_keep_their_evidence() {
             // (soda and acid to gas +31.1, to dissolved gas +10.8, the
             // spare soda dissolving +18.7 kJ/mol) at this gas yield gives
             // 7.1 to 7.5 K for 3.9 to 4.1 J/(g K).
-            &["283.63 kPa", "1477.39 mL", "100.00 kPa"],
+            // 1472.90 mL on 2026-12-24: the salts in the vinegar and the
+            // acetate made there lower its heat capacity by their measured
+            // share, and it cools by 7.4 K, inside that range.
+            // 1476.57 mL later that day: the heat of the pair Na+ and acetate
+            // was charged twice, once by the database and once inside the
+            // measured heat of dilution. Without that it cools by 6.8 K, a
+            // little less than the balance above. The database's own heats
+            // for soda and carbonic acid explain it, being 2 and 1.5 kJ/mol
+            // smaller than the tabulated ones.
+            // 287.26 kPa and 1482.85 mL later still: a neutral molecule now has
+            // the 0.1 I of the Davies equation, so the acetate solution holds
+            // a sixth less carbon dioxide than water does, 0.7 mmol of the 59
+            // in the bottle. Salt solutions are measured to do that.
+            &["287.26 kPa", "1482.85 mL", "100.00 kPa"],
         ),
         (
             "grinding-rate-boundary.lab",
@@ -1426,11 +1450,22 @@ fn newly_guided_kids_rows_keep_their_evidence() {
         // and area agree to well under the digit shown. Only the beaker
         // whose leg crosses 273.15 K sees the held endpoint, and only it
         // moved.
-        ("salt-or-sugar-ice.lab", &["-3.15 °C", "1.57 °C"]),
+        //
+        // -2.01 rather than -3.15: 20 g of salt in 100 mL is 3.4 mol/kg, and
+        // dissolving it to that costs 2.4 kJ/mol, not the 3.9 of a dilute
+        // solution. (Both figures are for 25 C; near 0 C it costs more, which
+        // this bench does not know.)
+        //
+        // -1.87 since 2026-12-23: the brine's own heat capacity is measured
+        // now (3.5 J/(g K) at 17 %), where the ions used to count for nothing.
+        //
+        // 0.85 since 2026-12-24: sugar takes up heat as it dissolves too,
+        // 5.5 kJ/mol, 0.7 K here.
+        ("salt-or-sugar-ice.lab", &["-1.87 °C", "0.85 °C"]),
         ("flame-colour-series.lab", &["bright yellow", "blue-green"]),
         (
             "metal-acid-race.lab",
-            &["25.0 °C → 36.2 °C", "copper does not react"],
+            &["25.0 °C → 36.5 °C", "copper does not react"],
         ),
         (
             "sealed-mass-conservation.lab",
@@ -1549,11 +1584,19 @@ fn the_starch_test_never_says_nothing_happened_to_the_vessel_that_changed() {
 
     // Until 2026-12-22 this run carried one gap note, and it was not about
     // starch: the heat of dissolving iodine and iodide had no enthalpies to
-    // stand on. It is computed now, so the vessel reports its temperature, and
-    // the absence above is not a gap that merely stopped being reported.
+    // stand on. It is computed now, and the absence below is not a gap that
+    // merely stopped being reported: 20 mg of iodine take 2 J from 100 mL of
+    // water, a few thousandths of a degree, which is not worth a sentence.
+    let (json, err, ok) = run(&["run", lesson.to_str().expect("utf-8 path"), "--json"]);
+    assert!(ok, "lesson replays: {err}");
+    let last: serde_json::Value =
+        serde_json::from_str(json.lines().last().expect("a step")).expect("json");
+    let kelvin = last["bench"]["vessels"][1]["temperature"]
+        .as_f64()
+        .expect("a temperature");
     assert!(
-        out.contains("v2 stays about the same temperature"),
-        "the heat of dissolving the iodine is computed:\n{out}"
+        (298.14..298.149).contains(&kelvin),
+        "the heat of dissolving the iodine is computed: {kelvin} K"
     );
     assert!(
         !out.contains("isn't modelled yet"),

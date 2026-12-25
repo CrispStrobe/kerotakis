@@ -28,6 +28,8 @@ pub const CURATED_STRUCTURES: &[(&str, &str)] = &[
     ("HCl", "Cl"),
     ("H2SO4", "OS(=O)(=O)O"),
     ("H3PO4", "OP(=O)(O)O"),
+    ("H4SiO4", "O[Si](O)(O)O"),
+    ("HF", "F"),
     ("CH3COOH", "CC(=O)O"),
     // EXP-39's primary standard: the diacid whose two carboxyls are
     // bonded straight to each other, which is why it is a reductant.
@@ -49,6 +51,10 @@ pub const CURATED_STRUCTURES: &[(&str, &str)] = &[
     // ester; cyclohexene is the alkene of the bromine-water test.
     ("methyl_acetate", "COC(C)=O"),
     ("cyclohexene", "C1CCC=CC1"),
+    ("styrene", "C=Cc1ccccc1"),
+    ("Br2", "BrBr"),
+    ("dibromocyclohexane", "BrC1CCCCC1Br"),
+    ("styrene_dibromide", "BrCC(Br)c1ccccc1"),
     // The shelf's simple alcohols and acids and the esters they give.
     ("propan_1_ol", "CCCO"),
     ("butan_1_ol", "CCCCO"),
