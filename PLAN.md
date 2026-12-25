@@ -3337,14 +3337,14 @@ listed for one experiment.
       point of their own and keep the general limit of -21.1 C. Done: the
       dihydrate of salt forms below 0.1 C, and one mixture (sodium and potassium
       chloride) stops where it was measured to.
-- [ ] **Heats of dilution for more salts.** Thomsen (1908), Table 10, pp. 86-88,
-      has 35 of them up to very strong solutions. About 14 are not in
-      `electrolyte-solutions-v1.toml`: potassium and sodium carbonate, the
-      chlorides of nickel and copper, the acetates of potassium, ammonium and
-      zinc, ammonium sulfate, the nitrates of manganese, zinc, copper, strontium
-      and lead, the sulfates of manganese and copper. Done: they are in, joined to
+- [ ] **Heats of dilution for more salts.** Eleven came in from NBS Circular 500
+      (2026-12-25). Thomsen (1908), Table 10, pp. 86-88, has some that are still
+      not in `electrolyte-solutions-v1.toml`: copper chloride, the acetates of
+      ammonium and zinc, ammonium sulfate, the nitrates of manganese and lead. Done: they are in, joined to
       a value at endless dilution, and one heat of solution not used for it agrees.
-- [ ] **Hydrates that melt in their own water.** Glauber's salt and washing soda
+- [x] **Hydrates that melt in their own water** (2026-12-25, `own_water.rs`, nine
+      salts; the alums, iron(III) salts, barium hydroxide and Rochelle salt still
+      need the heat of a solution as strong as their crystal). As it was: Glauber's salt and washing soda
       do (`phase_route.rs`); the rest stay solid: sodium acetate trihydrate, the
       salt of heat packs, is solid at 309 C and says that melting is not
       modelled. The registry has the melting points of about 20 more (thiosulfate,
@@ -3354,10 +3354,9 @@ listed for one experiment.
       solution of their own water and come back, a heat pack stays liquid until
       it is seeded and then warms to its melting point, and the solid that is
       drier takes over where it is the stable one.
-- [ ] **Nitrate on the brine database.** Marion et al. 2012 have the coefficients
-      of ammonium nitrate from 256 to 283 K; the E-AIM list has nitrate with H,
-      Na, K, Ca and Mg at 25 C. Done: ammonium nitrate saturates within 5 % of
-      measured solubilities.
+- [ ] **Nitrates in the cold.** Nitrate is on `pitzer.dat` with coefficients for
+      25 C. Marion et al. 2012 have ammonium nitrate from 256 to 283 K. Done:
+      ammonium nitrate saturates within 5 % of measured solubilities.
 - [ ] **Ammonium brines, second part.** Chloride and sulfate are done
       (`AMMONIUM_PITZER`). Left: ammonium with carbonate, bromide and borate has
       no coefficients in the sources read; carbamate is missing
@@ -3386,9 +3385,14 @@ listed for one experiment.
       to its rim (ISO 3819). The dome of water still stands on the 250 mL mark, because
       no script can fill to the rim without knowing its volume, and the other pieces are
       estimates. Done when a verb fills to the rim and domes use it.
-- [ ] **Changing database must not move the pH backwards.** Adding acid to
-      concentrated potassium carbonate raises the pH where the route changes from
-      pitzer to minteq.v4. Done: pH falls monotonically over the switch.
+- [ ] **Strong mixtures, second part.** Nitrate, phosphate, acetate, formate and
+      citrate keep a strong solution on `pitzer.dat` (`ADDED_ANIONS_PITZER`).
+      Left: calcium, magnesium and iron beside phosphate, acetate or citrate, whose
+      complexes only minteq.v4 has; ammonium beside phosphate, acetate and citrate;
+      iodide, thiocyanate, chlorate and fluoride, which the same table holds (May et
+      al. 2011); tartrate and oxalate, which it lacks. None of the added coefficients
+      changes with temperature. Done: adding acid to any strong
+      alkaline solution of the registry never raises its pH.
 - [ ] **Prussian blue or iron(III) hydroxide.** Iron(II) ferrocyanide left standing
       in air turns blue; here its iron ends as hydroxide at pH 3.8, because the two
       solids lie within a few powers of ten of each other and the blue's constant

@@ -1168,6 +1168,9 @@ fn crosses_transition(vessel: &Vessel, from: f64, room: f64, count_steam: bool) 
         (room, from)
     };
     let within = |k: f64| k >= lo && k <= hi;
+    if crate::own_water::changes_between(vessel, from, room) {
+        return true;
+    }
     vessel.contents.iter().any(|portion| {
         if portion.moles.0 <= 1e-12 {
             return false;
@@ -1369,6 +1372,14 @@ pub(crate) fn coalesce_substep_events(scratch: Vec<Event>, events: &mut Vec<Even
                     continue;
                 }
             }
+            // A melt that sets while it stands lets crystals out all along.
+            Event::Precipitated { .. }
+            | Event::Dissolved { .. }
+            | Event::MeltedInOwnWater { .. } => {
+                if out.iter_mut().any(|told| adds_up(told, &event)) {
+                    continue;
+                }
+            }
             // The boiling point climbs with the pressure; the highest is told.
             Event::BoilingPointRouted {
                 vessel,
@@ -1396,7 +1407,64 @@ pub(crate) fn coalesce_substep_events(scratch: Vec<Event>, events: &mut Vec<Even
         }
         out.push(event);
     }
+    crate::solubility::tell_once(&mut out);
     events.extend(out);
+}
+
+/// Adds the amount of `more` to `told` if it is the same solid in the same
+/// vessel going the same way.
+pub(crate) fn adds_up(told: &mut Event, more: &Event) -> bool {
+    match (told, more) {
+        (
+            Event::Precipitated {
+                vessel,
+                species,
+                moles,
+                dry,
+            },
+            Event::Precipitated {
+                vessel: there,
+                species: same,
+                moles: by,
+                dry: as_dry,
+            },
+        ) if vessel == there && species == same && dry == as_dry => moles.0 += by.0,
+        (
+            Event::Dissolved {
+                vessel,
+                species,
+                moles,
+            },
+            Event::Dissolved {
+                vessel: there,
+                species: same,
+                moles: by,
+            },
+        ) if vessel == there && species == same => moles.0 += by.0,
+        (
+            Event::MeltedInOwnWater {
+                vessel,
+                hydrate,
+                remaining,
+                formula_units,
+                water,
+                ..
+            },
+            Event::MeltedInOwnWater {
+                vessel: there,
+                hydrate: same,
+                remaining: left,
+                formula_units: by,
+                water: freed,
+                ..
+            },
+        ) if vessel == there && hydrate == same && remaining == left => {
+            formula_units.0 += by.0;
+            water.0 += freed.0;
+        }
+        _ => return false,
+    }
+    true
 }
 
 /// Below this, a transfer is not worth POSING A SOLVE for.

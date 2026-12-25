@@ -564,6 +564,14 @@ pub fn heat_was_measured(cation: &str, anion: &str) -> bool {
     find(&tables().heat, cation, anion).is_some()
 }
 
+/// Whether that heat was measured in a solution as strong as `waters` moles of
+/// water to a mole of the salt.
+pub(crate) fn heat_reaches(cation: &str, anion: &str, waters: f64) -> bool {
+    let strength = equivalents_per_formula(cation, anion) / (waters * WATER_MOLAR_MASS_KG_PER_MOL);
+    find(&tables().heat, cation, anion)
+        .is_some_and(|pair| pair.points[pair.points.len() - 1].0 >= strength * (1.0 - 1e-6))
+}
+
 /// The two ions a dissolved strong electrolyte comes apart into, when the
 /// data names it.
 pub fn ions_of(formula: &str) -> Option<(&'static str, &'static str)> {
@@ -1160,9 +1168,14 @@ mod tests {
 
     #[test]
     fn an_unmeasured_salt_is_not_answered() {
+        let chromium = solution(&[("Cr+3", 1.0), ("Cl-", 3.0)], 55.508);
+        assert!(chromium.boiling_activity(55.508).is_none());
+        assert_eq!(chromium.relative_enthalpy_j(55.508), 0.0);
+        // Copper sulfate has a heat of dilution, but no boiling point.
         let copper = solution(&[("Cu+2", 1.0), ("SO4-2", 1.0)], 55.508);
         assert!(copper.boiling_activity(55.508).is_none());
-        assert_eq!(copper.relative_enthalpy_j(55.508), 0.0);
+        let held = 4184.0 * (201.51 - 200.0);
+        assert!((copper.relative_enthalpy_j(55.508) - held).abs() < 0.02 * held);
     }
 
     #[test]

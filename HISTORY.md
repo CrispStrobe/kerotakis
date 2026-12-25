@@ -17,6 +17,15 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-25
 
+**Crystals melt in their own water as one state of salt, water and heat.** A melted
+hydrate is a very strong solution, so its solubility and its heats of solution and dilution
+say where it melts, what that costs, and how warm a seed crystal makes a cold melt
+(`own_water.rs`). A heat pack runs from beginning to end. What it taught: a big step of heat
+passes the drying temperature before the crystals have melted, so melting is asked first;
+a wait must be walked in small steps while a melt sets, or the room takes too little; and a
+crystal whose curve crosses its own strength melts at that point sharply, which has to be
+its melting point or heat is lost.
+
 **An answer no longer depends on what was solved before.** A solve that holds an element
 in one oxidation state redefines species in the engine, and such definitions stay for the
 life of an engine instance. One instance served all of them, so the pin of an earlier solve
@@ -30,6 +39,16 @@ with sulfite). Besides the pins: a trial of the electron search made methane fro
 the search climbed above the potential water allows although the balance was met; what an
 accepted balance misses was judged by a second, tighter limit; and a potential that ends
 with its couple was an error instead of another round.
+
+**A strong solution keeps the model made for its strength.** The dataset for strong brines
+knew no nitrate, phosphate, acetate, formate or citrate, so a pinch of any of them moved
+the whole solution to one for dilute water: potassium carbonate of 5 mol/kg went from pH
+12.6 to 14.2 on a little citric acid, and from 58 to 27 °C. It has them now, with measured
+coefficients: salts from May et al. 2011, nitrate mixtures from the Extended AIM list,
+citrates fitted to water activities of the NIST ThermoML archive (`fit_citrate_pitzer.py`).
+The strength is asked first, and only a partner without coefficients moves a solution to
+the dilute datasets. The gas that spent acid and soda give off is bounded by the range of
+the model in use, not by 1 mol/kg for all.
 
 **What boils or breaks during a wait does so at its moment.** A wait whose contents
 passed a boiling or melting point was solved to its end first and paid the latent heat

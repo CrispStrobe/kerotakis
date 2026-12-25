@@ -448,6 +448,163 @@ PITZER
   NH3  SO4-2  0.14
 ";
 
+/// Nitrate, phosphate, acetate, formate and citrate in concentrated brines;
+/// `pitzer.dat` has none of them. Without them a pinch of any of these moved a
+/// whole strong solution to a dilute-water dataset: potassium carbonate of 5
+/// mol/kg went from pH 12.6 to 14.2 on a little citric acid.
+///
+/// Salts: P. M. May, D. Rowland, G. Hefter and E. Königsberger, J. Chem. Eng.
+/// Data 2011, 56, 5066 (doi 10.1021/je2009329), as tabulated in the pyEQL
+/// property database; the paper itself was not read. Its nitrates agree with
+/// the list of the Extended AIM model (University of East Anglia) within 3 %
+/// in the activity coefficient to 2 mol/kg. The nitrate mixing terms are that
+/// list's. Citrates: fitted by `tools/fit_citrate_pitzer.py` to measured water
+/// activities (`data/thermo/citrate-water-activity.csv`); the two acid salts
+/// of potassium were not measured and take sodium's values. All hold for 25 C
+/// and carry no temperature terms. Molecules of the other acids are ideal.
+///
+/// The dilute constants are minteq.v4's, nitrate's is wateq4f's, so that the
+/// datasets share one dilute limit. Which mixtures may use these is decided
+/// in `activity_range`.
+const ADDED_ANIONS_PITZER: &[u8] = b"
+SOLUTION_MASTER_SPECIES
+N(5)       NO3-      0  14.0067
+P          PO4-3     2  30.9738  30.9738
+Acetate    Acetate-  1  59.045   59.045
+Formate    Formate-  0  45.018   45.018
+Citrate    Citrate-3 2  189.102  189.102
+SOLUTION_SPECIES
+NH4+ + 3 H2O = NO3- + 10 H+ + 8 e-
+        log_k -119.077
+        delta_h 187.055 kcal
+PO4-3 = PO4-3
+        log_k 0
+H+ + PO4-3 = HPO4-2
+        log_k 12.375
+        delta_h -15 kJ
+2 H+ + PO4-3 = H2PO4-
+        log_k 19.573
+        delta_h -18 kJ
+3 H+ + PO4-3 = H3PO4
+        log_k 21.721
+        delta_h -10.1 kJ
+Acetate- = Acetate-
+        log_k 0
+H+ + Acetate- = H(Acetate)
+        log_k 4.757
+        delta_h 0.41 kJ
+Formate- = Formate-
+        log_k 0
+H+ + Formate- = H(Formate)
+        log_k 3.745
+        delta_h 0.1674 kJ
+Citrate-3 = Citrate-3
+        log_k 0
+H+ + Citrate-3 = H(Citrate)-2
+        log_k 6.396
+        delta_h 3.3472 kJ
+2 H+ + Citrate-3 = H2(Citrate)-
+        log_k 11.157
+        delta_h 1.297 kJ
+3 H+ + Citrate-3 = H3(Citrate)
+        log_k 14.285
+        delta_h -2.7614 kJ
+PITZER
+-B0
+  H+     NO3-      0.111
+  Li+    NO3-      0.1343
+  Na+    NO3-      0.003614
+  K+     NO3-     -0.07733
+  NH4+   NO3-     -0.01709
+  Mg+2   NO3-      0.3405
+  Ca+2   NO3-      0.1683
+  Sr+2   NO3-      0.1022
+  Ba+2   NO3-     -0.06464
+  Na+    PO4-3     0.139
+  K+     PO4-3     0.3422
+  Na+    HPO4-2   -0.02266
+  K+     HPO4-2    0.043
+  Na+    H2PO4-   -0.05135
+  K+     H2PO4-   -0.1231
+  Li+    Acetate-  0.1081
+  Na+    Acetate-  0.1382
+  K+     Acetate-  0.1556
+  Na+    Formate-  0.07486
+  Na+    Citrate-3 0.2743
+  K+     Citrate-3 0.3001
+  Na+    H(Citrate)-2 0.0611
+  K+     H(Citrate)-2 0.0611
+  Na+    H2(Citrate)- -0.0347
+  K+     H2(Citrate)- -0.0347
+-B1
+  H+     NO3-      0.3805
+  Li+    NO3-      0.3339
+  Na+    NO3-      0.2062
+  K+     NO3-      0.04925
+  NH4+   NO3-      0.09198
+  Mg+2   NO3-      1.672
+  Ca+2   NO3-      1.65
+  Sr+2   NO3-      1.54
+  Ba+2   NO3-      0.8598
+  Na+    PO4-3     5.419
+  K+     PO4-3     5.452
+  Na+    HPO4-2    1.249
+  K+     HPO4-2    1.147
+  Na+    H2PO4-    0.05496
+  K+     H2PO4-    0.09124
+  Li+    Acetate-  0.257
+  Na+    Acetate-  0.3317
+  K+     Acetate-  0.3328
+  Na+    Formate-  0.3067
+  Na+    Citrate-3 5.4
+  K+     Citrate-3 6.5896
+  Na+    H(Citrate)-2 1.2
+  K+     H(Citrate)-2 1.2
+  Na+    H2(Citrate)- 0.05
+  K+     H2(Citrate)- 0.05
+-C0
+  H+     NO3-     -0.00424
+  Li+    NO3-     -0.00433
+  Na+    NO3-     -0.0000518
+  K+     NO3-      0.005547
+  NH4+   NO3-      0.000419
+  Mg+2   NO3-     -0.00901
+  Ca+2   NO3-     -0.00687
+  Sr+2   NO3-     -0.00732
+  Ba+2   NO3-      0.04046
+  Na+    PO4-3    -0.04454
+  K+     PO4-3    -0.09154
+  Na+    HPO4-2    0.00752
+  K+     HPO4-2    0.001486
+  Na+    H2PO4-    0.007441
+  K+     H2PO4-    0.02453
+  Li+    Acetate- -0.0042
+  Na+    Acetate- -0.00496
+  K+     Acetate- -0.00533
+  Na+    Formate- -0.00327
+  Na+    Citrate-3 -0.0275
+  K+     Citrate-3 -0.0186
+-THETA
+  NO3-   SO4-2     0.0926
+  NO3-   Cl-       0.016
+-PSI
+  H+     NH4+  NO3-  -0.01
+  H+     Na+   NO3-  -0.003
+  H+     K+    NO3-  -0.01
+  Na+    K+    NO3-  -0.0012
+  SO4-2  NO3-  Na+    0.0066
+  SO4-2  NO3-  K+    -0.0046
+  NO3-   Cl-   Na+   -0.006
+  NO3-   Cl-   K+    -0.006
+  NO3-   Cl-   Ca+2  -0.017
+-LAMBDA
+  NH3  NO3-  -0.01
+  H3(Citrate) H3(Citrate) 0.0731
+  H3(Citrate) Na+ 0.0439
+  H3(Citrate) NO3- -0.0273
+  H3(Citrate) SO4-2 -0.0581
+";
+
 pub fn append_pitzer(database: &[u8]) -> Vec<u8> {
     insert_before_end(
         database,
@@ -455,6 +612,7 @@ pub fn append_pitzer(database: &[u8]) -> Vec<u8> {
             BORIC_ACID_PITZER,
             SODA_HYDRATES_PITZER,
             AMMONIUM_PITZER,
+            ADDED_ANIONS_PITZER,
             SILICA_GEL,
         ],
     )

@@ -476,18 +476,11 @@ fn phase_coverage_reports_how_little_the_datasets_share() {
 fn citric_acid_is_one_citrate_and_not_two_acetates() {
     // C6H8O7 admits two whole C2H3O2 units by arithmetic, which is
     // why the citrate row has to come first in the group table. What
-    // the databases actually define is Citrate, and minteq.v4 alone
-    // defines it.
+    // the databases actually define is Citrate: minteq.v4, and the brine
+    // dataset through `complexation::ADDED_ANIONS_PITZER`.
     assert_eq!(dissolves("citric_acid"), vec![("Citrate".into(), 1.0)]);
-    assert!(
-        index_for("minteq.v4").has_element("Citrate"),
-        "minteq.v4 is the only shipped database with citrate chemistry"
-    );
-    for tag in ["wateq4f", "pitzer"] {
-        assert!(
-            !index_for(tag).has_element("Citrate"),
-            "{tag} is not expected to define Citrate"
-        );
+    for (tag, defined) in [("minteq.v4", true), ("pitzer", true), ("wateq4f", false)] {
+        assert_eq!(index_for(tag).has_element("Citrate"), defined, "{tag}");
     }
     // The citrate the solve books back has to be a registry species,
     // or the rebuild panics instead of returning the mass.

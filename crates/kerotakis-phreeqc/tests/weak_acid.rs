@@ -145,11 +145,13 @@ fn identical_states_hit_the_cache() {
     let hits_after_first = eq.cache_hits();
     // It was two while the pair of sodium and acetate had a heat of its own,
     // which moved the last trial onto a temperature already posed. That heat
-    // is part of the measured heat of dilution and is not charged again.
+    // is part of the measured heat of dilution and is not charged again. It is
+    // two again since the brine dataset knows acetate: it is asked for the
+    // water activity beside the first solve, and the settled state repeats that.
     assert_eq!(
-        hits_after_first, 1,
+        hits_after_first, 2,
         "the first run should reach the engine for every solve it poses \
-         except the one that repeats an earlier question"
+         except the two that repeat an earlier question"
     );
     let calls_after_first = eq.engine_calls();
     let second = run(&mut eq);

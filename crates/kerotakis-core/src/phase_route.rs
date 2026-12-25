@@ -2006,8 +2006,12 @@ impl PhaseRouteEquilibrator {
     }
 
     fn hydrates(&self, vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
-        let moved = dry_hydrates(vessel, events);
-        self.set_solid(vessel, events) | moved
+        // Crystals melt before they are hot enough to dry.
+        if crate::own_water::owns(vessel) {
+            return crate::own_water::settle(vessel, events);
+        }
+        let dried = dry_hydrates(vessel, events);
+        self.set_solid(vessel, events) | dried
     }
 
     /// A salt and no more water than its crystals hold: no solution is left at

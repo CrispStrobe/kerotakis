@@ -25,7 +25,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-AQ = ROOT / "crates/kerotakis-phreeqc/src/aqueous.rs"
+AQ = ROOT / "crates/kerotakis-phreeqc/src/aqueous/input.rs"
 DB_DIR = ROOT / "vendor/iphreeqc/database"
 DBS = [("wateq4f", "wateq4f.dat"), ("minteq.v4", "minteq.v4.dat")]
 JSON_OUT = ROOT / "docs/redox-respeciation-coverage-20261111.json"

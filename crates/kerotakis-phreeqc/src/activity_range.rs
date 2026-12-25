@@ -121,6 +121,7 @@ pub struct Table {
     pub weak_base: Vec<String>,
     /// Pairs of ions for which the dataset has no interaction coefficients.
     pub unfitted_pairs: Vec<UnfittedPair>,
+    pub added_anions: Vec<AddedAnion>,
     pub electrolytes: Vec<Electrolyte>,
 }
 
@@ -130,24 +131,67 @@ pub struct UnfittedPair {
     pub anion: String,
 }
 
+/// An anion the brine dataset was given (`complexation::ADDED_ANIONS_PITZER`).
+#[derive(Debug, Clone, Deserialize)]
+pub struct AddedAnion {
+    pub element: String,
+    /// Holds ions of charge two and more in complexes or solids which only the
+    /// dataset for dilute water defines.
+    pub binds: bool,
+    /// The cations it has interaction coefficients with.
+    pub cations: Vec<String>,
+}
+
 /// Above this molality of both partners a missing pair decides the answer:
 /// ammonium carbonate came out at pH 14 with none.
 const PAIR_MATTERS_M: f64 = 0.1;
 
+/// Less than this of an ion is none.
+const NONE_M: f64 = 1e-9;
+
+/// The table's name for an element. Nitrate is an anion of its own beside
+/// ammonium, though both are nitrogen.
+fn ion_key(element: &str) -> &str {
+    match element {
+        "N(5)" | "N(+5)" => "N(5)",
+        other => crate::ligand_routing::base(other),
+    }
+}
+
 /// Whether the ion-interaction dataset lacks a pair this solution is made of.
+/// Such a mixture stays on the datasets for dilute water, which know its
+/// complexes; every other one keeps the model made for its strength.
 pub fn lacks_a_pair(totals: &[(String, f64)], kgw: f64) -> bool {
-    let molality = |element: &str| {
+    let molality = |ion: &str| {
         let moles: f64 = totals
             .iter()
-            .filter(|(e, _)| crate::ligand_routing::base(e) == element)
+            .filter(|(e, _)| ion_key(e) == ion)
             .map(|(_, n)| n)
             .sum();
         moles / kgw
     };
-    table()
+    let table = table();
+    let unfitted = table
         .unfitted_pairs
         .iter()
-        .any(|p| molality(&p.cation).min(molality(&p.anion)) > PAIR_MATTERS_M)
+        .any(|p| molality(&p.cation).min(molality(&p.anion)) > PAIR_MATTERS_M);
+    unfitted
+        || table.added_anions.iter().any(|anion| {
+            let held = molality(&anion.element);
+            held > NONE_M
+                && table.ions.iter().any(|(cation, charge)| {
+                    let beside = molality(cation);
+                    let needed = if anion.binds && *charge > 1.0 {
+                        NONE_M
+                    } else {
+                        PAIR_MATTERS_M
+                    };
+                    *charge > 0.0
+                        && cation != "H"
+                        && !anion.cations.contains(cation)
+                        && beside.min(held) > needed
+                })
+        })
 }
 
 pub fn table() -> &'static Table {
@@ -270,7 +314,7 @@ fn totals_of(elements: &[String], value: &dyn Fn(&str) -> Option<f64>) -> BTreeM
         .map(String::as_str)
         .collect();
     for element in elements {
-        let base = element.split('(').next().unwrap_or(element);
+        let base = ion_key(element);
         if element.contains('(') && untagged.contains(&base) {
             continue;
         }
@@ -438,6 +482,70 @@ mod tests {
         assert_eq!(b.electrolyte, "HCl");
         let b = at(&[("N", 7.0), ("Cl", 7.0)]).expect("7 m is above the fit");
         assert_eq!(b.electrolyte, "NH4Cl");
+    }
+
+    /// A strong solution keeps the model made for its strength when something
+    /// it knows is added, and leaves it only for a partner it does not know.
+    #[test]
+    fn only_a_missing_pair_moves_a_strong_solution() {
+        let lacks = |pairs: &[(&str, f64)]| {
+            let totals: Vec<(String, f64)> =
+                pairs.iter().map(|(e, m)| (e.to_string(), *m)).collect();
+            lacks_a_pair(&totals, 1.0)
+        };
+        for acid in ["Citrate", "Acetate", "P", "N(5)"] {
+            for m in [0.001, 0.3, 3.0] {
+                assert!(
+                    !lacks(&[("K", 10.0), ("C(4)", 5.0), (acid, m)]),
+                    "{acid} {m}"
+                );
+            }
+            let with_iron = lacks(&[("Fe(2)", 1.0), (acid, 1.0)]);
+            assert!(with_iron, "{acid} beside iron has no coefficients");
+        }
+        assert!(lacks(&[("K", 5.0), ("Ca", 1e-4), ("P", 1.0)]), "bone");
+        assert!(!lacks(&[("K", 5.0), ("Fe(2)", 1e-4), ("N(5)", 1.0)]));
+        assert!(!lacks(&[("N(-3)", 5.0), ("N(5)", 5.0)]), "ammonium nitrate");
+        assert!(lacks(&[("N(-3)", 5.0), ("Citrate", 1.0)]));
+    }
+
+    #[test]
+    fn nitrate_is_not_counted_as_ammonium() {
+        let at = |pairs: &[(&str, f64)]| breach_of(&totals(pairs), Conditions::STANDARD);
+        assert_eq!(at(&[("K", 3.0), ("N(5)", 3.0)]), None);
+        let b = at(&[("N(5)", 14.0)]).expect("nitric acid of 14 m is past the fit");
+        assert_eq!(b.electrolyte, "HNO3");
+        assert_eq!(at(&[("N", 15.0), ("N(5)", 15.0)]), None);
+    }
+
+    /// Every added anion with a coefficient in the dataset, and no other.
+    #[test]
+    fn the_listed_cations_are_those_with_coefficients() {
+        let text = String::from_utf8_lossy(crate::databases::pitzer());
+        let b0 = text.rsplit("-B0").next().unwrap();
+        let b0 = b0.split("-B1").next().unwrap();
+        for anion in &table().added_anions {
+            let stem = match anion.element.as_str() {
+                "N(5)" => "NO3-",
+                "P" => "PO4",
+                name => name,
+            };
+            for cation in table().ions.keys().filter(|c| *c != "H" && *c != "OH") {
+                if table().ions[cation] < 0.0 {
+                    continue;
+                }
+                let ion = if cation == "N" { "NH4+" } else { cation };
+                let has = b0.lines().any(|line| {
+                    let mut words = line.split_whitespace();
+                    let first = words.next().unwrap_or("");
+                    let second = words.next().unwrap_or("");
+                    first.trim_end_matches(|c: char| "+2".contains(c)) == ion.trim_end_matches('+')
+                        && second.contains(stem)
+                });
+                let listed = anion.cations.contains(cation);
+                assert_eq!(has, listed, "{cation} {}", anion.element);
+            }
+        }
     }
 
     #[test]

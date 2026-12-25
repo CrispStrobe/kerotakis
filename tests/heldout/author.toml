@@ -2510,3 +2510,38 @@ seal v1 500mL
 wait 10min
 """
 text = ["BURST"]
+
+[[case]]
+id = "little-citric-acid-in-strong-potash"
+status = "holds"
+why = "Adding an acid cannot raise the pH, which is 12.6 before it, and neutralising carbonate gives heat: it cannot cool from 58 C to 27 C."
+script = """
+add v1 water 100mL
+add v1 K2CO3 0.5mol
+add v1 citric_acid 0.03mol
+"""
+celsius = { min = 55.0, max = 70.0 }
+ph = { min = 10.0, max = 12.6 }
+
+[[case]]
+id = "little-nitric-acid-in-strong-potash"
+status = "holds"
+why = "0.03 mol of a strong acid turns 0.03 of 0.5 mol of carbonate into hydrogencarbonate; hydrochloric acid does the same, and the two must agree within a few tenths."
+script = """
+add v1 water 100mL
+add v1 K2CO3 0.5mol
+add v1 HNO3 0.03mol
+"""
+celsius = { min = 55.0, max = 70.0 }
+ph = { min = 11.0, max = 11.9 }
+
+[[case]]
+id = "strong-phosphate-buffer-is-more-acid-than-the-standard"
+status = "holds"
+why = "Equal amounts of the two sodium phosphates have pH 6.86 at 0.025 mol/kg (NIST standard) and fall below it with strength, since the doubly charged ion loses more activity than the singly charged one."
+script = """
+add v1 water 100mL
+add v1 NaH2PO4 0.1mol
+add v1 Na2HPO4 0.1mol
+"""
+ph = { min = 5.8, max = 6.75 }

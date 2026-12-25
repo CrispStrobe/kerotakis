@@ -1349,7 +1349,7 @@ mod activity_route_caveat_tests {
 
     #[test]
     fn replay_accepts_sit_like_the_reviewed_routes() {
-        for tag in ["wateq4f", "pitzer", "sit"] {
+        for tag in ["wateq4f", "minteq.v4", "pitzer", "sit"] {
             assert!(replay_route_reviewed(tag), "{tag}");
             assert!(
                 crate::native_namespace::fingerprint(tag).is_ok(),
@@ -1359,12 +1359,14 @@ mod activity_route_caveat_tests {
         assert!(replay_transition_reviewed("wateq4f", "sit"));
         assert!(replay_transition_reviewed("sit", "wateq4f"));
         assert!(replay_transition_reviewed("pitzer", "wateq4f"));
+        assert!(replay_transition_reviewed("pitzer", "minteq.v4"));
+        assert!(replay_transition_reviewed("minteq.v4", "pitzer"));
         assert!(!replay_transition_reviewed("sit", "sit"));
     }
 
     #[test]
     fn replay_stays_refused_for_unknown_and_unreviewed_names() {
-        for tag in ["minteq.v4", "llnl", "SIT", "sit.dat", "", "phreeqc"] {
+        for tag in ["llnl", "SIT", "sit.dat", "", "phreeqc"] {
             assert!(!replay_route_reviewed(tag), "{tag}");
             assert!(!replay_transition_reviewed("wateq4f", tag), "{tag}");
             assert!(!replay_transition_reviewed(tag, "sit"), "{tag}");
@@ -1376,11 +1378,13 @@ mod activity_route_caveat_tests {
     fn replay_domains_are_unchanged_and_sit_needs_a_finite_answer() {
         assert!(replay_answer_in_domain("wateq4f", Some(0.9)));
         assert!(!replay_answer_in_domain("wateq4f", Some(1.1)));
+        assert!(replay_answer_in_domain("minteq.v4", Some(0.9)));
+        assert!(!replay_answer_in_domain("minteq.v4", Some(1.1)));
         assert!(replay_answer_in_domain("pitzer", Some(6.0)));
         assert!(replay_answer_in_domain("sit", Some(3.0)));
         // Above the SIT ceiling the replay is kept (with the caveat).
         assert!(replay_answer_in_domain("sit", Some(5.0)));
-        for tag in ["wateq4f", "pitzer", "sit"] {
+        for tag in ["wateq4f", "minteq.v4", "pitzer", "sit"] {
             assert!(!replay_answer_in_domain(tag, None), "{tag}");
             assert!(!replay_answer_in_domain(tag, Some(f64::NAN)), "{tag}");
             assert!(!replay_answer_in_domain(tag, Some(-0.1)), "{tag}");

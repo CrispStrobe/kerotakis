@@ -529,3 +529,107 @@ fn much_calcium_chloride_heats_its_water_to_boiling() {
     }
     assert!(moles(&bench, "water", Phase::Liquid) < 5.0);
 }
+
+/// Acid added to a strong alkaline solution never raises its pH, whichever
+/// acid it is. On a dataset for dilute water, which was the only one to know
+/// citrate, 0.01 mol of it took this potash from pH 12.6 to 14.5 and cooled it
+/// by 37 K.
+#[test]
+fn no_acid_raises_the_ph_of_strong_potash() {
+    for acid in ["HCl", "citric_acid", "CH3COOH", "HNO3", "H3PO4"] {
+        let (mut last, mut warmth) = (f64::INFINITY, 0.0);
+        for tenths in [0, 1, 3, 10, 20] {
+            let n = f64::from(tenths) / 100.0;
+            let mut script = "add v1 water 100mL\nadd v1 K2CO3 0.5mol\n".to_string();
+            if tenths > 0 {
+                script += &format!("add v1 {acid} {n}mol\n");
+            }
+            let (bench, _) = run(&script);
+            let ph = bench.vessels[0].solution.as_ref().expect("a solution").ph;
+            assert!(ph < last, "{acid} {n} mol: pH {ph} after {last}");
+            assert!(
+                celsius(&bench) > warmth - 12.0,
+                "{acid} {n} mol: {} C after {warmth}",
+                celsius(&bench)
+            );
+            (last, warmth) = (ph, celsius(&bench));
+        }
+    }
+}
+
+/// Isopiestic measurements from the NIST ThermoML archive (DOI in each row).
+/// The coefficients come from the rows with one salt alone, and with the acid
+/// beside sodium chloride, nitrate and sulfate; the 106 mixtures of acid and
+/// sodium citrate were fitted by nothing.
+#[cfg(feature = "engine")]
+#[test]
+fn citric_acid_beside_salts_matches_measured_water_activities() {
+    let table = include_str!("../../../data/thermo/citrate-water-activity.csv");
+    let mut engine =
+        kerotakis_phreeqc::Phreeqc::with_database(kerotakis_phreeqc::databases::pitzer())
+            .expect("the brine dataset");
+    engine
+        .run("SELECTED_OUTPUT\n -reset false\nUSER_PUNCH\n -headings aw\n 10 PUNCH ACT(\"H2O\")\nEND\n")
+        .expect("output");
+    let mut worst = std::collections::BTreeMap::new();
+    for line in table.lines().skip(1) {
+        let cell: Vec<&str> = line.split(',').collect();
+        let number = |i: usize| cell[i].parse::<f64>().unwrap();
+        let (m, acid, measured) = (number(1), number(2), number(3));
+        let (cation, atoms, anion, protons) = match cell[0] {
+            "K3Citrate" => ("K", 3.0, "Citrate", 0.0),
+            "Na3Citrate" => ("Na", 3.0, "Citrate", 0.0),
+            "Na2HCitrate" => ("Na", 2.0, "Citrate", 1.0),
+            "NaH2Citrate" => ("Na", 1.0, "Citrate", 2.0),
+            "NaCl" => ("Na", 1.0, "Cl", 0.0),
+            "NaNO3" => ("Na", 1.0, "N(5)", 0.0),
+            "Na2SO4" => ("Na", 2.0, "S(6)", 0.0),
+            other => panic!("{other}"),
+        };
+        let citrate = if anion == "Citrate" { m + acid } else { acid };
+        let other = if anion == "Citrate" {
+            String::new()
+        } else {
+            format!(" {anion} {m}\n")
+        };
+        let guess = if protons + acid > 0.0 { 4 } else { 8 };
+        engine
+            .run(&format!(
+                "SOLUTION 1\n units mol/kgw\n pH {guess} charge\n {cation} {}\n{other} Citrate {citrate}\nEND\n",
+                atoms * m
+            ))
+            .unwrap_or_else(|e| panic!("{line}: {e}"));
+        let off = (engine.last_value("aw").expect("aw") - measured).abs();
+        let group = (cell[0], acid > 0.0);
+        let entry = worst.entry(group).or_insert((0.0_f64, 0.0, 0_u32));
+        entry.0 = entry.0.max(off);
+        entry.1 += off;
+        entry.2 += 1;
+    }
+    for ((salt, mixed), (max, sum, n)) in &worst {
+        let mean = sum / f64::from(*n);
+        eprintln!("{salt} beside acid: {mixed}, {n} rows, mean {mean:.4}, most {max:.4}");
+        assert!(mean < 0.005 && *max < 0.02, "{salt} {mixed}: {mean} {max}");
+    }
+}
+
+/// All of the acid is used up here, so only a little gas leaves; whether it
+/// does cannot hang on which side of 1 mol/kg the ions add up to.
+#[test]
+fn spent_acid_gives_off_a_little_gas_at_any_strength() {
+    for acid in ["CH3COOH", "HCl", "HNO3"] {
+        for n in [0.02, 0.05, 0.08, 0.15] {
+            let (_, said) = run(&format!(
+                "add v1 water 100mL\nadd v1 {acid} {n}mol\nadd v1 Na2CO3 {n}mol"
+            ));
+            let gas: f64 = said
+                .iter()
+                .filter_map(|e| match e {
+                    Event::GasEvolved { species, moles, .. } if species.0 == "CO2" => Some(moles.0),
+                    _ => None,
+                })
+                .sum();
+            assert!(gas > 1e-4 && gas < 0.1 * n, "{acid} {n}: {gas} mol");
+        }
+    }
+}

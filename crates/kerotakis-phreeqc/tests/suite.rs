@@ -220,6 +220,7 @@ mod open_gas_oxide_species;
 mod order_invariance;
 #[path = "organic_solids.rs"]
 mod organic_solids;
+mod own_water;
 #[path = "oxalate.rs"]
 mod oxalate;
 #[path = "oxide_heat.rs"]
@@ -455,6 +456,7 @@ fn all_integration_test_files_are_wired() {
         "open_gas_oxide_species",
         "order_invariance",
         "organic_solids",
+        "own_water",
         "oxalate",
         "oxide_heat",
         "partial_freezing",

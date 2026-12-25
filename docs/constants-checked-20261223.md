@@ -441,3 +441,23 @@ The solubility is Seidell's (p. 196). The heat of its solution ran to 25 waters 
 Where a salt dissolves by the table because the equations have ended, the heat is booked if the crystal's heat of solution and the dilution of its ions were both measured. Beyond the strongest solution measured the last value stands, so 12 mol/kg of calcium chloride may be too warm by some kilojoules per mole. Where either is missing the temperature stays and that is said.
 
 A pH that is outside the fitted range is not shown, and it now drives no acid out with the steam either: 132 g of calcium chloride in 100 g of water used to lose a tenth of its chloride as hydrogen chloride.
+
+## Crystals that melt in their own water (2026-12-25)
+
+The rule is in `crates/kerotakis-core/src/own_water.rs`. No heat of melting is stored for it. Eleven rows of heats of dilution are read from NBS Circular 500 (1952), on the page images. Where endless dilution is not printed for a salt it is the sum of its ions in the same work.
+
+For seven crystals no heat was found for a solution as strong as their melt. There the heat of melting in the International Critical Tables, vol. V, p. 131, gives that one point, with the bench's own heats of formation and heat capacities for both sides, so that the crystal melts with the heat measured:
+
+| Crystal | Measured, kJ/mol | Waters |
+|---|---|---|
+| Na2S2O3·5H2O | 49.65 | 5 |
+| Na2HPO4·12H2O | 100.1 | 12 |
+| CaCl2·6H2O | 37.3 | 6 |
+| Ca(NO3)2·4H2O | 33.6 | 4 |
+| Mg(NO3)2·6H2O | 41 | 6 |
+| Ni(NO3)2·6H2O | 44.3 | 6 |
+| Co(NO3)2·6H2O | 36.8 | 6 |
+
+Zinc nitrate tests the rule, because nothing about its melting was used: it takes up 42.7 kJ/mol where 38.6 was measured in the same table, 11 % too much. Sodium acetate takes up 36.9; the table has no value for it.
+
+Limits. The melting points are the registry's. For seven of the nine salts the solubility at that temperature is a little under the strength of the crystal, so some dry salt is left beside the melt; the lower hydrates that lie there in truth are not on the shelf, except for calcium chloride. Disodium phosphate melts at 42 °C, where its curve reaches the strength of its crystal; 36 °C was measured. The heat capacity of a thiosulfate melt is that of its water alone. Circular 500 values for copper(II) chloride do not agree with its own ions and were left out.
