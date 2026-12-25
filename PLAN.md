@@ -3316,9 +3316,6 @@ is removed, each stays out of the other's area and merges small and often.
         when both react at a sourced rate.
   - [ ] **Longer alcohols with chromic acid, propanols with permanganate.** The step is
         named, not taken. Done when a source gives their constants.
-  - [ ] **More oxides with water.** Strontium, potassium, phosphorus(V), sulfur(VI) and
-        chromium(VI) oxide are not in the registry. Done when they are, with their
-        hydroxide or acid, and `oxide_hydration` lists them.
   - [ ] **Rust in plain water.** A nail in water without salt loses 0.10 mm a year here;
         the S235 steel of Materials 2024, 17, 5979 lost 0.05 over the first weeks. The
         share of the oxygen limit it takes (0.29) is that steel's on the first day. Done
@@ -3400,14 +3397,11 @@ listed for one experiment.
 - [ ] **The speed of permanganate with oxalate.** Cold, it takes minutes to start and then
       speeds up on its own manganese(II); here it is instant and says so. Done when an open
       source gives the constants of both steps.
-- [ ] **Heat beside barium hydroxide.** Barium sulfate falling from it frees the
-      hydroxide that was bound as BaOH+; the balance takes that for hydroxide from
-      nowhere and gives no heat. Done when bound hydroxide counts on both sides.
 - [ ] **Heat of iron(II) ferrocyanide**: read its formation enthalpy in the
       original, then price its air oxidation. Iron(II) hydroxide is priced.
 
 - [ ] **Salts still without a decomposition.** Strontium carbonate and potassium
-      persulfate wait for strontium oxide and sulfur trioxide in the registry,
+      persulfate can use the strontium oxide and sulfur trioxide now in the registry,
       nickel carbonate for a formation enthalpy, atacamite and brochantite for
       a step-by-step path. All but nickel carbonate say so when heated. Done when
       each leaves its oxide or simpler salt, or says why not.

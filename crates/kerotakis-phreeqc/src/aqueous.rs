@@ -6854,6 +6854,12 @@ impl Equilibrator for PhreeqcEquilibrator {
             *vessel = before_inventory;
             return abandoned(error);
         }
+        // The next balance starts from this distribution, so all of it does.
+        vessel.bound_heat_j = Some(enthalpy::bound_heat_j(
+            &cached.speciation,
+            solvent_kgw_out,
+            db_tag,
+        ));
         vessel.refresh_pressure();
 
         events.extend(reference_complex_boundary(vessel, &cached.speciation));
@@ -10179,6 +10185,12 @@ impl PhreeqcEquilibrator {
             ph,
         );
         refresh_measured_coordinates(vessel, &cached.rows, &cached.speciation, solvent_kg)?;
+        // As in a mixed solution: the next balance starts from all of this.
+        vessel.bound_heat_j = Some(enthalpy::bound_heat_j(
+            &cached.speciation,
+            solvent_kg,
+            setup.db_tag,
+        ));
         let Some(info) = vessel.solution.as_mut() else {
             return Ok(());
         };

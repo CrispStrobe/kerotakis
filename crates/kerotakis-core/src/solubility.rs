@@ -497,10 +497,19 @@ fn in_solution(vessel: &Vessel, ion: &str) -> f64 {
         .map(|p| p.moles.0)
         .sum();
     if ion == "OH-" {
-        booked + vessel.free_hydroxide
+        booked + vessel.free_hydroxide + paired_hydroxide(vessel)
     } else {
         booked
     }
+}
+
+/// Hydroxide that stands paired with the metal of a strong base, as BaOH+: in
+/// the inventory as base, but not free. A pair has one to each metal ion.
+fn paired_hydroxide(vessel: &Vessel) -> f64 {
+    const PAIR: [&str; 3] = ["Ca+2", "Sr+2", "Ba+2"];
+    let metal: f64 = PAIR.iter().map(|ion| in_solution(vessel, ion)).sum();
+    let base = in_solution(vessel, species::BASE_EQUIVALENTS);
+    (base - vessel.free_hydroxide).clamp(0.0, metal)
 }
 
 /// The ion of which water makes two out of this one, Cr2O7-2 + H2O = 2 HCrO4-,
@@ -599,9 +608,9 @@ fn from_its_base(vessel: &Vessel, ion: &str) -> f64 {
 /// The hydroxide a solver has measured is in the inventory as base
 /// equivalents, and goes with them.
 fn withdraw_hydroxide(vessel: &mut Vessel, moles: f64) {
-    let free = vessel.free_hydroxide.min(moles);
-    vessel.free_hydroxide -= free;
-    for (key, moles) in [(species::BASE_EQUIVALENTS, free), ("OH-", moles - free)] {
+    let base = moles.min(vessel.free_hydroxide + paired_hydroxide(vessel));
+    vessel.free_hydroxide = (vessel.free_hydroxide - base).max(0.0);
+    for (key, moles) in [(species::BASE_EQUIVALENTS, base), ("OH-", moles - base)] {
         vessel.withdraw_phase(&SpeciesId::new(key), Moles(moles), Phase::Aqueous);
     }
 }

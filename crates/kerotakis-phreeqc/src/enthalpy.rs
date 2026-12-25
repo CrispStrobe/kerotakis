@@ -306,8 +306,13 @@ pub fn solid_route(key: &str, db_tag: &str) -> Result<PricedSolid, Unpriced> {
 /// its ions on that basis less the heat of this reaction. `None` where the
 /// solid, or an ion, has no value of the same evaluation.
 fn formation_solid(key: &str, db_tag: &str) -> Option<f64> {
+    formation_neat(key, Phase::Solid, db_tag)
+}
+
+/// The same for any neat reagent, solid or liquid.
+fn formation_neat(key: &str, phase: Phase, db_tag: &str) -> Option<f64> {
     use kerotakis_core::formation;
-    let solid_kj = formation::enthalpy_kj(key, Phase::Solid)?;
+    let neat_kj = formation::enthalpy_kj(key, phase)?;
     let (ions, waters) = ions_of(key)?;
     let (mut on_basis, mut formed) = (0.0, 0.0);
     for (ion, n) in ions {
@@ -315,7 +320,7 @@ fn formation_solid(key: &str, db_tag: &str) -> Option<f64> {
         formed += n * formation::enthalpy_kj(ion, Phase::Aqueous)?;
     }
     let water_kj = formation::enthalpy_kj("water", Phase::Liquid)?;
-    Some(on_basis - (formed + waters * water_kj - solid_kj))
+    Some(on_basis - (formed + waters * water_kj - neat_kj))
 }
 
 /// A solid whose heat of solution was measured: its ions less that heat.
@@ -806,6 +811,12 @@ pub fn species_enthalpy(key: &str, phase: Phase, db_tag: &str) -> Result<f64, Un
             if let Some(curated) = neat_liquid.then(|| curated_solid(key, db_tag)).flatten() {
                 return curated;
             }
+            if let Some(formed) = neat_liquid
+                .then(|| formation_neat(key, Phase::Liquid, db_tag))
+                .flatten()
+            {
+                return Ok(formed);
+            }
             // `CaCO3` here is an analytical amount of the mineral already
             // dissolved. A native ion pair with the same spelling is not
             // automatically that amount, and no solid dissolution remains
@@ -905,8 +916,8 @@ fn phase_of(key: u8) -> Phase {
 /// solution was poured into which.
 ///
 /// Counted for ammonia and for the ligands a database carries as units of
-/// their own (oxalate, citrate, thiosulfate...). Pairs of an ion with
-/// hydroxide are covered by the hydroxide balance. Pairs with a salt's own
+/// their own (oxalate, citrate, thiosulfate...), and for the hydroxide paired
+/// with the metal of a strong base ([`paired_hydroxide_kj`]). Pairs with a salt's own
 /// anion (sulfate, chloride) are weak and are part of the measured heat of
 /// solution of that salt. A species whose enthalpy the database does not state
 /// adds nothing, and neither does a pair of ions whose strong solutions were
@@ -1031,7 +1042,37 @@ pub fn bound_heat_j(
             total_kj += molality * (h - metal - ligands * booked);
         }
     }
+    for (name, molality, _) in &parsed {
+        total_kj += molality * paired_hydroxide_kj(name, db_tag);
+    }
     total_kj * water_kg * 1000.0
+}
+
+/// Pairs of hydroxide with the metal of a strong base. The hydroxide balance
+/// counts free hydroxide only, so what goes into such a pair would look
+/// neutralised, and what comes out of it would come from nowhere.
+const PAIRED_HYDROXIDE: &[(&str, &str)] =
+    &[("CaOH+", "Ca+2"), ("SrOH+", "Sr+2"), ("BaOH+", "Ba+2")];
+
+/// Enthalpy, kJ, of a mole of such a pair beyond its metal ion; 0 for any
+/// other species. wateq4f states none, and minteq.v4 has the NIST values.
+/// Where the strong solutions were measured, pairing is part of that heat.
+fn paired_hydroxide_kj(name: &str, db_tag: &str) -> f64 {
+    let Some((_, metal)) = PAIRED_HYDROXIDE.iter().find(|(pair, _)| *pair == name) else {
+        return 0.0;
+    };
+    let stated = |tag: &str| {
+        derived::index_for(tag)
+            .species_delta_h_kj
+            .get(name)
+            .copied()
+            .filter(|kj| *kj != 0.0)
+    };
+    (!electrolyte::heat_was_measured(metal, "OH-"))
+        .then(|| stated(db_tag).or_else(|| stated("minteq.v4")))
+        .flatten()
+        .or_else(|| aqueous_enthalpy("OH-", db_tag))
+        .unwrap_or(0.0)
 }
 
 /// Ligands of [`bound_heat_j`]: the element state the databases total them
@@ -1436,14 +1477,20 @@ fn quote_changes(
     //
     // A reaction makes hydroxide too: permanganate without acid takes its
     // hydrogen ions from water. Then the ions before the step carried no more
-    // charge than the hydroxide that was there, unlike the bare `Na+`.
+    // charge than the hydroxide that was there, unlike the bare `Na+`. Some of
+    // it may have been paired with its metal, and the ledger has it all.
     const HYDROXIDE_FROM_A_REAGENT: f64 = 1e-3;
     if d_oh > HYDROXIDE_FROM_A_REAGENT {
         let supplied = delta.iter().any(|((key, _), moved)| {
             *moved < -NEGLIGIBLE
                 && (hydroxide_equivalents(key, db_tag) > 0.0 || is_basic_solid(key))
         });
-        let coherent = ionic_charge(before) - oh_before <= HYDROXIDE_FROM_A_REAGENT;
+        let base: f64 = before
+            .iter()
+            .filter(|p| p.phase == Phase::Aqueous && p.species.0 == species::BASE_EQUIVALENTS)
+            .map(|p| p.moles.0)
+            .sum();
+        let coherent = ionic_charge(before) - oh_before.max(base) <= HYDROXIDE_FROM_A_REAGENT;
         // A strong carbonate makes more than that by hydrolysis alone. Such
         // hydroxide has the charge of the other ions behind it: what they
         // moved adds up to it. A bare cation was there before and moved none.

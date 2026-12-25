@@ -2180,3 +2180,151 @@ wait 10min
 [[case.amount]]
 species = "Al"
 min = 0.0175
+
+[[case]]
+id = "strontium-oxide-in-water"
+status = "holds"
+why = "SrO + H2O gives Sr2+ and 2 OH-: -128.0 kJ/mol from the NBS formation enthalpies, so 0.005 mol warm 100 mL by 1.5 K. 0.1 mol/L of hydroxide is about pH 12.9."
+script = """
+add v1 water 100mL
+add v1 SrO 0.005mol
+"""
+text = ["pH 12."]
+celsius = { min = 26.2, max = 26.9 }
+[[case.amount]]
+species = "SrO"
+max = 1e-06
+
+[[case]]
+id = "potassium-oxide-in-water"
+status = "holds"
+why = "K2O + H2O gives 2 KOH in solution: -317.4 kJ/mol from the NBS formation enthalpies, so 0.01 mol warm 100 mL by about 7.5 K."
+script = """
+add v1 water 100mL
+add v1 K2O 0.01mol
+"""
+celsius = { min = 31.6, max = 33.0 }
+[[case.amount]]
+species = "K+"
+min = 0.0199
+max = 0.0201
+
+[[case]]
+id = "potassium-oxide-neutralised"
+status = "holds"
+why = "Two hydroxide per oxide: 0.01 mol of potassium oxide use up 0.02 mol of hydrochloric acid exactly."
+script = """
+add v1 water 100mL
+add v1 HCl 0.02mol
+add v1 K2O 0.01mol
+"""
+absent = ["pH 13.", "pH 12.", "pH 1.", "pH 2."]
+[[case.amount]]
+species = "K+"
+min = 0.0199
+max = 0.0201
+
+[[case]]
+id = "phosphorus-oxide-in-water"
+status = "holds"
+why = "P4O10 + 6 H2O gives 4 H3PO4 in solution: -454 kJ/mol from the NBS formation enthalpies, so 0.005 mol warm 100 mL by about 5.4 K. 0.2 mol/L of phosphoric acid (pKa 2.15) is pH 1.4 to 1.6."
+script = """
+add v1 water 100mL
+add v1 P4O10 0.005mol
+"""
+text = ["pH 1."]
+celsius = { min = 29.7, max = 30.9 }
+[[case.amount]]
+species = "P4O10"
+max = 1e-06
+
+[[case]]
+id = "sulfur-trioxide-makes-sulfate"
+status = "holds"
+why = "SO3 + H2O gives sulfuric acid, whose sulfate falls with barium, mole for mole."
+script = """
+add v1 water 100mL
+add v1 BaCl2 0.01mol
+add v1 SO3 0.01mol
+"""
+[[case.amount]]
+species = "BaSO4"
+min = 0.0095
+max = 0.0101
+
+[[case]]
+id = "sulfur-trioxide-warms-water"
+status = "holds"
+why = "SO3 to sulfuric acid in 500 waters: -150 kJ/mol from the NBS table, so 0.01 mol warm 100 mL by 3.6 K. 0.1 mol/L of sulfuric acid is about pH 1."
+script = """
+add v1 water 100mL
+add v1 SO3 0.01mol
+"""
+celsius = { min = 28.1, max = 29.1 }
+
+[[case]]
+id = "chromium-oxide-is-a-strong-acid"
+status = "holds"
+why = "CrO3 + H2O gives hydrogen chromate and one proton (first step strong, the second pKa about 6.5): 0.1 mol/L is about pH 1. Its heat, from the NBS formation enthalpies, is only -3 to -13 kJ/mol."
+script = """
+add v1 water 100mL
+add v1 CrO3 0.01mol
+"""
+text = ["pH 1."]
+celsius = { min = 24.9, max = 25.5 }
+[[case.amount]]
+species = "CrO3"
+max = 1e-06
+
+[[case]]
+id = "chromium-oxide-in-lye-is-chromate"
+status = "holds"
+why = "Two hydroxide per chromium(VI) make yellow chromate; with a little lye to spare the solution stays alkaline."
+script = """
+add v1 water 100mL
+add v1 NaOH 0.025mol
+add v1 CrO3 0.01mol
+"""
+[[case.amount]]
+species = "CrO4-2"
+min = 0.0098
+max = 0.0101
+
+[[case]]
+id = "strontium-hydroxide-crystals-beside-their-solution"
+status = "holds"
+why = "Seidell 1919 has 0.0662 mol/kg at 20 C and 0.0977 at 30 C, so about 0.077 at 24 C. The octahydrate takes up 59.8 kJ/mol as it dissolves (NBS formation enthalpies): 7.8 mmol cool 100 mL by 1.1 K."
+script = """
+add v1 water 100mL
+add v1 Sr(OH)2·8H2O 0.02mol
+"""
+celsius = { min = 23.6, max = 24.2 }
+[[case.amount]]
+species = "Sr+2"
+min = 0.0074
+max = 0.0082
+
+[[case]]
+id = "barium-hydroxide-crystals-beside-their-solution"
+status = "holds"
+why = "Seidell 1919 has 38.9 g of Ba(OH)2 per kg of water at 20 C and 55.9 at 30 C: 0.24 mol/kg near 21.6 C. The octahydrate takes up 57.9 kJ/mol as it dissolves (NBS formation enthalpies): 25 mmol cool 100 mL by 3.4 K."
+script = """
+add v1 water 100mL
+add v1 Ba(OH)2·8H2O 0.03mol
+"""
+celsius = { min = 21.2, max = 22.1 }
+[[case.amount]]
+species = "Ba+2"
+min = 0.0238
+max = 0.0258
+
+[[case]]
+id = "barium-sulfate-from-barium-hydroxide-warms"
+status = "holds"
+why = "Ba2+ + SO4 2- gives 26.3 kJ/mol and sodium sulfate 2.4 as it dissolves (NBS formation enthalpies): 9 mmol bring the solution, which the crystals had cooled by 1.2 K, up again by 0.6 K."
+script = """
+add v1 water 100mL
+add v1 Ba(OH)2·8H2O 0.009mol
+add v1 Na2SO4 0.009mol
+"""
+celsius = { min = 24.2, max = 24.7 }

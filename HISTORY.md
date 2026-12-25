@@ -15,6 +15,23 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ---
 
+## 2026-12-25
+
+**Five more oxides meet water.** Strontium, potassium, phosphorus(V), sulfur(VI) and
+chromium(VI) oxide, with heats from the NBS tables. The rule that made barium hydroxide
+now also takes products that are liquids, sulfuric and phosphoric acid. Chromium(VI) oxide
+has no acid of its own to become and dissolves as chromate and protons. The oxides that
+leave strong lye or acid carry a hazard class; sodium, lithium and barium oxide had none.
+
+**A neat liquid acid gives its heat of dissolving** wherever its formation enthalpy is
+known. Phosphoric acid had none.
+
+**Hydroxide paired with its metal counts.** BaOH+ and SrOH+ were left out of two sums.
+The solubility let 15 % too much strontium hydroxide in, a little in each round, and the
+heat balance took the hydroxide for neutralised, so that the crystals warmed the water they
+should cool. Barium sulfate falling from barium hydroxide now has its heat. The pairs are
+priced by minteq.v4, which has the NIST values.
+
 ## 2026-12-24
 
 **Aluminium and its oxide skin.** Aluminium was left out of the activity series, so foil

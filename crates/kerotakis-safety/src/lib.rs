@@ -123,7 +123,7 @@ pub fn handling_hazards(species_key: &str) -> &'static [HandlingHazard] {
         // carcinogenic to humans (Group 1). The classification is of the
         // hexavalent element, so the dissolved ions a solved vessel books
         // the bottles as carry it too.
-        "K2Cr2O7" | "K2CrO4" | "Cr2O7-2" | "CrO4-2" | "HCrO4-" => &[Carcinogen],
+        "K2Cr2O7" | "K2CrO4" | "Cr2O7-2" | "CrO4-2" | "HCrO4-" | "CrO3" => &[Carcinogen],
         // The same monograph names lead chromate among the evaluated
         // chromium(VI) compounds; the sparingly soluble silver and barium
         // chromates are hexavalent chromium too, and the classification is of
@@ -468,6 +468,15 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
 
         // ── water-reactive ────────────────────────────────────────
         "CaO" => &[WaterReactive],
+        // The oxides `oxide_hydration` turns into strong lye or acid (ICSC
+        // 0769, 0545 and 1202: "reacts violently with water"). Boron oxide
+        // takes water up too, but calmly, to a weak acid.
+        "Li2O" | "Na2O" | "K2O" | "SrO" => &[BaseStrong, WaterReactive],
+        "BaO" => &[BaseStrong, WaterReactive, ToxicSoluble],
+        "P4O10" | "SO3" => &[AcidStrong, WaterReactive],
+        "Sr(OH)2" => &[BaseStrong],
+        // ICSC 1194: a strong oxidant whose solution is a strong acid.
+        "CrO3" => &[OxidizerStrong, ToxicSoluble, AcidStrong],
 
         // ── ammonia / amines ──────────────────────────────────────
         "NH3" => &[AmmoniaAmines],
@@ -1535,7 +1544,11 @@ pub fn assess_exposures<'a>(
                         severity: Severity::Caution,
                         rule: WATER_REACTIVE_SLAKING.rule.to_string(),
                         hazard: "this substance reacts violently with water, releasing a large amount of heat".to_string(),
-                        real_world: "Quicklime (CaO) in water can reach 100 °C and cause severe burns. Always add the solid to the water slowly, never the reverse.".to_string(),
+                        real_world: if reactive.key == "CaO" {
+"Quicklime (CaO) in water can reach 100 °C and cause severe burns. Always add the solid to the water slowly, never the reverse."
+} else {
+"Oxides that take up water, such as sodium, barium or phosphorus(V) oxide, can make it boil and spatter, and leave strong lye or acid. Add small portions to much cold water, never water to the oxide, and wear goggles and gloves."
+}.to_string(),
                         species: [reactive.key.to_string(), water.key.to_string()],
                         locations: [reactive.location.to_string(), water.location.to_string()],
                     }
