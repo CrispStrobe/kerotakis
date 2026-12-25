@@ -12075,15 +12075,20 @@ impl PhreeqcEquilibrator {
     /// where hardly any water is left free. Boiling point and heat of
     /// dilution are read off measurements elsewhere (`electrolyte.rs`), and
     /// `activity_range` withdraws the pH. Not for anything that may leave as
-    /// a solid or a gas: added water would keep it in solution.
+    /// a solid or a gas: added water would keep it in solution. A trace of a
+    /// gas from the air does not count where, as strong as it is, it would
+    /// still not come out.
     fn pose_from_within_reach(
         &mut self,
         vessel: &Vessel,
         problem: &Problem,
         db_tag: &str,
     ) -> Option<(SolveOutput, PeAuthority, f64)> {
+        let of_the_air = |(name, moles, _): &(String, f64, f64)| {
+            *moles <= 0.0 && problem.external_gases.iter().any(|gas| gas.phase == *name)
+        };
         if problem.kgw <= 0.0
-            || !problem.phases.is_empty()
+            || !problem.phases.iter().all(of_the_air)
             || !problem.gases.is_empty()
             || !problem.surfaces.is_empty()
             || !problem.exchanges.is_empty()
@@ -12103,6 +12108,18 @@ impl PhreeqcEquilibrator {
             let Ok(mut out) = self.run_raw(db_tag, &input) else {
                 continue;
             };
+            // What a gas is made of in solution may be two ions, and each is
+            // stronger by the factor.
+            let saturation = parse_saturation_indices(&out.report);
+            let stays = |(name, _, target): &(String, f64, f64)| {
+                saturation
+                    .iter()
+                    .find(|(phase, _)| phase == name)
+                    .is_none_or(|(_, index)| index + 2.0 * factor.log10() < *target)
+            };
+            if !weaker.phases.iter().all(stays) {
+                return None;
+            }
             strengthen(
                 &mut out.selected,
                 &problem.elements,
