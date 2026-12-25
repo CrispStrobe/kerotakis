@@ -620,6 +620,7 @@ fn fixed_gap_reasons() -> Vec<(&'static str, String)> {
             "bench/electrolyse.rs",
             include_str!("../src/bench/electrolyse.rs"),
         ),
+        ("bench/gas.rs", include_str!("../src/bench/gas.rs")),
         (
             "bench/separation.rs",
             include_str!("../src/bench/separation.rs"),
