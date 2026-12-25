@@ -468,14 +468,26 @@ NBS Circular 500 (1952), read on the page images; kcal/mol, the first and last s
 
 | Salt | Page | Waters | Values | Endless dilution | From |
 |---|---|---|---|---|---|
-| CuCl2 | 208 | 10 to 2000 | −55.48 to −61.40 | −61.71 | 0.31 further, as the chlorides of magnesium and calcium |
+| CuCl2 | 208 | 10 to 400 | −55.48 to −60.94 | −61.175 | 5.00 kJ beyond 100 waters, the ions against that solution in the NBS tables of 1982, p. 2-154 |
 | Mn(NO3)2 | 278–279 | 2.5 to 1000 | −142.58 to −151.65 | −151.88 | 0.23 further, as the nitrates of magnesium and calcium |
 | NH4CH3COO | 143 | 5 to 400 | −146.97 to −148.10 | −148.28 | 0.18 further, as the acetates of sodium and potassium |
 | Zn(CH3COO)2 | 187 | 50 to 800 | −264.30 to −267.90 | −269.44 | 6.44 kJ further, the ions against 800 waters in the NBS tables of 1982, p. 2-143 |
 | (NH4)2SO4 | 69 | 20 to 300 | −280.47 to −280.135 | −280.38 | the ions of the same work |
 | Pb(NO3)2 | 162 | 400 | −100.10 | −98.905 | 5.0 kJ further, the NBS tables of 1982, p. 2-120 |
 
-The first four series do not meet the ions of the same work: they and the ions come from different measurements (copper chloride 3 kcal apart). Only differences within a series are used, so that does not matter; what has to be found is how much is left after the thinnest solution. Copper chloride had been left out for that reason.
+The first four series do not meet the ions of the same work: they and the ions come from different measurements (copper chloride 3 kcal apart). Only differences within a series are used, so that does not matter; what has to be found is how much is left after the thinnest solution. Copper chloride had been left out for that reason; its solutions in 1000 and 2000 waters, which lie up to 0.9 kJ below the end taken here, still are.
+
+Three more, among them the iron chlorides, because a reaction that goes from a pair without a row to one with a row is out of balance (iron(III) chloride etches copper):
+
+| Salt | Page | Waters | Values | Endless dilution |
+|---|---|---|---|---|
+| FeCl2 | NBS 1982, 2-177 | 25 to 500 | −98.58 to −100.32 | −101.195, printed |
+| NiSO4 | 248 | 200 to 50000 | −230.30 to −231.14 | −232.2, printed |
+| FeCl3 | NBS 1982, 2-178 | 600 | −126.89 | −130.59: the ions, less the hydrolysis (3.8 kJ/mol) that the bench books by itself |
+
+Dissolving iron(III) chloride gave 147 kJ/mol and gives 131.5; measured are 131.4 (NBS 1982, 600 waters) and 132.6 (Thomsen). Etching copper with it gave 17 kJ per mole of copper and gives 31; the measured solutions make 39 (iron(II) and copper chloride in 100 waters, NBS 1982).
+
+**What did not work.** A pair without a row counts as holding no heat. Two stand-ins were tried on the rows there are, in kJ per equivalent at 1 equivalent per kg: the Debye–Hückel law misses by 2.4 and one share for each ion, each salt predicted from the others, by 2.1, where nothing at all misses by 2.5 to 2.6. Neither is used.
 
 Ammonium sulfate with 10 waters and lead nitrate with 40 to 200 are Thomsen's (*Thermochemistry*, 1908, pp. 86–87).
 
@@ -483,13 +495,14 @@ Ammonium sulfate with 10 waters and lead nitrate with 40 to 200 are Thomsen's (*
 
 | Crystal | Waters | Before | Now | Measured |
 |---|---|---|---|---|
-| CuCl2 | 600 | 48.2 | 45.5 | 46.4, Thomsen |
-| CuCl2·2H2O | 400 | 19.3 | 16.3 | 17.6, Thomsen |
+| CuCl2 | 600 | 48.2 | 47.3 | 46.4, Thomsen; 49.8, NBS 1982 |
+| CuCl2 | 25 | 48.2 | 35.3 | 35.6, NBS 1982 |
+| CuCl2·2H2O | 400 | 19.3 | 18.4 | 17.6, Thomsen; 19.4, NBS 1982 |
 | Zn(CH3COO)2·2H2O | 400 | 14.1 | 16.6 | 16.9, NBS 1982 |
 | (NH4)2SO4 | 400 | −6.3 | −7.2 | −9.9, Thomsen; −7.2, Circular 500 |
 | Pb(NO3)2 | 400 | −34.5 | −29.6 | −31.8, Thomsen; −30.6, NBS 1982 |
 
-30 g of copper chloride in 100 mL of water used to reach 50 °C and now reaches 42 °C.
+30 g of copper chloride in 100 mL of water used to reach 50 °C and now reaches 44 °C.
 
 ## Zinc ammines (2026-12-25)
 

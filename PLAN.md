@@ -3368,9 +3368,10 @@ listed for one experiment.
       point of their own and keep the general limit of -21.1 C. Done: the
       dihydrate of salt forms below 0.1 C, and one mixture (sodium and potassium
       chloride) stops where it was measured to.
-- [x] **Heats of dilution for more salts** (2026-12-25, six from NBS Circular 500:
-      copper chloride, ammonium sulfate and acetate, zinc acetate, the nitrates of
-      lead and manganese; `docs/constants-checked-20261223.md`). Ammonium acetate and
+- [x] **Heats of dilution for more salts** (2026-12-25, nine: both iron
+      chlorides, nickel sulfate, copper chloride, ammonium sulfate and acetate, zinc acetate, the nitrates of
+      lead and manganese; `docs/constants-checked-20261223.md`). Neither the
+      Debye-Hueckel law nor shares for each ion can stand in for a pair without a row. Ammonium acetate and
       manganese nitrate are not on the shelf yet, but their ions meet.
 - [ ] **Zinc hydroxide in ammonia, second part.** The ammines have the NBS constants
       since 2026-12-25; still, 1.9 N ammonia dissolves 0.013 mol/L of the fresh hydroxide

@@ -21,9 +21,11 @@ counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-
   dilution. Melting and setting close to 0.01 g and a degree.
 - **Heats of dilution for eleven more salts** (copper sulfate and nitrate, nickel
   chloride, manganese sulfate, strontium chloride and nitrate, zinc nitrate,
-  soda, potash, potassium acetate and thiocyanate), and then six: copper
+  soda, potash, potassium acetate and thiocyanate), and then nine: copper
   chloride, ammonium sulfate and acetate, zinc acetate, lead and manganese
-  nitrate. 30 g of copper chloride in 100 mL reach 42 °C and no longer 50.
+  nitrate, then the iron chlorides and nickel sulfate. 30 g of copper chloride
+  in 100 mL reach 44 °C and no longer 50; iron(III) chloride gives 131 kJ/mol
+  as measured, where it gave 147.
 - **Solutions that cool as they stand set their crystals.** Seven salts
   (potassium and sodium nitrate, potassium bromide, iodide and permanganate,
   silver and lead nitrate) did so only when cooled by hand: hot saturated
