@@ -245,3 +245,40 @@ fn every_lowest_freezing_point_has_a_heat() {
         );
     }
 }
+
+/// 3 g of ammonium chloride in 5 mL is all dissolved above 70 °C. Cooled by
+/// 800 J from 72 °C it comes out, warms the solution, and leaves it as strong
+/// as its measured curve says.
+#[test]
+fn hot_ammonium_chloride_solution_deposits_crystals_and_is_warmed_by_them() {
+    let mut v = Vessel::new(VesselId(0), "tube");
+    v.deposit(
+        SpeciesId::new("water"),
+        Moles(5.0 / constants::WATER_MOLAR_MASS_G_PER_MOL),
+        Phase::Liquid,
+    );
+    v.deposit(SpeciesId::new("NH4+"), Moles(0.0561), Phase::Aqueous);
+    v.deposit(SpeciesId::new("Cl-"), Moles(0.0561), Phase::Aqueous);
+    v.temperature = Kelvin(345.15);
+    let held = hmix::settled_heat(&v).unwrap();
+    v.set_solution_heat(held);
+    let from = v.temperature.0;
+    let without_crystals = v.temperature_after(-800.0);
+    let mut bench = Bench::new();
+    bench.vessels[0] = v;
+    cool(&mut bench, &mut stack(), 800.0);
+    let v = &bench.vessels[0];
+    let crystals = moles(v, "NH4Cl", Phase::Solid);
+    assert!(crystals > 0.01, "{crystals}");
+    let t = v.temperature.0;
+    assert!(t < from && t > without_crystals + 2.0, "{t}");
+    let holds = crystallisation::curve_for("NH4Cl")
+        .unwrap()
+        .capacity_mol(water_g(v), t)
+        .unwrap();
+    let dissolved = moles(v, "NH4+", Phase::Aqueous);
+    assert!(
+        (dissolved / holds - 1.0).abs() < 0.03,
+        "{dissolved} {holds}"
+    );
+}

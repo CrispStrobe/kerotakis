@@ -460,4 +460,37 @@ For seven crystals no heat was found for a solution as strong as their melt. The
 
 Zinc nitrate tests the rule, because nothing about its melting was used: it takes up 42.7 kJ/mol where 38.6 was measured in the same table, 11 % too much. Sodium acetate takes up 36.9; the table has no value for it.
 
-Limits. The melting points are the registry's. For seven of the nine salts the solubility at that temperature is a little under the strength of the crystal, so some dry salt is left beside the melt; the lower hydrates that lie there in truth are not on the shelf, except for calcium chloride. Disodium phosphate melts at 42 °C, where its curve reaches the strength of its crystal; 36 °C was measured. The heat capacity of a thiosulfate melt is that of its water alone. Circular 500 values for copper(II) chloride do not agree with its own ions and were left out.
+Limits. The melting points are the registry's. For seven of the nine salts the solubility at that temperature is a little under the strength of the crystal, so some dry salt is left beside the melt; the lower hydrates that lie there in truth are not on the shelf, except for calcium chloride. Disodium phosphate melts at 42 °C, where its curve reaches the strength of its crystal; 36 °C was measured. The heat capacity of a thiosulfate melt is that of its water alone.
+
+## Six more salts with their heats of dilution (2026-12-25)
+
+NBS Circular 500 (1952), read on the page images; kcal/mol, the first and last solution of each row and the end it is joined to:
+
+| Salt | Page | Waters | Values | Endless dilution | From |
+|---|---|---|---|---|---|
+| CuCl2 | 208 | 10 to 2000 | −55.48 to −61.40 | −61.71 | 0.31 further, as the chlorides of magnesium and calcium |
+| Mn(NO3)2 | 278–279 | 2.5 to 1000 | −142.58 to −151.65 | −151.88 | 0.23 further, as the nitrates of magnesium and calcium |
+| NH4CH3COO | 143 | 5 to 400 | −146.97 to −148.10 | −148.28 | 0.18 further, as the acetates of sodium and potassium |
+| Zn(CH3COO)2 | 187 | 50 to 800 | −264.30 to −267.90 | −269.44 | 6.44 kJ further, the ions against 800 waters in the NBS tables of 1982, p. 2-143 |
+| (NH4)2SO4 | 69 | 20 to 300 | −280.47 to −280.135 | −280.38 | the ions of the same work |
+| Pb(NO3)2 | 162 | 400 | −100.10 | −98.905 | 5.0 kJ further, the NBS tables of 1982, p. 2-120 |
+
+The first four series do not meet the ions of the same work: they and the ions come from different measurements (copper chloride 3 kcal apart). Only differences within a series are used, so that does not matter; what has to be found is how much is left after the thinnest solution. Copper chloride had been left out for that reason.
+
+Ammonium sulfate with 10 waters and lead nitrate with 40 to 200 are Thomsen's (*Thermochemistry*, 1908, pp. 86–87).
+
+**Check** with heats of solution that were not used, kJ/mol given off when the bench dissolves the crystal:
+
+| Crystal | Waters | Before | Now | Measured |
+|---|---|---|---|---|
+| CuCl2 | 600 | 48.2 | 45.5 | 46.4, Thomsen |
+| CuCl2·2H2O | 400 | 19.3 | 16.3 | 17.6, Thomsen |
+| Zn(CH3COO)2·2H2O | 400 | 14.1 | 16.6 | 16.9, NBS 1982 |
+| (NH4)2SO4 | 400 | −6.3 | −7.2 | −9.9, Thomsen; −7.2, Circular 500 |
+| Pb(NO3)2 | 400 | −34.5 | −29.6 | −31.8, Thomsen; −30.6, NBS 1982 |
+
+30 g of copper chloride in 100 mL of water used to reach 50 °C and now reaches 42 °C.
+
+## Zinc ammines (2026-12-25)
+
+The four constants are differences of formation Gibbs energies in the NBS tables of 1982 (pp. 2-138 and 2-141): log K 2.13, 4.37, 6.61 and 8.56. They replace those of llnl.dat (2.05, 4.26, 6.47 and 8.37). The heat of the fourth was already from the same tables. Ammonia still dissolves too little zinc hydroxide: 0.013 mol/L at 1.9 N, where 0.062 was measured; another preparation gave 0.089 at 1.3 N (Bonsdorff 1904, in Seidell 1919, p. 752).

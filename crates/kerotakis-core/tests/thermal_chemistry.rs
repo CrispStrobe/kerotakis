@@ -81,24 +81,15 @@ fn nh4cl_measured_solubility_and_cooling_crystallisation() {
     let chilled = dissolves(&v);
     assert!(chilled > 0.028 && chilled < 0.035, "{chilled}");
 
-    // A hot solution that cools crystallises white NH4Cl and releases heat.
-    let mut v = vessel("tube");
-    water(&mut v, 5.0);
-    v.deposit(SpeciesId::new("NH4+"), Moles(0.0561), Phase::Aqueous);
-    v.deposit(SpeciesId::new("Cl-"), Moles(0.0561), Phase::Aqueous);
-    // 60 g per 100 g of water is all dissolved above 70 C.
-    v.temperature = Kelvin(345.15);
-    // What a solution of this strength holds against endless dilution.
-    let held = kerotakis_core::hmix::settled_heat(&v).unwrap();
-    v.set_solution_heat(held);
-    let from = v.temperature.0;
-    let mut end = v.clone();
-    end.temperature = Kelvin(v.temperature_after(-800.0));
-    let cooled = kerotakis_core::hmix::let_crystals_out(&mut end);
-    let moles: f64 = cooled.iter().map(|out| out.moles.0).sum();
-    assert!(moles > 0.01, "{cooled:?}");
-    assert!(end.temperature.0 < from, "{}", end.temperature.0);
-    assert!(end.temperature.0 > v.temperature_after(-800.0));
+    // Cooled, the salt comes out by the brine database; that is tested with it
+    // (`kno3_cooling`). Here: a solution with crystals in it is read as one.
+    let mut end = vessel("tube");
+    water(&mut end, 5.0);
+    end.deposit(SpeciesId::new("NH4+"), Moles(0.0561), Phase::Aqueous);
+    end.deposit(SpeciesId::new("Cl-"), Moles(0.0561), Phase::Aqueous);
+    end.temperature = Kelvin(318.15);
+    let curve = crystallisation::curve_for("NH4Cl").expect("NH4Cl curve");
+    crystallisation::apply(&mut end, curve, 0.01);
     assert!(crystallisation::holds_solid(&end, "NH4Cl"));
     // Oxygen/hydrolysis traces from the aqueous solver must not make the
     // saturated NH4Cl solution refuse as non-binary.
