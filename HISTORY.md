@@ -47,6 +47,11 @@ a wait must be walked in small steps while a melt sets, or the room takes too li
 crystal whose curve crosses its own strength melts at that point sharply, which has to be
 its melting point or heat is lost.
 
+**Hot solutions left standing crystallise, whatever the salt.** Potassium nitrate and six
+more kept a solubility ledger of their own that only the `cool` command asked; left to cool
+in the room they stayed dissolved at two and a half times their limit. Their points now feed
+the common table. Found by reading a lesson's output after changing it.
+
 **An answer no longer depends on what was solved before.** A solve that holds an element
 in one oxidation state redefines species in the engine, and such definitions stay for the
 life of an engine instance. One instance served all of them, so the pin of an earlier solve

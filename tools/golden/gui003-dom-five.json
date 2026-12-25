@@ -3,7 +3,7 @@
     "lesson": "cabbage-rainbow",
     "vessels": [
       {
-        "boiling-k": "373.25",
+        "boiling-k": "373.32",
         "temperature-k": "298.15",
         "vessel-id": "0",
         "label": "beaker v1: The liquid is red and clear, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days.",
@@ -49,14 +49,14 @@
       },
       {
         "boiling-k": "373.55",
-        "temperature-k": "300.31",
+        "temperature-k": "300.34",
         "vessel-id": "3",
         "label": "beaker v4: The liquid is yellow-green and clear, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days.",
         "liquids": [
           {
             "species": "solution",
-            "srgb": "51,134,128",
-            "volume-l": "0.110039"
+            "srgb": "50,134,128",
+            "volume-l": "0.110040"
           }
         ],
         "solids": [],

@@ -287,8 +287,9 @@ intro.2 = "Here is the same thing in a beaker. The click is a single crystal dro
 part.1 = "Make the solution the way the pouch is made: a lot of salt into hot water."
 part.2 = "Now leave it on the bench until it is as cool as the room, far past where it should have crystallised. In a real pouch this is the state you carry around in your coat all winter: liquid, cold, and loaded. The bench says how far past its limit the solution is, and that it is waiting."
 part.3 = "Drop in one small crystal of sodium acetate trihydrate, a tenth of a gram. It is what the solution would like to become, and now it has something to begin on. Look at the thermometer."
-part.4 = "Most hand warmers go further than this one, up to about 58 °C, because they hold less water that has to be warmed along with the crystals. At 58 °C it stops: there the crystals melt in their own water, and that is also how the pouch is charged again, in a pan of hot water."
-part.5 = "Compare this with borax, one lesson over: same idea, a solution past its limit on cooling, but borax does not wait. Its crystals start by themselves."
+part.4 = "That beaker got warm, but a pouch gets hot. It holds much less water: it is filled with the crystals themselves. Put 50 g of them into a second beaker and charge it like a pouch in a pan of hot water. At 58 °C the crystals melt in the water they are built with. Then let it cool to the room."
+part.5 = "One small crystal again. This time the thermometer goes up to 58 °C, and twenty minutes later it still stands there: while part of the melt is liquid, the crystals that form replace the heat the room takes away."
+part.6 = "Compare this with borax, one lesson over: same idea, a solution past its limit on cooling, but borax does not wait. Its crystals start by themselves."
 boundary = "What this does not model: the click itself. How a bent metal disc starts the first crystal, and how fast the crystals run through the pouch, is not computed. They are simply there at the end of the step."
 
 ["hard-water-soap-boundary"]
