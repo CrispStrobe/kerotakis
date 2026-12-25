@@ -2589,3 +2589,52 @@ add v1 NaOH 0.3mol
 add v1 ZnSO4 0.004mol
 """
 ph = { min = 13.3, max = 15.0 }
+
+[[case]]
+id = "little-iron-sulfate-in-strong-potash"
+status = "holds"
+why = "0.002 mol of iron(II) can take up at most 0.004 mol of base from 0.5 mol of carbonate, so the pH falls by some tenths at most. Potash of this strength has about 12.6; ten times the acid (nitric, above) takes it to 11.4."
+script = """
+add v1 water 100mL
+add v1 K2CO3 0.5mol
+add v1 FeSO4 0.002mol
+"""
+celsius = { min = 50.0, max = 70.0 }
+ph = { min = 11.9, max = 12.9 }
+
+[[case]]
+id = "little-manganese-sulfate-in-strong-potash"
+status = "holds"
+why = "Manganese(II) carbonate comes down and takes 0.002 of 0.5 mol of carbonate with it, which the pH does not show."
+script = """
+add v1 water 100mL
+add v1 K2CO3 0.5mol
+add v1 MnSO4 0.002mol
+"""
+celsius = { min = 50.0, max = 70.0 }
+ph = { min = 12.2, max = 12.9 }
+
+[[case]]
+id = "little-magnesium-chloride-in-strong-phosphate-brine"
+status = "holds"
+why = "A buffer of 0.05 and 0.05 mol, below 6.86 in strong salt. 0.002 mol of magnesium can bind 0.002 mol of it, which moves the ratio by 4 % and the pH by 0.02; the value is that of the same buffer without it."
+script = """
+add v1 water 100mL
+add v1 Na2HPO4 0.05mol
+add v1 NaH2PO4 0.05mol
+add v1 NaCl 0.3mol
+add v1 MgCl2 0.002mol
+"""
+ph = { min = 5.6, max = 6.4 }
+
+[[case]]
+id = "calcium-oxalate-comes-down-from-acid-brine"
+status = "holds"
+why = "Oxalic acid takes calcium out of a strong brine as it does from water, and sets strong acid free: up to 0.004 mol in 0.1 kg, a pH near 1.4, some tenths lower by the activity of a strong brine."
+script = """
+add v1 water 100mL
+add v1 NaCl 0.4mol
+add v1 H2C2O4 0.004mol
+add v1 CaCl2 0.002mol
+"""
+ph = { min = 0.7, max = 1.5 }

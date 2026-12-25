@@ -827,6 +827,9 @@
     "complexes": {
       "minteq.v4": [
         "Ba(Acetate)+"
+      ],
+      "pitzer": [
+        "Ba(Acetate)+"
       ]
     },
     "decision": "reported; s-block or background pair, not route-deciding",
@@ -872,6 +875,10 @@
         "BaCO3",
         "BaHCO3+"
       ],
+      "pitzer": [
+        "BaCO3",
+        "BaHCO3+"
+      ],
       "wateq4f": [
         "BaCO3",
         "BaHCO3+"
@@ -888,6 +895,11 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "Ba(Citrate)-",
+        "BaH(Citrate)",
+        "BaH2(Citrate)+"
+      ],
+      "pitzer": [
         "Ba(Citrate)-",
         "BaH(Citrate)",
         "BaH2(Citrate)+"
@@ -918,6 +930,9 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "Ba(Formate)+"
+      ],
+      "pitzer": [
         "Ba(Formate)+"
       ]
     },
@@ -1061,6 +1076,9 @@
     "registry_supplies_metal": true,
     "route_deciding": false,
     "complexes": {
+      "pitzer": [
+        "BaSO4"
+      ],
       "wateq4f": [
         "BaSO4"
       ]
@@ -1090,6 +1108,10 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "Ba(Tartarate)",
+        "BaH(Tartarate)+"
+      ],
+      "pitzer": [
         "Ba(Tartarate)",
         "BaH(Tartarate)+"
       ]
@@ -1315,6 +1337,9 @@
     "complexes": {
       "minteq.v4": [
         "Ca(Acetate)+"
+      ],
+      "pitzer": [
+        "Ca(Acetate)+"
       ]
     },
     "decision": "reported; s-block or background pair, not route-deciding",
@@ -1395,6 +1420,11 @@
         "Ca(Citrate)-",
         "CaH(Citrate)",
         "CaH2(Citrate)+"
+      ],
+      "pitzer": [
+        "Ca(Citrate)-",
+        "CaH(Citrate)",
+        "CaH2(Citrate)+"
       ]
     },
     "decision": "reported; s-block or background pair, not route-deciding",
@@ -1439,6 +1469,9 @@
       "minteq.v4": [
         "CaF+"
       ],
+      "pitzer": [
+        "CaF+"
+      ],
       "wateq4f": [
         "CaF+"
       ]
@@ -1454,6 +1487,9 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "Ca(Formate)+"
+      ],
+      "pitzer": [
         "Ca(Formate)+"
       ]
     },
@@ -1603,6 +1639,10 @@
       "minteq.v4": [
         "Ca(Oxalate)",
         "Ca(Oxalate)2-2"
+      ],
+      "pitzer": [
+        "Ca(Oxalate)",
+        "Ca(Oxalate)2-2"
       ]
     },
     "decision": "reported; s-block or background pair, not route-deciding",
@@ -1616,6 +1656,11 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "CaH2PO4+",
+        "CaHPO4",
+        "CaPO4-"
+      ],
+      "pitzer": [
         "CaH2PO4+",
         "CaHPO4",
         "CaPO4-"
@@ -1699,6 +1744,10 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "Ca(Tartarate)",
+        "CaH(Tartarate)+"
+      ],
+      "pitzer": [
         "Ca(Tartarate)",
         "CaH(Tartarate)+"
       ]
@@ -3861,6 +3910,9 @@
         "Fe(Acetate)+2",
         "Fe(Acetate)2+",
         "Fe(Acetate)3"
+      ],
+      "pitzer": [
+        "Fe(Acetate)+"
       ]
     },
     "decision": "routes to minteq.v4",
@@ -3874,6 +3926,10 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "FeHCO3+"
+      ],
+      "pitzer": [
+        "FeCO3",
         "FeHCO3+"
       ],
       "wateq4f": [
@@ -3896,6 +3952,10 @@
         "Fe(Citrate)-",
         "FeH(Citrate)",
         "FeH(Citrate)+"
+      ],
+      "pitzer": [
+        "Fe(Citrate)-",
+        "FeH(Citrate)"
       ]
     },
     "decision": "routes to minteq.v4",
@@ -3989,6 +4049,9 @@
         "FeF+2",
         "FeF2+",
         "FeF3"
+      ],
+      "pitzer": [
+        "FeF+"
       ],
       "wateq4f": [
         "FeF+",
@@ -4111,6 +4174,11 @@
         "FeOH+",
         "FeOH+2"
       ],
+      "pitzer": [
+        "Fe(OH)2",
+        "Fe(OH)3-",
+        "FeOH+"
+      ],
       "wateq4f": [
         "Fe(OH)2",
         "Fe(OH)2+",
@@ -4140,6 +4208,10 @@
         "Fe(Oxalate)2-2",
         "Fe(Oxalate)3-3",
         "Fe(Oxalate)3-4"
+      ],
+      "pitzer": [
+        "Fe(Oxalate)",
+        "Fe(Oxalate)2-2"
       ]
     },
     "decision": "routes to minteq.v4",
@@ -4157,6 +4229,10 @@
         "FeH2PO4+2",
         "FeHPO4",
         "FeHPO4+"
+      ],
+      "pitzer": [
+        "FeH2PO4+",
+        "FeHPO4"
       ],
       "wateq4f": [
         "FeH2PO4+",
@@ -4265,6 +4341,9 @@
       "minteq.v4": [
         "Fe(Tartarate)",
         "Fe(Tartarate)+"
+      ],
+      "pitzer": [
+        "Fe(Tartarate)"
       ]
     },
     "decision": "reported; background ligand, not route-deciding",
@@ -4822,6 +4901,9 @@
     "complexes": {
       "minteq.v4": [
         "Mg(Acetate)+"
+      ],
+      "pitzer": [
+        "Mg(Acetate)+"
       ]
     },
     "decision": "reported; s-block or background pair, not route-deciding",
@@ -4905,6 +4987,11 @@
         "Mg(Citrate)-",
         "MgH(Citrate)",
         "MgH2(Citrate)+"
+      ],
+      "pitzer": [
+        "Mg(Citrate)-",
+        "MgH(Citrate)",
+        "MgH2(Citrate)+"
       ]
     },
     "decision": "reported; s-block or background pair, not route-deciding",
@@ -4949,6 +5036,9 @@
       "minteq.v4": [
         "MgF+"
       ],
+      "pitzer": [
+        "MgF+"
+      ],
       "wateq4f": [
         "MgF+"
       ]
@@ -4964,6 +5054,9 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "Mg(Formate)+"
+      ],
+      "pitzer": [
         "Mg(Formate)+"
       ]
     },
@@ -5042,6 +5135,10 @@
       "minteq.v4": [
         "Mg(Oxalate)",
         "Mg(Oxalate)2-2"
+      ],
+      "pitzer": [
+        "Mg(Oxalate)",
+        "Mg(Oxalate)2-2"
       ]
     },
     "decision": "reported; s-block or background pair, not route-deciding",
@@ -5055,6 +5152,11 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "MgH2PO4+",
+        "MgHPO4",
+        "MgPO4-"
+      ],
+      "pitzer": [
         "MgH2PO4+",
         "MgHPO4",
         "MgPO4-"
@@ -5138,6 +5240,10 @@
       "minteq.v4": [
         "Mg(Tartarate)",
         "MgH(Tartarate)+"
+      ],
+      "pitzer": [
+        "Mg(Tartarate)",
+        "MgH(Tartarate)+"
       ]
     },
     "decision": "reported; s-block or background pair, not route-deciding",
@@ -5151,6 +5257,9 @@
     "route_deciding": true,
     "complexes": {
       "minteq.v4": [
+        "Mn(Acetate)+"
+      ],
+      "pitzer": [
         "Mn(Acetate)+"
       ]
     },
@@ -5181,6 +5290,10 @@
       "minteq.v4": [
         "MnHCO3+"
       ],
+      "pitzer": [
+        "MnCO3",
+        "MnHCO3+"
+      ],
       "wateq4f": [
         "MnCO3",
         "MnHCO3+"
@@ -5197,6 +5310,10 @@
     "route_deciding": true,
     "complexes": {
       "minteq.v4": [
+        "Mn(Citrate)-",
+        "MnH(Citrate)"
+      ],
+      "pitzer": [
         "Mn(Citrate)-",
         "MnH(Citrate)"
       ]
@@ -5265,6 +5382,9 @@
       "minteq.v4": [
         "MnF+"
       ],
+      "pitzer": [
+        "MnF+"
+      ],
       "wateq4f": [
         "MnF+"
       ]
@@ -5313,6 +5433,10 @@
         "Mn(NO3)2",
         "MnNO3+"
       ],
+      "pitzer": [
+        "Mn(NO3)2",
+        "MnNO3+"
+      ],
       "wateq4f": [
         "Mn(NO3)2"
       ]
@@ -5349,6 +5473,11 @@
         "MnO4-2",
         "MnOH+"
       ],
+      "pitzer": [
+        "Mn(OH)3-",
+        "Mn(OH)4-2",
+        "MnOH+"
+      ],
       "wateq4f": [
         "Mn(OH)3-",
         "MnO4-",
@@ -5367,6 +5496,10 @@
     "route_deciding": true,
     "complexes": {
       "minteq.v4": [
+        "Mn(Oxalate)",
+        "Mn(Oxalate)2-2"
+      ],
+      "pitzer": [
         "Mn(Oxalate)",
         "Mn(Oxalate)2-2"
       ]
@@ -5456,6 +5589,10 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "Mn(Tartarate)",
+        "MnH(Tartarate)+"
+      ],
+      "pitzer": [
         "Mn(Tartarate)",
         "MnH(Tartarate)+"
       ]
@@ -6892,6 +7029,9 @@
     "complexes": {
       "minteq.v4": [
         "Sr(Acetate)+"
+      ],
+      "pitzer": [
+        "Sr(Acetate)+"
       ]
     },
     "decision": "reported; s-block or background pair, not route-deciding",
@@ -6955,6 +7095,11 @@
         "Sr(Citrate)-",
         "SrH(Citrate)",
         "SrH2(Citrate)+"
+      ],
+      "pitzer": [
+        "Sr(Citrate)-",
+        "SrH(Citrate)",
+        "SrH2(Citrate)+"
       ]
     },
     "decision": "reported; s-block or background pair, not route-deciding",
@@ -6984,6 +7129,9 @@
     "complexes": {
       "minteq.v4": [
         "SrF+"
+      ],
+      "pitzer": [
+        "SrF+"
       ]
     },
     "decision": "reported; s-block or background pair, not route-deciding",
@@ -6997,6 +7145,9 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "Sr(Formate)+"
+      ],
+      "pitzer": [
         "Sr(Formate)+"
       ]
     },
@@ -7083,6 +7234,9 @@
       "minteq.v4": [
         "SrOH+"
       ],
+      "pitzer": [
+        "SrOH+"
+      ],
       "wateq4f": [
         "SrOH+"
       ]
@@ -7100,6 +7254,10 @@
       "minteq.v4": [
         "Sr(Oxalate)",
         "Sr(Oxalate)2-2"
+      ],
+      "pitzer": [
+        "Sr(Oxalate)",
+        "Sr(Oxalate)2-2"
       ]
     },
     "decision": "reported; s-block or background pair, not route-deciding",
@@ -7113,6 +7271,10 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "SrH2PO4+",
+        "SrHPO4"
+      ],
+      "pitzer": [
         "SrH2PO4+",
         "SrHPO4"
       ]
@@ -7159,6 +7321,10 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "Sr(Tartarate)",
+        "SrH(Tartarate)+"
+      ],
+      "pitzer": [
         "Sr(Tartarate)",
         "SrH(Tartarate)+"
       ]

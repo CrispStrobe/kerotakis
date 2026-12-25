@@ -373,9 +373,9 @@
   {
     "solid": "BaCO3",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Witherite",
+    "reason": "PHREEQC phase saturation, delta_h 2.941 kJ/mol; solid priced"
   },
   {
     "solid": "BaCl2",
@@ -562,9 +562,9 @@
   {
     "solid": "Ca3(PO4)2",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Ca3(PO4)2(beta)",
+    "reason": "PHREEQC phase saturation, delta_h 54.000 kJ/mol; solid priced"
   },
   {
     "solid": "CaCO3",
@@ -940,9 +940,9 @@
   {
     "solid": "Fe(OH)2",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Fe(OH)2",
+    "reason": "PHREEQC phase saturation, delta_h -0.000 kJ/mol; solid priced"
   },
   {
     "solid": "Fe(OH)3",
@@ -3040,9 +3040,9 @@
   {
     "solid": "hydroxylapatite",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Hydroxyapatite",
+    "reason": "PHREEQC phase saturation, delta_h -151.273 kJ/mol; solid priced"
   },
   {
     "solid": "iron_ii_ferrocyanide",
@@ -3229,9 +3229,9 @@
   {
     "solid": "octacalcium_phosphate",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "solubility-only",
+    "phase": "Ca4H(PO4)3:3H2O",
+    "reason": "PHREEQC phase saturation, but the solid is unpriced (octacalcium_phosphate: the reviewed phase states an exact-zero enthalpy placeholder)"
   },
   {
     "solid": "overburned_anhydrite",

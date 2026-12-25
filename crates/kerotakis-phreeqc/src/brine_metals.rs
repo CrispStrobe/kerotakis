@@ -53,33 +53,15 @@ pub fn elements() -> impl Iterator<Item = &'static str> {
     METALS.iter().map(|(element, _)| *element)
 }
 
-/// What the brine dataset was given, as pairs of elements, metal first.
-#[derive(Default)]
-struct Pairs {
-    given: BTreeSet<(String, String)>,
-    left_out: BTreeSet<(String, String)>,
-}
-
-static PAIRS: OnceLock<Pairs> = OnceLock::new();
-
-fn pairs() -> &'static Pairs {
-    crate::databases::pitzer();
-    PAIRS.get_or_init(Pairs::default)
-}
+static LEFT_OUT: OnceLock<BTreeSet<(String, String)>> = OnceLock::new();
 
 /// Pairs of a metal and a ligand of which a species was left out for its
 /// charge. Silver goes into thiosulfate as `Ag(S2O3)2-3`; without it the brine
 /// dataset has no say in that. What a brine itself is made of is not counted:
 /// chloride has the lower complexes too.
 pub fn left_out() -> &'static BTreeSet<(String, String)> {
-    &pairs().left_out
-}
-
-/// Whether the brine dataset was given complexes of this metal and ligand.
-pub fn binds(metal: &str, ligand: &str) -> bool {
-    pairs()
-        .given
-        .contains(&(metal.to_string(), ligand.to_string()))
+    crate::databases::pitzer();
+    LEFT_OUT.get_or_init(BTreeSet::new)
 }
 
 #[derive(Default, Clone)]
@@ -215,7 +197,7 @@ fn taken_from(
     brine: &[u8],
     metals: &[(&str, &str)],
     described: &BTreeSet<(String, String)>,
-    pairs: &mut Pairs,
+    left_out: &mut BTreeSet<(String, String)>,
 ) -> Vec<u8> {
     let (brine_masters, brine_species, brine_solids) = read(brine);
     let (masters, species, solids) = read(donor);
@@ -297,7 +279,6 @@ fn taken_from(
             out.push_str(&format!("    {option}\n"));
         }
     };
-    let mut given: BTreeSet<(String, String)> = BTreeSet::new();
     // A complex may be written on another one, so go on until none is added.
     let mut left: Vec<&Entry> = species.iter().collect();
     loop {
@@ -316,7 +297,6 @@ fn taken_from(
                 && from.iter().chain(&to[1..]).all(|term| known.contains(term));
             if closes {
                 write(&mut out, entry);
-                given.extend(partners(&from, &[]));
                 known.insert(made.clone());
                 metal_species.insert(made.clone());
             }
@@ -346,7 +326,7 @@ fn taken_from(
             })
         });
         if let (Some((metal, _)), Some((ligand, _))) = (metal, ligand) {
-            pairs.left_out.insert((metal.to_string(), ligand.clone()));
+            left_out.insert((metal.to_string(), ligand.clone()));
         }
     }
     out.push_str("PHASES\n");
@@ -372,33 +352,20 @@ fn taken_from(
             write(&mut out, entry);
         }
     }
-    let element_of = |ion: &str| {
-        brine_masters
-            .iter()
-            .filter(|(name, _)| name != "Alkalinity")
-            .find(|(_, line)| line.split_whitespace().nth(1) == Some(ion))
-            .map(|(name, _)| crate::ligand_routing::base(name).to_string())
-    };
-    for (ion, ligand) in given {
-        let metal = metals.iter().find(|(_, own)| *own == ion);
-        if let (Some((metal, _)), Some(ligand)) = (metal, element_of(&ligand)) {
-            pairs.given.insert((metal.to_string(), ligand));
-        }
-    }
     out.into_bytes()
 }
 
 /// `brine` with the metals of the two datasets for dilute water.
 pub fn append_to(brine: &[u8], wateq4f: &[u8], minteq: &[u8]) -> Vec<u8> {
     let mut out = brine.to_vec();
-    let mut pairs = Pairs::default();
+    let mut left_out = BTreeSet::new();
     let described = described(brine, &read(brine).1);
     let metals = [METALS, OWN].concat();
     for donor in [wateq4f, minteq] {
-        let block = taken_from(donor, &out, &metals, &described, &mut pairs);
+        let block = taken_from(donor, &out, &metals, &described, &mut left_out);
         out = crate::complexation::insert_before_end(&out, &[&block]);
     }
-    let _ = PAIRS.set(pairs);
+    let _ = LEFT_OUT.set(left_out);
     let (masters, ..) = read(&out);
     for (element, _) in METALS {
         assert!(
@@ -422,7 +389,7 @@ mod tests {
             brine,
             &[("Cu", "Cu+2")],
             &BTreeSet::new(),
-            &mut Pairs::default(),
+            &mut BTreeSet::new(),
         ))
         .unwrap();
         for wanted in [
@@ -467,35 +434,56 @@ mod tests {
     /// What the dataset describes by its own coefficients gets no complex too.
     #[test]
     fn no_pair_is_counted_twice() {
-        crate::databases::pitzer();
-        let given = &pairs().given;
-        for (metal, ligand) in [
-            ("Ca", "P"),
-            ("Mg", "Citrate"),
-            ("Fe", "Acetate"),
-            ("Mn", "C"),
-        ] {
-            assert!(binds(metal, ligand), "{metal} {ligand} in {given:?}");
-        }
-        for (metal, ligand) in [
-            ("Ca", "C"),
-            ("Mg", "C"),
-            ("Ca", "S"),
-            ("Fe", "S"),
-            ("Mn", "Cl"),
-        ] {
-            assert!(!binds(metal, ligand), "{metal} {ligand} in {given:?}");
-        }
-        println!("{given:?}");
         let (_, species, solids) = read(crate::databases::pitzer());
-        for entry in species.iter().chain(&solids) {
-            if OWN.iter().any(|(_, ion)| entry.equation.contains(ion)) {
-                println!(
-                    "{} | {}",
-                    entry.name.as_deref().unwrap_or(""),
-                    entry.equation
-                );
+        let made: BTreeSet<String> = species
+            .iter()
+            .flat_map(|entry| sides(&entry.equation).1.into_iter().take(1))
+            .collect();
+        for wanted in ["CaHPO4", "Mg(Citrate)-", "Fe(Acetate)+", "FeOH+", "MnCO3"] {
+            assert!(made.contains(wanted), "{wanted}");
+        }
+        for twice in [
+            "CaCO3", "CaHCO3+", "CaSO4", "CaOH+", "MgSO4", "FeSO4", "MnCl+",
+        ] {
+            assert!(!made.contains(twice), "{twice}");
+        }
+        for wanted in ["Vivianite", "Fe(OH)2", "Rhodochrosite", "Whewellite"] {
+            assert!(
+                solids
+                    .iter()
+                    .any(|entry| entry.name.as_deref() == Some(wanted)),
+                "{wanted}"
+            );
+        }
+    }
+
+    /// `tools/registry_solid_coverage.py` reads the solids from this file.
+    /// `KERO_BLESS_COVERAGE=1` rewrites it.
+    #[test]
+    fn the_solids_of_the_brines_are_listed() {
+        let (.., shipped) = read(include_bytes!(
+            "../../../vendor/iphreeqc/database/pitzer.dat"
+        ));
+        let shipped: BTreeSet<_> = shipped.into_iter().filter_map(|entry| entry.name).collect();
+        let mut list = String::from(
+            "# Solids the brine dataset has beyond pitzer.dat, written by the test\n\
+             # the_solids_of_the_brines_are_listed (brine_metals.rs). Not read at run time.\n\
+             PHASES\n",
+        );
+        for entry in read(crate::databases::pitzer()).2 {
+            let name = entry.name.unwrap_or_default();
+            if !shipped.contains(&name) && !name.ends_with("(g)") {
+                list.push_str(&format!("{name}\n    {}\n", entry.equation));
             }
         }
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/fixtures/brine-solids-pitzer.dat"
+        );
+        if std::env::var_os("KERO_BLESS_COVERAGE").is_some() {
+            std::fs::write(path, &list).unwrap();
+        }
+        let held = std::fs::read_to_string(path).unwrap_or_default();
+        assert_eq!(held, list, "stale; rerun with KERO_BLESS_COVERAGE=1");
     }
 }

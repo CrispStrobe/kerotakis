@@ -48,7 +48,7 @@ The "before" column counts the routes that were already owned at ef9e9632 (curat
 | `Al2(SO4)3` | curated | curated | curated |
 | `Al2O3` | hydration:minteq.v4:Al(OH)3 | hydration:minteq.v4:Al(OH)3 | hydration:minteq.v4:Al(OH)3 |
 | `Ba(OH)2` | formation | formation | formation |
-| `BaCO3` | routed | routed | reference:wateq4f:Witherite |
+| `BaCO3` | routed | routed | routed |
 | `BaCl2` | reference:llnl.dat:BaCl2 | reference:llnl.dat:BaCl2 | reference:llnl.dat:BaCl2 |
 | `BaCrO4` | refused: a reaction species is not defined on the routed database | routed | refused: a reaction species is not defined on the routed database |
 | `BaSO4` | routed | routed | routed |
@@ -57,7 +57,7 @@ The "before" column counts the routes that were already owned at ef9e9632 (curat
 | `Ca` | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving | refused: an elemental or condensed-gas solid changes state by redox or phase routing, not by dissolving |
 | `Ca(CH3COO)2` | refused: a dissociation product the routed database does not define | curated | curated |
 | `Ca(OH)2` | curated | curated | curated |
-| `Ca3(PO4)2` | reference:minteq.v4:Ca3(PO4)2(beta) | routed | reference:minteq.v4:Ca3(PO4)2(beta) |
+| `Ca3(PO4)2` | reference:minteq.v4:Ca3(PO4)2(beta) | routed | routed |
 | `CaCO3` | routed | routed | routed |
 | `CaCl2` | curated | curated | curated |
 | `CaO` | hydration:llnl.dat:Ca(OH)2 | hydration:llnl.dat:Ca(OH)2 | hydration:llnl.dat:Ca(OH)2 |
@@ -173,7 +173,7 @@ The "before" column counts the routes that were already owned at ef9e9632 (curat
 | `gypsum` | reference:wateq4f:Gypsum | reference:minteq.v4:Gypsum | reference:wateq4f:Gypsum |
 | `hair_pigment` | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid |
 | `hair_pigment_ox` | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid | refused: no vendored USGS database writes a dissolution reaction for this solid |
-| `hydroxylapatite` | reference:wateq4f:Hydroxyapatite | reference:wateq4f:Hydroxyapatite | reference:wateq4f:Hydroxyapatite |
+| `hydroxylapatite` | reference:wateq4f:Hydroxyapatite | reference:wateq4f:Hydroxyapatite | reference:pitzer:Hydroxyapatite |
 | `lactose` | refused: a molecular solute with no reviewed enthalpy of dissolution | refused: a molecular solute with no reviewed enthalpy of dissolution | refused: a molecular solute with no reviewed enthalpy of dissolution |
 | `langite` | reference:wateq4f:Langite | reference:minteq.v4:Langite | reference:pitzer:Langite |
 | `luminol` | refused: a molecular solute with no reviewed enthalpy of dissolution | refused: a molecular solute with no reviewed enthalpy of dissolution | refused: a molecular solute with no reviewed enthalpy of dissolution |

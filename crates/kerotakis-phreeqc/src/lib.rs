@@ -1061,6 +1061,8 @@ pub enum PhreeqcError {
 /// at construction; results are read from the selected-output string.
 pub struct Phreeqc {
     id: i32,
+    /// The solids the last input opened with, which stay defined.
+    phases: String,
 }
 
 /// Renderer-neutral data produced by PHREEQC `USER_GRAPH` blocks.
@@ -1093,6 +1095,60 @@ pub struct UserGraphSeries {
 #[cfg(feature = "engine")]
 unsafe impl Send for Phreeqc {}
 
+/// Whether an input defines solids somewhere.
+#[cfg(feature = "engine")]
+fn has_phases(input: &str) -> bool {
+    input.lines().any(|line| line.trim() == "PHASES")
+}
+
+/// The solids an input opens with, and the solution that follows them.
+#[cfg(feature = "engine")]
+fn opening_phases(input: &str) -> (&str, &str) {
+    let body = input.trim_start();
+    match body.find("\nSOLUTION ") {
+        Some(end) if body.starts_with("PHASES\n") => {
+            let (phases, rest) = body.split_at(end + 1);
+            let solids_only = phases.lines().all(|line| {
+                line.trim() == "PHASES" || line.is_empty() || line.starts_with(char::is_whitespace)
+            });
+            if solids_only {
+                (phases, rest)
+            } else {
+                ("", input)
+            }
+        }
+        _ => ("", input),
+    }
+}
+
+#[cfg(all(test, feature = "engine"))]
+mod repeated_solids {
+    use super::*;
+
+    const LIME: &str = "\nPHASES\n    Lime\n        CaO + 2 H+ = Ca+2 + H2O\n        log_k 32.7\n";
+    const REST: &str = "SOLUTION 1\n    Ca 1e-3\n    Cl 2e-3 charge\nSELECTED_OUTPUT\n    -reset false\n    -saturation_indices Lime\nEND\n";
+
+    fn index(engine: &mut Phreeqc, input: &str) -> f64 {
+        engine.run(input).unwrap();
+        engine.selected_output().last().unwrap()[0].parse().unwrap()
+    }
+
+    #[test]
+    fn a_block_given_twice_goes_in_once_and_a_changed_one_again() {
+        assert_eq!(opening_phases(&format!("{LIME}{REST}")).1, REST);
+        let species = format!("{LIME}SOLUTION_SPECIES\n    H+ = H+\n{REST}");
+        assert_eq!(opening_phases(&species).0, "", "a redefinition stays");
+        let mut engine = Phreeqc::with_database(databases::wateq4f()).unwrap();
+        let first = index(&mut engine, &format!("{LIME}{REST}"));
+        assert!(!engine.phases.is_empty());
+        assert_eq!(first, index(&mut engine, &format!("{LIME}{REST}")));
+        let other = LIME.replace("32.7", "30.7");
+        let moved = index(&mut engine, &format!("{other}{REST}"));
+        assert!((moved - first - 2.0).abs() < 1e-6, "{first} {moved}");
+        assert_eq!(first, index(&mut engine, &format!("{LIME}{REST}")));
+    }
+}
+
 #[cfg(feature = "engine")]
 impl Phreeqc {
     /// Create an instance and load a thermodynamic database from memory
@@ -1102,7 +1158,10 @@ impl Phreeqc {
         if id < 0 {
             return Err(PhreeqcError::Create);
         }
-        let this = Phreeqc { id };
+        let this = Phreeqc {
+            id,
+            phases: String::new(),
+        };
         unsafe {
             ffi::SetOutputFileOn(id, 0);
             ffi::SetErrorFileOn(id, 0);
@@ -1130,7 +1189,24 @@ impl Phreeqc {
 
     /// Run a PHREEQC input block. On success, selected output (if the input
     /// requested any) is available via [`Self::selected_output`].
+    ///
+    /// Solids an input opens with stay defined for the life of the instance.
+    /// Given again, the engine sorts every interaction coefficient anew, which
+    /// took most of the time of a long wait; so the same block goes in once.
     pub fn run(&mut self, input: &str) -> Result<(), PhreeqcError> {
+        let (phases, rest) = opening_phases(input);
+        let repeated = !phases.is_empty() && phases == self.phases;
+        let outcome = self.run_as_given(if repeated { rest } else { input });
+        if !repeated && has_phases(input) {
+            self.phases.clear();
+            if outcome.is_ok() && !has_phases(rest) {
+                self.phases.push_str(phases);
+            }
+        }
+        outcome
+    }
+
+    fn run_as_given(&mut self, input: &str) -> Result<(), PhreeqcError> {
         let input = CString::new(input).map_err(|_| PhreeqcError::Nul)?;
         let errors = unsafe {
             ffi::SetSelectedOutputStringOn(self.id, 1);

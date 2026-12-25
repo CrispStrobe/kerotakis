@@ -8895,7 +8895,12 @@ impl PhreeqcEquilibrator {
         // citrate, EDTA ...). Where the domain route already defines every
         // present family its phrase is kept.
         if let crate::ligand_routing::LigandRoute::Route { db, pairs } = &ligand_route {
-            if *db != db_tag {
+            // The brines have the complexes of a little metal too.
+            let brine_has_them = db_tag == "pitzer"
+                && pairs.iter().all(|(metal, ligand)| {
+                    crate::ligand_routing::routes_defining(metal, ligand).contains(&"pitzer")
+                });
+            if *db != db_tag && !brine_has_them {
                 db_tag = *db;
                 routing = ligand_routing_phrase(db, pairs);
             }

@@ -116,7 +116,9 @@ PSEUDO_ELEMENTS = {"Ferrocyanide": "Fe(CN)6", "Ferricyanide": "Fe(CN)6", "Oxalat
 # Phase blocks the runtime appends to a routed database before it runs.
 EXTENSIONS = {"minteq.v4": [ROOT / "data/thermo/shipped-complex-borrows-minteq.dat",
                             ROOT / "data/thermo/oxalate-minteq.dat",
-                            ROOT / "data/thermo/halogen-oxyanions-minteq.dat"]}
+                            ROOT / "data/thermo/halogen-oxyanions-minteq.dat"],
+              # What the brine dataset takes from the other two by rule.
+              "pitzer": [ROOT / "crates/kerotakis-phreeqc/tests/fixtures/brine-solids-pitzer.dat"]}
 # Blocks written inline in the engine, by constant name.
 INLINE_SOURCE = ROOT / "crates/kerotakis-phreeqc/src/complexation.rs"
 INLINE = {"wateq4f": ["BORIC_ACID", "IRON_CARBONATE", "COPPER_HYDROXIDE", "AMMONIUM_HYDROGENCARBONATE", "SILICA_GEL"],

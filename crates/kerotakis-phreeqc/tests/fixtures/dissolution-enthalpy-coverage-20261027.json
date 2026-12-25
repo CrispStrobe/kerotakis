@@ -86,7 +86,7 @@
   },
   "BaCO3": {
     "minteq.v4": "routed",
-    "pitzer": "reference:wateq4f:Witherite",
+    "pitzer": "routed",
     "wateq4f": "routed"
   },
   "BaCl2": {
@@ -131,7 +131,7 @@
   },
   "Ca3(PO4)2": {
     "minteq.v4": "routed",
-    "pitzer": "reference:minteq.v4:Ca3(PO4)2(beta)",
+    "pitzer": "routed",
     "wateq4f": "reference:minteq.v4:Ca3(PO4)2(beta)"
   },
   "CaCO3": {
@@ -711,7 +711,7 @@
   },
   "hydroxylapatite": {
     "minteq.v4": "reference:wateq4f:Hydroxyapatite",
-    "pitzer": "reference:wateq4f:Hydroxyapatite",
+    "pitzer": "reference:pitzer:Hydroxyapatite",
     "wateq4f": "reference:wateq4f:Hydroxyapatite"
   },
   "lactose": {

@@ -715,10 +715,10 @@ the same question, asked of every dataset:
   pitzer.dat     pH 6.469 · I = 6.11 m · Halite 1.908 mol
 ```
 
-A dataset that *cannot* express the question (pitzer.dat has no silver)
+A dataset that *cannot* express the question (pitzer.dat has no chromium)
 says so and names what it lacks, rather than being skipped or answering
 wrongly. The comparison should also say how much the datasets even
-share: only 25 of 719 mineral phases exist in all three, so three
+share: only 122 of 719 mineral phases exist in all three, so three
 answers are partly answers about *different admissible solids*, not
 three opinions about one activity model — a sentence the `explain`
 rendering now carries, fed by `derived::phase_coverage()`, whose numbers
@@ -1548,7 +1548,7 @@ aarch64-apple-darwin from one source.
   `GetSelectedOutputValue` from the work list; carrying moles forward,
   worth 2.8e-10). The real chain: dissolution enthalpy rode on the
   Dissolved event, no event was recorded for a phase the routed database
-  cannot name — and that is not a corner: **694 of 719 mineral phases
+  cannot name — and that is not a corner: **597 of 719 mineral phases
   exist in only some of the three databases** (Sylvite is pitzer-only;
   the figures were themselves corrected once, when the word "mineral"
   in the rendered sentence exposed 24 gas phases hiding in the count) —
@@ -3388,12 +3388,11 @@ listed for one experiment.
 - [ ] **Strong mixtures, third part: what still moves a brine.** Anions with measured
       coefficients (`ADDED_ANIONS_PITZER`), up to 0.1 mol/kg of eleven acids without
       (`TRACE_ACIDS_PITZER`) and a little of nine metals (`brine_metals`: Ag, Al, Cd, Co,
-      Cu, Ni, Pb, Sn, Zn) keep a strong solution on `pitzer.dat`. Still left: a pinch of
+      Cu, Ni, Pb, Sn, Zn) keep a strong solution on `pitzer.dat`, as does a little of its own
+      Ca, Mg, Sr, Ba, Mn and Fe(II) beside partners it says nothing about. Still left: a pinch of
       iron(III), manganese, chromate, sulfide, nitrite, ferrocyanide or tin(IV) moves the
       whole solution to a dataset for dilute water, whose activity model is far off there
       (potash from pH 12.6 to 11.4, or to 14.7 and 40 degrees colder).
-      Calcium, magnesium and iron beside phosphate, acetate or citrate have their complexes
-      only in minteq.v4: the rule of `brine_metals` can fetch them.
       Also left: ammonium beside phosphate, acetate and citrate; more than 0.1 mol/kg of
       the eleven acids; complexes of charge three and more, for which two salts are too
       few to estimate from (`charge_analogs`). Copper in strong potash is about 0.4 of a

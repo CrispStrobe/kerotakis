@@ -47,21 +47,21 @@ A complex is any `SOLUTION_SPECIES` reaction whose left-hand master elements are
 | Cu | Edta | EDTA | yes | - | Cu(Edta)-2, CuH(Edta)-, CuH2(Edta), CuOH(Edta)-3 | - | routes to minteq.v4 | - |
 | Cu | N(-3) | ammine | yes | Cu(NH3)2+2, Cu(NH3)3+2, Cu(NH3)4+2, Cu(NH3)5+2, CuNH3+2 | Cu(NH3)2+2, Cu(NH3)3+2, Cu(NH3)4+2, Cu(NH3)5+2, CuNH3+2 | Cu(NH3)2+2, Cu(NH3)3+2, Cu(NH3)4+2, Cu(NH3)5+2, CuNH3+2 | routes to wateq4f | - |
 | Cu | Oxalate | oxalate | yes | - | Cu(Oxalate), Cu(Oxalate)2-2 | Cu(Oxalate), Cu(Oxalate)2-2 | routes to minteq.v4 | - |
-| Fe | Acetate | acetate | yes | - | Fe(Acetate)+, Fe(Acetate)+2, Fe(Acetate)2+, Fe(Acetate)3 | - | routes to minteq.v4 | - |
-| Fe | Citrate | citrate | yes | - | Fe(Citrate), Fe(Citrate)-, FeH(Citrate), FeH(Citrate)+ | - | routes to minteq.v4 | - |
+| Fe | Acetate | acetate | yes | - | Fe(Acetate)+, Fe(Acetate)+2, Fe(Acetate)2+, Fe(Acetate)3 | Fe(Acetate)+ | routes to minteq.v4 | - |
+| Fe | Citrate | citrate | yes | - | Fe(Citrate), Fe(Citrate)-, FeH(Citrate), FeH(Citrate)+ | Fe(Citrate)-, FeH(Citrate) | routes to minteq.v4 | - |
 | Fe | Cyanide | cyanide | yes | - | Fe(Cyanide)6-3, Fe(Cyanide)6-4, Fe2(Cyanide)6, H2Fe(Cyanide)6-2, HFe(Cyanide)6-3 | - | routes to minteq.v4 | - |
 | Fe | Edta | EDTA | yes | - | Fe(Edta)-, Fe(Edta)-2, Fe(OH)2(Edta)-3, Fe(OH)2(Edta)-4, FeH(Edta), FeH(Edta)-, FeOH(Edta)-2, FeOH(Edta)-3 | - | routes to minteq.v4 | - |
-| Fe | Oxalate | oxalate | yes | - | Fe(Oxalate), Fe(Oxalate)+, Fe(Oxalate)2-, Fe(Oxalate)2-2, Fe(Oxalate)3-3, Fe(Oxalate)3-4 | - | routes to minteq.v4 | - |
+| Fe | Oxalate | oxalate | yes | - | Fe(Oxalate), Fe(Oxalate)+, Fe(Oxalate)2-, Fe(Oxalate)2-2, Fe(Oxalate)3-3, Fe(Oxalate)3-4 | Fe(Oxalate), Fe(Oxalate)2-2 | routes to minteq.v4 | - |
 | Fe | Thiocyanate | thiocyanate | yes | Fe(Thiocyanate)+2, Fe(Thiocyanate)2+ | Fe(Thiocyanate)+2, Fe(Thiocyanate)2+ | - | routes to wateq4f | - |
 | Hg | Acetate | acetate | no | - | Hg(Acetate)+, Hg(Acetate)2 | - | routes to minteq.v4 | - |
 | Hg | Citrate | citrate | no | - | Hg(Citrate)- | - | routes to minteq.v4 | - |
 | Hg | Cyanide | cyanide | no | - | Hg(Cyanide)2, Hg(Cyanide)3-, Hg(Cyanide)4-2, HgCyanide+ | - | routes to minteq.v4 | - |
 | Hg | Edta | EDTA | no | - | Hg(Edta)-2, HgH(Edta)- | - | routes to minteq.v4 | - |
 | Hg | N(-3) | ammine | no | - | Hg(NH3)2+2, Hg(NH3)3+2, Hg(NH3)4+2, HgNH3+2 | - | routes to minteq.v4 | - |
-| Mn | Acetate | acetate | yes | - | Mn(Acetate)+ | - | routes to minteq.v4 | - |
-| Mn | Citrate | citrate | yes | - | Mn(Citrate)-, MnH(Citrate) | - | routes to minteq.v4 | - |
+| Mn | Acetate | acetate | yes | - | Mn(Acetate)+ | Mn(Acetate)+ | routes to minteq.v4 | - |
+| Mn | Citrate | citrate | yes | - | Mn(Citrate)-, MnH(Citrate) | Mn(Citrate)-, MnH(Citrate) | routes to minteq.v4 | - |
 | Mn | Edta | EDTA | yes | - | Mn(Edta)-2, MnH(Edta)- | - | routes to minteq.v4 | - |
-| Mn | Oxalate | oxalate | yes | - | Mn(Oxalate), Mn(Oxalate)2-2 | - | routes to minteq.v4 | - |
+| Mn | Oxalate | oxalate | yes | - | Mn(Oxalate), Mn(Oxalate)2-2 | Mn(Oxalate), Mn(Oxalate)2-2 | routes to minteq.v4 | - |
 | Ni | Acetate | acetate | yes | - | Ni(Acetate)+, Ni(Acetate)2 | Ni(Acetate)+, Ni(Acetate)2 | routes to minteq.v4 | - |
 | Ni | Citrate | citrate | yes | - | Ni(Citrate)-, Ni(Citrate)2-4, NiH(Citrate), NiH(Citrate)2-3, NiH2(Citrate)+ | Ni(Citrate)-, NiH(Citrate), NiH2(Citrate)+ | routes to minteq.v4 | - |
 | Ni | Cyanide | cyanide | yes | - | Ni(Cyanide)4-2, NiH(Cyanide)4-, NiH2Cyanide4, NiH3(Cyanide)4+ | - | routes to minteq.v4 | - |
@@ -128,13 +128,13 @@ Counts of complex species per database.
 | Al | Phthalate | background (Phthalate) | 0 | 2 | 0 |
 | Al | S(6) | background (S(6)) | 3 | 2 | 3 |
 | Al | Tartarate | background (Tartarate) | 0 | 1 | 1 |
-| Ba | Acetate | acetate | 0 | 1 | 0 |
+| Ba | Acetate | acetate | 0 | 1 | 1 |
 | Ba | B | background (B) | 0 | 1 | 0 |
 | Ba | Butyrate | background (Butyrate) | 0 | 2 | 0 |
-| Ba | C | background (C) | 2 | 2 | 0 |
-| Ba | Citrate | citrate | 0 | 3 | 0 |
+| Ba | C | background (C) | 2 | 2 | 2 |
+| Ba | Citrate | citrate | 0 | 3 | 3 |
 | Ba | Edta | EDTA | 0 | 1 | 0 |
-| Ba | Formate | background (Formate) | 0 | 1 | 0 |
+| Ba | Formate | background (Formate) | 0 | 1 | 1 |
 | Ba | Glutamate | background (Glutamate) | 0 | 1 | 0 |
 | Ba | Glycine | background (Glycine) | 0 | 1 | 0 |
 | Ba | Isophthalate | background (Isophthalate) | 0 | 1 | 0 |
@@ -144,9 +144,9 @@ Counts of complex species per database.
 | Ba | OH | hydroxide | 1 | 1 | 0 |
 | Ba | Phthalate | background (Phthalate) | 0 | 1 | 0 |
 | Ba | Propionate | background (Propionate) | 0 | 2 | 0 |
-| Ba | S(6) | background (S(6)) | 1 | 0 | 0 |
+| Ba | S(6) | background (S(6)) | 1 | 0 | 1 |
 | Ba | Salicylate | background (Salicylate) | 0 | 1 | 0 |
-| Ba | Tartarate | background (Tartarate) | 0 | 2 | 0 |
+| Ba | Tartarate | background (Tartarate) | 0 | 2 | 2 |
 | Ba | Valerate | background (Valerate) | 0 | 1 | 0 |
 | Be | Acetate | acetate | 0 | 2 | 0 |
 | Be | Br | background (Br) | 0 | 1 | 0 |
@@ -161,16 +161,16 @@ Counts of complex species per database.
 | Be | S(6) | background (S(6)) | 0 | 2 | 0 |
 | Be | Salicylate | background (Salicylate) | 0 | 2 | 0 |
 | Be | Tartarate | background (Tartarate) | 0 | 2 | 0 |
-| Ca | Acetate | acetate | 0 | 1 | 0 |
+| Ca | Acetate | acetate | 0 | 1 | 1 |
 | Ca | B | background (B) | 0 | 1 | 1 |
 | Ca | Benzoate | background (Benzoate) | 0 | 1 | 0 |
 | Ca | Butyrate | background (Butyrate) | 0 | 1 | 0 |
 | Ca | C | background (C) | 2 | 2 | 0 |
-| Ca | Citrate | citrate | 0 | 3 | 0 |
+| Ca | Citrate | citrate | 0 | 3 | 3 |
 | Ca | Edta | EDTA | 0 | 2 | 0 |
 | Ca | Ethylenediamine | background (Ethylenediamine) | 0 | 1 | 0 |
-| Ca | F | background (F) | 1 | 1 | 0 |
-| Ca | Formate | background (Formate) | 0 | 1 | 0 |
+| Ca | F | background (F) | 1 | 1 | 1 |
+| Ca | Formate | background (Formate) | 0 | 1 | 1 |
 | Ca | Glutamate | background (Glutamate) | 0 | 2 | 0 |
 | Ca | Glycine | background (Glycine) | 0 | 2 | 0 |
 | Ca | Isobutyrate | background (Isobutyrate) | 0 | 1 | 0 |
@@ -180,13 +180,13 @@ Counts of complex species per database.
 | Ca | N(5) | background (N(5)) | 0 | 1 | 0 |
 | Ca | Nta | background (Nta) | 0 | 2 | 0 |
 | Ca | OH | hydroxide | 1 | 1 | 0 |
-| Ca | Oxalate | oxalate | 0 | 2 | 0 |
-| Ca | P | background (P) | 3 | 3 | 0 |
+| Ca | Oxalate | oxalate | 0 | 2 | 2 |
+| Ca | P | background (P) | 3 | 3 | 3 |
 | Ca | Phthalate | background (Phthalate) | 0 | 2 | 0 |
 | Ca | Propionate | background (Propionate) | 0 | 1 | 0 |
 | Ca | S(6) | background (S(6)) | 2 | 1 | 0 |
 | Ca | Salicylate | background (Salicylate) | 0 | 2 | 0 |
-| Ca | Tartarate | background (Tartarate) | 0 | 2 | 0 |
+| Ca | Tartarate | background (Tartarate) | 0 | 2 | 2 |
 | Ca | Valerate | background (Valerate) | 0 | 1 | 0 |
 | Cd | Benzoate | background (Benzoate) | 0 | 2 | 0 |
 | Cd | Br | background (Br) | 2 | 2 | 2 |
@@ -285,24 +285,24 @@ Counts of complex species per database.
 | Cu | Three_picoline | background (Three_picoline) | 0 | 8 | 0 |
 | Cu | Two_picoline | background (Two_picoline) | 0 | 5 | 0 |
 | Cu | Valerate | background (Valerate) | 0 | 1 | 0 |
-| Fe | C | background (C) | 2 | 1 | 0 |
+| Fe | C | background (C) | 2 | 1 | 2 |
 | Fe | Cl | background (Cl) | 4 | 3 | 0 |
 | Fe | Ethylenediamine | background (Ethylenediamine) | 0 | 3 | 0 |
-| Fe | F | background (F) | 4 | 3 | 0 |
+| Fe | F | background (F) | 4 | 3 | 1 |
 | Fe | Fulvate | background (Fulvate) | 1 | 0 | 0 |
 | Fe | Glycine | background (Glycine) | 0 | 4 | 0 |
 | Fe | Humate | background (Humate) | 1 | 0 | 0 |
 | Fe | Isobutyrate | background (Isobutyrate) | 0 | 1 | 0 |
 | Fe | N(5) | background (N(5)) | 0 | 1 | 0 |
 | Fe | Nta | background (Nta) | 0 | 7 | 0 |
-| Fe | OH | hydroxide | 9 | 9 | 0 |
-| Fe | P | background (P) | 4 | 4 | 0 |
+| Fe | OH | hydroxide | 9 | 9 | 3 |
+| Fe | P | background (P) | 4 | 4 | 2 |
 | Fe | Propionate | background (Propionate) | 0 | 1 | 0 |
 | Fe | S(-2) | background (S(-2)) | 2 | 2 | 0 |
 | Fe | S(6) | background (S(6)) | 5 | 3 | 0 |
 | Fe | Salicylate | background (Salicylate) | 0 | 4 | 0 |
 | Fe | Se(4) | background (Se(4)) | 0 | 1 | 0 |
-| Fe | Tartarate | background (Tartarate) | 0 | 2 | 0 |
+| Fe | Tartarate | background (Tartarate) | 0 | 2 | 1 |
 | Hg | Br | background (Br) | 0 | 5 | 0 |
 | Hg | Butylamine | background (Butylamine) | 0 | 4 | 0 |
 | Hg | Butyrate | background (Butyrate) | 0 | 1 | 0 |
@@ -332,43 +332,43 @@ Counts of complex species per database.
 | K | S(6) | background (S(6)) | 1 | 1 | 0 |
 | K | Tartarate | background (Tartarate) | 0 | 1 | 0 |
 | Li | S(6) | background (S(6)) | 1 | 1 | 0 |
-| Mg | Acetate | acetate | 0 | 1 | 0 |
+| Mg | Acetate | acetate | 0 | 1 | 1 |
 | Mg | B | background (B) | 0 | 1 | 1 |
 | Mg | Benzoate | background (Benzoate) | 0 | 1 | 0 |
 | Mg | Butyrate | background (Butyrate) | 0 | 1 | 0 |
 | Mg | C | background (C) | 2 | 2 | 1 |
-| Mg | Citrate | citrate | 0 | 3 | 0 |
+| Mg | Citrate | citrate | 0 | 3 | 3 |
 | Mg | Edta | EDTA | 0 | 2 | 0 |
 | Mg | Ethylenediamine | background (Ethylenediamine) | 0 | 1 | 0 |
-| Mg | F | background (F) | 1 | 1 | 0 |
-| Mg | Formate | background (Formate) | 0 | 1 | 0 |
+| Mg | F | background (F) | 1 | 1 | 1 |
+| Mg | Formate | background (Formate) | 0 | 1 | 1 |
 | Mg | Glutamate | background (Glutamate) | 0 | 1 | 0 |
 | Mg | Glycine | background (Glycine) | 0 | 1 | 0 |
 | Mg | Nta | background (Nta) | 0 | 1 | 0 |
 | Mg | OH | hydroxide | 1 | 1 | 1 |
-| Mg | Oxalate | oxalate | 0 | 2 | 0 |
-| Mg | P | background (P) | 3 | 3 | 0 |
+| Mg | Oxalate | oxalate | 0 | 2 | 2 |
+| Mg | P | background (P) | 3 | 3 | 3 |
 | Mg | Phthalate | background (Phthalate) | 0 | 1 | 0 |
 | Mg | Propionate | background (Propionate) | 0 | 1 | 0 |
 | Mg | S(6) | background (S(6)) | 1 | 1 | 0 |
 | Mg | Salicylate | background (Salicylate) | 0 | 2 | 0 |
-| Mg | Tartarate | background (Tartarate) | 0 | 2 | 0 |
+| Mg | Tartarate | background (Tartarate) | 0 | 2 | 2 |
 | Mn | Benzoate | background (Benzoate) | 0 | 1 | 0 |
-| Mn | C | background (C) | 2 | 1 | 0 |
+| Mn | C | background (C) | 2 | 1 | 2 |
 | Mn | Cl | background (Cl) | 3 | 3 | 0 |
 | Mn | Ethylenediamine | background (Ethylenediamine) | 0 | 2 | 0 |
-| Mn | F | background (F) | 1 | 1 | 0 |
+| Mn | F | background (F) | 1 | 1 | 1 |
 | Mn | Glutamate | background (Glutamate) | 0 | 2 | 0 |
 | Mn | Glycine | background (Glycine) | 0 | 2 | 0 |
-| Mn | N(5) | background (N(5)) | 1 | 2 | 0 |
+| Mn | N(5) | background (N(5)) | 1 | 2 | 2 |
 | Mn | Nta | background (Nta) | 0 | 2 | 0 |
-| Mn | OH | hydroxide | 4 | 5 | 0 |
+| Mn | OH | hydroxide | 4 | 5 | 3 |
 | Mn | Phthalate | background (Phthalate) | 0 | 1 | 0 |
 | Mn | S(6) | background (S(6)) | 1 | 1 | 0 |
 | Mn | Salicylate | background (Salicylate) | 0 | 2 | 0 |
 | Mn | Se(-2) | background (Se(-2)) | 0 | 1 | 0 |
 | Mn | Se(6) | background (Se(6)) | 0 | 1 | 0 |
-| Mn | Tartarate | background (Tartarate) | 0 | 2 | 0 |
+| Mn | Tartarate | background (Tartarate) | 0 | 2 | 2 |
 | Mo | Nta | background (Nta) | 0 | 3 | 0 |
 | Na | Acetate | acetate | 0 | 1 | 0 |
 | Na | B | background (B) | 0 | 1 | 0 |
@@ -436,25 +436,25 @@ Counts of complex species per database.
 | Sn | N(5) | background (N(5)) | 0 | 1 | 1 |
 | Sn | OH | hydroxide | 0 | 1 | 1 |
 | Sn | Tartarate | background (Tartarate) | 0 | 1 | 1 |
-| Sr | Acetate | acetate | 0 | 1 | 0 |
+| Sr | Acetate | acetate | 0 | 1 | 1 |
 | Sr | B | background (B) | 0 | 1 | 0 |
 | Sr | Butyrate | background (Butyrate) | 0 | 1 | 0 |
 | Sr | C | background (C) | 2 | 2 | 0 |
-| Sr | Citrate | citrate | 0 | 3 | 0 |
+| Sr | Citrate | citrate | 0 | 3 | 3 |
 | Sr | Edta | EDTA | 0 | 2 | 0 |
-| Sr | F | background (F) | 0 | 1 | 0 |
-| Sr | Formate | background (Formate) | 0 | 1 | 0 |
+| Sr | F | background (F) | 0 | 1 | 1 |
+| Sr | Formate | background (Formate) | 0 | 1 | 1 |
 | Sr | Glutamate | background (Glutamate) | 0 | 1 | 0 |
 | Sr | Glycine | background (Glycine) | 0 | 1 | 0 |
 | Sr | N(-3) | ammine | 0 | 1 | 0 |
 | Sr | N(5) | background (N(5)) | 0 | 1 | 0 |
 | Sr | Nta | background (Nta) | 0 | 1 | 0 |
-| Sr | OH | hydroxide | 1 | 1 | 0 |
-| Sr | Oxalate | oxalate | 0 | 2 | 0 |
-| Sr | P | background (P) | 0 | 2 | 0 |
+| Sr | OH | hydroxide | 1 | 1 | 1 |
+| Sr | Oxalate | oxalate | 0 | 2 | 2 |
+| Sr | P | background (P) | 0 | 2 | 2 |
 | Sr | Propionate | background (Propionate) | 0 | 1 | 0 |
 | Sr | S(6) | background (S(6)) | 1 | 1 | 0 |
-| Sr | Tartarate | background (Tartarate) | 0 | 2 | 0 |
+| Sr | Tartarate | background (Tartarate) | 0 | 2 | 2 |
 | Tl | Br | background (Br) | 0 | 6 | 0 |
 | Tl | Cl | background (Cl) | 0 | 7 | 0 |
 | Tl | F | background (F) | 0 | 1 | 0 |

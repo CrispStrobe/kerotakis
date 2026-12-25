@@ -208,12 +208,9 @@ pub fn lacks_a_pair(totals: &[(String, f64)], kgw: f64) -> bool {
                 && table.ions.iter().any(|(cation, charge)| {
                     let beside = molality(cation);
                     let needed = if anion.binds && *charge > 1.0 {
-                        // A little of a pair whose complexes it was given.
-                        if crate::brine_metals::binds(cation, &anion.element) {
-                            trace
-                        } else {
-                            NONE_M
-                        }
+                        // It was given their complexes (`brine_metals`), but
+                        // has no coefficients: a little will do.
+                        trace
                     } else {
                         PAIR_MATTERS_M
                     };

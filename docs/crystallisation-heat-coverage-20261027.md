@@ -71,7 +71,7 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 |---|---|---|---|
 | wateq4f | 21 | 2 | 138 |
 | minteq.v4 | 29 | 5 | 127 |
-| pitzer | 41 | 3 | 117 |
+| pitzer | 45 | 4 | 112 |
 
 | solid | route | class | phase | reason |
 |---|---|---|---|---|
@@ -128,7 +128,7 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `Ba(OH)2` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `BaCO3` | wateq4f | crystallises-with-priced-heat | Witherite | PHREEQC phase saturation, delta_h 2.941 kJ/mol; solid priced |
 | `BaCO3` | minteq.v4 | crystallises-with-priced-heat | Witherite | PHREEQC phase saturation, delta_h 4.000 kJ/mol; solid priced |
-| `BaCO3` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `BaCO3` | pitzer | crystallises-with-priced-heat | Witherite | PHREEQC phase saturation, delta_h 2.941 kJ/mol; solid priced |
 | `BaCl2` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `BaCl2` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `BaCl2` | pitzer | refused | - | the routed database defines no phase for this solid |
@@ -155,7 +155,7 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `Ca(OH)2` | pitzer | crystallises-with-priced-heat | Portlandite | PHREEQC phase saturation, delta_h -16.730 kJ/mol; solid priced |
 | `Ca3(PO4)2` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `Ca3(PO4)2` | minteq.v4 | crystallises-with-priced-heat | Ca3(PO4)2(beta) | PHREEQC phase saturation, delta_h 54.000 kJ/mol; solid priced |
-| `Ca3(PO4)2` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `Ca3(PO4)2` | pitzer | crystallises-with-priced-heat | Ca3(PO4)2(beta) | PHREEQC phase saturation, delta_h 54.000 kJ/mol; solid priced |
 | `CaCO3` | wateq4f | crystallises-with-priced-heat | Calcite | PHREEQC phase saturation, delta_h -9.611 kJ/mol; solid priced |
 | `CaCO3` | minteq.v4 | crystallises-with-priced-heat | Calcite | PHREEQC phase saturation, delta_h -8.000 kJ/mol; solid priced |
 | `CaCO3` | pitzer | crystallises-with-priced-heat | Calcite | PHREEQC phase saturation, delta_h -12.288 kJ/mol; solid priced |
@@ -209,7 +209,7 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `Fe` | pitzer | refused | - | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
 | `Fe(OH)2` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `Fe(OH)2` | minteq.v4 | refused | Fe(OH)2 | the phase saturates at ionic strength >= 73287514929567.00 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
-| `Fe(OH)2` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `Fe(OH)2` | pitzer | crystallises-with-priced-heat | Fe(OH)2 | PHREEQC phase saturation, delta_h -0.000 kJ/mol; solid priced |
 | `Fe(OH)3` | wateq4f | refused | Fe(OH)3(a) | the phase saturates at ionic strength >= 350116.45 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `Fe(OH)3` | minteq.v4 | refused | Ferrihydrite | the phase saturates at ionic strength >= 6985.74 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `Fe(OH)3` | pitzer | refused | - | the routed database defines no phase for this solid |
@@ -509,7 +509,7 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `hair_pigment_ox` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `hydroxylapatite` | wateq4f | refused | Hydroxyapatite | the phase saturates at ionic strength >= 1.45 mol/kgw (ideal lower bound), above this Debye-Hueckel route's validated 1 mol/kgw; saturated-brine crystallisation needs the pitzer route |
 | `hydroxylapatite` | minteq.v4 | crystallises-with-priced-heat | Hydroxylapatite | PHREEQC phase saturation, delta_h -0.000 kJ/mol; solid priced |
-| `hydroxylapatite` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `hydroxylapatite` | pitzer | crystallises-with-priced-heat | Hydroxyapatite | PHREEQC phase saturation, delta_h -151.273 kJ/mol; solid priced |
 | `iron_ii_ferrocyanide` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `iron_ii_ferrocyanide` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `iron_ii_ferrocyanide` | pitzer | refused | - | the routed database defines no phase for this solid |
@@ -536,7 +536,7 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `nylon` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `octacalcium_phosphate` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `octacalcium_phosphate` | minteq.v4 | solubility-only | Ca4H(PO4)3:3H2O | PHREEQC phase saturation, but the solid is unpriced (octacalcium_phosphate: the reviewed phase states an exact-zero enthalpy placeholder) |
-| `octacalcium_phosphate` | pitzer | refused | - | the routed database defines no phase for this solid |
+| `octacalcium_phosphate` | pitzer | solubility-only | Ca4H(PO4)3:3H2O | PHREEQC phase saturation, but the solid is unpriced (octacalcium_phosphate: the reviewed phase states an exact-zero enthalpy placeholder) |
 | `overburned_anhydrite` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `overburned_anhydrite` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `overburned_anhydrite` | pitzer | refused | - | the routed database defines no phase for this solid |

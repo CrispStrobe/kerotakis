@@ -17,6 +17,15 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-25
 
+**The rule covers calcium, magnesium, strontium, barium, manganese and iron(II) too.** The
+brine dataset has these metals, but says nothing of calcium beside phosphate or of iron(II)
+beside hydroxide. It now takes a reaction where it has neither a coefficient nor a complex
+for the metal and its partner, so nothing binds twice. A pinch of iron(II) sulfate leaves
+strong potash at pH 12.3, where it went to 11.3. What it taught: the choice by metal and
+ligand switched datasets even when the one in use had the complexes; and a definition of a
+solid at the head of every input made the engine sort all coefficients anew each time, four
+to five times the work once the dataset had grown. It goes in once per instance now.
+
 **A pinch of a metal salt no longer moves a brine to a dataset for dilute water.** The
 brine dataset takes nine metals from the two others by one rule: every species and solid
 whose reaction closes over ions it has (`brine_metals`). An ion without coefficients gets
