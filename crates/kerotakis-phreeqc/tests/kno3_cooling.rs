@@ -77,12 +77,17 @@ fn solution(water_g: f64, salt_g: f64, t_k: f64) -> (Bench, SolverStack) {
     v.deposit(SpeciesId::new("K+"), Moles(n), Phase::Aqueous);
     v.deposit(SpeciesId::new("NO3-"), Moles(n), Phase::Aqueous);
     v.temperature = Kelvin(t_k);
+    // What a solution of this strength holds against endless dilution, booked
+    // as it is for every solution that was made on the bench.
+    let held = hmix::settled_heat(&v).unwrap();
+    v.set_solution_heat(held);
     bench.vessels[0] = v;
     (bench, stack())
 }
 
 /// The dose that takes `v` to `target_k` when the curve salt crystallises
-/// on the way, priced at the routed dissolution enthalpy.
+/// on the way, priced at the routed dissolution enthalpy, which is the one in
+/// endless water, and the heat of dilution on both sides.
 fn dose_to(v: &Vessel, target_k: f64) -> f64 {
     let curve = crystallisation::curve_for("KNO3").unwrap();
     let dissolved = moles(v, "K+", Phase::Aqueous);
@@ -91,7 +96,11 @@ fn dose_to(v: &Vessel, target_k: f64) -> f64 {
     let mut end = v.clone();
     crystallisation::apply(&mut end, curve, n);
     let dh = crystallisation::dissolution_enthalpy_kj("KNO3").unwrap();
-    end.energy_between(target_k, v.temperature.0) + n * dh * 1000.0
+    let held = hmix::settled_heat(&end).unwrap();
+    end.set_solution_heat(held);
+    let standard = Kelvin::STANDARD.0;
+    let warmth = |v: &Vessel, k: f64| v.energy_between(standard, k) + v.excess_enthalpy_j;
+    warmth(v, v.temperature.0) - warmth(&end, target_k) + n * dh * 1000.0
 }
 
 /// Berkeley 1904 at 20 C, read independently of the code: linear between

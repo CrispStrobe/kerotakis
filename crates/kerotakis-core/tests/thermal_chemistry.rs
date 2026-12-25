@@ -88,6 +88,9 @@ fn nh4cl_measured_solubility_and_cooling_crystallisation() {
     v.deposit(SpeciesId::new("Cl-"), Moles(0.0561), Phase::Aqueous);
     // 60 g per 100 g of water is all dissolved above 70 C.
     v.temperature = Kelvin(345.15);
+    // What a solution of this strength holds against endless dilution.
+    let held = kerotakis_core::hmix::settled_heat(&v).unwrap();
+    v.set_solution_heat(held);
     let from = v.temperature.0;
     let mut end = v.clone();
     end.temperature = Kelvin(v.temperature_after(-800.0));
