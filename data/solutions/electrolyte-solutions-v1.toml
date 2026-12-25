@@ -35,6 +35,11 @@ citation = "F. D. Rossini et al., Selected Values of Chemical Thermodynamic Prop
 use = "heat of formation of the dissolved salt, kcal/mol (4.184 J/cal), in the stated moles of water, and at infinite dilution; at 25 C"
 
 [[source]]
+id = "nbs-1982"
+citation = "D. D. Wagman et al., The NBS Tables of Chemical Thermodynamic Properties, J. Phys. Chem. Ref. Data 11 (1982), Supplement 2, https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf; the page is given with the row"
+use = "as nbs-500, single values, converted from kJ"
+
+[[source]]
 id = "ict-1929-131"
 citation = "International Critical Tables of Numerical Data, Physics, Chemistry and Technology, vol. V, McGraw-Hill (1929), Heat of fusion, B-table, p. 131"
 use = "heat a mole of a hydrate takes up as it melts; its melt is the solution with that much water, whose heat is given here so that the crystal of crates/kerotakis-core/src/own_water.rs melts with the heat measured"
@@ -1022,6 +1027,119 @@ page = "505"
 infinite_kcal = -42.8
 waters = [2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 15.0, 20.0, 25.0, 50.0, 100.0, 200.0, 400.0]
 kcal = [-45.46, -45.22, -45.0, -44.78, -44.6, -44.32, -44.11, -43.78, -43.57, -43.425, -43.105, -42.925, -42.83, -42.78]
+
+[[heat]]
+formula = "CuCl2"
+cation = "Cu+2"
+anion = "Cl-"
+source = "nbs-500"
+page = "208"
+# Endless dilution is not printed, and the ions of the same work do not meet
+# this series. In the NBS tables of 1982 (p. 2-154) the ions lie 5.00 kJ below
+# the solution in 100 waters, which is where it is put here. The solutions in
+# 1000 and 2000 waters, up to 0.9 kJ below that end, are left out.
+infinite_kcal = -61.175
+waters = [10.0, 20.0, 30.0, 50.0, 100.0, 200.0, 400.0]
+kcal = [-55.48, -57.48, -58.36, -59.18, -59.98, -60.52, -60.94]
+
+[[heat]]
+formula = "Mn(NO3)2"
+cation = "Mn+2"
+anion = "NO3-"
+source = "nbs-500"
+page = "278-279"
+# Endless dilution is not printed; the ions give -151.04. It is the
+# thinnest solution less 0.23 kcal, the mean of the nitrates of magnesium and
+# calcium there.
+infinite_kcal = -151.88
+waters = [2.5, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 15.0, 25.0, 50.0, 100.0, 200.0, 400.0, 1000.0]
+kcal = [-142.58, -143.59, -145.16, -146.21, -146.99, -148.03, -148.69, -149.66, -150.47, -151.08, -151.41, -151.53, -151.59, -151.65]
+
+[[heat]]
+formula = "NH4CH3COO"
+cation = "NH4+"
+anion = "CH3COO-"
+source = "nbs-500"
+page = "143"
+# Endless dilution is not printed; the ions give -148.58. It is the
+# thinnest solution less 0.18 kcal, as the acetates of sodium and potassium.
+infinite_kcal = -148.28
+waters = [5.0, 10.0, 15.0, 25.0, 50.0, 100.0, 200.0, 400.0]
+kcal = [-146.97, -147.32, -147.51, -147.70, -147.90, -148.00, -148.06, -148.1]
+
+[[heat]]
+formula = "Zn(CH3COO)2"
+cation = "Zn+2"
+anion = "CH3COO-"
+source = "nbs-500"
+page = "187"
+# Endless dilution is not printed; the ions give -270.12. In the NBS
+# tables of 1982 (J. Phys. Chem. Ref. Data 11, Suppl. 2, p. 2-143) the ions lie
+# 6.44 kJ below the solution in 800 waters, which is where it is put here.
+infinite_kcal = -269.44
+waters = [50.0, 100.0, 200.0, 400.0, 800.0]
+kcal = [-264.30, -265.49, -266.55, -267.43, -267.9]
+
+[[heat]]
+formula = "(NH4)2SO4"
+cation = "NH4+"
+anion = "SO4-2"
+source = "nbs-500"
+page = "69"
+# Endless dilution is the sum of the ions in the same work. With 10 waters:
+# J. Thomsen, Thermochemistry (1908), p. 87; thinning that solution to 30
+# waters took up 253 cal.
+infinite_kcal = -280.38
+waters = [10.0, 20.0, 30.0, 40.0, 50.0, 100.0, 200.0, 300.0]
+kcal = [-280.65, -280.47, -280.40, -280.35, -280.31, -280.212, -280.150, -280.135]
+
+[[heat]]
+formula = "Pb(NO3)2"
+cation = "Pb+2"
+anion = "NO3-"
+source = "nbs-500"
+page = "162"
+# The solution in 400 waters is the circular's. The stronger ones are J.
+# Thomsen's, Thermochemistry (1908), p. 86: thinned from 40 waters to 100, 200
+# and 400 the solution took up 1227, 1984 and 2501 cal. Endless dilution is
+# 5.0 kJ above 400 waters by the NBS tables of 1982 (p. 2-120); the circular has
+# 7.3, with an older lead ion.
+infinite_kcal = -98.905
+waters = [40.0, 100.0, 200.0, 400.0]
+kcal = [-102.601, -101.374, -100.617, -100.10]
+
+[[heat]]
+formula = "FeCl2"
+cation = "Fe+2"
+anion = "Cl-"
+source = "nbs-1982"
+page = "2-177"
+infinite_kcal = -101.195
+waters = [25.0, 100.0, 500.0]
+kcal = [-98.580, -99.880, -100.320]
+
+[[heat]]
+# One solution, -530.9 kJ/mol where the ions make -550.2. Of the 19.3 between
+# them 3.8 are the hydrolysis, which the bench books by itself. Thinner
+# solutions are left out: there hydrolysis takes over.
+formula = "FeCl3"
+cation = "Fe+3"
+anion = "Cl-"
+source = "nbs-1982"
+page = "2-178"
+infinite_kcal = -130.59
+waters = [600.0]
+kcal = [-126.89]
+
+[[heat]]
+formula = "NiSO4"
+cation = "Ni+2"
+anion = "SO4-2"
+source = "nbs-500"
+page = "248"
+infinite_kcal = -232.2
+waters = [200.0, 500.0, 1000.0, 2000.0, 5000.0, 10000.0, 20000.0, 50000.0]
+kcal = [-230.3, -230.41, -230.52, -230.63, -230.78, -230.90, -231.03, -231.14]
 
 [[heat]]
 # Only the melt of the crystal, 49.65 kJ/mol above it at its melting point.

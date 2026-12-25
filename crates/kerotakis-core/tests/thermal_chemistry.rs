@@ -81,27 +81,15 @@ fn nh4cl_measured_solubility_and_cooling_crystallisation() {
     let chilled = dissolves(&v);
     assert!(chilled > 0.028 && chilled < 0.035, "{chilled}");
 
-    // A hot solution that cools crystallises white NH4Cl and releases heat.
-    let mut v = vessel("tube");
-    water(&mut v, 5.0);
-    v.deposit(SpeciesId::new("NH4+"), Moles(0.0561), Phase::Aqueous);
-    v.deposit(SpeciesId::new("Cl-"), Moles(0.0561), Phase::Aqueous);
-    // 60 g per 100 g of water is all dissolved above 70 C.
-    v.temperature = Kelvin(345.15);
+    // Cooled, the salt comes out by the brine database; that is tested with it
+    // (`kno3_cooling`). Here: a solution with crystals in it is read as one.
+    let mut end = vessel("tube");
+    water(&mut end, 5.0);
+    end.deposit(SpeciesId::new("NH4+"), Moles(0.0561), Phase::Aqueous);
+    end.deposit(SpeciesId::new("Cl-"), Moles(0.0561), Phase::Aqueous);
+    end.temperature = Kelvin(318.15);
     let curve = crystallisation::curve_for("NH4Cl").expect("NH4Cl curve");
-    let from = v.temperature.0;
-    let cooled = crystallisation::cool_with_crystallisation(&v, 800.0, &|t, n| {
-        let mut end = v.clone();
-        crystallisation::apply(&mut end, curve, n);
-        end.energy_between(t, from)
-    })
-    .expect("saturating")
-    .expect("owned curve");
-    assert!(cooled.moles > 0.01, "{cooled:?}");
-    assert!(cooled.final_k < from && cooled.heat_j > 0.0, "{cooled:?}");
-    let mut end = v.clone();
-    crystallisation::apply(&mut end, curve, cooled.moles);
-    end.temperature = Kelvin(cooled.final_k);
+    crystallisation::apply(&mut end, curve, 0.01);
     assert!(crystallisation::holds_solid(&end, "NH4Cl"));
     // Oxygen/hydrolysis traces from the aqueous solver must not make the
     // saturated NH4Cl solution refuse as non-binary.

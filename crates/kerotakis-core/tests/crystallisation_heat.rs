@@ -1,6 +1,6 @@
 //! Crystallisation heat on cooling (TH-007 family), through
-//! `kerotakis_core::crystallisation`: one energy ledger for the sensible
-//! cooling and the crystallisation it drives.
+//! `kerotakis_core::hmix::let_crystals_out`: one energy ledger for the
+//! sensible cooling and the crystallisation it drives.
 //!
 //! The dissolution enthalpy registered here is the one the routed engine
 //! supplies once PR #867 lands: llnl.dat `Niter`, `KNO3 = K+ + NO3-`,
@@ -8,7 +8,6 @@
 //! which #867's `reference:llnl.dat:Niter` route extracts. Registered as a
 //! pricer, exactly as the phreeqc stack will, not copied into the module.
 
-use kerotakis_core::crystallisation::{self, Refusal};
 use kerotakis_core::*;
 
 fn niter_pricer(salt: &str) -> Option<f64> {
@@ -27,41 +26,57 @@ fn solution(t_k: f64, salt_mol: f64, extra: &[(&str, f64)]) -> Vessel {
         v.deposit(SpeciesId::new(key), Moles(*n), Phase::Aqueous);
     }
     v.temperature = Kelvin(t_k);
+    // What a solution of this strength holds against endless dilution.
+    let held = hmix::settled_heat(&v).unwrap();
+    v.set_solution_heat(held);
     v
 }
 
-fn cool(v: &Vessel, joules: f64) -> Option<Result<crystallisation::Crystallised, Refusal>> {
-    crystallisation::register_dissolution_pricer(niter_pricer);
-    let from = v.temperature.0;
-    let sensible = |t_f: f64, n: f64| {
-        let mut end = v.clone();
-        if let Some(Ok((curve, _))) = crystallisation::binary_solution(v) {
-            crystallisation::apply(&mut end, curve, n);
-        }
-        end.energy_between(t_f, from)
-    };
-    crystallisation::cool_with_crystallisation(v, joules, &sensible)
+#[derive(Debug)]
+struct Cooled {
+    final_k: f64,
+    moles: f64,
+    heat_j: f64,
+    end: Vessel,
 }
 
-/// The coupled solve against the Berkeley curve as a validation reference
-/// (admitted at runtime since S6; this path bypasses the admission check).
-fn against_curve(v: &Vessel, joules: f64) -> Result<crystallisation::Crystallised, Refusal> {
+/// `v` after giving up `joules`, if crystals come out on the way.
+fn cool(v: &Vessel, joules: f64) -> Option<Cooled> {
     crystallisation::register_dissolution_pricer(niter_pricer);
-    let from = v.temperature.0;
-    let curve = crystallisation::curve_for("KNO3").unwrap();
-    let sensible = |t_f: f64, n: f64| {
-        let mut end = v.clone();
-        crystallisation::apply(&mut end, curve, n);
-        end.energy_between(t_f, from)
-    };
-    crystallisation::cool_against_curve(v, curve, joules, &sensible)
+    let mut end = v.clone();
+    end.temperature = Kelvin(v.temperature_after(-joules));
+    let crystals = hmix::let_crystals_out(&mut end);
+    let moles: f64 = crystals.iter().map(|out| out.moles.0).sum();
+    (!crystals.is_empty()).then_some(Cooled {
+        final_k: end.temperature.0,
+        moles,
+        heat_j: moles * 35_479.4,
+        end,
+    })
+}
+
+/// The dose: what the contents gave up in cooling, the crystals' heat, and
+/// what the strong solution held against endless dilution.
+fn paid(v: &Vessel, cooled: &Cooled) -> f64 {
+    let standard = Kelvin::STANDARD.0;
+    let warmth = |v: &Vessel| v.energy_between(standard, v.temperature.0) + v.excess_enthalpy_j;
+    warmth(v) - warmth(&cooled.end) + cooled.heat_j
+}
+
+/// Moles of KNO3 the water holds at `k` by the Berkeley curve.
+fn capacity(k: f64) -> f64 {
+    let water_g = WATER_MOL * species::lookup_key("water").unwrap().molar_mass;
+    crystallisation::curve_for("KNO3")
+        .unwrap()
+        .capacity_mol(water_g, k)
+        .unwrap()
 }
 
 /// TH-007 after #867's dissolution cooling: 321.76 K, then `cool 12kJ`.
 #[test]
 fn kno3_cooling_crystallises_releases_heat_and_stops_where_the_ledger_closes() {
     let v = solution(321.76, KNO3_MOL, &[]);
-    let owned = against_curve(&v, 12_000.0).expect("owned");
+    let owned = cool(&v, 12_000.0).expect("saturating");
     // Independent hand balance (water Cp 75.3 J/mol/K, solid KNO3 96.4,
     // ions 0, Berkeley curve, 35.48 kJ/mol): 291.35 K, 0.147 mol.
     assert!((289.0..294.0).contains(&owned.final_k), "{owned:?}");
@@ -71,26 +86,12 @@ fn kno3_cooling_crystallises_releases_heat_and_stops_where_the_ledger_closes() {
     // paid part of the bill.
     assert!(owned.final_k > v.temperature_after(-12_000.0) + 10.0);
     // One ledger: sensible + crystallisation heat == the dose.
-    let mut end = v.clone();
-    crystallisation::apply(
-        &mut end,
-        crystallisation::curve_for("KNO3").unwrap(),
-        owned.moles,
-    );
-    let sensible = end.energy_between(owned.final_k, 321.76);
-    assert!(
-        (sensible + owned.heat_j - 12_000.0).abs() < 1e-3,
-        "{sensible}"
-    );
-    assert!((owned.heat_j - owned.moles * 35_479.4).abs() < 1e-6);
+    let dose = paid(&v, &owned);
+    assert!((dose - 12_000.0).abs() < 1e-3, "{dose}");
     // ...and the solution it leaves is exactly saturated.
-    let water_g = WATER_MOL * species::lookup_key("water").unwrap().molar_mass;
-    let cap = crystallisation::curve_for("KNO3")
-        .unwrap()
-        .capacity_mol(water_g, owned.final_k)
-        .unwrap();
-    assert!((KNO3_MOL - owned.moles - cap).abs() < 1e-8);
+    assert!((KNO3_MOL - owned.moles - capacity(owned.final_k)).abs() < 1e-8);
     // Element and charge closure of the move.
+    let mut end = owned.end.clone();
     let k: f64 = end
         .contents
         .iter()
@@ -108,18 +109,6 @@ fn kno3_cooling_crystallises_releases_heat_and_stops_where_the_ledger_closes() {
     assert!(!crystallisation::holds_solid(&end, "KNO3"));
 }
 
-/// TH-007 at runtime (S6, 2026-11-28 sweep): no routed database phase owns
-/// KNO3, so the admitted Berkeley measurement does. A saturating dose
-/// crystallises at runtime exactly as the validation solve does.
-#[test]
-fn kno3_saturation_at_runtime_crystallises_against_the_admitted_curve() {
-    let v = solution(321.76, KNO3_MOL, &[]);
-    assert!(crystallisation::curve_for("KNO3").unwrap().runtime_admitted);
-    let runtime = cool(&v, 12_000.0).expect("saturating").expect("owned");
-    assert_eq!(runtime, against_curve(&v, 12_000.0).unwrap());
-    assert!(runtime.moles > 0.13, "{runtime:?}");
-}
-
 /// A start already SUPERSATURATED (a dissolution step cooled the solution
 /// past its own saturation point, as the 2026-11-28 sweep's t29 did) closes
 /// its ledger ABOVE the start: the crystals it owes pay back heat.
@@ -127,25 +116,14 @@ fn kno3_saturation_at_runtime_crystallises_against_the_admitted_curve() {
 fn a_supersaturated_start_crystallises_and_warms_toward_saturation() {
     // 0.2967 mol in 50 g water saturates near 48 C; start it at 25 C.
     let v = solution(298.15, KNO3_MOL, &[]);
-    let owned = cool(&v, 100.0).expect("saturated").expect("owned");
+    let owned = cool(&v, 100.0).expect("saturated");
     assert!(owned.final_k > 298.15, "{owned:?}");
     assert!(owned.moles > 0.0 && owned.moles < KNO3_MOL, "{owned:?}");
     // One ledger, even when the sensible part is negative.
-    let mut end = v.clone();
-    crystallisation::apply(
-        &mut end,
-        crystallisation::curve_for("KNO3").unwrap(),
-        owned.moles,
-    );
-    let sensible = end.energy_between(owned.final_k, 298.15);
-    assert!((sensible + owned.heat_j - 100.0).abs() < 1e-3, "{sensible}");
+    let dose = paid(&v, &owned);
+    assert!((dose - 100.0).abs() < 1e-3, "{dose}");
     // Exactly saturated where it stopped.
-    let water_g = WATER_MOL * species::lookup_key("water").unwrap().molar_mass;
-    let cap = crystallisation::curve_for("KNO3")
-        .unwrap()
-        .capacity_mol(water_g, owned.final_k)
-        .unwrap();
-    assert!((KNO3_MOL - owned.moles - cap).abs() < 1e-8);
+    assert!((KNO3_MOL - owned.moles - capacity(owned.final_k)).abs() < 1e-8);
 }
 
 #[test]
@@ -156,25 +134,29 @@ fn an_unsaturated_solution_cools_without_a_phase_change() {
     assert!(cool(&v, 2_000.0).is_none());
 }
 
+/// Below the lowest reading the solubility there stands, down to where ice
+/// joins the crystals; the state solver takes it on from there.
 #[test]
-fn a_dose_past_the_measured_curve_toward_the_eutectic_is_refused() {
+fn a_dose_past_the_measured_curve_leaves_the_crystals_of_its_lowest_reading() {
     let v = solution(321.76, KNO3_MOL, &[]);
-    match against_curve(&v, 40_000.0) {
-        Err(Refusal::BelowCurveDomain { salt, floor_k }) => {
-            assert_eq!(salt, "KNO3");
-            assert!((floor_k - 273.55).abs() < 1e-9);
-        }
-        other => panic!("{other:?}"),
-    }
+    let owned = cool(&v, 40_000.0).expect("saturating");
+    assert!(owned.final_k < 273.55, "{owned:?}");
+    let left = KNO3_MOL - owned.moles;
+    assert!(left <= capacity(273.55), "{left}");
+    assert!((paid(&v, &owned) - 40_000.0).abs() < 1e-3);
 }
 
+/// Saltpetre comes out beside table salt too, as much as in pure water: the
+/// two share no ion. The table salt stays dissolved.
 #[test]
-fn a_mixed_solution_is_outside_the_binary_curve() {
+fn saltpetre_comes_out_of_a_mixture() {
+    let alone = cool(&solution(321.76, KNO3_MOL, &[]), 12_000.0).unwrap();
     let v = solution(321.76, KNO3_MOL, &[("Na+", 0.1), ("Cl-", 0.1)]);
-    assert!(matches!(
-        cool(&v, 12_000.0),
-        Some(Err(Refusal::NotBinary { salt: "KNO3" }))
-    ));
+    let mixed = cool(&v, 12_000.0).expect("saturating");
+    assert!((mixed.moles - alone.moles).abs() < 0.02, "{mixed:?}");
+    let solid = |p: &&Portion| p.phase == Phase::Solid;
+    let solids = mixed.end.contents.iter().filter(solid);
+    assert!(solids.into_iter().all(|p| p.species.0 == "KNO3"));
 }
 
 /// The brine-freezing route of #852/#857 is untouched: no curve owns NaCl,

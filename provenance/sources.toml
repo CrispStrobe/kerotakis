@@ -462,6 +462,28 @@ path = "data/thermo/nbs-nickel-ammines.dat"
 sha256 = "b941423d29ee08f68efb3cdf62acbb8176b85f42158d7e5dc168821fd62f9ae5"
 
 [[source]]
+id = "nbs-zinc-ammines"
+name = "NBS tables: formation constants of the zinc ammines"
+kind = "data"
+lane = "runtime-data"
+decision = "approved"
+licence = "LicenseRef-NBS-Public-Domain"
+origin = "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf"
+terms = "https://www.nist.gov/open/copyright-fair-use-and-licensing-statements-srd-data-software-and-technical-series-publications"
+copyright = "National Bureau of Standards; work of the United States Government"
+retrieved = "2026-12-25"
+attribution = "D. D. Wagman et al., The NBS Tables of Chemical Thermodynamic Properties, J. Phys. Chem. Ref. Data 11 (1982), Suppl. 2."
+paths = ["data/thermo/nbs-zinc-ammines.dat"]
+allowed_outputs = ["embedded-runtime-database", "web-runtime-database"]
+targets = ["native", "web", "ios", "android"]
+reviewer = "Kerotakis chemistry audit; the formation values and the subtraction are stated in the file"
+notes = "Six formation Gibbs energies at 298.15 K, read on the printed pages 2-138 and 2-141, give four log_k."
+
+[[source.checksum]]
+path = "data/thermo/nbs-zinc-ammines.dat"
+sha256 = "e4d04025e6308d9481ed8927ec2a497fe7a546e50dc81f683a072bfbfad8155b"
+
+[[source]]
 id = "oxalate-minteq"
 name = "NBS data: second acid step of oxalic acid, metal oxalate complexes and sparingly soluble oxalates"
 kind = "data"

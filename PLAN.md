@@ -3300,19 +3300,11 @@ is removed, each stays out of the other's area and merges small and often.
 
 - **`claude/hydrates-*`:** boiling, heat capacity and heats of solutions, solubility and
   crystallising, volumes, melts and freezing. Next there, in this order:
-  1. [ ] **One solubility rule.** The curves of `crystallisation.rs` feed the common
-        table since 2026-12-25, but `cool` still has a path of its own for them
-        (`cool_with_crystallisation`), which refuses mixtures and stops at the ends of a
-        curve. Done: that path is gone, cooling by hand and standing in the cold leave
-        the same crystals at the same temperature, and saltpetre comes out beside table
-        salt.
-  2. [ ] **Heats of dilution for more salts**, below (Thomsen's table).
-  3. [ ] **The hydrates that still do not melt**, below ("The strong melts of hydrates").
-  4. [ ] **The dihydrate of table salt and the lowest point of a mixture**, below
+  1. [ ] **The hydrates that still do not melt**, below ("The strong melts of hydrates").
+  2. [ ] **The dihydrate of table salt and the lowest point of a mixture**, below
         ("Lowest freezing points, third part").
 - **Everything else:** strong mixtures and traces in them (`feat/strong-*`), metals in
-  acid, open air and gases, missing species. Each item
-  is a general model in its own pull request, branched from main:
+  acid, open air and gases, missing species. Each item is a general model in its own pull request, branched from main:
   - [ ] **The oxide skin of aluminium, second part.** Which oxidants get through is done
         (`oxide_skin.rs`). Left: the delay until acid is through, how pits spread over
         the surface, the hydrogen beside the copper, and the pitting potentials in
@@ -3376,11 +3368,16 @@ listed for one experiment.
       point of their own and keep the general limit of -21.1 C. Done: the
       dihydrate of salt forms below 0.1 C, and one mixture (sodium and potassium
       chloride) stops where it was measured to.
-- [ ] **Heats of dilution for more salts.** Eleven came in from NBS Circular 500
-      (2026-12-25). Thomsen (1908), Table 10, pp. 86-88, has some that are still
-      not in `electrolyte-solutions-v1.toml`: copper chloride, the acetates of
-      ammonium and zinc, ammonium sulfate, the nitrates of manganese and lead. Done: they are in, joined to
-      a value at endless dilution, and one heat of solution not used for it agrees.
+- [x] **Heats of dilution for more salts** (2026-12-25, nine: both iron
+      chlorides, nickel sulfate, copper chloride, ammonium sulfate and acetate, zinc acetate, the nitrates of
+      lead and manganese; `docs/constants-checked-20261223.md`). Neither the
+      Debye-Hueckel law nor shares for each ion can stand in for a pair without a row. Ammonium acetate and
+      manganese nitrate are not on the shelf yet, but their ions meet.
+- [ ] **Zinc hydroxide in ammonia, second part.** The ammines have the NBS constants
+      since 2026-12-25; still, 1.9 N ammonia dissolves 0.013 mol/L of the fresh hydroxide
+      where 0.062 was measured (Bonsdorff 1904, in Seidell 1919, p. 752). Missing are complexes with
+      ammonia and hydroxide at once. Done when they come from an open source with
+      constants and the readings between 0.3 and 3 N are met within a factor of two.
 - [x] **Hydrates that melt in their own water** (2026-12-25, `own_water.rs`, nine
       salts; the alums, iron(III) salts, barium hydroxide and Rochelle salt still
       need the heat of a solution as strong as their crystal). As it was: Glauber's salt and washing soda

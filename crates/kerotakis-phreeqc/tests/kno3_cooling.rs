@@ -77,12 +77,17 @@ fn solution(water_g: f64, salt_g: f64, t_k: f64) -> (Bench, SolverStack) {
     v.deposit(SpeciesId::new("K+"), Moles(n), Phase::Aqueous);
     v.deposit(SpeciesId::new("NO3-"), Moles(n), Phase::Aqueous);
     v.temperature = Kelvin(t_k);
+    // What a solution of this strength holds against endless dilution, booked
+    // as it is for every solution that was made on the bench.
+    let held = hmix::settled_heat(&v).unwrap();
+    v.set_solution_heat(held);
     bench.vessels[0] = v;
     (bench, stack())
 }
 
 /// The dose that takes `v` to `target_k` when the curve salt crystallises
-/// on the way, priced at the routed dissolution enthalpy.
+/// on the way, priced at the routed dissolution enthalpy, which is the one in
+/// endless water, and the heat of dilution on both sides.
 fn dose_to(v: &Vessel, target_k: f64) -> f64 {
     let curve = crystallisation::curve_for("KNO3").unwrap();
     let dissolved = moles(v, "K+", Phase::Aqueous);
@@ -91,7 +96,11 @@ fn dose_to(v: &Vessel, target_k: f64) -> f64 {
     let mut end = v.clone();
     crystallisation::apply(&mut end, curve, n);
     let dh = crystallisation::dissolution_enthalpy_kj("KNO3").unwrap();
-    end.energy_between(target_k, v.temperature.0) + n * dh * 1000.0
+    let held = hmix::settled_heat(&end).unwrap();
+    end.set_solution_heat(held);
+    let standard = Kelvin::STANDARD.0;
+    let warmth = |v: &Vessel, k: f64| v.energy_between(standard, k) + v.excess_enthalpy_j;
+    warmth(v, v.temperature.0) - warmth(&end, target_k) + n * dh * 1000.0
 }
 
 /// Berkeley 1904 at 20 C, read independently of the code: linear between
@@ -235,4 +244,41 @@ fn every_lowest_freezing_point_has_a_heat() {
             row.salt
         );
     }
+}
+
+/// 3 g of ammonium chloride in 5 mL is all dissolved above 70 °C. Cooled by
+/// 800 J from 72 °C it comes out, warms the solution, and leaves it as strong
+/// as its measured curve says.
+#[test]
+fn hot_ammonium_chloride_solution_deposits_crystals_and_is_warmed_by_them() {
+    let mut v = Vessel::new(VesselId(0), "tube");
+    v.deposit(
+        SpeciesId::new("water"),
+        Moles(5.0 / constants::WATER_MOLAR_MASS_G_PER_MOL),
+        Phase::Liquid,
+    );
+    v.deposit(SpeciesId::new("NH4+"), Moles(0.0561), Phase::Aqueous);
+    v.deposit(SpeciesId::new("Cl-"), Moles(0.0561), Phase::Aqueous);
+    v.temperature = Kelvin(345.15);
+    let held = hmix::settled_heat(&v).unwrap();
+    v.set_solution_heat(held);
+    let from = v.temperature.0;
+    let without_crystals = v.temperature_after(-800.0);
+    let mut bench = Bench::new();
+    bench.vessels[0] = v;
+    cool(&mut bench, &mut stack(), 800.0);
+    let v = &bench.vessels[0];
+    let crystals = moles(v, "NH4Cl", Phase::Solid);
+    assert!(crystals > 0.01, "{crystals}");
+    let t = v.temperature.0;
+    assert!(t < from && t > without_crystals + 2.0, "{t}");
+    let holds = crystallisation::curve_for("NH4Cl")
+        .unwrap()
+        .capacity_mol(water_g(v), t)
+        .unwrap();
+    let dissolved = moles(v, "NH4+", Phase::Aqueous);
+    assert!(
+        (dissolved / holds - 1.0).abs() < 0.03,
+        "{dissolved} {holds}"
+    );
 }

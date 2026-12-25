@@ -50,7 +50,19 @@ its melting point or heat is lost.
 **Hot solutions left standing crystallise, whatever the salt.** Potassium nitrate and six
 more kept a solubility ledger of their own that only the `cool` command asked; left to cool
 in the room they stayed dissolved at two and a half times their limit. Their points now feed
-the common table. Found by reading a lesson's output after changing it.
+the common table. Found by reading a lesson's output after changing it. The command has no
+path of its own any more: chilled in one dose, a solution of any salt lets its crystals out
+and closes the balance on the temperature they hold the rest at.
+
+**Checks that finish.** Main had published nothing for a day. Jobs that run on `always()`
+ignore cancelling, so the tests of superseded runs stayed in the queue for hours with the
+newest run behind them, and every merge cancelled the run before it. The tests took 84
+minutes on the runner; at optimisation level 1 the whole suite takes 13 here, and 6 more to
+build. What it taught: time a job's wait and its work apart before making the work faster.
+And the level found a fault of the compiler: one remark about iodine and toluene was
+missing. LLVM 22.1.6 in Rust 1.97.0 answers `x != Some(None)` wrongly at levels 1, s and z
+where the same function also flattens `x`; a program of 20 lines shows it. The release's
+level 3 was right. The engine asks two plain questions there now (`layers.rs`).
 
 **An answer no longer depends on what was solved before.** A solve that holds an element
 in one oxidation state redefines species in the engine, and such definitions stay for the
