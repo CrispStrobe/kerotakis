@@ -26,6 +26,10 @@ taught: an anion needs its acids too. Nitrite without nitrous acid, which the di
 datasets have from a file of their own, gave pH 0.9 for 3.3, and a test now asks this of
 every anion. Plain `Cr` is chromium(III) in the ledger and chromate in the dataset, so a
 price is refused where a dataset lacks the oxidation state.
+Two repairs to the metals of the day before: where a dataset gives a constant twice the
+engine uses the last and the rule took the first, which halved the deep blue copper
+complex in ammonia; and water that is strong by ammonia, not by ions, keeps a metal on the
+dilute dataset, since the brine dataset has no word on that metal beside ammonia.
 
 **The rule covers calcium, magnesium, strontium, barium, manganese and iron(II) too.** The
 brine dataset has these metals, but says nothing of calcium beside phosphate or of iron(II)

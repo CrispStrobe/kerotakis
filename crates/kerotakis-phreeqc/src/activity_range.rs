@@ -187,13 +187,30 @@ pub fn lacks_a_pair(totals: &[(String, f64)], kgw: f64) -> bool {
     if crate::brine_metals::elements().any(|metal| molality(metal) > trace) {
         return true;
     }
+    // Strong by ammonia and not by ions: the dataset knows what ammonia does
+    // to hydroxide and nothing of what it does to such a metal, which is half
+    // of the balance. At this ionic strength the other datasets are at home.
+    let table = table();
+    let charges: f64 = table
+        .ions
+        .iter()
+        .filter(|(ion, _)| !table.weak_base.contains(ion))
+        .map(|(ion, charge)| charge * molality(ion))
+        .sum();
+    let bases: f64 = table.weak_base.iter().map(|base| molality(base)).sum();
+    let uncharged = bases - bases.min((-charges).max(0.0));
+    if uncharged > PAIR_MATTERS_M
+        && uncharged > dissolved - uncharged
+        && crate::brine_metals::elements().any(|metal| molality(metal) > NONE_M)
+    {
+        return true;
+    }
     if crate::brine_metals::left_out()
         .iter()
         .any(|(metal, ligand)| molality(metal) > NONE_M && molality(ion_key(ligand)) > NONE_M)
     {
         return true;
     }
-    let table = table();
     let unfitted = table
         .unfitted_pairs
         .iter()
@@ -592,6 +609,11 @@ mod tests {
         );
         assert!(with(&[("Ag", 0.02), ("Thiosulfate", 0.05)]));
         assert!(!with(&[("Zn", 0.02), ("Acetate", 0.05)]));
+        // Zinc in ammonia water; in brine with ammonia; beside ammonium.
+        let zinc = [("Zn", 0.01), ("Na", 0.02), ("S(6)", 0.01)];
+        assert!(lacks(&[&zinc[..], &[("N(-3)", 2.0)]].concat()));
+        assert!(!with(&[("Zn", 0.02), ("N(-3)", 2.0)]));
+        assert!(!lacks(&[("Zn", 0.01), ("N(-3)", 4.0), ("Cl", 4.02)]));
     }
 
     /// Every added anion with a coefficient in the dataset, and no other.

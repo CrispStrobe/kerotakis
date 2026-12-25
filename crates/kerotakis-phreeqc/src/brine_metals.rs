@@ -72,6 +72,18 @@ struct Entry {
     options: Vec<String>,
 }
 
+/// The entries without those a later one with the same key replaces.
+fn last_of_each(entries: Vec<Entry>, key: impl Fn(&Entry) -> Option<String>) -> Vec<Entry> {
+    let mut seen = BTreeSet::new();
+    let mut kept: Vec<Entry> = entries
+        .into_iter()
+        .rev()
+        .filter(|entry| key(entry).is_none_or(|key| seen.insert(key)))
+        .collect();
+    kept.reverse();
+    kept
+}
+
 /// Species names of one side of a reaction, without their coefficients.
 fn terms(side: &str) -> Vec<String> {
     side.split_whitespace()
@@ -131,7 +143,15 @@ fn read(database: &[u8]) -> (Vec<(String, String)>, Vec<Entry>, Vec<Entry>) {
             last.options.push(word.to_string());
         }
     }
-    (masters, species, solids)
+    // The engine uses the last definition of a species or solid: a file that
+    // corrects a constant comes after the one it corrects.
+    let made = |entry: &Entry| sides(&entry.equation).1.into_iter().next();
+    let named = |entry: &Entry| entry.name.as_ref().map(|name| name.to_lowercase());
+    (
+        masters,
+        last_of_each(species, made),
+        last_of_each(solids, named),
+    )
 }
 
 fn sides(equation: &str) -> (Vec<String>, Vec<String>) {
@@ -429,6 +449,29 @@ mod tests {
                 "{reduced}"
             );
         }
+    }
+
+    /// Every constant of a metal is the one its donor calculates with. The
+    /// USBM's fourth copper ammine (11.8) beside the NBS tables' fifth halved
+    /// the deep blue one.
+    #[test]
+    fn a_corrected_constant_is_the_one_taken() {
+        let (_, species, _) = read(crate::databases::pitzer());
+        let constant = |made: &str| {
+            let entry = species
+                .iter()
+                .find(|entry| sides(&entry.equation).1.first().is_some_and(|t| t == made))
+                .unwrap();
+            entry
+                .options
+                .iter()
+                .find_map(|option| option.strip_prefix("log_k"))
+                .unwrap()
+                .trim()
+                .to_string()
+        };
+        assert_eq!(constant("Cu(NH3)4+2"), "12.36");
+        assert_eq!(constant("Cu(NH3)5+2"), "11.76");
     }
 
     /// An anion of the brines has every acid it has in the dilute datasets:

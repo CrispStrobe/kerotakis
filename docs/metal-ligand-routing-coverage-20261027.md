@@ -108,7 +108,7 @@ Counts of complex species per database.
 | Ag | I | background (I) | 4 | 4 | 3 |
 | Ag | Isopropylamine | background (Isopropylamine) | 0 | 2 | 0 |
 | Ag | Methylamine | background (Methylamine) | 0 | 2 | 0 |
-| Ag | N(3) | background (N(3)) | 1 | 2 | 0 |
+| Ag | N(3) | background (N(3)) | 1 | 2 | 2 |
 | Ag | N(5) | background (N(5)) | 1 | 1 | 1 |
 | Ag | Nta | background (Nta) | 0 | 1 | 0 |
 | Ag | OH | hydroxide | 2 | 2 | 2 |
@@ -228,7 +228,7 @@ Counts of complex species per database.
 | Co | Four_picoline | background (Four_picoline) | 0 | 4 | 0 |
 | Co | Glutamate | background (Glutamate) | 0 | 2 | 0 |
 | Co | Glycine | background (Glycine) | 0 | 4 | 0 |
-| Co | N(3) | background (N(3)) | 0 | 1 | 0 |
+| Co | N(3) | background (N(3)) | 0 | 1 | 1 |
 | Co | N(5) | background (N(5)) | 0 | 2 | 2 |
 | Co | Nta | background (Nta) | 0 | 3 | 0 |
 | Co | OH | hydroxide | 0 | 8 | 5 |
@@ -242,7 +242,7 @@ Counts of complex species per database.
 | Co | Tartarate | background (Tartarate) | 0 | 3 | 3 |
 | Co | Three_picoline | background (Three_picoline) | 0 | 3 | 0 |
 | Cr | Br | background (Br) | 0 | 1 | 0 |
-| Cr | Cl | background (Cl) | 0 | 4 | 0 |
+| Cr | Cl | background (Cl) | 0 | 4 | 1 |
 | Cr | Ethylenediamine | background (Ethylenediamine) | 0 | 2 | 0 |
 | Cr | F | background (F) | 0 | 1 | 0 |
 | Cr | Formate | background (Formate) | 0 | 1 | 0 |
@@ -255,7 +255,7 @@ Counts of complex species per database.
 | Cr | P | background (P) | 0 | 3 | 0 |
 | Cr | Phthalate | background (Phthalate) | 0 | 3 | 0 |
 | Cr | Propionate | background (Propionate) | 0 | 3 | 0 |
-| Cr | S(6) | background (S(6)) | 0 | 5 | 0 |
+| Cr | S(6) | background (S(6)) | 0 | 5 | 1 |
 | Cu | Benzoate | background (Benzoate) | 0 | 1 | 0 |
 | Cu | Butyrate | background (Butyrate) | 0 | 1 | 0 |
 | Cu | C | background (C) | 3 | 3 | 3 |
@@ -271,7 +271,7 @@ Counts of complex species per database.
 | Cu | Isobutyrate | background (Isobutyrate) | 0 | 2 | 0 |
 | Cu | Isovalerate | background (Isovalerate) | 0 | 1 | 0 |
 | Cu | Methylamine | background (Methylamine) | 0 | 4 | 0 |
-| Cu | N(3) | background (N(3)) | 0 | 2 | 0 |
+| Cu | N(3) | background (N(3)) | 0 | 2 | 2 |
 | Cu | N(5) | background (N(5)) | 0 | 2 | 2 |
 | Cu | Nta | background (Nta) | 0 | 4 | 0 |
 | Cu | OH | hydroxide | 5 | 5 | 5 |

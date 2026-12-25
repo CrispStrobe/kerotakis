@@ -21,7 +21,7 @@
   },
   "Ag2CrO4": {
     "minteq.v4": "routed",
-    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "pitzer": "routed",
     "wateq4f": "refused: a reaction species is not defined on the routed database"
   },
   "Ag2O": {
@@ -96,7 +96,7 @@
   },
   "BaCrO4": {
     "minteq.v4": "routed",
-    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "pitzer": "routed",
     "wateq4f": "refused: a reaction species is not defined on the routed database"
   },
   "BaSO4": {
@@ -276,12 +276,12 @@
   },
   "K2Cr2O7": {
     "minteq.v4": "reference:minteq.v4:K2Cr2O7",
-    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "pitzer": "reference:minteq.v4:K2Cr2O7",
     "wateq4f": "refused: a reaction species is not defined on the routed database"
   },
   "K2CrO4": {
     "minteq.v4": "routed",
-    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "pitzer": "reference:minteq.v4:K2CrO4",
     "wateq4f": "refused: a reaction species is not defined on the routed database"
   },
   "K2SO4": {
@@ -291,12 +291,12 @@
   },
   "K3Fe(CN)6": {
     "minteq.v4": "formation",
-    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "pitzer": "formation",
     "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
   },
   "K4Fe(CN)6": {
     "minteq.v4": "formation",
-    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "pitzer": "formation",
     "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
   },
   "KBr": {
@@ -336,7 +336,7 @@
   },
   "KNO2": {
     "minteq.v4": "formation",
-    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "pitzer": "formation",
     "wateq4f": "formation"
   },
   "KNO3": {
@@ -461,7 +461,7 @@
   },
   "NaNO2": {
     "minteq.v4": "formation",
-    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "pitzer": "formation",
     "wateq4f": "formation"
   },
   "NaNO3": {
@@ -526,7 +526,7 @@
   },
   "PbCrO4": {
     "minteq.v4": "routed",
-    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "pitzer": "routed",
     "wateq4f": "refused: a reaction species is not defined on the routed database"
   },
   "PbI2": {

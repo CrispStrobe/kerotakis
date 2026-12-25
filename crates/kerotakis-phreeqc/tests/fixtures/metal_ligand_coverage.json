@@ -392,6 +392,10 @@
         "Ag(NO2)2-",
         "AgNO2"
       ],
+      "pitzer": [
+        "Ag(NO2)2-",
+        "AgNO2"
+      ],
       "wateq4f": [
         "Ag(NO2)2-"
       ]
@@ -2726,6 +2730,9 @@
     "complexes": {
       "minteq.v4": [
         "CoNO2+"
+      ],
+      "pitzer": [
+        "CoNO2+"
       ]
     },
     "decision": "reported; background ligand, not route-deciding",
@@ -3002,6 +3009,9 @@
         "CrCl2+",
         "CrO3Cl-",
         "CrOHCl2"
+      ],
+      "pitzer": [
+        "CrO3Cl-"
       ]
     },
     "decision": "reported; background ligand, not route-deciding",
@@ -3244,6 +3254,9 @@
         "CrO3SO4-2",
         "CrOHSO4",
         "CrSO4+"
+      ],
+      "pitzer": [
+        "CrO3SO4-2"
       ]
     },
     "decision": "reported; background ligand, not route-deciding",
@@ -3634,6 +3647,10 @@
     "route_deciding": false,
     "complexes": {
       "minteq.v4": [
+        "Cu(NO2)2",
+        "CuNO2+"
+      ],
+      "pitzer": [
         "Cu(NO2)2",
         "CuNO2+"
       ]
