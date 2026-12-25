@@ -4,7 +4,7 @@
 
 The account's hosted-runner pool is shared across many repositories. Kerotakis
 CI queued for hours (one PR push was about 28 CI jobs plus a 33-job chemistry
-fleet), which stalled every merge. Since 2026-12-22 a full run is nine jobs, one
+fleet), which stalled every merge. Since 2026-12-22 a full run is eight jobs, one
 of them on macOS, and the chemistry fleet is one job
 (`tools/chemistry-audit/run_fleets.py`, which also runs locally). A push to
 `main` whose tree a green pull request already tested only publishes the site
@@ -19,8 +19,11 @@ Hosted CI still runs on `main` after the merge.
    check load and free memory first):
    - `cargo fmt --check` (not `--all`; that also checks vendored submodules)
    - `cargo clippy --workspace --all-targets -- -D warnings`
-   - `cargo test --workspace --no-fail-fast` (fail-fast stops per test binary
-     and hides later failures)
+   - `CARGO_PROFILE_DEV_OPT_LEVEL=1 cargo test --workspace --no-fail-fast`
+     (fail-fast stops per test binary and hides later failures). Level 1 runs
+     the solvers about four times as fast; overflow checks and debug assertions
+     stay on. Give it a target directory of its own: rebuilding after an edit
+     takes 29 s in place of 8, so everyday builds keep the default.
    - `kero codex lint`, `kero coverage curiosity --check`
    - the generator/lint `--check` scripts from `tools/preflight.sh` and
      `chemistry-audit.yml`
@@ -36,7 +39,10 @@ Hosted CI still runs on `main` after the merge.
    they cannot merge separately.
 4. Push each PR head once when it is ready. Label intermediate pushes `ci:none`;
    add `ci:full` (the PR chemistry fleet) only when a hosted fleet run is really
-   needed. Cancel hosted runs for superseded heads.
+   needed. Closing or merging a PR cancels its CI run by itself
+   (`ci-close.yml`). A run that ignores cancelling can be ended with
+   `gh api -X POST repos/OWNER/REPO/actions/runs/ID/force-cancel`. A run on
+   `main` that has begun finishes; of those waiting only the newest stays.
 5. Hosted runs remain necessary only for what the local host cannot run
    (macOS/iOS builds, App Store and TestFlight uploads, production deploy).
 6. A failure on `main` CI after the merge is fixed forward in a new PR,

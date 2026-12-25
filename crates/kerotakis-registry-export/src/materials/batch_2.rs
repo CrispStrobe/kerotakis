@@ -1,0 +1,1506 @@
+//! Material recipe definitions (batch 2 of 4).
+
+use super::*;
+
+pub(super) fn recipes() -> Vec<MaterialRecipe> {
+    vec![
+        MaterialRecipe {
+            id: "school/iron-filings".to_string(),
+            version: 1,
+            canonical_key: "iron_filings".to_string(),
+            name: "iron filings".to_string(),
+            aliases: BTreeMap::from([
+                (
+                    "de".to_string(),
+                    vec!["Eisenfeilspäne".to_string(), "Eisenspäne".to_string()],
+                ),
+                ("en".to_string(), vec!["filings".to_string(), "iron powder".to_string()]),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: None,
+            components: vec![component("Fe", 1.0)],
+            unresolved_fraction: None,
+            physical_form: MaterialPhysicalForm::Powder,
+            roles: Vec::new(),
+            preparation: Some("clean elemental-iron filings teaching surrogate".to_string()),
+            lot_assumptions: vec![
+                "surface oxide, cutting oil, particle-size distribution and alloying are omitted"
+                    .to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Curated,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        MaterialRecipe {
+            id: "household/quartz-sand-surrogate".to_string(),
+            version: 1,
+            canonical_key: "quartz_sand".to_string(),
+            name: "quartz-rich sand surrogate".to_string(),
+            aliases: BTreeMap::from([
+                (
+                    "de".to_string(),
+                    vec!["Sand".to_string(), "Quarzsand".to_string(), "Spielsand".to_string()],
+                ),
+                (
+                    "en".to_string(),
+                    vec![
+                        "play sand".to_string(), "quartz sand".to_string()],
+                ),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: None,
+            components: vec![component("SiO2", 0.95)],
+            unresolved_fraction: Some(FractionRange {
+                lower: 0.05,
+                upper: 0.05,
+            }),
+            physical_form: MaterialPhysicalForm::Granules,
+            roles: Vec::new(),
+            preparation: Some(
+                "washed quartz-rich play-sand teaching surrogate with a conserved variable mineral fraction"
+                    .to_string(),
+            ),
+            lot_assumptions: vec![
+                "natural and retail sands vary widely; clay, feldspar, shell, iron minerals, organics, moisture and coatings remain in the explicit 5% unresolved fraction".to_string(),
+                "grain-size distribution and colour are not yet resolved".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        familiar_solid(
+            "school/calcium-carbonate-chalk-stick",
+            "chalk_stick",
+            "calcium-carbonate chalk stick",
+            "CaCO3",
+            "cylindrical stick",
+            &["Kreidestück", "Tafelkreide", "Calciumcarbonat-Kreide"],
+            &["chalk stick", "calcium carbonate chalk"],
+            &["represented as pure calcium carbonate; gypsum chalk and product binders are different materials and are not implied"],
+        ),
+        MaterialRecipe {
+            physical_form: MaterialPhysicalForm::CompositeObject {
+                geometry: Some(MaterialGeometry {
+                    shape: Some("broken chips".to_string()),
+                    surface_area_m2: None,
+                    characteristic_length_m: Some(0.005),
+                    piece: PieceShape::Grain,
+                }),
+            },
+            ..familiar_solid(
+                "school/marble-chips",
+                "marble_chips",
+                "marble chips",
+                "CaCO3",
+                "broken chips",
+                &["Marmorstücke", "Marmorsplitter", "Kalksteinstücke"],
+                &["limestone chips"],
+                &["represented as pure calcite in 5 mm spheres; the size is an estimate for small laboratory chips, and `grind` sets another one"],
+            )
+        },
+        sized(
+            familiar_solid(
+                "school/magnesium-ribbon",
+                "magnesium_ribbon",
+                "magnesium ribbon",
+                "Mg",
+                "thin ribbon",
+                &["Magnesiumband"],
+                &["magnesium strip"],
+                &["represented as clean elemental magnesium; surface oxide and reaction-rate effects wait for the surface-state model"],
+            ),
+            PieceShape::Sheet,
+            6.0e-4,
+            "ribbon taken as 0.2 mm thick",
+        ),
+        sized(
+            familiar_solid(
+                "school/zinc-strip",
+                "zinc_strip",
+                "zinc strip",
+                "Zn",
+                "metal strip",
+                &["Zinkstreifen", "Zinkblech"],
+                &["zinc sheet"],
+                &["represented as clean elemental zinc; galvanised coatings and alloying are not implied"],
+            ),
+            PieceShape::Sheet,
+            1.5e-3,
+            "strip taken as 0.5 mm thick",
+        ),
+        sized(
+            familiar_solid(
+                "household/iron-nail-surrogate",
+                "iron_nail",
+                "iron nail surrogate",
+                "Fe",
+                "nail",
+                &["Eisennagel"],
+                &["iron nail"],
+                &["represented as elemental iron; ordinary steel nails, coatings and corrosion products require alloy and surface-state recipes"],
+            ),
+            PieceShape::Wire,
+            3.75e-3,
+            "nail taken as 2.5 mm thick",
+        ),
+        sized(
+        MaterialRecipe {
+            id: "household/steel-wool-iron-surrogate".to_string(),
+            version: 1,
+            canonical_key: "steel_wool".to_string(),
+            name: "steel wool surrogate".to_string(),
+            aliases: BTreeMap::from([
+                (
+                    "de".to_string(),
+                    vec!["Stahlwolle".to_string(), "Eisenwolle".to_string()],
+                ),
+                ("en".to_string(), vec!["steel wool".to_string()]),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: None,
+            components: vec![component("Fe", 0.98)],
+            unresolved_fraction: Some(FractionRange {
+                lower: 0.02,
+                upper: 0.02,
+            }),
+            physical_form: MaterialPhysicalForm::CompositeObject {
+                geometry: Some(MaterialGeometry {
+                    shape: Some("porous bundle of fine metal fibres".to_string()),
+                    surface_area_m2: None,
+                    characteristic_length_m: None,
+                    piece: PieceShape::Grain,
+                }),
+            },
+            roles: Vec::new(),
+            preparation: Some(
+                "fine low-carbon steel fibres represented by 98% resolved iron and 2% conserved unresolved alloy/coating fraction"
+                    .to_string(),
+            ),
+            lot_assumptions: vec![
+                "grade, carbon, alloying elements, oil, soap and coatings vary; the 98% iron fraction is a bounded teaching surrogate, not a product specification".to_string(),
+                "fibre geometry explains why steel wool can ignite more readily than a nail, but the current ignition operator applies an explicit hot-zone threshold rather than claiming a measured area-dependent rate".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+            PieceShape::Wire,
+            7.5e-5,
+            "fibre taken as 0.05 mm thick",
+        ),
+        sized(
+            familiar_solid(
+                "school/copper-wire",
+                "copper_wire",
+                "copper wire",
+                "Cu",
+                "wire",
+                &["Kupferdraht"],
+                &["bare copper wire"],
+                &["represented as bare elemental copper; insulation, lacquer and alloying are omitted"],
+            ),
+            PieceShape::Wire,
+            1.5e-3,
+            "wire taken as 1 mm thick",
+        ),
+        sized(
+        familiar_solid(
+            "household/aluminium-foil",
+            "aluminium_foil",
+            "aluminium foil",
+            "Al",
+            "thin foil",
+            &["Alufolie", "Aluminiumfolie"],
+            &["aluminum foil", "tin foil"],
+            &["represented as elemental aluminium inventory; the delay while acid gets through the native oxide layer is not modelled"],
+        ),
+            PieceShape::Sheet,
+            4.8e-5,
+            "foil taken as 0.016 mm thick",
+        ),
+        MaterialRecipe {
+            id: "household/paraffin-candle-wax".to_string(),
+            version: 1,
+            canonical_key: "candle_wax".to_string(),
+            name: "candle wax".to_string(),
+            aliases: BTreeMap::from([
+                (
+                    "de".to_string(),
+                    vec!["Kerzenwachs".to_string(), "Paraffinwachs".to_string()],
+                ),
+                ("en".to_string(), vec!["paraffin wax".to_string()]),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: Some(density(0.90)),
+            // KID-12: the wax is paraffin, and paraffin is a species now.
+            components: vec![component("paraffin", 0.92)],
+            unresolved_fraction: Some(FractionRange {
+                lower: 0.08,
+                upper: 0.08,
+            }),
+            physical_form: MaterialPhysicalForm::CompositeObject {
+                geometry: Some(MaterialGeometry {
+                    shape: Some("moulded block".to_string()),
+                    surface_area_m2: None,
+                    characteristic_length_m: None,
+                    piece: PieceShape::Grain,
+                }),
+            },
+            roles: Vec::new(),
+            preparation: Some(
+                "solid paraffin candle wax, resolved as paraffin with the stearic acid, dye and scent left in the conserved remainder"
+                    .to_string(),
+            ),
+            lot_assumptions: vec![
+                "candle wax is a variable blend of long-chain alkanes spanning roughly C20 to C40, often with stearic acid, dye and scent. KID-12 resolves 92% of it as paraffin, one representative chain length standing for the blend; the stearic acid, dye and scent stay in the conserved remainder. This is a teaching stand-in and not a claim about any candle".to_string(),
+                "melting is not claimed, and the reason is no longer the one first written here. The state model does now cover substances other than water, so heating named wax reaching the engine's ordinary model boundary is a gap in this registry rather than a property of the engine. What stands in the way is the wax itself: a candle blend spanning C20 to C40 does not melt at a point, it softens across roughly 46 to 68 degrees Celsius, and a single curated melting temperature would be a sharper claim than the material supports. A melting RANGE is the honest shape for this row and the registry has no slot for one yet".to_string(),
+                "burning is claimed as of KID-12, and only as far as the heat: a curated heat of combustion, the oxygen the vessel actually holds, and carbon dioxide and water out. A wick, a melt pool, a luminous flame and soot are none of them modelled, so this is what a wax releases rather than what a candle looks like".to_string(),
+                "the bare words wax and Wachs remain unclaimed as material names because beeswax, soy wax and paraffin wax are different materials. The species paraffin is installed and can be added directly; asking for it by name gets the pure alkane and not this blend".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        // KID-13: the object the dancing-raisin experiment is about. It is
+        // deliberately NOT resolved into its sugars, and the reason is not
+        // that they are missing — sucrose, glucose and fructose are all
+        // installed. A raisin is an OBJECT: its sugar is inside it and does
+        // not join the water on the timescale of the demonstration, and a
+        // recipe that dissolved it would delete the very thing the learner
+        // is watching. If slow leaching is ever modelled, this is the
+        // recipe to revisit, and this comment is where to start.
+        MaterialRecipe {
+            id: "household/raisin".to_string(),
+            version: 1,
+            canonical_key: "raisin".to_string(),
+            // The key and the display name may not normalise to the same
+            // string — the validator holds both in one namespace — so a
+            // one-word material is named the way the registry names its
+            // other disambiguated entries.
+            name: "raisin (dried grape)".to_string(),
+            aliases: BTreeMap::from([
+                (
+                    "de".to_string(),
+                    vec!["Rosine".to_string(), "Rosinen".to_string()],
+                ),
+                (
+                    "en".to_string(),
+                    vec!["raisins".to_string(), "dried grape".to_string()],
+                ),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: Some(density(1.35)),
+            components: Vec::new(),
+            unresolved_fraction: Some(FractionRange {
+                lower: 1.0,
+                upper: 1.0,
+            }),
+            physical_form: MaterialPhysicalForm::CompositeObject {
+                geometry: Some(MaterialGeometry {
+                    shape: Some("wrinkled dried grape".to_string()),
+                    surface_area_m2: None,
+                    characteristic_length_m: None,
+                    piece: PieceShape::Grain,
+                }),
+            },
+            roles: vec![MaterialRole::ConservedUnresolvedSolid {
+                srgb: [90, 58, 46],
+                colour_word: "dark brown".to_string(),
+            }],
+            preparation: Some(
+                "a seedless dried grape, conserved whole as the object it is"
+                    .to_string(),
+            ),
+            lot_assumptions: vec![
+                "the sugars a raisin is mostly made of are installed species and are deliberately not resolved: a raisin is an object whose sugar stays inside it over a demonstration, and dissolving it into the water would delete the thing being watched".to_string(),
+                "1.35 g/mL is a bulk density for the whole fruit, which is what decides whether it sinks; it is not a claim about the skin, the flesh or the air the wrinkles trap, and a raisin that has soaked for an hour is lighter than one straight from the box".to_string(),
+                "the wrinkled surface is what real bubbles nucleate on, and no surface texture, nucleation-site count or bubble size is represented anywhere in this recipe".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        MaterialRecipe {
+            id: "household/paper-sheet".to_string(),
+            version: 1,
+            canonical_key: "paper_sheet".to_string(),
+            name: "paper".to_string(),
+            aliases: BTreeMap::from([
+                (
+                    "de".to_string(),
+                    vec!["Papier".to_string(), "Druckerpapier".to_string()],
+                ),
+                (
+                    "en".to_string(),
+                    vec!["sheet of paper".to_string(), "office paper".to_string()],
+                ),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: Some(density(0.80)),
+            // KID-20/12: paper is cellulose, and cellulose is a species.
+            components: vec![component("cellulose", 0.85)],
+            unresolved_fraction: Some(FractionRange {
+                lower: 0.15,
+                upper: 0.15,
+            }),
+            physical_form: MaterialPhysicalForm::CompositeObject {
+                geometry: Some(MaterialGeometry {
+                    shape: Some("thin sheet".to_string()),
+                    surface_area_m2: None,
+                    characteristic_length_m: None,
+                    piece: PieceShape::Grain,
+                }),
+            },
+            roles: Vec::new(),
+            preparation: Some(
+                "a sheet of ordinary white paper, resolved as cellulose with filler and sizing left in the conserved remainder"
+                    .to_string(),
+            ),
+            lot_assumptions: vec![
+                "KID-20's rule caught this one: the sheet was conserved unresolved because \"cellulose is not in the runtime registry\", and cellulose has been in it since. 85% of the sheet is now resolved as cellulose, which is what paper is, and the reason that had expired is gone rather than left reading as current".to_string(),
+                "mineral filler, sizing, coatings and optical brighteners vary by grade and stay inside the same unresolved mass; a carbonate-filled office paper and an unfilled newsprint are not distinguished".to_string(),
+                "burning is claimed as of KID-12, and only as far as the heat: a curated heat of combustion per anhydroglucose unit, the oxygen the vessel actually holds, and carbon dioxide and water out. Char, smoke, flame spread and the ash that a real sheet leaves are not modelled".to_string(),
+                "wetting, tearing and pulping are not claimed, and this material is not the filter paper the filtration apparatus uses".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        MaterialRecipe {
+            id: "household/wheat-flour-surrogate".to_string(),
+            version: 1,
+            canonical_key: "wheat_flour".to_string(),
+            name: "wheat flour".to_string(),
+            aliases: BTreeMap::from([
+                (
+                    "de".to_string(),
+                    vec![
+                        "Mehl".to_string(),
+                        "Weizenmehl".to_string(),
+                        "Weißmehl".to_string(),
+                    ],
+                ),
+                (
+                    "en".to_string(),
+                    vec![
+                        "flour".to_string(),
+                        "plain flour".to_string(),
+                        "all-purpose flour".to_string(),
+                    ],
+                ),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: Some(density(0.55)),
+            components: vec![component("starch", 0.70)],
+            unresolved_fraction: Some(FractionRange {
+                lower: 0.30,
+                upper: 0.30,
+            }),
+            physical_form: MaterialPhysicalForm::Powder,
+            roles: vec![MaterialRole::DoughMatrix {
+                gluten_fraction_of_unresolved: 0.35,
+                gas_retention_efficiency: 0.85,
+            }],
+            preparation: Some(
+                "white wheat flour with a resolved 70% starch fraction and a conserved 30% protein, moisture, fibre, lipid and ash remainder"
+                    .to_string(),
+            ),
+            lot_assumptions: vec![
+                "the resolved fraction is starch, which is why a named iodine indicator finds it; the gluten proteins, sorbed moisture, fibre, lipids and ash stay in the conserved 30% remainder because none of them is an installed species".to_string(),
+                "the flour's moisture is deliberately not resolved as liquid water: it is sorbed in the grain, and adding it to the vessel's free liquid would repeat the error the Epsom-salt recipe exists to avoid".to_string(),
+                "mill type, ash grade, protein content, malted amylase and ascorbic-acid improvers vary widely; wholemeal, rye and spelt flours are different materials and are not implied".to_string(),
+                "the DoughMatrix role is a bounded classroom observable: on adding water and leavening gas the flour forms a thick paste and its unresolved protein fraction is treated as a gluten network that retains a bounded share of the carbon dioxide; viscoelastic rheology, kneading development, starch gelatinisation, enzymatic hydrolysis and baking behaviour are not claimed".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        MaterialRecipe {
+            id: "household/flour-and-water-dough".to_string(),
+            version: 1,
+            canonical_key: "flour_water_dough".to_string(),
+            name: "flour-and-water dough".to_string(),
+            aliases: BTreeMap::from([
+                (
+                    "de".to_string(),
+                    vec!["Teig".to_string(), "Mehlteig".to_string()],
+                ),
+                (
+                    "en".to_string(),
+                    vec!["dough".to_string(), "simple dough".to_string()],
+                ),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: None,
+            components: vec![component("starch", 0.42)],
+            unresolved_fraction: Some(FractionRange {
+                lower: 0.58,
+                upper: 0.58,
+            }),
+            physical_form: MaterialPhysicalForm::Other {
+                description: "kneaded soft solid mass".to_string(),
+            },
+            roles: vec![MaterialRole::DoughMatrix {
+                gluten_fraction_of_unresolved: 0.25,
+                gas_retention_efficiency: 0.80,
+            }],
+            preparation: Some(
+                "a plain kneaded dough of three parts wheat flour to two parts water, resolving the flour's 42% starch and conserving the rest"
+                    .to_string(),
+            ),
+            lot_assumptions: vec![
+                "the dough's water is held in the flour matrix and is conserved inside the unresolved remainder rather than poured into the vessel's free liquid; the bench has no water-activity or matrix model, so it must not report a pool of water that a real dough would not release".to_string(),
+                "no bulk density is claimed, so dough is dispensed by mass; a kneaded mass has no reviewed packing figure and guessing one would be a visible number without provenance".to_string(),
+                "the DoughMatrix role gives the conserved protein fraction a bounded gluten network that traps leavening carbon dioxide as a visible rise; kneading development, viscoelasticity, proving, gelatinisation and baking are not claimed, and adding yeast to this material does not make bread".to_string(),
+                "hydration ratio, salt, flour grade and resting time vary; this is the plain flour-and-water teaching mixture only".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        MaterialRecipe {
+            id: "household/apple-juice-surrogate".to_string(),
+            version: 1,
+            canonical_key: "apple_juice".to_string(),
+            name: "apple juice surrogate".to_string(),
+            aliases: BTreeMap::from([
+                ("de".to_string(), vec!["Apfelsaft".to_string()]),
+                ("en".to_string(), vec!["apple juice".to_string()]),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: Some(density(1.045)),
+            // KID-20: two of this recipe's reasons had expired.
+            //
+            // It carried "most of apple juice's sugar is fructose and
+            // glucose, and neither is an installed species" and "malic acid
+            // ... is not in the registry". Both were true when they were
+            // written and neither is now — fructose, glucose and malic acid
+            // are all shipped species with reviewed solubility limits. A
+            // recipe that explains an omission by a fact that has since
+            // changed is worse than one that never explained it: the
+            // sentence reads as current.
+            //
+            // The cost was visible: a pH map of the kitchen reported nothing
+            // at all for apple juice, because a juice with no acid in it has
+            // no acidity for the engine to characterise (KIDS.md, K50).
+            components: vec![
+                component("water", 0.8824),
+                component("fructose", 0.059),
+                component("glucose", 0.024),
+                component("sucrose", 0.013),
+                component("malic_acid", 0.005),
+            ],
+            unresolved_fraction: Some(FractionRange {
+                lower: 0.0166,
+                upper: 0.0166,
+            }),
+            physical_form: MaterialPhysicalForm::HomogeneousLiquid,
+            roles: Vec::new(),
+            preparation: Some(
+                "clear unsweetened apple-juice teaching surrogate: 88% water, the sugars in the proportions the cited composition gives them, and the malic acid the tartness is actually made of"
+                    .to_string(),
+            ),
+            lot_assumptions: vec![
+                "the sugars are resolved in the cited proportions — fructose first, then glucose, then sucrose — rather than relabelled as one sugar; each is an installed species with its own solubility limit".to_string(),
+                "malic acid is the acid apple juice's tartness is made of and is resolved as itself, so the pH this juice reports is computed from the right molecule rather than borrowed from a convenient one. The amount is a composition figure, not a titration of any particular juice".to_string(),
+                "pectin, minerals, vitamin C, colour and aroma compounds share the conserved unresolved remainder; cloudy, concentrate-reconstituted and fresh-pressed juices differ and are not distinguished".to_string(),
+                "no juicing, browning, pasteurisation, fermentation or nutritional claim is made".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        // K13: the invisible ink needs something to write with, and the
+        // shelf had no lemon juice. Unlike apple juice, this one's acid
+        // computes its own pH: minteq.v4 carries citrate, so the tartness
+        // is speciated rather than merely conserved — which is the whole
+        // difference between a juice that reports an acidity and one that
+        // has to say it cannot.
+        MaterialRecipe {
+            id: "household/lemon-juice-surrogate".to_string(),
+            version: 1,
+            canonical_key: "lemon_juice".to_string(),
+            name: "lemon juice surrogate".to_string(),
+            aliases: BTreeMap::from([
+                (
+                    "de".to_string(),
+                    vec!["Zitronensaft".to_string(), "Zitronensaft frisch".to_string()],
+                ),
+                ("en".to_string(), vec!["lemon juice".to_string()]),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: Some(density(1.03)),
+            components: vec![
+                component("water", 0.907),
+                component("citric_acid", 0.047),
+                component("fructose", 0.010),
+                component("glucose", 0.010),
+                component("sucrose", 0.005),
+            ],
+            unresolved_fraction: Some(FractionRange {
+                lower: 0.021,
+                upper: 0.021,
+            }),
+            physical_form: MaterialPhysicalForm::HomogeneousLiquid,
+            roles: Vec::new(),
+            preparation: Some(
+                "fresh-squeezed lemon-juice teaching surrogate: about 91% water, the citric acid the sourness is made of, and a little sugar"
+                    .to_string(),
+            ),
+            lot_assumptions: vec![
+                "citric acid is resolved as itself and is the acid a lemon's sourness is made of; minteq.v4 defines a citrate species, so unlike this shelf's apple juice the pH here is computed from the acid rather than reported as uncharacterisable".to_string(),
+                "4.7% citric acid is a composition figure for fresh juice, not a titration of any particular lemon: variety, ripeness and how hard it was squeezed all move it, and bottled juice is usually weaker and preserved".to_string(),
+                "the pH this reports, about 1.9, is the pH of that much free citric acid and is lower than the 2.2-2.4 a real lemon measures. A lemon carries citrate salts as well as the acid, and those buffer it upwards; this recipe resolves the acid and not its salts, so the number is right for what is in the glass and low for the fruit. Correcting it by weakening the acid would move the composition to fix the pH, which is the wrong end to pull".to_string(),
+                "vitamin C is the one component a lemon is famous for and it is NOT resolved, which is a deliberate choice against the obvious one. Ascorbic acid is an installed species, but no shipped database defines an ascorbate, so the bench cannot dissolve it: resolving 0.05% of the juice would put an undissolved grain in the glass and describe it as vitamin C. It made the juice read 'very slightly hazy', which a real lemon juice also is — for pulp, which this recipe does not have. A believable observable produced by the wrong mechanism is worse than an absent one, so the vitamin C stays in the conserved remainder until it can dissolve".to_string(),
+                "pectin, limonene and the other oils, flavonoids, minerals and colour share the conserved unresolved remainder; pith, pulp and zest are not represented at all".to_string(),
+                "no juicing, browning, preservation or nutritional claim is made, and writing with it is a use rather than a property — the ink turning brown under heat is chemistry this bench does not have".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        MaterialRecipe {
+            id: "household/soda-lime-glass".to_string(),
+            version: 1,
+            canonical_key: "glass".to_string(),
+            name: "soda-lime glass".to_string(),
+            aliases: BTreeMap::from([
+                (
+                    "de".to_string(),
+                    vec![
+                        "Glas".to_string(),
+                        "Fensterglas".to_string(),
+                        "Glasscherbe".to_string(),
+                    ],
+                ),
+                ("en".to_string(), vec!["window glass".to_string()]),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: Some(density(2.5)),
+            components: vec![component("SiO2", 0.73)],
+            unresolved_fraction: Some(FractionRange {
+                lower: 0.27,
+                upper: 0.27,
+            }),
+            physical_form: MaterialPhysicalForm::CompositeObject {
+                geometry: Some(MaterialGeometry {
+                    shape: Some("flat pane fragment".to_string()),
+                    surface_area_m2: None,
+                    characteristic_length_m: None,
+                    piece: PieceShape::Grain,
+                }),
+            },
+            roles: vec![
+                resistivity(1000000000000.0, 10000000000.0, 10000000000000.0, "Ordinary soda-lime window glass at room temperature. Glass does not conduct by electrons at all: what little current it passes is sodium ions creeping through the silicate network, so the resistivity falls by roughly a decade for every 40 to 50 K of heating and hot glass is a far worse insulator than cold glass. The alkali content is what sets it, which is why the borosilicate row sits a decade higher and the fused-silica row four decades higher again. No temperature coefficient is claimed, and neither is the SURFACE resistance, which on damp or dirty glass runs many orders of magnitude below the bulk and is what actually flashes over."),
+            ],
+            preparation: Some(
+                "an ordinary soda-lime glass object: 73% resolved silica with a conserved 27% network-modifier remainder"
+                    .to_string(),
+            ),
+            lot_assumptions: vec![
+                "the silica is reported as the installed SiO2 species so the object's silicon and oxygen are real inventory; in glass that silica is an amorphous network rather than the quartz grains of play sand, and no polymorph, devitrification or network claim follows from sharing one species key".to_string(),
+                "the soda, lime, magnesia and alumina that make a melt workable are network modifiers, not free oxides in a beaker; resolving them as CaO or MgO would invent an alkaline dissolution that glass does not perform, so they stay in the conserved 27% remainder".to_string(),
+                "glass is unreactive in the terms the aqueous engine models, which is not the same as inert: hydrofluoric-acid etching and hot-alkali attack are real chemistry the bench does not have and does not claim".to_string(),
+                "softening, annealing, thermal shock, breaking and sharp edges are physics this recipe does not claim; borosilicate, lead crystal and fused quartz are different materials".to_string(),
+                "this names the material. Laboratory glassware is created with the vessel commands, not dispensed from the shelf".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        MaterialRecipe {
+            id: "laboratory/fused-silica".to_string(),
+            version: 1,
+            canonical_key: "silica_glass".to_string(),
+            name: "fused silica glass".to_string(),
+            aliases: BTreeMap::from([
+                ("de".to_string(), vec!["Quarzglas".to_string(), "Kieselglas".to_string()]),
+                ("en".to_string(), vec!["fused quartz".to_string(), "vitreous silica".to_string()]),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: Some(density(2.2)),
+            components: vec![
+                component("SiO2", 1.0),
+            ],
+            unresolved_fraction: None,
+            physical_form: MaterialPhysicalForm::CompositeObject {
+                geometry: Some(MaterialGeometry {
+                    shape: Some("thick-walled tube or crucible".to_string()),
+                    surface_area_m2: None,
+                    characteristic_length_m: None,
+                    piece: PieceShape::Grain,
+                }),
+            },
+            roles: vec![
+                resistivity(1e16, 1000000000000000.0, 1e18, "Fused silica, the best insulator on this shelf and one of the best bulk insulators there is: with essentially no alkali there is nothing mobile to carry a current, and what conduction remains is set by defects rather than by composition. The span is wide because a number this large is measurement-limited - leakage across the sample surface and through the apparatus swamps the bulk conduction, so what a laboratory reports is partly a property of its guard ring. No temperature dependence and no particular grade is claimed."),
+            ],
+            preparation: Some("fused silica: pure silicon dioxide melted and cooled to a glass, resolved in full".to_string()),
+            lot_assumptions: vec![
+                "the silica is reported as the installed SiO2 species so the object's silicon and oxygen are real inventory; sharing one species key with quartz sand carries no claim about polymorph, grain structure or optical quality".to_string(),
+                "this is the one glass on the shelf with nothing in the conserved remainder: fused silica really is silica alone, which is why it is dearer and why it takes heat the soda-lime glass will not".to_string(),
+                "the amorphous network and the quartz crystal share the SiO2 species and differ in structure, not in composition; the bench models composition, so it cannot tell them apart and does not pretend to".to_string(),
+                "glass is unreactive in the terms the aqueous engine models, which is not the same as inert: hydrofluoric-acid etching and hot-alkali attack are real chemistry the bench does not have and does not claim".to_string(),
+                "softening, annealing, thermal shock, scratching and breaking are physics this recipe does not claim".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        MaterialRecipe {
+            id: "laboratory/borosilicate-glass".to_string(),
+            version: 1,
+            canonical_key: "borosilicate_glass".to_string(),
+            name: "borosilicate glass".to_string(),
+            aliases: BTreeMap::from([
+                ("de".to_string(), vec!["Borosilikatglas".to_string(), "Laborglas".to_string()]),
+                ("en".to_string(), vec!["Pyrex-type glass".to_string(), "lab glass".to_string()]),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: Some(density(2.23)),
+            components: vec![
+                component("SiO2", 0.81),
+            ],
+            unresolved_fraction: Some(FractionRange { lower: 0.19, upper: 0.19 }),
+            physical_form: MaterialPhysicalForm::CompositeObject {
+                geometry: Some(MaterialGeometry {
+                    shape: Some("beaker or test-tube wall".to_string()),
+                    surface_area_m2: None,
+                    characteristic_length_m: None,
+                    piece: PieceShape::Grain,
+                }),
+            },
+            roles: vec![
+                resistivity(10000000000000.0, 100000000000.0, 1000000000000000.0, "Laboratory borosilicate at room temperature. It is about a decade more resistive than soda-lime glass for the same reason it takes thermal shock better: far less alkali in the network, so far less of the mobile sodium that carries the current. Temperature dependence, surface leakage and the behaviour of any particular commercial composition are not claimed."),
+            ],
+            preparation: Some("ordinary laboratory borosilicate: 81% resolved silica with a conserved 19% boria-and-modifier remainder".to_string()),
+            lot_assumptions: vec![
+                "the silica is reported as the installed SiO2 species so the object's silicon and oxygen are real inventory; sharing one species key with quartz sand carries no claim about polymorph, grain structure or optical quality".to_string(),
+                "the boron oxide that makes this glass take thermal shock is NOT resolved, and the reason given here was false until 2026-09-07. It read \"no shipped database defines a borate that would let it dissolve or react\", and every dataset this lab routes defines the element outright: wateq4f.dat line 16 and minteq.v4.dat line 17 both carry `B  H3BO3`, pitzer spells the same element `B  B(OH)3`, and the first two carry `H3BO3 = H2BO3- + H+` at pKa 9.24 as well. The bench speciates that couple now. The real reason the boria stays in the conserved 19% is the assumption two rows down and has nothing to do with the thermodynamics: a resolved component is one that goes into solution, and glass does not. Resolving it would not have put an invented oxide in the beaker - it would have put a real one there and then let the beaker dissolve into whatever it was holding. The bench therefore holds the composition of borosilicate without holding the property borosilicate is bought for, which is still true and was always the honest sentence".to_string(),
+                "low thermal expansion, and therefore the resistance to cracking on a hotplate, is the property this recipe cannot express; a run that needs it needs physics this bench does not have".to_string(),
+                "glass is unreactive in the terms the aqueous engine models, which is not the same as inert: hydrofluoric-acid etching and hot-alkali attack are real chemistry the bench does not have and does not claim".to_string(),
+                "softening, annealing, thermal shock, scratching and breaking are physics this recipe does not claim".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        MaterialRecipe {
+            id: "household/coloured-glass".to_string(),
+            version: 1,
+            canonical_key: "colored_glass".to_string(),
+            name: "coloured glass".to_string(),
+            aliases: BTreeMap::from([
+                ("de".to_string(), vec!["Buntglas".to_string(), "farbiges Glas".to_string(), "Braunglas".to_string()]),
+                ("en".to_string(), vec!["stained glass".to_string(), "amber glass".to_string()]),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: Some(density(2.5)),
+            components: vec![
+                component("SiO2", 0.72),
+            ],
+            unresolved_fraction: Some(FractionRange { lower: 0.28, upper: 0.28 }),
+            physical_form: MaterialPhysicalForm::CompositeObject {
+                geometry: Some(MaterialGeometry {
+                    shape: Some("bottle-wall fragment".to_string()),
+                    surface_area_m2: None,
+                    characteristic_length_m: None,
+                    piece: PieceShape::Grain,
+                }),
+            },
+            roles: vec![
+                resistivity(1000000000000.0, 10000000000.0, 10000000000000.0, "A coloured soda-lime bottle glass, read as its uncoloured parent: the few tenths of a percent of transition-metal oxide that make it brown or green change its colour and not its conduction. The window-glass caveats hold unchanged - ionic conduction by the alkali, a strong temperature dependence, and no claim at all about surface leakage."),
+            ],
+            preparation: Some("a coloured soda-lime glass: 72% resolved silica with a conserved 28% modifier-and-colourant remainder".to_string()),
+            lot_assumptions: vec![
+                "the silica is reported as the installed SiO2 species so the object's silicon and oxygen are real inventory; sharing one species key with quartz sand carries no claim about polymorph, grain structure or optical quality".to_string(),
+                "the colourant is a few tenths of a percent of transition-metal oxide and is NOT resolved. Resolving it as, say, an iron or cobalt species would put a dissolvable metal in a beaker that contains a bottle, and would let an acid leach colour out of glass, which is chemistry that does not happen on this timescale".to_string(),
+                "the colour is therefore a fact about the object recorded in this note and not a property the bench can compute or see; nothing in a run will report that this glass is brown".to_string(),
+                "glass is unreactive in the terms the aqueous engine models, which is not the same as inert: hydrofluoric-acid etching and hot-alkali attack are real chemistry the bench does not have and does not claim".to_string(),
+                "softening, annealing, thermal shock, scratching and breaking are physics this recipe does not claim".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        MaterialRecipe {
+            id: "mineral/quartz-crystal".to_string(),
+            version: 1,
+            canonical_key: "quartz".to_string(),
+            name: "quartz crystal".to_string(),
+            aliases: BTreeMap::from([
+                ("de".to_string(), vec!["Bergkristall".to_string(), "Quarzkristall".to_string()]),
+                ("en".to_string(), vec!["rock crystal".to_string()]),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: Some(density(2.65)),
+            components: vec![
+                component("SiO2", 1.0),
+            ],
+            unresolved_fraction: None,
+            physical_form: MaterialPhysicalForm::CompositeObject {
+                geometry: Some(MaterialGeometry {
+                    shape: Some("hexagonal prism with terminated point".to_string()),
+                    surface_area_m2: None,
+                    characteristic_length_m: None,
+                    piece: PieceShape::Grain,
+                }),
+            },
+            roles: vec![
+                resistivity(100000000000000.0, 1000000000000.0, 1e16, "Crystalline quartz, and this row carries the sharpest caveat on the shelf: quartz is strongly ANISOTROPIC, and the resistivity measured along the c axis runs roughly two orders of magnitude below the value across it. A single figure for a crystal is therefore a class average and not a measurement of any orientation; impurity level matters as much again. No axis, no grade, and none of the piezoelectric behaviour the crystal is actually used for is claimed here."),
+            ],
+            preparation: Some("a single crystal of quartz: silicon dioxide, resolved in full".to_string()),
+            lot_assumptions: vec![
+                "the silica is reported as the installed SiO2 species so the object's silicon and oxygen are real inventory; sharing one species key with quartz sand carries no claim about polymorph, grain structure or optical quality".to_string(),
+                "composition alone does not distinguish this from fused silica or from a sand grain; what makes it a crystal is the long-range order, which the bench does not represent. The density difference, 2.65 against 2.20, is the only handle a run has on the distinction".to_string(),
+                "piezoelectricity, birefringence, cleavage and the habit that makes crystals collectable are physics this recipe does not claim".to_string(),
+                "glass is unreactive in the terms the aqueous engine models, which is not the same as inert: hydrofluoric-acid etching and hot-alkali attack are real chemistry the bench does not have and does not claim".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        MaterialRecipe {
+            id: "ceramic/porcelain".to_string(),
+            version: 1,
+            canonical_key: "porcelain".to_string(),
+            name: "porcelain (fired china)".to_string(),
+            aliases: BTreeMap::from([
+                ("de".to_string(), vec!["Porzellan".to_string()]),
+                ("en".to_string(), vec!["china".to_string(), "bone-white ceramic".to_string()]),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: Some(density(2.4)),
+            components: vec![
+                component("SiO2", 0.68),
+            ],
+            unresolved_fraction: Some(FractionRange { lower: 0.32, upper: 0.32 }),
+            physical_form: MaterialPhysicalForm::CompositeObject {
+                geometry: Some(MaterialGeometry {
+                    shape: Some("fired dish or evaporating basin".to_string()),
+                    surface_area_m2: None,
+                    characteristic_length_m: None,
+                    piece: PieceShape::Grain,
+                }),
+            },
+            roles: vec![
+                resistivity(1000000000000.0, 10000000000.0, 100000000000000.0, "Electrical porcelain at room temperature - the material of an overhead-line insulator, and the reason it is that material. What current such a body does pass is carried by alkali ions in the glassy phase between the mullite crystals, so the number falls sharply on heating and depends on the body's alkali content: a fired ceramic is not a substance with one resistivity the way copper is. And the failure mode of a real insulator is not bulk conduction at all - it is a wet or salted SURFACE, which conducts many orders of magnitude better than anything inside the body. No temperature coefficient, no surface resistance, and no dielectric strength is claimed: the volts per millimetre at which the material breaks down is a different property, and it is the one an insulator is actually specified on."),
+            ],
+            preparation: Some("fired porcelain: 68% resolved silica with a conserved 32% alumina-and-flux remainder".to_string()),
+            lot_assumptions: vec![
+                "the silica is reported as the installed SiO2 species so the object's silicon and oxygen are real inventory; sharing one species key with quartz sand carries no claim about polymorph, grain structure or optical quality".to_string(),
+                "the alumina from the kaolin is the largest single thing in the conserved remainder and is not resolved: no Al2O3 species is installed, and mapping it to aluminium metal would put a reactive metal in a teacup".to_string(),
+                "firing is what turned the clay into this, and the bench has neither the reaction nor the temperature history: porcelain and the clay it was made from are separate materials on this shelf, not two states of one".to_string(),
+                "softening, annealing, thermal shock, scratching and breaking are physics this recipe does not claim".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        MaterialRecipe {
+            id: "ceramic/glazed-ceramic".to_string(),
+            version: 1,
+            canonical_key: "glazed_ceramic".to_string(),
+            name: "glazed ceramic".to_string(),
+            aliases: BTreeMap::from([
+                ("de".to_string(), vec!["glasierte Keramik".to_string(), "Steingut".to_string()]),
+                ("en".to_string(), vec!["glazed earthenware".to_string(), "glazed tile".to_string()]),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: Some(density(2.3)),
+            components: vec![
+                component("SiO2", 0.65),
+            ],
+            unresolved_fraction: Some(FractionRange { lower: 0.35, upper: 0.35 }),
+            physical_form: MaterialPhysicalForm::CompositeObject {
+                geometry: Some(MaterialGeometry {
+                    shape: Some("glazed tile or mug fragment".to_string()),
+                    surface_area_m2: None,
+                    characteristic_length_m: None,
+                    piece: PieceShape::Grain,
+                }),
+            },
+            roles: vec![
+                resistivity(100000000000.0, 1000000000.0, 10000000000000.0, "A glazed earthenware body, about a decade below porcelain because the body is more porous and more alkali-rich. Two things this row cannot express: the object is a thin glassy glaze over a porous body and this is one averaged bulk figure for both, and a porous body that has taken up water conducts far better than a dry one - which is why the number is claimed only for the dry object this meter is allowed to touch."),
+            ],
+            preparation: Some("a glazed earthenware body: 65% resolved silica with a conserved 35% body-and-glaze remainder".to_string()),
+            lot_assumptions: vec![
+                "the silica is reported as the installed SiO2 species so the object's silicon and oxygen are real inventory; sharing one species key with quartz sand carries no claim about polymorph, grain structure or optical quality".to_string(),
+                "the glaze is a thin glassy skin over a porous body and the two have different compositions; this recipe reports one averaged composition for the whole object and cannot represent the layer structure, which is the thing that makes a glazed pot hold water and an unglazed one weep".to_string(),
+                "lead and cadmium in old glazes are a genuine hazard of real objects and are not represented here; nothing in this recipe should be read as a statement that a glaze is safe to eat from".to_string(),
+                "softening, annealing, thermal shock, scratching and breaking are physics this recipe does not claim".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        MaterialRecipe {
+            id: "mineral/pumice".to_string(),
+            version: 1,
+            canonical_key: "pumice".to_string(),
+            name: "pumice (volcanic froth)".to_string(),
+            aliases: BTreeMap::from([
+                ("de".to_string(), vec!["Bimsstein".to_string()]),
+                ("en".to_string(), vec!["pumice stone".to_string()]),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: Some(density(0.64)),
+            components: vec![
+                component("SiO2", 0.7),
+            ],
+            unresolved_fraction: Some(FractionRange { lower: 0.3, upper: 0.3 }),
+            physical_form: MaterialPhysicalForm::CompositeObject {
+                geometry: Some(MaterialGeometry {
+                    shape: Some("porous stone".to_string()),
+                    surface_area_m2: None,
+                    characteristic_length_m: None,
+                    piece: PieceShape::Grain,
+                }),
+            },
+            roles: Vec::new(),
+            preparation: Some("volcanic pumice: 70% resolved silica with a conserved 30% remainder, at the bulk density of the frothed rock".to_string()),
+            lot_assumptions: vec![
+                "the silica is reported as the installed SiO2 species so the object's silicon and oxygen are real inventory; sharing one species key with quartz sand carries no claim about polymorph, grain structure or optical quality".to_string(),
+                "0.64 g/mL is a BULK density and is the point of the material: the glass it is made of is denser than water and the stone floats anyway, because most of its volume is trapped gas. Whole-object buoyancy compares this reviewed bulk density with the liquid density and keeps the resolved silica from being drawn again as a loose deposit".to_string(),
+                "the pores are also why real pumice slowly waterlogs and sinks; there is no transport into a pore in this bench, so it floats indefinitely".to_string(),
+                "abrasiveness, and the vesicular texture behind it, are physics this recipe does not claim".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        MaterialRecipe {
+            id: "mineral/clay".to_string(),
+            version: 1,
+            canonical_key: "clay".to_string(),
+            name: "clay (kaolin)".to_string(),
+            aliases: BTreeMap::from([
+                ("de".to_string(), vec!["Ton".to_string(), "Tonerde".to_string(), "Kaolin".to_string()]),
+                ("en".to_string(), vec!["potter's clay".to_string(), "china clay".to_string()]),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: Some(density(1.8)),
+            components: vec![
+                component("SiO2", 0.45),
+            ],
+            unresolved_fraction: Some(FractionRange { lower: 0.55, upper: 0.55 }),
+            physical_form: MaterialPhysicalForm::Powder,
+            roles: Vec::new(),
+            preparation: Some("damp potter's clay: 45% resolved silica with a conserved 55% alumina-water-and-mineral remainder".to_string()),
+            lot_assumptions: vec![
+                "the silica is reported as the installed SiO2 species so the object's silicon and oxygen are real inventory; sharing one species key with quartz sand carries no claim about polymorph, grain structure or optical quality".to_string(),
+                "kaolinite is Al2Si2O5(OH)4 and only its silica is resolved; the alumina and the structural hydroxyls have no installed species, so more than half this material is conserved mass with no chemistry attached".to_string(),
+                "plasticity is the property clay is used for and it is a behaviour of wet platelets sliding, not a composition: the bench has the mass and not the modelling clay".to_string(),
+                "firing clay to a ceramic is an irreversible reaction this bench does not have; the fired materials are separate entries on this shelf".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        MaterialRecipe {
+            id: "metal/stainless-steel".to_string(),
+            version: 1,
+            canonical_key: "stainless_steel".to_string(),
+            name: "stainless steel".to_string(),
+            aliases: BTreeMap::from([
+                ("de".to_string(), vec!["Edelstahl".to_string(), "rostfreier Stahl".to_string()]),
+                ("en".to_string(), vec!["inox".to_string(), "18/8 steel".to_string()]),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: Some(density(7.9)),
+            components: vec![
+                component("Fe", 0.7),
+            ],
+            unresolved_fraction: Some(FractionRange { lower: 0.3, upper: 0.3 }),
+            physical_form: MaterialPhysicalForm::CompositeObject {
+                geometry: Some(MaterialGeometry {
+                    shape: Some("spoon, rod or sheet".to_string()),
+                    surface_area_m2: None,
+                    characteristic_length_m: None,
+                    piece: PieceShape::Grain,
+                }),
+            },
+            roles: Vec::new(),
+            preparation: Some("austenitic 18/8 stainless: 70% resolved iron with a conserved 30% chromium-and-nickel remainder".to_string()),
+            lot_assumptions: vec![
+                "the iron is resolved as the installed Fe species, so displacement chemistry that acts on iron will act on this object's iron".to_string(),
+                "the chromium and nickel are NOT resolved because no Cr or Ni species is installed, and this is the most misleading gap in the entry: chromium is exactly what makes stainless steel stainless. The bench therefore holds an object whose iron can be attacked and has no representation of the passive oxide film that stops the attack, so any corrosion result here is a result about plain iron wearing a stainless label".to_string(),
+                "a run that needs the difference between this and mild steel needs the chromium, and until Cr is installed this entry cannot supply it".to_string(),
+                "alloy phase, work hardening, magnetism and the grades behind 304 and 316 are metallurgy this recipe does not claim".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        MaterialRecipe {
+            id: "metal/galvanized-steel".to_string(),
+            version: 1,
+            canonical_key: "galvanized_steel".to_string(),
+            name: "galvanised steel".to_string(),
+            aliases: BTreeMap::from([
+                ("de".to_string(), vec!["verzinkter Stahl".to_string(), "Verzinkung".to_string()]),
+                ("en".to_string(), vec!["zinc-coated steel".to_string(), "galvanised iron".to_string()]),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: Some(density(7.85)),
+            components: vec![
+                component("Fe", 0.97),
+                component("Zn", 0.03),
+            ],
+            unresolved_fraction: None,
+            physical_form: MaterialPhysicalForm::CompositeObject {
+                geometry: Some(MaterialGeometry {
+                    shape: Some("sheet or nail with a bright spangled coat".to_string()),
+                    surface_area_m2: None,
+                    characteristic_length_m: None,
+                    piece: PieceShape::Grain,
+                }),
+            },
+            roles: Vec::new(),
+            preparation: Some("hot-dip galvanised steel: iron under a zinc coat, both resolved, at 3% zinc by mass".to_string()),
+            lot_assumptions: vec![
+                "both metals are installed species, so this is one of the few composite objects on the shelf with nothing in a conserved remainder".to_string(),
+                "the zinc is a COATING and this recipe reports it as a bulk fraction: the bench mixes the 3% through the object instead of putting it on the outside. That matters for the thing galvanising is for — the zinc corrodes first and protects the iron underneath, which is a geometry argument about which metal the liquid reaches, and this entry has no geometry to make it with".to_string(),
+                "so a displacement or acid run here will consume zinc and iron together in whatever ratio the chemistry prefers, rather than stripping the coat and then attacking the steel".to_string(),
+                "sacrificial protection, coating thickness and the spangle pattern are not claimed".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        MaterialRecipe {
+            id: "metal/painted-iron".to_string(),
+            version: 1,
+            canonical_key: "painted_iron".to_string(),
+            name: "painted iron".to_string(),
+            aliases: BTreeMap::from([
+                ("de".to_string(), vec!["lackiertes Eisen".to_string(), "gestrichenes Eisen".to_string()]),
+                ("en".to_string(), vec!["painted steel".to_string()]),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: Some(density(7.6)),
+            components: vec![
+                component("Fe", 0.95),
+            ],
+            unresolved_fraction: Some(FractionRange { lower: 0.05, upper: 0.05 }),
+            physical_form: MaterialPhysicalForm::CompositeObject {
+                geometry: Some(MaterialGeometry {
+                    shape: Some("painted bar or railing section".to_string()),
+                    surface_area_m2: None,
+                    characteristic_length_m: None,
+                    piece: PieceShape::Grain,
+                }),
+            },
+            roles: Vec::new(),
+            preparation: Some("an iron object under a paint film: 95% resolved iron with a conserved 5% paint remainder".to_string()),
+            lot_assumptions: vec![
+                "the iron is resolved and the paint is not; there is no binder or pigment species and inventing one would put a dissolvable organic in the beaker".to_string(),
+                "as with the galvanised entry, the paint is a barrier and this recipe has no geometry to place it: the bench will let a liquid reach the iron directly, which is what happens where paint is chipped and not what happens where it is sound. Results here describe bare iron".to_string(),
+                "adhesion, chipping, primer chemistry and rust creeping under a film are not claimed".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        MaterialRecipe {
+            id: "polymer/expanded-polystyrene".to_string(),
+            version: 1,
+            canonical_key: "expanded_PS".to_string(),
+            name: "expanded polystyrene".to_string(),
+            aliases: BTreeMap::from([
+                ("de".to_string(), vec!["Styropor".to_string(), "expandiertes Polystyrol".to_string()]),
+                ("en".to_string(), vec!["styrofoam".to_string(), "EPS foam".to_string()]),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: Some(density(0.03)),
+            components: vec![
+                component("PS", 1.0),
+            ],
+            unresolved_fraction: None,
+            physical_form: MaterialPhysicalForm::Granules,
+            roles: Vec::new(),
+            preparation: Some("expanded polystyrene foam: the polystyrene species at the bulk density of the blown foam".to_string()),
+            lot_assumptions: vec![
+                "the polymer is resolved as the installed PS species, so the solvent behaviour of polystyrene applies to this material — acetone really does collapse it, and that is the same chemistry as for solid polystyrene".to_string(),
+                "0.03 g/mL is a BULK density: the polystyrene itself is about 1.05 g/mL and would sink. Almost all of this material's volume is air. The bench's float-and-sink test reads the density of each SPECIES a material resolves into, not the material's own bulk density, and no general material-level buoyancy exists: `bulk_density` is consumed only by the raisin bubble-ride. So this figure is recorded, is right, and does not float or sink anything, and what a run sees is the resolved polystyrene, so a foam cup sinks here".to_string(),
+                "the collapse of a foam cup in acetone is dramatic because the gas escapes and the volume falls by a factor of fifty; the bench can dissolve the polymer but cannot show the collapse, having no cells to empty".to_string(),
+                "cell structure, insulation and the mechanical crush behaviour are physics this recipe does not claim".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        MaterialRecipe {
+            id: "electronics/intrinsic-silicon".to_string(),
+            version: 1,
+            canonical_key: "silicon".to_string(),
+            name: "intrinsic silicon".to_string(),
+            aliases: BTreeMap::from([
+                ("de".to_string(), vec!["Silizium".to_string(), "reines Silizium".to_string(), "undotiertes Silizium".to_string()]),
+                ("en".to_string(), vec!["undoped silicon".to_string(), "pure silicon".to_string(), "semiconductor-grade silicon".to_string()]),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: Some(density(2.33)),
+            components: Vec::new(),
+            unresolved_fraction: Some(FractionRange { lower: 1.0, upper: 1.0 }),
+            physical_form: MaterialPhysicalForm::CompositeObject {
+                geometry: Some(MaterialGeometry {
+                    shape: Some("a polished wafer chip".to_string()),
+                    surface_area_m2: None,
+                    characteristic_length_m: None,
+                    piece: PieceShape::Grain,
+                }),
+            },
+            roles: vec![
+                MaterialRole::ConservedUnresolvedSolid {
+                    srgb: [96, 99, 104],
+                    colour_word: "grey".to_string(),
+                },
+                resistivity(2300.0, 2000.0, 3000.0, "Intrinsic - undoped - silicon at 300 K. The number is not a property of the crystal the way copper's is: it is fixed by how many electrons thermal energy has lifted across the 1.12 eV band gap, about 1e16 per cubic metre at room temperature, and that count roughly doubles for every 8 K of heating. So this row is strongly temperature-dependent by nature and the span here covers only the ordinary spread of tabulated room-temperature values, not that dependence. Real 'undoped' wafers are rarely this resistive either: parts per billion of a dopant is enough to dominate the carriers, which is the whole point of the doped-silicon row beside this one."),
+            ],
+            preparation: Some("a chip of undoped single-crystal silicon, conserved whole because no elemental silicon species is installed".to_string()),
+            lot_assumptions: vec![
+                "no elemental silicon is installed in this registry, so the chip is conserved as named matter rather than dispensed as a species. The SiO2 that the glass and ceramic recipes resolve is silicon DIOXIDE - a different substance with different chemistry - and mapping a silicon wafer onto it would put sand in the beaker".to_string(),
+                "the reason this recipe exists is to stand beside doped_silicon on the conductivity meter. The pair is one reviewed measurement each, and the difference between the two readings is the answer; neither row computes anything about the other".to_string(),
+                "silicon's own reaction chemistry - the oxide skin it grows in air, its dissolution in hot alkali, its attack by hydrofluoric acid - is not modelled and not claimed".to_string(),
+                "band gap, carrier mobility, the temperature dependence of the conductivity, and every optical and mechanical property are physics this recipe does not claim".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        MaterialRecipe {
+            id: "electronics/doped-silicon".to_string(),
+            version: 1,
+            canonical_key: "doped_silicon".to_string(),
+            name: "doped silicon".to_string(),
+            aliases: BTreeMap::from([
+                ("de".to_string(), vec!["dotiertes Silizium".to_string(), "n-dotiertes Silizium".to_string(), "Siliziumwafer".to_string()]),
+                ("en".to_string(), vec!["n-type silicon".to_string(), "phosphorus-doped silicon".to_string(), "silicon wafer".to_string()]),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: Some(density(2.33)),
+            components: Vec::new(),
+            unresolved_fraction: Some(FractionRange { lower: 1.0, upper: 1.0 }),
+            physical_form: MaterialPhysicalForm::CompositeObject {
+                geometry: Some(MaterialGeometry {
+                    shape: Some("a polished wafer chip".to_string()),
+                    surface_area_m2: None,
+                    characteristic_length_m: None,
+                    piece: PieceShape::Grain,
+                }),
+            },
+            roles: vec![
+                MaterialRole::ConservedUnresolvedSolid {
+                    srgb: [86, 89, 96],
+                    colour_word: "grey".to_string(),
+                },
+                resistivity(0.01, 1e-5, 0.1, "An n-type phosphorus-doped silicon wafer of an ordinary 1 ohm.cm grade. THE VALUE IS ONE POINT IN A RANGE THIS RECIPE DOES NOT PIN DOWN: doped silicon as sold spans about 1e-5 to 1e-1 ohm.m, which end a wafer sits at is set by its dopant concentration - roughly 1e21 to 1e25 atoms per cubic metre - and neither the span nor the reading claims a particular wafer. What changed against the intrinsic-silicon row is the CARRIER DENSITY and nothing else: each dopant atom contributes one mobile electron (phosphorus) or one hole (boron), five to eight orders of magnitude more carriers than the thermal ones, while the lattice, the mobility and the band gap are all essentially as they were. No carrier-density model is computed here and none is claimed - these are two reviewed measurements of two objects, and the sentence between them is the mechanism, not a calculation."),
+            ],
+            preparation: Some("a chip of phosphorus-doped n-type silicon at an ordinary 1 ohm.cm grade, conserved whole because no elemental silicon species is installed".to_string()),
+            lot_assumptions: vec![
+                "the dopant is about one phosphorus atom in a hundred thousand of silicon and is deliberately NOT resolved as a species: at that level it would be a rounding error in the mass balance and a fiction in the chemistry, while being the entire reason the material conducts. It is stated here, and carried by the resistivity row, and nowhere else".to_string(),
+                "this recipe pins ONE grade. Doped silicon as sold spans four orders of magnitude in resistivity, and the resistivity row states that span beside its value so that no run reads the number as a property of doped silicon in general".to_string(),
+                "n-type and p-type are not distinguished anywhere the bench can see: a hole and an electron conduct alike here, so the sign of the Hall voltage, the rectifying junction between the two types, and therefore every semiconductor DEVICE are outside this bench entirely".to_string(),
+                "silicon's own reaction chemistry is not modelled and not claimed, and neither is the temperature dependence that makes a semiconductor conduct better when it is hot while a metal conducts worse".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        MaterialRecipe {
+            id: "food/apple".to_string(),
+            version: 1,
+            canonical_key: "apple".to_string(),
+            name: "apple (fresh fruit)".to_string(),
+            aliases: BTreeMap::from([
+                ("de".to_string(), vec!["Apfel".to_string()]),
+                ("en".to_string(), vec!["eating apple".to_string()]),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: Some(density(0.85)),
+            components: vec![
+                component("water", 0.851),
+                component("fructose", 0.062),
+                component("glucose", 0.024),
+                component("sucrose", 0.021),
+                component("cellulose", 0.024),
+                component("malic_acid", 0.004),
+                component("citric_acid", 0.001),
+            ],
+            unresolved_fraction: Some(FractionRange { lower: 0.013, upper: 0.013 }),
+            physical_form: MaterialPhysicalForm::CompositeObject {
+                geometry: Some(MaterialGeometry {
+                    shape: Some("whole fruit".to_string()),
+                    surface_area_m2: None,
+                    characteristic_length_m: None,
+                    piece: PieceShape::Grain,
+                }),
+            },
+            roles: Vec::new(),
+            preparation: Some("a fresh eating apple: water, its three sugars, cell-wall cellulose and a little fruit acid, resolved; skin, pectin, pigment and aroma conserved".to_string()),
+            lot_assumptions: vec![
+                "the sugars are resolved separately rather than as one 'sugar' because an apple's sweetness is mostly fructose, and the bench can now dissolve each of them at its own solubility".to_string(),
+                "0.85 g/mL is the bulk density of the whole fruit and is below water, which is why an apple bobs — because of the air in the core and between the cells, not because apple flesh is lighter than water, which it barely is. Whole-object buoyancy compares this reviewed bulk density with the liquid density".to_string(),
+                "malic acid is the acid an apple actually contains and it is NOT installed; citric acid stands in for it at the same mass. The pH will be about right and the identity is wrong, which is a substitution recorded here rather than hidden".to_string(),
+                "browning is the reaction an apple is used to teach and this bench does not have it: no polyphenol oxidase, no phenolic substrate, no quinone. A cut apple here stays the colour it started".to_string(),
+                "the cellulose is resolved as the installed species and is the cell wall; it does not dissolve and is not digested here, which is right for water and wrong for a gut".to_string(),
+                "cooking is a reaction this bench does not have: this recipe is the raw material, and the cooked one is neither derivable from it nor present on this shelf".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        MaterialRecipe {
+            id: "food/potato".to_string(),
+            version: 1,
+            canonical_key: "potato".to_string(),
+            name: "potato (tuber)".to_string(),
+            aliases: BTreeMap::from([
+                ("de".to_string(), vec!["Kartoffel".to_string()]),
+                ("en".to_string(), vec!["white potato".to_string()]),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: Some(density(1.08)),
+            components: vec![
+                component("water", 0.792),
+                component("starch", 0.165),
+                component("cellulose", 0.021),
+                component("glucose", 0.006),
+            ],
+            unresolved_fraction: Some(FractionRange { lower: 0.016, upper: 0.016 }),
+            physical_form: MaterialPhysicalForm::CompositeObject {
+                geometry: Some(MaterialGeometry {
+                    shape: Some("whole tuber".to_string()),
+                    surface_area_m2: None,
+                    characteristic_length_m: None,
+                    piece: PieceShape::Grain,
+                }),
+            },
+            roles: Vec::new(),
+            preparation: Some("a raw potato: water, storage starch, cell-wall cellulose and a trace of free sugar".to_string()),
+            lot_assumptions: vec![
+                "the starch is the point of the tuber and is resolved, so an iodine test on this material has something real to bind to".to_string(),
+                "1.08 g/mL is above water, and the gap between it and the apple's 0.85 is what the salt-water flotation demonstration turns on. Whole-object buoyancy compares this reviewed bulk density with the liquid density, so a potato sinks in ordinary water".to_string(),
+                "gelatinisation is what happens when a potato is boiled and the bench does not have it: the starch here cannot swell, burst or thicken, so a heated potato changes temperature and nothing else".to_string(),
+                "solanine, the reason green potatoes are not eaten, is not represented; nothing here should be read as a statement about whether a potato is safe".to_string(),
+                "the cellulose is resolved as the installed species and is the cell wall; it does not dissolve and is not digested here, which is right for water and wrong for a gut".to_string(),
+                "cooking is a reaction this bench does not have: this recipe is the raw material, and the cooked one is neither derivable from it nor present on this shelf".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        MaterialRecipe {
+            id: "food/onion".to_string(),
+            version: 1,
+            canonical_key: "onion".to_string(),
+            name: "onion (bulb)".to_string(),
+            aliases: BTreeMap::from([
+                ("de".to_string(), vec!["Zwiebel".to_string()]),
+                ("en".to_string(), vec!["cooking onion".to_string()]),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: Some(density(0.96)),
+            components: vec![
+                component("water", 0.89),
+                component("glucose", 0.024),
+                component("fructose", 0.012),
+                component("sucrose", 0.01),
+                component("cellulose", 0.017),
+            ],
+            unresolved_fraction: Some(FractionRange { lower: 0.047, upper: 0.047 }),
+            physical_form: MaterialPhysicalForm::CompositeObject {
+                geometry: Some(MaterialGeometry {
+                    shape: Some("whole bulb of concentric layers".to_string()),
+                    surface_area_m2: None,
+                    characteristic_length_m: None,
+                    piece: PieceShape::Grain,
+                }),
+            },
+            roles: Vec::new(),
+            preparation: Some("a raw onion: water, its sugars and cell-wall cellulose resolved; the sulfur compounds conserved".to_string()),
+            lot_assumptions: vec![
+                "the propanethial S-oxide that makes an onion sting the eyes is the whole interest of the material and is NOT resolved: it is made by an enzyme acting on a sulfoxide the instant the cell is cut, and this bench has neither the enzyme, the substrate nor the cutting".to_string(),
+                "so the bench holds an onion that cannot make anyone cry, and the sulfur chemistry sits in the conserved 4.7% as mass".to_string(),
+                "the concentric-layer structure is recorded as a shape and carries no consequence; osmosis across an onion cell membrane is transport this bench does not model".to_string(),
+                "the cellulose is resolved as the installed species and is the cell wall; it does not dissolve and is not digested here, which is right for water and wrong for a gut".to_string(),
+                "cooking is a reaction this bench does not have: this recipe is the raw material, and the cooked one is neither derivable from it nor present on this shelf".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        MaterialRecipe {
+            id: "food/cabbage".to_string(),
+            version: 1,
+            canonical_key: "cabbage".to_string(),
+            name: "cabbage (head)".to_string(),
+            aliases: BTreeMap::from([
+                ("de".to_string(), vec!["Kohl".to_string(), "Weisskohl".to_string(), "Rotkohl".to_string()]),
+                ("en".to_string(), vec!["white cabbage".to_string(), "red cabbage head".to_string()]),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: Some(density(0.95)),
+            components: vec![
+                component("water", 0.922),
+                component("glucose", 0.019),
+                component("fructose", 0.016),
+                component("cellulose", 0.025),
+                component("anthocyanin", 0.0003),
+            ],
+            unresolved_fraction: Some(FractionRange { lower: 0.0177, upper: 0.0177 }),
+            physical_form: MaterialPhysicalForm::CompositeObject {
+                geometry: Some(MaterialGeometry {
+                    shape: Some("dense head of leaves".to_string()),
+                    surface_area_m2: None,
+                    characteristic_length_m: None,
+                    piece: PieceShape::Grain,
+                }),
+            },
+            roles: Vec::new(),
+            preparation: Some("a raw cabbage head: water, sugars and cell-wall cellulose resolved; anthocyanin and glucosinolates conserved".to_string()),
+            lot_assumptions: vec![
+                "this is the WHOLE VEGETABLE: a small anthocyanin fraction is resolved so chopping and steeping red cabbage releases its indicator colour; the separate red-cabbage juice remains the concentrated prepared extract".to_string(),
+                "the anthocyanin fraction is a bounded teaching fraction, not a cultivar assay".to_string(),
+                "the glucosinolates behind the smell of cooking cabbage are conserved and unmodelled".to_string(),
+                "the cellulose is resolved as the installed species and is the cell wall; it does not dissolve and is not digested here, which is right for water and wrong for a gut".to_string(),
+                "cooking is a reaction this bench does not have: this recipe is the raw material, and the cooked one is neither derivable from it nor present on this shelf".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        MaterialRecipe {
+            id: "food/bread".to_string(),
+            version: 1,
+            canonical_key: "bread".to_string(),
+            name: "bread (baked loaf)".to_string(),
+            aliases: BTreeMap::from([
+                ("de".to_string(), vec!["Brot".to_string()]),
+                ("en".to_string(), vec!["white loaf".to_string()]),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: Some(density(0.27)),
+            components: vec![
+                component("water", 0.37),
+                component("starch", 0.45),
+                component("cellulose", 0.027),
+                component("maltose", 0.012),
+            ],
+            unresolved_fraction: Some(FractionRange { lower: 0.141, upper: 0.141 }),
+            physical_form: MaterialPhysicalForm::CompositeObject {
+                geometry: Some(MaterialGeometry {
+                    shape: Some("slice of an open-crumb loaf".to_string()),
+                    surface_area_m2: None,
+                    characteristic_length_m: None,
+                    piece: PieceShape::Grain,
+                }),
+            },
+            roles: Vec::new(),
+            preparation: Some("a baked wheat loaf: water, starch, a little cellulose and the maltose baking leaves behind".to_string()),
+            lot_assumptions: vec![
+                "0.27 g/mL is a BULK density and most of a loaf's volume is gas: the crumb is a foam the bench has the mass of and not the structure".to_string(),
+                "the starch is resolved, so amylase acts on bread here exactly as it does on starch, which is the chewing demonstration and is the one piece of bread chemistry this bench genuinely has".to_string(),
+                "gluten is the protein that made the foam hold and it is conserved and unmodelled; crust, browning and the Maillard reaction that flavours it are absent".to_string(),
+                "no protein species is installed, so every protein in this food sits in the conserved remainder as mass without chemistry; denaturation, coagulation and the setting of a cooked white are reactions this bench does not have".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        MaterialRecipe {
+            id: "food/pasta".to_string(),
+            version: 1,
+            canonical_key: "pasta".to_string(),
+            name: "dried pasta".to_string(),
+            aliases: BTreeMap::from([
+                ("de".to_string(), vec!["Nudeln".to_string(), "Teigwaren".to_string()]),
+                ("en".to_string(), vec!["dry noodles".to_string(), "spaghetti".to_string()]),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: Some(density(1.31)),
+            components: vec![
+                component("water", 0.106),
+                component("starch", 0.628),
+                component("cellulose", 0.031),
+                component("sucrose", 0.009),
+            ],
+            unresolved_fraction: Some(FractionRange { lower: 0.226, upper: 0.226 }),
+            physical_form: MaterialPhysicalForm::CompositeObject {
+                geometry: Some(MaterialGeometry {
+                    shape: Some("dried extruded strand".to_string()),
+                    surface_area_m2: None,
+                    characteristic_length_m: None,
+                    piece: PieceShape::Grain,
+                }),
+            },
+            roles: Vec::new(),
+            preparation: Some("dried durum pasta: mostly starch at 10% residual moisture".to_string()),
+            lot_assumptions: vec![
+                "dry pasta sinks and cooked pasta is soft, and the difference is water taken up into gelatinised starch: this bench has no uptake and no gelatinisation, so pasta here never cooks".to_string(),
+                "the 22.6% conserved remainder is largely the durum protein that gives pasta its bite".to_string(),
+                "no protein species is installed, so every protein in this food sits in the conserved remainder as mass without chemistry; denaturation, coagulation and the setting of a cooked white are reactions this bench does not have".to_string(),
+                "cooking is a reaction this bench does not have: this recipe is the raw material, and the cooked one is neither derivable from it nor present on this shelf".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        MaterialRecipe {
+            id: "food/rice".to_string(),
+            version: 1,
+            canonical_key: "rice".to_string(),
+            name: "dried rice grain".to_string(),
+            aliases: BTreeMap::from([
+                ("de".to_string(), vec!["Reis".to_string()]),
+                ("en".to_string(), vec!["white rice".to_string()]),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: Some(density(0.85)),
+            components: vec![
+                component("water", 0.12),
+                component("starch", 0.72),
+                component("cellulose", 0.013),
+                component("glucose", 0.002),
+            ],
+            unresolved_fraction: Some(FractionRange { lower: 0.145, upper: 0.145 }),
+            physical_form: MaterialPhysicalForm::Granules,
+            roles: Vec::new(),
+            preparation: Some("dried milled rice: starch grains at 12% residual moisture, at the bulk density of poured grain".to_string()),
+            lot_assumptions: vec![
+                "0.85 g/mL is the density of POURED GRAIN with the air between the grains included; a single grain is denser than water and sinks. The figure is right for a measuring cup and wrong for a grain, and the bench's float-and-sink test reads the density of each SPECIES a material resolves into, not the material's own bulk density, and no general material-level buoyancy exists: `bulk_density` is consumed only by the raisin bubble-ride. So this figure is recorded, is right, and does not float or sink anything".to_string(),
+                "that ambiguity is a real limitation of one number standing in for a particulate solid, and it is recorded rather than corrected, because correcting it to the grain density would break every run that measures out a volume of rice".to_string(),
+                "no protein species is installed, so every protein in this food sits in the conserved remainder as mass without chemistry; denaturation, coagulation and the setting of a cooked white are reactions this bench does not have".to_string(),
+                "cooking is a reaction this bench does not have: this recipe is the raw material, and the cooked one is neither derivable from it nor present on this shelf".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        MaterialRecipe {
+            id: "food/honey".to_string(),
+            version: 1,
+            canonical_key: "honey".to_string(),
+            name: "honey (clear jar)".to_string(),
+            aliases: BTreeMap::from([
+                ("de".to_string(), vec!["Honig".to_string()]),
+                ("en".to_string(), vec!["clear honey".to_string()]),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: Some(density(1.42)),
+            components: vec![
+                component("water", 0.172),
+                component("fructose", 0.382),
+                component("glucose", 0.312),
+                component("sucrose", 0.013),
+                component("citric_acid", 0.005),
+            ],
+            unresolved_fraction: Some(FractionRange { lower: 0.116, upper: 0.116 }),
+            physical_form: MaterialPhysicalForm::HomogeneousLiquid,
+            roles: Vec::new(),
+            preparation: Some("honey: a supersaturated fructose-and-glucose syrup at 17% water".to_string()),
+            lot_assumptions: vec![
+                "honey is SUPERSATURATED in glucose and that is why real honey crystallises in the jar. This bench will try to dissolve the sugars at their handbook solubilities and will report the excess as undissolved solid, so a jar of honey here reads as a grainy syrup from the first moment rather than after six months".to_string(),
+                "the number is right and the timescale is absent: crystallisation is a nucleation process with a clock, and this bench has neither".to_string(),
+                "gluconic acid is honey's acid and is not installed; citric acid stands in at the same mass, so the pH is about right and the identity is wrong".to_string(),
+                "the enzymes, the hydrogen peroxide behind honey's antibacterial reputation, and the pollen that identifies its source are conserved and unmodelled".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        MaterialRecipe {
+            id: "food/butter".to_string(),
+            version: 1,
+            canonical_key: "butter".to_string(),
+            name: "dairy butter".to_string(),
+            aliases: BTreeMap::from([
+                ("de".to_string(), vec!["Suessrahmbutter".to_string(), "Streichbutter".to_string()]),
+                ("en".to_string(), vec!["sweet cream butter".to_string()]),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: Some(density(0.911)),
+            components: vec![
+                component("water", 0.16),
+            ],
+            unresolved_fraction: Some(FractionRange { lower: 0.84, upper: 0.84 }),
+            physical_form: MaterialPhysicalForm::Other {
+                description: "a firm water-in-fat emulsion".to_string(),
+            },
+            roles: Vec::new(),
+            preparation: Some("dairy butter: 16% water resolved, the butterfat conserved".to_string()),
+            lot_assumptions: vec![
+                "butterfat is a mixture of triglycerides and no triglyceride species is installed, so 84% of this material is conserved mass. That is the largest unresolved fraction of any food on this shelf and it is the food itself".to_string(),
+                "butter is a WATER-IN-FAT emulsion, the inverse of milk, and the bench has no emulsion structure: the water is reported as a component and not as droplets held in fat".to_string(),
+                "melting is a phase change this recipe does not claim; butter has no single melting point in any case, softening across a range as its different fats melt in turn".to_string(),
+                "saponification, rancidity and browning are absent".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+        MaterialRecipe {
+            id: "food/cream".to_string(),
+            version: 1,
+            canonical_key: "cream".to_string(),
+            name: "dairy cream".to_string(),
+            aliases: BTreeMap::from([
+                ("de".to_string(), vec!["Sahne".to_string(), "Rahm".to_string()]),
+                ("en".to_string(), vec!["whipping cream".to_string(), "double cream".to_string()]),
+            ]),
+            basis: MaterialBasis::MassFraction,
+            bulk_density: Some(density(1.01)),
+            components: vec![
+                component("water", 0.578),
+            ],
+            unresolved_fraction: Some(FractionRange { lower: 0.422, upper: 0.422 }),
+            physical_form: MaterialPhysicalForm::Suspension,
+            roles: Vec::new(),
+            preparation: Some("whipping cream: 58% water resolved, the butterfat and milk protein conserved".to_string()),
+            lot_assumptions: vec![
+                "lactose is installed as a named milk sugar for the whey and reducing-sugar lessons, but this cream recipe resolves none of it, so cream's sugar joins its fat and its protein in the conserved 42%".to_string(),
+                "whipping is the point of cream and it is mechanical: air beaten in, protein unfolding at the bubble surface, fat globules partly coalescing to hold the foam. None of that is in this bench, so cream here cannot be whipped".to_string(),
+                "the same fat-globule structure is why cream and milk differ, and the bench distinguishes them only by how much water each has".to_string(),
+                "no protein species is installed, so every protein in this food sits in the conserved remainder as mass without chemistry; denaturation, coagulation and the setting of a cooked white are reactions this bench does not have".to_string(),
+            ],
+            substitutions: Vec::new(),
+            confidence: MaterialConfidence::Surrogate,
+            expansion_policy: MaterialExpansionPolicy::Fixed,
+            evidence: evidence(),
+        },
+    ]
+}
