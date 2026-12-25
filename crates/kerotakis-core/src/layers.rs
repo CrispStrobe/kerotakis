@@ -523,17 +523,22 @@ pub(crate) fn announce(vessel: &mut Vessel, ionising: bool) -> Vec<Event> {
         {
             continue;
         }
-        let before = said.iter().find(|(s, _)| s == solute).map(|(_, f)| *f);
+        // Two plain questions, not one `Option<Option<f64>>` compared with
+        // `Some(None)`: LLVM 22.1.6 (Rust 1.97.0) at levels 1, s and z takes
+        // "never spoken of" for "spoken of without a number".
+        let before = said.iter().find(|(s, _)| s == solute);
+        let old_fraction = before.and_then(|(_, fraction)| *fraction);
+        let doubted = before.is_some_and(|(_, fraction)| fraction.is_none());
         let share = share_between(vessel, &pair, solute, dissolved_moles(vessel, &solute.0));
         match share {
             Ok(Some(share)) => {
                 let fraction_lower = share.fraction_lower(&pair);
                 // Never there is no news; gone back into the water is.
                 let none = share.organic_moles <= crate::OBSERVABLE_MOLES;
-                if none && before.flatten().is_none() {
+                if none && old_fraction.is_none() {
                     continue;
                 }
-                match before.flatten() {
+                match old_fraction {
                     Some(old) if (old - fraction_lower).abs() < 0.01 => {
                         standing.push((solute.clone(), Some(old)));
                     }
@@ -549,7 +554,7 @@ pub(crate) fn announce(vessel: &mut Vessel, ionising: bool) -> Vec<Event> {
             }
             Err(error) => {
                 standing.push((solute.clone(), None));
-                if before != Some(None) {
+                if !doubted {
                     events.push(Event::not_modeled(
                         vessel.id,
                         NotModelledCause::ModelBoundary,
@@ -561,7 +566,7 @@ pub(crate) fn announce(vessel: &mut Vessel, ionising: bool) -> Vec<Event> {
                 let Some(row) = partition_coefficient_row(solute, &organic, &water) else {
                     if crate::bench::known_to_cross(solute) {
                         standing.push((solute.clone(), None));
-                        if before != Some(None) {
+                        if !doubted {
                             events.push(Event::not_modeled(
                                 vessel.id,
                                 NotModelledCause::ModelBoundary,
@@ -572,7 +577,7 @@ pub(crate) fn announce(vessel: &mut Vessel, ionising: bool) -> Vec<Event> {
                     continue;
                 };
                 standing.push((solute.clone(), None));
-                if before != Some(None) {
+                if !doubted {
                     events.push(Event::not_modeled(
                         vessel.id,
                         NotModelledCause::ModelBoundary,
