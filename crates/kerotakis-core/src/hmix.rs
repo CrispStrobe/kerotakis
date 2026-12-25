@@ -97,14 +97,9 @@ pub fn settled_heat(vessel: &Vessel) -> Option<SolutionHeat> {
     })
 }
 
-/// Settle a vessel in which salt has dissolved or crystallised by a table,
-/// at one temperature and without the aqueous engine: the crystals' own heat
-/// and what the solution holds then. `before` is the vessel before that.
-///
-/// Returns whether the heat is known. Where it is not, the vessel keeps its
-/// temperature, and what its solution holds is booked without one, so that no
-/// later step takes that part for a change.
-pub fn settle_dissolved_by_table(before: &Vessel, vessel: &mut Vessel) -> bool {
+/// What the solids give back that `vessel` holds more of than `before` did, J
+/// at 25 C; `None` where one of them has no heat of solution.
+fn crystals_gave_back(before: &Vessel, vessel: &Vessel) -> Option<f64> {
     let solid = |v: &Vessel, key: &SpeciesId| -> f64 {
         v.contents
             .iter()
@@ -128,6 +123,78 @@ pub fn settle_dissolved_by_table(before: &Vessel, vessel: &mut Vessel) -> bool {
                 .map(|(sum, kj)| sum + 1000.0 * kj * grown);
         }
     }
+    released
+}
+
+/// Let what a chilled solution can no longer hold crystallise, and let the
+/// crystals warm it: the temperature it comes to is the one it holds the rest
+/// at. The vessel is left as it is where nothing comes out, or where the heat
+/// of that is not known.
+pub fn let_crystals_out(vessel: &mut Vessel) -> Vec<crate::solubility::Crystals> {
+    if !matches!(vessel.thermal_mode, crate::vessel::ThermalMode::Adiabatic)
+        || vessel.heat_capacity() <= 0.0
+    {
+        return Vec::new();
+    }
+    let chilled = vessel.temperature.0;
+    let standard = crate::units::Kelvin::STANDARD.0;
+    let was = vessel.energy_between(standard, chilled) + vessel.excess_enthalpy_j;
+    // What has come out at `k`, and how warm that makes the vessel.
+    let out_at = |k: f64| {
+        let mut trial = vessel.clone();
+        trial.temperature = crate::units::Kelvin(k);
+        let crystals = crate::solubility::crystallise(&mut trial);
+        trial.temperature = crate::units::Kelvin(chilled);
+        let released = crystals_gave_back(vessel, &trial)?;
+        // What nothing measured stands behind stays as it is booked.
+        let measured =
+            crate::electrolyte::Solutes::of(&trial).is_some_and(|s| s.heat_was_measured());
+        if let Some(held) = settled_heat(&trial).filter(|_| measured) {
+            trial.set_solution_heat(held);
+        }
+        let is = trial.energy_between(standard, chilled) + trial.excess_enthalpy_j;
+        let warmed = trial.temperature_after(released + was - is);
+        Some((trial, crystals, warmed))
+    };
+    let Some((_, crystals, hottest)) = out_at(chilled) else {
+        return Vec::new();
+    };
+    if crystals.is_empty() {
+        return Vec::new();
+    }
+    // The warmer it gets, the less comes out: one temperature fits.
+    let (mut low, mut high) = (chilled, hottest.max(chilled));
+    for _ in 0..60 {
+        let middle = 0.5 * (low + high);
+        match out_at(middle) {
+            Some((_, _, warmed)) if warmed > middle => low = middle,
+            Some(_) => high = middle,
+            None => return Vec::new(),
+        }
+        if high - low < 1e-7 {
+            break;
+        }
+    }
+    let Some((mut trial, crystals, _)) = out_at(low) else {
+        return Vec::new();
+    };
+    trial.temperature = crate::units::Kelvin(low);
+    if let Some(start) = trial.step_start.as_mut() {
+        start.rebase(&vessel.contents, &trial.contents);
+    }
+    *vessel = trial;
+    crystals
+}
+
+/// Settle a vessel in which salt has dissolved or crystallised by a table,
+/// at one temperature and without the aqueous engine: the crystals' own heat
+/// and what the solution holds then. `before` is the vessel before that.
+///
+/// Returns whether the heat is known. Where it is not, the vessel keeps its
+/// temperature, and what its solution holds is booked without one, so that no
+/// later step takes that part for a change.
+pub fn settle_dissolved_by_table(before: &Vessel, vessel: &mut Vessel) -> bool {
+    let released = crystals_gave_back(before, vessel);
     let measured = crate::electrolyte::Solutes::of(vessel).is_some_and(|s| s.heat_was_measured());
     let Some(held) = settled_heat(vessel) else {
         return false;

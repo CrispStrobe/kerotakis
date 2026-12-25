@@ -16,141 +16,7 @@ impl Bench {
         let cp = v.heat_capacity();
         if cp > 0.0 {
             let from = v.temperature;
-            'cool: {
-                // A cooled solution that reaches saturation with a salt
-                // whose curve and dissolution heat are reviewed pays
-                // part of the dose in crystallisation heat, in this one
-                // ledger (`crystallisation`). Unsaturated paths return
-                // `None` and cool exactly as below.
-                let crystallising = {
-                    let start: &Vessel = v;
-                    let sensible_after = |t_f: f64, n: f64| -> f64 {
-                        let mut end = start.clone();
-                        if let Some(Ok((curve, _))) = crate::crystallisation::binary_solution(start)
-                        {
-                            crate::crystallisation::apply(&mut end, curve, n);
-                        }
-                        end.energy_between(t_f, from.0)
-                    };
-                    crate::crystallisation::cool_with_crystallisation(
-                        start,
-                        energy.0,
-                        &sensible_after,
-                    )
-                };
-                match crystallising {
-                    Some(Ok(owned)) => {
-                        if let Some(curve) = crate::crystallisation::curve_for(owned.salt) {
-                            crate::crystallisation::apply(v, curve, owned.moles);
-                        }
-                        let to = Kelvin(owned.final_k);
-                        let sensible = v.energy_between(to.0, from.0);
-                        v.temperature = to;
-                        v.resolved.invalidate();
-                        events.push(Event::TemperatureChanged {
-                            vessel: *vessel,
-                            from,
-                            to,
-                        });
-                        if owned.moles > 0.0 {
-                            events.push(Event::Precipitated {
-                                vessel: *vessel,
-                                species: SpeciesId::new(owned.salt),
-                                moles: Moles(owned.moles),
-                                dry: false,
-                            });
-                        }
-                        events.push(Event::EnergyTransferred {
-                            vessel: *vessel,
-                            heating: false,
-                            requested_j: energy.0,
-                            delivered_j: sensible + owned.heat_j,
-                            time_coupled: false,
-                            source: None,
-                            ceiling_k: None,
-                            // The rest of what crossed was paid by the
-                            // crystals, not by the thermometer.
-                            sensible_j: sensible,
-                            passes: 1,
-                            capped: false,
-                        });
-                        brown_dry_lemon_mark(v, &mut events);
-                        break 'cool;
-                    }
-                    // Below its curve the salt goes on to its lowest
-                    // freezing point, where that is measured; the
-                    // cooling is then sensible first and the ice and
-                    // crystals pay it back.
-                    Some(Err(crate::crystallisation::Refusal::BelowCurveDomain { .. }))
-                        if crate::cryohydrate::floor_k(v).is_some() => {}
-                    Some(Err(refusal)) => {
-                        let phrase = match refusal {
-                            crate::crystallisation::Refusal::Unpriced { salt } => Phrase::new(
-                                "not-modeled.crystallisation-heat-unpriced",
-                                "cooling saturates this solution with {salt}, and the routed \
-     engine prices no enthalpy of dissolution for it, so its crystallisation \
-     and the heat that comes with it are not computed; the temperature below \
-     is sensible cooling alone",
-                                vec![("salt".to_string(), Slot::term("species", salt))],
-                            ),
-                            crate::crystallisation::Refusal::BelowCurveDomain { salt, floor_k } => {
-                                Phrase::new(
-                                    "not-modeled.crystallisation-below-curve-domain",
-                                    "this cooling would carry a saturated {salt} solution below \
-     {floor} K, the lowest measured point of its solubility curve, toward \
-     the salt-ice eutectic, which is not modelled; crystallisation and ice \
-     formation there are not computed",
-                                    vec![
-                                        ("salt".to_string(), Slot::term("species", salt)),
-                                        (
-                                            "floor".to_string(),
-                                            Slot::number(format!("{floor_k:.2}")),
-                                        ),
-                                    ],
-                                )
-                            }
-                            crate::crystallisation::Refusal::AboveCurveDomain {
-                                salt,
-                                ceiling_k,
-                            } => Phrase::new(
-                                "not-modeled.crystallisation-above-curve-domain",
-                                "this solution is supersaturated with {salt}, and the heat its \
-     crystallisation would release carries it above {ceiling} K, the highest \
-     measured point of its solubility curve, so its crystallisation is not \
-     computed",
-                                vec![
-                                    ("salt".to_string(), Slot::term("species", salt)),
-                                    (
-                                        "ceiling".to_string(),
-                                        Slot::number(format!("{ceiling_k:.2}")),
-                                    ),
-                                ],
-                            ),
-                            crate::crystallisation::Refusal::NoRoutedPhase { salt } => Phrase::new(
-                                "not-modeled.crystallisation-no-routed-phase",
-                                "cooling saturates this solution with {salt}, and no \
-     routed aqueous database defines a {salt} phase whose solubility has been \
-     validated against measurement, so its crystallisation and the heat that \
-     comes with it are not computed; the temperature below is sensible cooling \
-     alone",
-                                vec![("salt".to_string(), Slot::term("species", salt))],
-                            ),
-                            crate::crystallisation::Refusal::NotBinary { salt } => Phrase::new(
-                                "not-modeled.crystallisation-not-binary",
-                                "the solubility curve of {salt} is measured in pure \
-     water, and this solution holds other dissolved ions, so whether and how \
-     much {salt} crystallises on cooling is not computed",
-                                vec![("salt".to_string(), Slot::term("species", salt))],
-                            ),
-                        };
-                        events.push(Event::not_modeled(
-                            *vessel,
-                            crate::ops::NotModelledCause::ModelBoundary,
-                            phrase,
-                        ));
-                    }
-                    None => {}
-                }
+            {
                 // `from + signed/Cp` no longer: the heat a vessel can
                 // give up between here and there is the area under its
                 // own capacity, and `temperature_after` inverts that.
@@ -193,6 +59,26 @@ impl Bench {
                 // solution whose freezing IS owned above the
                 // boundary keeps the existing path, where latent
                 // heat pays the dose.
+                // What the chilled solution can no longer hold crystallises,
+                // and the crystals pay part of the dose.
+                let crystals = if wanted > 0.0 {
+                    let mut chilled = v.clone();
+                    chilled.temperature = Kelvin(wanted);
+                    let crystals = crate::hmix::let_crystals_out(&mut chilled);
+                    if !crystals.is_empty() {
+                        chilled.resolved.invalidate();
+                        *v = chilled;
+                    }
+                    crystals
+                } else {
+                    Vec::new()
+                };
+                let (wanted, from_crystals) = if crystals.is_empty() {
+                    (wanted, 0.0)
+                } else {
+                    let k = v.temperature.0;
+                    (k, energy.0 + v.energy_between(from.0, k))
+                };
                 let boundary = crate::states::BRINE_MODEL_MIN_K;
                 let stops_at_freezing_boundary = wanted < boundary && freezing_boundary_binds(v);
                 let wanted = if stops_at_freezing_boundary {
@@ -208,19 +94,19 @@ impl Bench {
                     from,
                     to,
                 });
+                events.extend(crystals.into_iter().map(|out| out.event(*vessel)));
                 events.push(Event::EnergyTransferred {
                     vessel: *vessel,
                     heating: false,
                     requested_j: energy.0,
-                    delivered_j: moved,
+                    delivered_j: moved + from_crystals,
                     time_coupled: false,
                     // No coolant is modelled, so there is no cold body
                     // to name and no floor of its temperature to quote.
                     source: None,
                     ceiling_k: None,
-                    // Cooling here is pure sensible heat by
-                    // construction: this arm moves the thermometer and
-                    // nothing else.
+                    // The rest of what crossed was paid by the crystals, not
+                    // by the thermometer.
                     sensible_j: moved,
                     passes: 1,
                     capped: false,
@@ -245,7 +131,7 @@ impl Bench {
                                     "remaining".to_string(),
                                     Slot::number(format!(
                                         "{:.2}",
-                                        ((energy.0 - moved) / 1000.0).max(0.0)
+                                        ((energy.0 - moved - from_crystals) / 1000.0).max(0.0)
                                     )),
                                 ),
                                 (

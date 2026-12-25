@@ -88,20 +88,14 @@ fn nh4cl_measured_solubility_and_cooling_crystallisation() {
     v.deposit(SpeciesId::new("Cl-"), Moles(0.0561), Phase::Aqueous);
     // 60 g per 100 g of water is all dissolved above 70 C.
     v.temperature = Kelvin(345.15);
-    let curve = crystallisation::curve_for("NH4Cl").expect("NH4Cl curve");
     let from = v.temperature.0;
-    let cooled = crystallisation::cool_with_crystallisation(&v, 800.0, &|t, n| {
-        let mut end = v.clone();
-        crystallisation::apply(&mut end, curve, n);
-        end.energy_between(t, from)
-    })
-    .expect("saturating")
-    .expect("owned curve");
-    assert!(cooled.moles > 0.01, "{cooled:?}");
-    assert!(cooled.final_k < from && cooled.heat_j > 0.0, "{cooled:?}");
     let mut end = v.clone();
-    crystallisation::apply(&mut end, curve, cooled.moles);
-    end.temperature = Kelvin(cooled.final_k);
+    end.temperature = Kelvin(v.temperature_after(-800.0));
+    let cooled = hmix::let_crystals_out(&mut end);
+    let moles: f64 = cooled.iter().map(|out| out.moles.0).sum();
+    assert!(moles > 0.01, "{cooled:?}");
+    assert!(end.temperature.0 < from, "{}", end.temperature.0);
+    assert!(end.temperature.0 > v.temperature_after(-800.0));
     assert!(crystallisation::holds_solid(&end, "NH4Cl"));
     // Oxygen/hydrolysis traces from the aqueous solver must not make the
     // saturated NH4Cl solution refuse as non-binary.

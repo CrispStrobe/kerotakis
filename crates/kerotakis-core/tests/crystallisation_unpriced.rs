@@ -1,10 +1,10 @@
 //! Its own test binary on purpose: no dissolution pricer is registered
 //! here, so the registry's curated `dissolution_enthalpy_kj` is the only
 //! price — and KNO3 has none on main. A curve salt without a price must
-//! refuse rather than crystallise heat-free.
+//! stay dissolved rather than crystallise heat-free.
 
-use kerotakis_core::crystallisation::{self, Refusal};
 use kerotakis_core::*;
+use kerotakis_core::{crystallisation, hmix};
 
 #[test]
 fn a_curve_salt_with_no_priced_dissolution_heat_refuses() {
@@ -26,15 +26,9 @@ fn a_curve_salt_with_no_priced_dissolution_heat_refuses() {
     );
     v.temperature = Kelvin(321.76);
     assert!(crystallisation::dissolution_enthalpy_kj("KNO3").is_none());
-    let from = v.temperature.0;
-    let sensible = |t: f64, _n: f64| v.energy_between(t, from);
-    assert!(matches!(
-        crystallisation::cool_against_curve(
-            &v,
-            crystallisation::curve_for("KNO3").unwrap(),
-            12_000.0,
-            &sensible
-        ),
-        Err(Refusal::Unpriced { salt: "KNO3" })
-    ));
+    v.temperature = Kelvin(v.temperature_after(-12_000.0));
+    let chilled = v.clone();
+    assert!(hmix::let_crystals_out(&mut v).is_empty());
+    assert_eq!(v.contents, chilled.contents);
+    assert_eq!(v.temperature, chilled.temperature);
 }

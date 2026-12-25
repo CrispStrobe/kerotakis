@@ -9,53 +9,18 @@
 //! crystals, and the 12 kJ bought a temperature drop the real beaker cannot
 //! reach because crystallisation pays part of the bill.
 //!
-//! # The mechanism, once for every salt
+//! # Where the parts are
 //!
-//! The PRIMARY solubility source is the routed database's own phase,
-//! solved by PHREEQC in the aqueous step (mixed electrolytes and common
-//! ions included); `kerotakis_phreeqc::crystallisation_route` enumerates
-//! which registry solids that owns on which route. This module is the
-//! coupled energy solve for a salt booked on its ions, and it runs at
-//! runtime only against a curve that is explicitly `runtime_admitted`
-//! (KNO3's Berkeley curve is, since S6: no routed database owns Niter; six
-//! more salts no routed database owns follow from Seidell's tables).
-//! A measured curve that is not admitted is a VALIDATION reference, and a
-//! saturated solution of such a salt is refused ([`Refusal::NoRoutedPhase`]).
-//!
-//! A salt is owned by this solve when, and only when, three facts hold:
-//!
-//! 1. an admitted, measured pure-water solubility CURVE ([`CURVES`]) with an
-//!    explicit temperature domain;
-//! 2. the dissolved salt is booked on its ions (the aqueous engine's
-//!    ledger), so the amount in solution is the scarcer ion;
-//! 3. a PRICED enthalpy of dissolution, supplied by the one pricer the
-//!    routed aqueous engine registers ([`register_dissolution_pricer`]),
-//!    falling back to the registry's curated `dissolution_enthalpy_kj`.
-//!
-//! The final state of a cooling dose is then the root `T_f` of
-//!
-//! ```text
-//! Q_removed = H_sensible(T_f -> T_0, contents at T_f) + n(T_f) * dH_diss
-//! n(T)      = max(0, dissolved - capacity(T))
-//! ```
-//!
-//! which is monotone in `T_f` (capacity rises with temperature for every
-//! curve shipped, and [`audit_curves`] fails otherwise), so bisection finds
-//! the one root there is. An unsaturated solution has `n = 0` everywhere on
-//! its path and cools exactly as before.
-//!
-//! # Domain, and what is refused
-//!
-//! * Below the lowest measured point of a curve the next physics is the
-//!   salt–ice eutectic, which this module does not own: a dose that would
-//!   carry the solution there is refused ([`Refusal::BelowCurveDomain`])
-//!   rather than extrapolated.
-//! * The curves are BINARY salt–water measurements. A solution with any
-//!   other dissolved ion, or an unpaired excess of one of the salt's own
-//!   ions (the common-ion case), is outside them ([`Refusal::NotBinary`]).
-//! * A curve salt with no priced dissolution enthalpy on the route is
-//!   refused ([`Refusal::Unpriced`]) — crystallising it without its heat
-//!   would be exactly the defect this module exists to close.
+//! What crystallises, and at which temperature it stops, is one rule for all
+//! salts: [`crate::solubility::crystallise`] by the common table of measured
+//! solubilities, with [`crate::hmix::let_crystals_out`] for the heat of it
+//! when a dose of cooling is taken at once. The curves below feed that table.
+//! Here are the curves themselves, how much of a salt still dissolves by
+//! them, and the price of dissolving: from the one pricer the routed aqueous
+//! engine registers ([`register_dissolution_pricer`]), else the registry's
+//! curated `dissolution_enthalpy_kj`. A salt without a price does not
+//! crystallise on a dose of cooling: crystals without their heat would be the
+//! defect this module was made for.
 //!
 //! Solvent freezing is NOT duplicated here: brine freezing with its latent
 //! heat and the 252 K admissibility cap is owned by
@@ -121,11 +86,7 @@ pub const CURVES: &[SolubilityCurve] = &[
         // (tests/crystallisation_validation.rs in kerotakis-phreeqc, still
         // pinned): the PHREEQC phase stays refused until a reviewed
         // concentrated K+/NO3- activity model exists. This measured curve needs
-        // no activity model -- it IS the saturation measurement -- and the
-        // solve owns it only inside its measured domain: binary K+/NO3-/water
-        // (`Refusal::NotBinary` otherwise), 0.40-91.65 C
-        // (`Refusal::BelowCurveDomain` below), at the routed llnl Niter
-        // dissolution enthalpy (`Refusal::Unpriced` without one). Speciation of
+        // no activity model: it IS the saturation measurement. Speciation of
         // the remaining brine is still the routed engine's, with its own
         // concentrated-load notice; the crystallised amount does not depend
         // on it.
@@ -374,34 +335,11 @@ pub fn dissolution_enthalpy_kj(salt: &str) -> Option<f64> {
         .filter(|h| h.is_finite())
 }
 
-/// Why a curve salt's crystallisation was not computed.
-#[derive(Debug, Clone, PartialEq)]
-pub enum Refusal {
-    /// No priced enthalpy of dissolution on this route.
-    Unpriced { salt: &'static str },
-    /// The dose would carry the solution below the lowest measured point,
-    /// toward the salt–ice eutectic this module does not own.
-    BelowCurveDomain { salt: &'static str, floor_k: f64 },
-    /// A supersaturated start whose crystallisation heat would carry the
-    /// solution above the highest measured point.
-    AboveCurveDomain { salt: &'static str, ceiling_k: f64 },
-    /// Other dissolved ions, or an unpaired excess of the salt's own: the
-    /// binary pure-water curve does not describe this solution.
-    NotBinary { salt: &'static str },
-    /// Saturation is reached, but no routed database phase owns this
-    /// salt's solubility and its measured curve is a validation reference
-    /// only.
-    NoRoutedPhase { salt: &'static str },
-}
-
-/// The owned answer to a cooling dose.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Crystallised {
+/// Something else is dissolved beside the curve salt, or more of one of its
+/// own ions than of the other: the pure-water curve is not exact here.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct NotBinary {
     pub salt: &'static str,
-    pub final_k: f64,
-    pub moles: f64,
-    /// Heat released by crystallisation, J (positive).
-    pub heat_j: f64,
 }
 
 /// Ions treated as solvent traces rather than solutes for the binary test.
@@ -438,7 +376,7 @@ fn liquid_water_g(vessel: &Vessel) -> f64 {
 /// `Err` when one is dissolved but the solution is not binary.
 pub fn binary_solution(
     vessel: &Vessel,
-) -> Option<Result<(&'static SolubilityCurve, f64), Refusal>> {
+) -> Option<Result<(&'static SolubilityCurve, f64), NotBinary>> {
     let curve = CURVES.iter().find(|c| {
         aqueous(vessel, c.cation.0) > BINARY_TRACE_MOLES
             && aqueous(vessel, c.anion.0) > BINARY_TRACE_MOLES
@@ -460,7 +398,7 @@ pub fn binary_solution(
         .map(|p| p.moles.0)
         .sum::<f64>();
     if others > trace || unpaired > trace {
-        return Some(Err(Refusal::NotBinary { salt: curve.salt }));
+        return Some(Err(NotBinary { salt: curve.salt }));
     }
     Some(Ok((curve, paired)))
 }
@@ -511,155 +449,6 @@ pub fn withdrawal_plan(
     }
     let withdrawn = moles.max(0.0) - left;
     (plan, withdrawn)
-}
-
-/// Solve a cooling dose of `removed_j` from the vessel's current state.
-///
-/// `None` when no owned crystallisation is involved: no curve salt in
-/// solution, or a binary solution that stays unsaturated all the way to
-/// where pure sensible cooling would put it (the caller then cools exactly
-/// as it always did). `Some(Ok)` is the owned final state; `Some(Err)` a
-/// typed refusal.
-///
-/// `sensible_after(t_f, n)` must return the heat, J (positive), that the
-/// vessel's contents give up between `t_f` and their start temperature
-/// once `n` moles of the salt have left solution as solid.
-pub fn cool_with_crystallisation(
-    vessel: &Vessel,
-    removed_j: f64,
-    sensible_after: &dyn Fn(f64, f64) -> f64,
-) -> Option<Result<Crystallised, Refusal>> {
-    let (curve, dissolved) = match binary_solution(vessel)? {
-        Ok(found) => found,
-        Err(refusal) => {
-            // Only a refusal if crystallisation could actually be reached:
-            // a non-binary solution far below every capacity is still just
-            // a solution cooling, and saying nothing new there keeps the
-            // unsaturated path byte-identical.
-            return saturation_reachable(vessel, removed_j, None).then_some(Err(refusal));
-        }
-    };
-    if !saturation_reachable(vessel, removed_j, Some((curve, dissolved))) {
-        return None;
-    }
-    if !curve.runtime_admitted {
-        return Some(Err(Refusal::NoRoutedPhase { salt: curve.salt }));
-    }
-    Some(solve(vessel, curve, dissolved, removed_j, sensible_after))
-}
-
-/// The coupled energy/crystallisation solve against an explicit curve,
-/// admitted or not: the mechanism the runtime uses, exposed so validation
-/// fixtures can exercise it against a measured reference.
-pub fn cool_against_curve(
-    vessel: &Vessel,
-    curve: &'static SolubilityCurve,
-    removed_j: f64,
-    sensible_after: &dyn Fn(f64, f64) -> f64,
-) -> Result<Crystallised, Refusal> {
-    let (found, dissolved) =
-        binary_solution(vessel).ok_or(Refusal::NotBinary { salt: curve.salt })??;
-    if found.salt != curve.salt {
-        return Err(Refusal::NotBinary { salt: curve.salt });
-    }
-    solve(vessel, curve, dissolved, removed_j, sensible_after)
-}
-
-/// Does the pure-sensible end point (no crystallisation) lie at or below
-/// the saturation temperature of a curve salt?
-fn saturation_reachable(
-    vessel: &Vessel,
-    removed_j: f64,
-    found: Option<(&'static SolubilityCurve, f64)>,
-) -> bool {
-    let water_g = liquid_water_g(vessel);
-    let pure_end = vessel.temperature_after(-removed_j);
-    let (curve, dissolved) = match found {
-        Some(found) => found,
-        None => match CURVES
-            .iter()
-            .find(|c| aqueous(vessel, c.cation.0) > BINARY_TRACE_MOLES)
-        {
-            Some(c) => {
-                let n = (aqueous(vessel, c.cation.0) / c.cation.1)
-                    .min(aqueous(vessel, c.anion.0) / c.anion.1);
-                (c, n)
-            }
-            None => return false,
-        },
-    };
-    match curve.capacity_mol(water_g, pure_end.max(0.0)) {
-        Some(capacity) => dissolved > capacity,
-        // Below the measured range: whether the solution would be
-        // saturated there is exactly what the curve cannot say.
-        None => true,
-    }
-}
-
-fn solve(
-    vessel: &Vessel,
-    curve: &'static SolubilityCurve,
-    dissolved: f64,
-    removed_j: f64,
-    sensible_after: &dyn Fn(f64, f64) -> f64,
-) -> Result<Crystallised, Refusal> {
-    let dh_kj =
-        dissolution_enthalpy_kj(curve.salt).ok_or(Refusal::Unpriced { salt: curve.salt })?;
-    let water_g = liquid_water_g(vessel);
-    let t0 = vessel.temperature.0;
-    let (floor_k, _) = curve.domain_k();
-    let crystallised =
-        |t: f64| -> Option<f64> { Some((dissolved - curve.capacity_mol(water_g, t)?).max(0.0)) };
-    // Heat given up on the way to `t`, crystallisation included, less the
-    // dose: increasing as `t` falls.
-    let balance = |t: f64| -> Option<f64> {
-        let n = crystallised(t)?;
-        Some(sensible_after(t, n) + n * dh_kj * 1000.0 - removed_j)
-    };
-    let below = balance(floor_k).ok_or(Refusal::BelowCurveDomain {
-        salt: curve.salt,
-        floor_k,
-    })?;
-    if below < 0.0 {
-        return Err(Refusal::BelowCurveDomain {
-            salt: curve.salt,
-            floor_k,
-        });
-    }
-    // The root normally lies below the start. A start that is already
-    // SUPERSATURATED (a dissolution step that cooled the solution past its
-    // own saturation point) can put it above: the crystals the solution owes
-    // hand back enough heat to warm it. `balance` is monotone over the whole
-    // measured domain, so the bracket runs to the top of it.
-    let ceiling_k_curve = curve.domain_k().1;
-    let (mut lo, mut hi) = (floor_k, t0.max(ceiling_k_curve));
-    if balance(hi).is_some_and(|b| b > 0.0) {
-        // Even at the top of the measured range the ledger cannot close:
-        // the answer lies above every measured point.
-        return Err(Refusal::AboveCurveDomain {
-            salt: curve.salt,
-            ceiling_k: ceiling_k_curve,
-        });
-    }
-    for _ in 0..200 {
-        let mid = 0.5 * (lo + hi);
-        // `balance` is positive below the root and negative above it.
-        match balance(mid) {
-            Some(b) if b > 0.0 => lo = mid,
-            _ => hi = mid,
-        }
-        if hi - lo < 1e-10 {
-            break;
-        }
-    }
-    let final_k = 0.5 * (lo + hi);
-    let moles = crystallised(final_k).unwrap_or(0.0);
-    Ok(Crystallised {
-        salt: curve.salt,
-        final_k,
-        moles,
-        heat_j: moles * dh_kj * 1000.0,
-    })
 }
 
 /// Move `moles` of a curve salt out of solution onto the solid, keeping
