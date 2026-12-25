@@ -3413,6 +3413,12 @@ listed for one experiment.
       of the film on paper, to every indicator's colour. Sulfite on anthocyanin
       is done (`anthocyanin_sulfite`). Still to read: Brouillard and El Hage
       Chahine 1980 itself, for its constant and the competing hydration.
+- [ ] **Bubbles hold water vapour too.** A gas leaves an open vessel once its own pressure reaches that
+  of the room; a real bubble also carries the vapour of the water, so the gas needs less: 3 % at
+  25 °C, 9 % at 45 °C, half at 82 °C. Warm water keeps too much of every gas by that share.
+  *Done when*: the threshold is the room's pressure less the vapour pressure over the solution, for
+  every gas of `ATMOSPHERIC` and every dose, the vapour leaving with it is taken from the water and its
+  heat, and tables of solubility at 1 atm total pressure are met between 20 and 60 °C.
 - [ ] **Gas pressure and suck-back** (8). Steam now condenses in a cooling closed vessel.
 - [ ] **Beaker rims, second part.** Foam now has the 0.33 L that a 250 mL beaker holds
       to its rim (ISO 3819). The dome of water still stands on the 250 mL mark, because

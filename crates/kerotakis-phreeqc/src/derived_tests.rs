@@ -696,8 +696,8 @@ fn monosulfides_map_to_s_minus_2_and_nothing_else_does() {
 /// Sodium sulfide is the shelf's sulfide source: the anhydrous salt
 /// books one S(-2) and two sodiums, the aqueous-basis ion `HS-` is the
 /// S(-2) booking ion and books as S(-2) itself, and nothing else on the
-/// shelf books reduced sulfur (elemental sulfur, sulfate, sulfite,
-/// thiosulfate and the gas keep their own roles or none).
+/// shelf's sulfur does (elemental sulfur, sulfate, sulfite and thiosulfate
+/// keep their own roles or none). The gas books as what it gives the water.
 #[test]
 fn sodium_sulfide_books_reduced_sulfur_and_nothing_else_does() {
     match role("Na2S") {
@@ -715,8 +715,7 @@ fn sodium_sulfide_books_reduced_sulfur_and_nothing_else_does() {
         other => panic!("HS- role {other:?}"),
     }
     assert!(!matches!(role("S"), Some(DerivedRole::Dissolves(_))));
-    assert!(role("hydrogen_sulfide").is_none());
-    for key in ["H2S(aq)", "S-2"] {
+    for key in ["H2S(aq)", "S-2", "hydrogen_sulfide"] {
         match role(key) {
             Some(DerivedRole::Dissolves(c)) => {
                 assert_eq!(*c, vec![("S(-2)".to_string(), 1.0)], "{key}")
@@ -737,7 +736,10 @@ fn sodium_sulfide_books_reduced_sulfur_and_nothing_else_does() {
         if metal_sulfides.contains(&s.key) {
             continue;
         }
-        if matches!(s.key, "Na2S" | "HS-" | "H2S(aq)" | "S-2") {
+        if matches!(
+            s.key,
+            "Na2S" | "HS-" | "H2S(aq)" | "S-2" | "hydrogen_sulfide"
+        ) {
             continue;
         }
         if let Some(DerivedRole::Dissolves(c)) | Some(DerivedRole::Mineral { elements: c, .. }) =

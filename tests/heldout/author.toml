@@ -2834,3 +2834,25 @@ add v1 HCl 0.006mol
 wait 24h
 """
 amount = [{ species = "H2S(aq)", min = 0.00100, max = 0.00122 }]
+
+[[case]]
+id = "sulfide-into-strong-acid-gives-its-gas"
+status = "holds"
+why = "Sulfide poured into acid gives the same gas as acid poured onto sulfide. 0.03 mol in 100 mL is three times what water holds under 1 atm (Henry 0.10 mol/(L atm) at 25 C, less when warm; NIST WebBook): 0.0065 to 0.0105 mol stay, the rest leaves."
+script = """
+add v1 water 100mL
+add v1 HCl 0.12mol
+add v1 Na2S 0.03mol
+"""
+amount = [{ species = "H2S(aq)", min = 0.0065, max = 0.0105 }, { species = "Na2S", min = 0.0, max = 1e-6 }]
+
+[[case]]
+id = "sulfide-into-weak-acid-gives-its-gas"
+status = "holds"
+why = "The same below 1 mol/kg of acid: 0.02 mol sulfide is twice what the water holds (NIST WebBook, Henry 0.10 mol/(L atm))."
+script = """
+add v1 water 100mL
+add v1 HCl 0.05mol
+add v1 Na2S 0.02mol
+"""
+amount = [{ species = "H2S(aq)", min = 0.0065, max = 0.0105 }, { species = "Na2S", min = 0.0, max = 1e-6 }]

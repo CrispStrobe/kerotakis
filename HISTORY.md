@@ -25,6 +25,9 @@ a time constant of hours. The rule made for sulfide alone (`carbonate_endpoint`)
 Dissolved hydrogen sulfide also smells now, of rotten eggs, and the lab warns of it.
 Under a stopper it shares itself between water and air, as the other gases did already, and
 its heat is counted: the datasets had it, under the formula and not the bench's own name.
+So acid warms a sulfide solution, and the warm water keeps less of the gas.
+Sulfide poured into strong acid failed: at the limit between two datasets each handed the step to
+the other. Now the one that is valid at the strength keeps it, whatever the substance.
 
 **Sulfide and the higher states of iron, chromium and manganese stay in the strong model.**
 A pinch of iron(III) hydroxide or permanganate took strong potash from pH 12.6 to 11.5. The

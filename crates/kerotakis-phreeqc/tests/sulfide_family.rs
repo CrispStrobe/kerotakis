@@ -181,7 +181,8 @@ fn reduced_sulfur_survives_a_second_step_in_every_split_member() {
         "wait 60s",
         "wait 60s",
     ]);
-    let total = reduced(&bench);
+    // A part of it is in the air space.
+    let total = reduced(&bench) + moles(&bench, "hydrogen_sulfide");
     assert!(
         (total - 0.005).abs() < 1e-6,
         "S(-2) conserved across steps: {total}\n{steps:#?}"
@@ -237,10 +238,18 @@ fn acidified_dilute_sulfide_gives_its_hydrogen_sulfide_off_with_time() {
     assert!(moles(&bench, "SO4-2") < 1e-12);
 }
 
+/// What water holds under 1 atm of hydrogen sulfide, mol/kg: 0.10 at 25 °C with
+/// a temperature coefficient of 2100 K (NIST WebBook). The lab's bubbles hold
+/// the gas alone, without the vapour of the water (PLAN.md).
+fn saturated_h2s(t_k: f64) -> f64 {
+    0.10 * (2100.0 * (1.0 / t_k - 1.0 / 298.15)).exp()
+}
+
 #[test]
 fn weak_and_strong_acidified_sulfide_keep_the_same_saturated_water() {
-    // Above saturation the rest bubbles off; what stays is what water holds,
-    // whether the salt left behind is 0.4 or 1.1 mol/kgw.
+    // Above saturation the rest bubbles off; what stays is what water holds at
+    // the temperature the acid leaves it at, whether the salt left behind is
+    // 0.4 or 1.1 mol/kgw. Salt drives a little out.
     for (salt, acid) in [("0.02mol", "0.05mol"), ("0.055mol", "0.12mol")] {
         let (bench, steps) = run(&[
             "add v1 water 100mL",
@@ -248,9 +257,25 @@ fn weak_and_strong_acidified_sulfide_keep_the_same_saturated_water() {
             &format!("add v1 HCl {acid}"),
         ]);
         assert!(steps.iter().all(|step| !failed(step)), "{steps:#?}");
-        let kept = reduced(&bench);
-        assert!((0.007..0.0115).contains(&kept), "{salt}: {kept}");
+        let t_k = bench.vessel(VesselId(0)).unwrap().temperature.0;
+        let share = reduced(&bench) / 0.0997 / saturated_h2s(t_k);
+        assert!((0.8..1.15).contains(&share), "{salt}: {share} at {t_k} K");
     }
+}
+
+#[test]
+fn acid_on_sulfide_and_sulfide_on_acid_keep_the_same_water() {
+    // The gas leaves while the water warms: the step is repeated until what
+    // stays belongs to the temperature it ends at, and the order is no matter.
+    let kept = |first: &str, second: &str| {
+        let (bench, steps) = run(&["add v1 water 100mL", first, second]);
+        assert!(steps.iter().all(|step| !failed(step)), "{steps:#?}");
+        let t_k = bench.vessel(VesselId(0)).unwrap().temperature.0;
+        reduced(&bench) / saturated_h2s(t_k)
+    };
+    let (salt, acid) = ("add v1 Na2S 0.055mol", "add v1 HCl 0.12mol");
+    let (one, other) = (kept(salt, acid), kept(acid, salt));
+    assert!((one / other - 1.0).abs() < 0.05, "{one} {other}");
 }
 
 #[test]
