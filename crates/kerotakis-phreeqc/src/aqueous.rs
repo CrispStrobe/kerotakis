@@ -9039,7 +9039,8 @@ impl PhreeqcEquilibrator {
         // artificially strong); pitzer for concentrated major-ion brines
         // (the ion-interaction model is built for them: halite saturates at
         // the textbook 6.13 mol/kgw where wateq4f gives 6.50); wateq4f
-        // otherwise.
+        // otherwise. The strength is asked first: neither dataset for
+        // dilute water holds at several mol/kg, whatever it defines.
         // Silver ammines (and every other metal-ligand family enumerated
         // in `ligand_routing`) are a separate ligand capability: Ag and
         // N(-3) exist in wateq4f, but their complexes are present only in
@@ -9066,15 +9067,7 @@ impl PhreeqcEquilibrator {
                 return Err(refusal);
             }
         }
-        let (mut db_tag, mut routing) = if needs_extended {
-            (
-                "minteq.v4",
-                Phrase::bare(
-                    "routing.extended-chemistry",
-                    "chosen because the problem needs chemistry the default dataset lacks (organic ligands, the borrowed hypochlorite couple, or free phosphoric acid)",
-                ),
-            )
-        } else if potential_molality > 1.0
+        let (mut db_tag, mut routing) = if potential_molality > 1.0
             && pitzer_capable
             && problem.surfaces.is_empty()
             && problem.exchanges.is_empty()
@@ -9091,6 +9084,14 @@ impl PhreeqcEquilibrator {
                         "molality".to_string(),
                         Slot::number(format!("{potential_molality:.1}")),
                     )],
+                ),
+            )
+        } else if needs_extended {
+            (
+                "minteq.v4",
+                Phrase::bare(
+                    "routing.extended-chemistry",
+                    "chosen because the problem needs chemistry the default dataset lacks (organic ligands, the borrowed hypochlorite couple, or free phosphoric acid)",
                 ),
             )
         } else {

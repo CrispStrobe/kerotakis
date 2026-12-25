@@ -3354,10 +3354,9 @@ listed for one experiment.
       solution of their own water and come back, a heat pack stays liquid until
       it is seeded and then warms to its melting point, and the solid that is
       drier takes over where it is the stable one.
-- [ ] **Nitrate on the brine database.** Marion et al. 2012 have the coefficients
-      of ammonium nitrate from 256 to 283 K; the E-AIM list has nitrate with H,
-      Na, K, Ca and Mg at 25 C. Done: ammonium nitrate saturates within 5 % of
-      measured solubilities.
+- [ ] **Nitrates in the cold.** Nitrate is on `pitzer.dat` with coefficients for
+      25 C. Marion et al. 2012 have ammonium nitrate from 256 to 283 K. Done:
+      ammonium nitrate saturates within 5 % of measured solubilities.
 - [ ] **Ammonium brines, second part.** Chloride and sulfate are done
       (`AMMONIUM_PITZER`). Left: ammonium with carbonate, bromide and borate has
       no coefficients in the sources read; carbamate is missing
@@ -3386,9 +3385,14 @@ listed for one experiment.
       to its rim (ISO 3819). The dome of water still stands on the 250 mL mark, because
       no script can fill to the rim without knowing its volume, and the other pieces are
       estimates. Done when a verb fills to the rim and domes use it.
-- [ ] **Changing database must not move the pH backwards.** Adding acid to
-      concentrated potassium carbonate raises the pH where the route changes from
-      pitzer to minteq.v4. Done: pH falls monotonically over the switch.
+- [ ] **Strong mixtures, second part.** Nitrate, phosphate, acetate, formate and
+      citrate keep a strong solution on `pitzer.dat` (`ADDED_ANIONS_PITZER`).
+      Left: calcium, magnesium and iron beside phosphate, acetate or citrate, whose
+      complexes only minteq.v4 has; ammonium beside phosphate, acetate and citrate;
+      iodide, thiocyanate, chlorate and fluoride, which the same table holds (May et
+      al. 2011); tartrate and oxalate, which it lacks. None of the added coefficients
+      changes with temperature. Done: adding acid to any strong
+      alkaline solution of the registry never raises its pH.
 - [ ] **Prussian blue or iron(III) hydroxide.** Iron(II) ferrocyanide left standing
       in air turns blue; here its iron ends as hydroxide at pH 3.8, because the two
       solids lie within a few powers of ten of each other and the blue's constant

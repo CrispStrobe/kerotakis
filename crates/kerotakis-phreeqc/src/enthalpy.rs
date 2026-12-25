@@ -2262,7 +2262,7 @@ mod tests {
     /// Dissolving it COOLS the vessel (TH-007), by ~35 kJ/mol.
     #[test]
     fn potassium_nitrate_dissolution_is_priced_from_llnl_niter() {
-        for db in ["wateq4f", "minteq.v4"] {
+        for db in ["wateq4f", "minteq.v4", "pitzer"] {
             let before = [
                 portion("water", 2.775, Phase::Liquid),
                 portion("KNO3", 0.2967, Phase::Solid),
