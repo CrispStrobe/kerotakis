@@ -1411,34 +1411,39 @@ pub(crate) fn coalesce_substep_events(scratch: Vec<Event>, events: &mut Vec<Even
     events.extend(out);
 }
 
-/// Adds the amount of `more` to `told` if it is the same solid going the same
-/// way.
-fn adds_up(told: &mut Event, more: &Event) -> bool {
+/// Adds the amount of `more` to `told` if it is the same solid in the same
+/// vessel going the same way.
+pub(crate) fn adds_up(told: &mut Event, more: &Event) -> bool {
     match (told, more) {
         (
             Event::Precipitated {
+                vessel,
                 species,
                 moles,
                 dry,
-                ..
             },
             Event::Precipitated {
+                vessel: there,
                 species: same,
                 moles: by,
                 dry: as_dry,
-                ..
             },
-        ) if species == same && dry == as_dry => moles.0 += by.0,
+        ) if vessel == there && species == same && dry == as_dry => moles.0 += by.0,
         (
-            Event::Dissolved { species, moles, .. },
             Event::Dissolved {
+                vessel,
+                species,
+                moles,
+            },
+            Event::Dissolved {
+                vessel: there,
                 species: same,
                 moles: by,
-                ..
             },
-        ) if species == same => moles.0 += by.0,
+        ) if vessel == there && species == same => moles.0 += by.0,
         (
             Event::MeltedInOwnWater {
+                vessel,
                 hydrate,
                 remaining,
                 formula_units,
@@ -1446,13 +1451,14 @@ fn adds_up(told: &mut Event, more: &Event) -> bool {
                 ..
             },
             Event::MeltedInOwnWater {
+                vessel: there,
                 hydrate: same,
                 remaining: left,
                 formula_units: by,
                 water: freed,
                 ..
             },
-        ) if hydrate == same && remaining == left => {
+        ) if vessel == there && hydrate == same && remaining == left => {
             formula_units.0 += by.0;
             water.0 += freed.0;
         }

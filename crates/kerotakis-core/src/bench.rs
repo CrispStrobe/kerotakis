@@ -1327,6 +1327,15 @@ impl Bench {
             }
         }
 
+        // Crystals that melt over several passes melted once.
+        for event in std::mem::take(&mut events) {
+            let melted = matches!(event, Event::MeltedInOwnWater { .. });
+            let again = |told: &mut Event| crate::clock::adds_up(told, &event);
+            if !(melted && events.iter_mut().any(again)) {
+                events.push(event);
+            }
+        }
+
         // A temperature announced mid-step may be overtaken by a later
         // solver: a phase change pins the vessel at its transition point,
         // so "cooled to -71 C" becomes false when the water froze at 0 C
@@ -1338,13 +1347,14 @@ impl Bench {
                 continue;
             };
             // Nor was a boiling solution ever as hot as the heat on its way
-            // into steam would have made it: only the start and the end are
-            // temperatures it had.
+            // into steam would have made it, or a melting solid as hot as if
+            // it had not melted: only the start and the end are temperatures
+            // it had.
             let boiled = events.iter().any(|e| {
                 matches!(e, Event::StateChanged { vessel, from: Phase::Liquid, to: Phase::Gas, .. }
                     if *vessel == id)
             });
-            if boiled {
+            if boiled || matches!(op, Operator::Heat { .. } | Operator::Cool { .. }) {
                 let mut first = true;
                 events.retain(|e| {
                     let told =

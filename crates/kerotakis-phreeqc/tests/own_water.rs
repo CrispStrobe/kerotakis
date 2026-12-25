@@ -153,3 +153,23 @@ fn a_little_water_dissolves_crystals_and_cools() {
     assert!(bench.vessels[0].solution.is_none());
     assert!(bench.vessels[0].activity_range_refusal.is_some());
 }
+
+/// The heat that melts a solid never warmed it: the step tells where the
+/// thermometer began and ended, and one melting.
+#[test]
+fn a_heated_hydrate_is_told_without_the_heat_it_never_had() {
+    for key in ["Na2SO4·10H2O", "NaCH3COO·3H2O"] {
+        let (_, read, said) = run(&format!("add v1 {key} 50g\nheat v1 10kJ"));
+        let told: Vec<_> = said
+            .iter()
+            .filter_map(|e| match e {
+                Event::TemperatureChanged { to, .. } => Some(to.to_celsius()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(told.len(), 1, "{key}: {told:?}");
+        near(told[0], read[1], 0.01, key);
+        let melted = |e: &&Event| matches!(e, Event::MeltedInOwnWater { .. });
+        assert_eq!(said.iter().filter(melted).count(), 1, "{key}");
+    }
+}
