@@ -2,7 +2,7 @@
 #   python3 tools/registry_bulk.py
 # to regenerate data/registry/bulk-reagents-v1.json and the generated locale blocks.
 # Columns (tab separated). Empty cell = not curated.
-#  density g/mL at ~20-25 C; dtier S = secondary-quoted (CRC), E:<method> = estimate with named method, W = secondary-quoted (Wikipedia citing primary), N = secondary-quoted (NIST WebBook and USCG CHRIS), B = secondary-quoted (the dibromides)
+#  density g/mL at ~20-25 C; dtier S = secondary-quoted (CRC), E:<method> = estimate with named method, W = secondary-quoted (Wikipedia citing primary; K2CO3·1.5H2O SaltWiki), N = secondary-quoted (NIST WebBook and USCG CHRIS), B = secondary-quoted (the dibromides)
 #  cp J/(mol K) at 298.15 K and dhf kJ/mol: NBS/Wagman 1982 values as reproduced in the CRC Handbook (secondary-quoted),
 #     or value@nbs-1982 where the table itself was read.
 #     A solid with no cp is charged by Kopp's rule at runtime (estimated tier, learner note already shipped).
@@ -51,6 +51,7 @@ sodium_benzoate	sodium benzoate	Natriumbenzoat	benzoate de sodium	NaC7H5O2	s	1.4
 KF	potassium fluoride	Kaliumfluorid	fluorure de potassium	KF	s	2.48	S	49.04	-567.27	1131			lilac	white	94.9	
 KIO4	potassium periodate	Kaliumperiodat	periodate de potassium	KIO4	s	3.62	S						lilac	white	0.42	
 K2CO3	potassium carbonate	Kaliumcarbonat	carbonate de potassium	K2CO3	s	2.29	S	114.43	-1151.02	1164			lilac	white	111	
+K2CO3·1.5H2O	potassium carbonate sesquihydrate	Kaliumcarbonat-Sesquihydrat	carbonate de potassium sesquihydraté	K2CO3·1.5H2O	s	2.16	W		-1609.2@nbs-1982				lilac	colourless to white crystals	111		
 KHCO3	potassium hydrogen carbonate	Kaliumhydrogencarbonat	hydrogénocarbonate de potassium	KHCO3	s	2.17	S		-963.2			373	lilac	white	33.7	Kalicinite
 KClO4	potassium perchlorate	Kaliumperchlorat	perchlorate de potassium	KClO4	s	2.52	S	112.38	-432.75			673	lilac	white	1.7	
 KH2PO4	potassium dihydrogen phosphate	Kaliumdihydrogenphosphat	dihydrogénophosphate de potassium	KH2PO4	s	2.34	S	116.57	-1568.33	526			lilac	white	22.6	
@@ -78,6 +79,7 @@ Mg(NO3)2·6H2O	magnesium nitrate hexahydrate	Magnesiumnitrat-Hexahydrat	nitrate 
 Mg(NO3)2	magnesium nitrate	Magnesiumnitrat	nitrate de magnésium	Mg(NO3)2	s	2.3	S	141.92	-790.65					white	71.2	
 CaF2	calcium fluoride	Calciumfluorid	fluorure de calcium	CaF2	s	3.18	S	67.03	-1219.6	1691			brick red	white	0.0016	Fluorite
 Ca(NO3)2	calcium nitrate	Calciumnitrat	nitrate de calcium	Ca(NO3)2	s	2.5	S	149.37	-938.39	834			brick red	white	121	
+CaCl2·6H2O	calcium chloride hexahydrate	Calciumchlorid-Hexahydrat	chlorure de calcium hexahydraté	CaCl2·6H2O	s	1.71	W		-2607.9@nbs-1982	303			brick red	colourless to white crystals	74.5@seidell-1919		
 Ca(NO3)2·4H2O	calcium nitrate tetrahydrate	Calciumnitrat-Tetrahydrat	nitrate de calcium tétrahydraté	Ca(NO3)2·4H2O	s	1.82	S		-2132.33@nbs-1982	316			brick red	colourless to white crystals	129.3@seidell-1919	
 CaC2O4·H2O	calcium oxalate monohydrate	Calciumoxalat-Monohydrat	oxalate de calcium monohydraté	CaC2O4·H2O	s	2.12	S		-1674.86@nbs-1982				brick red	white	0.00067	Whewellite
 CaSO3	calcium sulfite	Calciumsulfit	sulfite de calcium	CaSO3	s	2.5	S						brick red	white	0.0043	Calcium_sulfite_anhydrous

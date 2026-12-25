@@ -140,6 +140,7 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     aq("HCO3-", -691.99),
     aq("CH3COO-", -486.01),
     aq("SCN-", 76.44),
+    row("KSCN", Phase::Solid, -200.16, NBS),
     aq("H3BO3", -1072.32),
     // B(OH)4- at -1344.03, less the water it is written with.
     row("H2BO3-", Phase::Aqueous, -1058.20, TN_270_3),

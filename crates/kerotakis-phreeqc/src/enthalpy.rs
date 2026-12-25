@@ -1549,7 +1549,18 @@ pub fn dissolution_enthalpy_kj(key: &str) -> Option<f64> {
                 .iter()
                 .map(|(ion, n)| Some(n * species_enthalpy(ion, Phase::Aqueous, tag).ok()?))
                 .sum::<Option<f64>>()?,
-            None => species_enthalpy(key, Phase::Aqueous, tag).ok()?,
+            // A hydrate, as the free ions it leaves; its water is the zero of
+            // the basis.
+            None => species_enthalpy(key, Phase::Aqueous, tag)
+                .ok()
+                .or_else(|| {
+                    kerotakis_core::cryohydrate::ions_of_salt(key)?
+                        .iter()
+                        .map(|(ion, n)| {
+                            Some(n * species_enthalpy(&ion.0, Phase::Aqueous, tag).ok()?)
+                        })
+                        .sum()
+                })?,
         };
         let dh = dissolved - solid;
         dh.is_finite().then_some(dh)

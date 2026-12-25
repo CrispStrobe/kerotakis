@@ -608,6 +608,28 @@ pub struct SolventActivity {
     /// Particle molality beyond which this route's stated range stops and
     /// the bench declines to name a transition.
     pub ceiling_molality: f64,
+    /// The measured point at which this solution and its salt freeze
+    /// together, where there is one.
+    #[serde(skip)]
+    pub lowest: Option<LowestFreezing>,
+    /// The freezing curve measured on this solution, where there is one. The
+    /// particles are then the moles of its solute.
+    #[serde(skip)]
+    pub measured: Option<&'static crate::freezing_curve::FreezingCurve>,
+}
+
+/// Where a solution's freezing curve is known to end. Between the
+/// concentration the activity belongs to and this one, the osmotic coefficient
+/// runs in a straight line, so the curve arrives at the measured point.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LowestFreezing {
+    pub kelvin: f64,
+    /// Particle molality the activity belongs to.
+    pub from: f64,
+    /// Particle molality at the lowest point.
+    pub to: f64,
+    /// Osmotic coefficient there.
+    pub osmotic_coefficient: f64,
 }
 
 impl Default for SolventActivity {
@@ -622,7 +644,77 @@ impl SolventActivity {
         Self {
             osmotic_coefficient: None,
             ceiling_molality: IDEAL_MAX_PARTICLE_MOLALITY,
+            lowest: None,
+            measured: None,
         }
+    }
+
+    /// The activity a measured freezing curve stands for.
+    pub fn along(curve: &'static crate::freezing_curve::FreezingCurve) -> Self {
+        Self {
+            ceiling_molality: curve.strongest(),
+            measured: Some(curve),
+            ..Self::ideal()
+        }
+    }
+
+    /// Let the freezing curve end at a measured point: `more` times as
+    /// concentrated as the solution of `particle_molality` this activity was
+    /// computed for, at `kelvin`.
+    #[must_use]
+    pub fn freezing_down_to(self, particle_molality: f64, more: f64, kelvin: f64) -> Self {
+        let from = particle_molality;
+        let to = from * more;
+        let end = crate::water_fusion::ln_activity_down_to(kelvin, kelvin);
+        let (Some(end), true) = (end, from > 0.0 && to.is_finite()) else {
+            return self;
+        };
+        let now = self.water_activity(from).ln();
+        // Colder or stronger than the lowest point already: nothing to run to.
+        let (to, end) = if more > 1.0 && now > end {
+            (to, end)
+        } else {
+            (from, now)
+        };
+        Self {
+            ceiling_molality: self.ceiling_molality.max(to),
+            lowest: Some(LowestFreezing {
+                kelvin,
+                from,
+                to,
+                osmotic_coefficient: -end / (WATER_MOLAR_MASS_KG * to),
+            }),
+            ..self
+        }
+    }
+
+    /// The lowest temperature at which ice beside this solution is described.
+    pub fn coldest_k(&self) -> f64 {
+        let lowest = self.lowest.map(|at| at.kelvin);
+        let measured = self.measured.map(|curve| curve.coldest_k());
+        [lowest, measured]
+            .into_iter()
+            .flatten()
+            .fold(BRINE_MODEL_MIN_K, f64::min)
+    }
+
+    /// Where the freezing curve of this solution ends, K: at its measured end,
+    /// or at the boundary of the model.
+    pub fn end_k(&self) -> f64 {
+        self.lowest
+            .map(|at| at.kelvin)
+            .or(self.measured.map(|curve| curve.coldest_k()))
+            .unwrap_or(BRINE_MODEL_MIN_K)
+    }
+
+    /// Freezing point at this particle molality, K; NaN below
+    /// [`Self::coldest_k`].
+    pub fn freezing_k(&self, particle_molality: f64) -> f64 {
+        if let Some(curve) = self.measured {
+            return curve.freezing_k(particle_molality.max(0.0));
+        }
+        let activity = self.water_activity(particle_molality);
+        crate::water_fusion::temperature_down_to(activity, self.coldest_k()).unwrap_or(f64::NAN)
     }
 
     /// The solvent activity an ion-interaction speciation reported, turned
@@ -678,6 +770,8 @@ impl SolventActivity {
         Self {
             osmotic_coefficient: Some(phi),
             ceiling_molality: ceiling,
+            lowest: None,
+            measured: None,
         }
     }
 
@@ -711,6 +805,8 @@ impl SolventActivity {
             // The ion-interaction range is a statement about the IONS; a
             // dissolved sugar beside them neither extends nor spends it.
             ceiling_molality: self.ceiling_molality + unspeciated_molality,
+            lowest: self.lowest,
+            measured: None,
         }
     }
 
@@ -725,6 +821,25 @@ impl SolventActivity {
     /// The solvent's activity at this particle molality.
     pub fn water_activity(&self, particle_molality: f64) -> f64 {
         let m = particle_molality.max(0.0);
+        if let Some(curve) = self.measured {
+            let at = curve.freezing_k(m);
+            return crate::water_fusion::ln_activity_down_to(at, at).map_or(f64::NAN, f64::exp);
+        }
+        if let Some(at) = self.lowest.filter(|at| m > at.from) {
+            let start = Self {
+                lowest: None,
+                ..*self
+            }
+            .water_activity(at.from);
+            let start = -start.ln() / (WATER_MOLAR_MASS_KG * at.from);
+            let along = if at.to > at.from {
+                ((m - at.from) / (at.to - at.from)).min(1.0)
+            } else {
+                1.0
+            };
+            let phi = start + along * (at.osmotic_coefficient - start);
+            return (-phi * WATER_MOLAR_MASS_KG * m).exp();
+        }
         match self.osmotic_coefficient {
             // ln a_w = −φ·M·Σm, the ion-interaction form.
             Some(phi) => (-phi * WATER_MOLAR_MASS_KG * m).exp(),
@@ -745,7 +860,38 @@ impl SolventActivity {
     /// does, and capping both at the ideal figure would let the concentrated
     /// one past the boundary it is the whole point of.
     pub fn particle_molality_freezing_at(&self, t_k: f64) -> f64 {
-        let a = activity_at_freezing_point(t_k);
+        if let Some(curve) = self.measured {
+            let (mut lo, mut hi) = (0.0, curve.strongest());
+            if curve.freezing_k(hi) >= t_k {
+                return hi;
+            }
+            for _ in 0..64 {
+                let mid = 0.5 * (lo + hi);
+                if curve.freezing_k(mid) > t_k {
+                    lo = mid;
+                } else {
+                    hi = mid;
+                }
+            }
+            return hi;
+        }
+        let a = crate::water_fusion::ln_activity_down_to(t_k, self.coldest_k())
+            .map_or(f64::NAN, f64::exp);
+        if let Some(at) = self.lowest.filter(|at| a <= self.water_activity(at.from)) {
+            if a <= self.water_activity(at.to) {
+                return at.to;
+            }
+            let (mut lo, mut hi) = (at.from, at.to);
+            for _ in 0..64 {
+                let mid = 0.5 * (lo + hi);
+                if self.water_activity(mid) > a {
+                    lo = mid;
+                } else {
+                    hi = mid;
+                }
+            }
+            return hi;
+        }
         match self.osmotic_coefficient {
             Some(phi) if phi > 0.0 => -a.ln() / (phi * WATER_MOLAR_MASS_KG),
             _ => (1.0 / a - 1.0) / WATER_MOLAR_MASS_KG,
@@ -768,6 +914,19 @@ impl SolventActivity {
     /// traces back to a dataset, not a word.
     pub fn out_of_range_reason(&self, particle_molality: f64) -> Phrase {
         let at = |value: f64| Slot::number(format!("{value:.1}"));
+        if let Some(curve) = self.measured {
+            return Phrase::new(
+                "not-modeled.freezing-curve-ends",
+                "the end of the freezing curve measured on this solution, {strongest} mol per kilogram of water at {temperature} °C; how much more ice forms below that, and which crystals beside it, is not computed",
+                vec![
+                    ("strongest".to_string(), at(curve.strongest())),
+                    (
+                        "temperature".to_string(),
+                        at(curve.coldest_k() - WATER_FREEZING_K),
+                    ),
+                ],
+            );
+        }
         match self.route() {
             ActivityRoute::IonInteraction => Phrase::new(
                 "not-modeled.activity-range-ion-interaction",
@@ -1081,7 +1240,7 @@ pub fn transitions_with(
     let a_w = activity.water_activity(m);
     (
         Transitions {
-            freezing_k: freezing_point_from_activity(a_w),
+            freezing_k: activity.freezing_k(m),
             boiling_k: boiling_point_from_activity(a_w) + shift,
             solute_molality: m,
             pressure_shift_k: shift,

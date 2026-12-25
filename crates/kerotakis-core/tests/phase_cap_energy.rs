@@ -1,5 +1,9 @@
 //! Variable-fusion successor to the frozen phase-cap controls; synthetic activity
 //! inputs are not native chemistry, measured pH, or calibration evidence.
+//!
+//! The salt is lithium chloride: its lowest freezing point is not on record, so
+//! the general model of partial freezing answers.
+
 use kerotakis_core::*;
 use serde_json::Value;
 use std::cell::RefCell;
@@ -73,7 +77,7 @@ impl Reference {
         );
         assert_eq!(constants::WATER_MOLAR_MASS_KG_PER_MOL, MW);
         let rows: Vec<Value> = serde_json::from_str(include_str!("golden/registry.json")).unwrap();
-        for key in ["Na+", "Cl-"] {
+        for key in ["Li+", "Cl-"] {
             let row = rows.iter().find(|row| row["key"] == key).unwrap();
             assert_eq!(row["heat_capacity"].as_f64(), Some(0.0));
             assert!(row["heat_capacity_polys"].as_array().unwrap().is_empty());
@@ -249,7 +253,7 @@ fn fixture(route: Route, t: f64) -> Vessel {
     v.temperature = Kelvin(t);
     v.deposit(SpeciesId::new("water"), Moles(1.0), Phase::Liquid);
     v.deposit(SpeciesId::new("water"), Moles(3.0), Phase::Solid);
-    for key in ["Na+", "Cl-"] {
+    for key in ["Li+", "Cl-"] {
         v.deposit(SpeciesId::new(key), Moles(PARTICLES / 2.0), Phase::Aqueous);
     }
     declare_activity(&mut v, route);
@@ -269,7 +273,7 @@ fn declare_activity(v: &mut Vessel, route: Route) {
         redox: vec![],
         ph: 7.0,
         ionic_strength: particle_molality / 2.0,
-        species: ["Na+", "Cl-"]
+        species: ["Li+", "Cl-"]
             .into_iter()
             .map(|name| SpeciesDetail {
                 name: name.into(),
@@ -297,13 +301,13 @@ fn material(v: &Vessel) {
     assert!(
         (water(v, Phase::Liquid) + water(v, Phase::Solid) - WATER_TOTAL).abs() < AMOUNT_TOL_MOL
     );
-    assert!((v.moles_of(&SpeciesId::new("Na+")).0 - PARTICLES / 2.0).abs() < AMOUNT_TOL_MOL);
+    assert!((v.moles_of(&SpeciesId::new("Li+")).0 - PARTICLES / 2.0).abs() < AMOUNT_TOL_MOL);
     assert!((v.moles_of(&SpeciesId::new("Cl-")).0 - PARTICLES / 2.0).abs() < AMOUNT_TOL_MOL);
     assert!(v.contents.iter().all(|p| p.moles.0.is_finite()
         && p.moles.0 >= 0.0
         && matches!(
             (p.species.0.as_str(), p.phase),
-            ("water", Phase::Liquid | Phase::Solid) | ("Na+" | "Cl-", Phase::Aqueous)
+            ("water", Phase::Liquid | Phase::Solid) | ("Li+" | "Cl-", Phase::Aqueous)
         )));
     assert_eq!(v.excess_enthalpy_j, 0.0);
 }

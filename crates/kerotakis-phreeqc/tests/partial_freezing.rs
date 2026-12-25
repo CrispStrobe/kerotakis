@@ -275,14 +275,15 @@ fn hot_saturated_kcl_reaches_the_strict_thermal_fixed_point() {
 #[test]
 fn concentrated_cooling_protocols_settle_without_report_activity_quantization_cycles() {
     // Preserve the actual curiosity protocols. aq-099 has an interior root;
-    // th-004 asks for more cooling than freezing to the boundary absorbs:
-    // ice forms to the boundary and the remainder cools below it, booked.
+    // th-004 asks for more cooling than freezing absorbs altogether: at the
+    // measured -21.1 C the salt comes out with the last of the ice, and the
+    // remainder cools the solid below it, booked.
     let inventory = |v: &Vessel| {
         let mut contents = v.contents.clone();
         contents.sort_by(|a, b| (&a.species, a.phase).cmp(&(&b.species, b.phase)));
         contents
     };
-    for (salt, cooling, requested_j, beyond_cap) in [
+    for (salt, cooling, requested_j, frozen_solid) in [
         ("0.05mol", "40kJ", 40_000.0, false),
         ("1g", "50kJ", 50_000.0, true),
     ] {
@@ -316,10 +317,10 @@ fn concentrated_cooling_protocols_settle_without_report_activity_quantization_cy
             "{salt}, {cooling}: {events:?}"
         );
         let settled = bench.vessel(VesselId(0)).unwrap();
-        assert!(water_moles(settled, Phase::Liquid) > 0.0);
-        // Below the model boundary the retained brine carries no claimed
-        // speciation; inside it the coupled loop re-solves the brine.
-        assert!(beyond_cap || settled.solution.is_some());
+        assert_eq!(water_moles(settled, Phase::Liquid) > 0.0, !frozen_solid);
+        // A solid carries no claimed speciation; the coupled loop re-solves
+        // the brine beside ice.
+        assert_eq!(settled.solution.is_some(), !frozen_solid);
         let cap_refusal = |events: &[Event]| {
             events.iter().any(|event| {
                 matches!(event,
@@ -336,13 +337,18 @@ fn concentrated_cooling_protocols_settle_without_report_activity_quantization_cy
                 )
             })
         };
-        if beyond_cap {
-            // Rewritten 2026-12-03 (was: refuse and leave the whole brine
-            // supercooled with no ice). 50 kJ out of 100 mL is more than
-            // freezing down to the eutectic boundary absorbs; a real brine
-            // still freezes as far as that boundary, and only the rest
-            // cools the ice and retained brine below it, named as such.
-            assert!(cap_refusal(&events), "{salt}: {events:?}");
+        if frozen_solid {
+            // Rewritten 2026-12-25 (was: a brine kept liquid below a general
+            // boundary at 252 K, which was named). The lowest freezing point
+            // of salt water is measured, so nothing is left to refuse.
+            assert!(!cap_refusal(&events), "{salt}: {events:?}");
+            let crystals: f64 = settled
+                .contents
+                .iter()
+                .filter(|p| p.species.0 == "NaCl" && p.phase == Phase::Solid)
+                .map(|p| p.moles.0)
+                .sum();
+            assert!((crystals - 1.0 / 58.44).abs() < 1e-4, "{crystals}");
             assert!(events.iter().any(|e| matches!(
                 e,
                 Event::StateChanged {
@@ -354,7 +360,7 @@ fn concentrated_cooling_protocols_settle_without_report_activity_quantization_cy
             assert!(water_moles(settled, Phase::Solid) > 0.0);
             assert!(
                 settled.temperature.0 <= kerotakis_core::states::BRINE_MODEL_MIN_K + 1e-6,
-                "{salt}: remainder must cool below the boundary, got {} K",
+                "{salt}: remainder must cool below the lowest point, got {} K",
                 settled.temperature.0
             );
             let delivered: Vec<_> = events

@@ -1944,9 +1944,10 @@ fn melting_floor(vessel: &Vessel, freezing: bool) -> f64 {
         .unwrap_or(f64::NEG_INFINITY)
 }
 
-/// All admitted phase transfers use the same fusion authority as the liquidus.
-fn water_fusion_enthalpy_at(temperature: f64) -> f64 {
-    crate::water_fusion::enthalpy_at(temperature).unwrap_or(f64::NAN)
+/// All admitted phase transfers use the same fusion authority as the liquidus,
+/// down to where the solution's freezing curve ends.
+fn water_fusion_enthalpy_at(temperature: f64, activity: crate::states::SolventActivity) -> f64 {
+    crate::water_fusion::enthalpy_down_to(temperature, activity.coldest_k()).unwrap_or(f64::NAN)
 }
 
 /// Arithmetic uncertainty of the capped energy comparison, not permission to
@@ -2014,7 +2015,8 @@ fn cap_energy_roundoff_j(
     let log_activity_scale =
         activity.osmotic_coefficient.unwrap_or(1.0).abs() * particle_moles.abs() / remaining;
     let temperature_error = input_gamma * temperature.abs()
-        + crate::water_fusion::temperature_sensitivity_at(temperature).unwrap_or(f64::INFINITY)
+        + crate::water_fusion::temperature_sensitivity_down_to(temperature, activity.coldest_k())
+            .unwrap_or(f64::INFINITY)
             * log_activity_scale
             * (input_gamma + amount_error / remaining);
     gamma * scale
@@ -2058,7 +2060,7 @@ fn self_consistent_phase_transfer(
         .max(floor);
         direction
             * (vessel.energy_between(vessel.temperature.0, temperature)
-                - transfer * water_fusion_enthalpy_at(temperature))
+                - transfer * water_fusion_enthalpy_at(temperature, activity))
     };
     if gap(allowed) >= 0.0 {
         return allowed;
@@ -2092,12 +2094,18 @@ pub fn vessel_transitions(
     vessel: &Vessel,
 ) -> (crate::states::Transitions, crate::states::BoilingRoute) {
     let (speciated, unspeciated) = dissolved_particles(vessel);
-    let (mut t, route) = crate::states::transitions_with(
-        solvent_activity_of(vessel, speciated, unspeciated),
-        speciated + unspeciated,
-        vessel.pressure.0 / 1000.0,
-    );
+    let activity = solvent_activity_of(vessel, speciated, unspeciated);
+    let particles = speciated + unspeciated;
+    let pressure_kpa = vessel.pressure.0 / 1000.0;
+    let (cold, measured) = crate::cryohydrate::guide(vessel, activity, particles);
+    if vessel.temperature.0 <= crate::states::WATER_FREEZING_K {
+        let (mut t, route) = crate::states::transitions_with(cold, measured, pressure_kpa);
+        BoilingCurve::of(vessel, &t).apply(&mut t);
+        return (t, route);
+    }
+    let (mut t, route) = crate::states::transitions_with(activity, particles, pressure_kpa);
     BoilingCurve::of(vessel, &t).apply(&mut t);
+    t.freezing_k = cold.freezing_k(measured);
     (t, route)
 }
 
@@ -2987,12 +2995,24 @@ impl Equilibrator for StateEquilibrator {
         // where there is one, so ion pairs are counted as the single
         // particles they are rather than as the ions they came from.
         let (speciated, unspeciated) = dissolved_particles(vessel);
-        let solute_molality = speciated + unspeciated;
+        let counted = speciated + unspeciated;
         // …and the count is no longer the whole of it. The relation the
         // temperatures come out of runs on the SOLVENT's activity, which
         // the same speciation reports (P3s, 2026-09-11); the count is what
         // that activity is evaluated at.
-        let activity = solvent_activity_of(vessel, speciated, unspeciated);
+        let warm = solvent_activity_of(vessel, speciated, unspeciated);
+        // Ice goes by what was measured on the cold solution, where something
+        // was; steam by the activity.
+        let icy = vessel.temperature.0 <= crate::states::WATER_FREEZING_K
+            || vessel
+                .contents
+                .iter()
+                .any(|p| p.species.0 == SOLVENT && p.phase == Phase::Solid);
+        let (activity, solute_molality) = if icy {
+            crate::cryohydrate::guide(vessel, warm, counted)
+        } else {
+            (warm, counted)
+        };
         // BRD-032: the vessel's own pressure, routed through the BRD-031
         // pack by the solvent's InChIKey rather than by its name. An open
         // beaker reports exactly one atmosphere, takes the curated normal
@@ -3148,7 +3168,9 @@ impl Equilibrator for StateEquilibrator {
 
         if liquid_water && now < t.freezing_k {
             if solute_molality > 0.0
-                && t.freezing_k <= crate::states::BRINE_MODEL_MIN_K
+                && t.freezing_k <= activity.coldest_k()
+                && activity.lowest.is_none()
+                && activity.measured.is_none()
                 && now <= crate::states::BRINE_MODEL_MIN_K
             {
                 let reason = Phrase::new(
@@ -3183,12 +3205,11 @@ impl Equilibrator for StateEquilibrator {
             // running out of fitted range. Telling a freeze-concentrated
             // syrup about salt crystallisation would be the wrong reason
             // confidently given.
-            let eutectic_cap = t
-                .solvent
-                .particle_molality_freezing_at(crate::states::BRINE_MODEL_MIN_K);
+            let coldest = activity.end_k();
+            let eutectic_cap = t.solvent.particle_molality_freezing_at(coldest);
             let activity_cap = t.solvent.ceiling_molality;
             let ceiling = eutectic_cap.min(activity_cap);
-            let boundary_reason = if activity_cap < eutectic_cap {
+            let boundary_reason = if activity_cap < eutectic_cap || activity.measured.is_some() {
                 t.solvent.out_of_range_reason(activity_cap)
             } else {
                 Phrase::new(
@@ -3209,19 +3230,22 @@ impl Equilibrator for StateEquilibrator {
                 0.0
             };
             let maximum_freezing = (liquid_moles - minimum_liquid_moles).max(0.0);
-            if particle_moles > 0.0 && maximum_freezing < liquid_moles {
+            // Where the curve ends at a measured point, what lies beyond it has
+            // been settled above.
+            let bounded = particle_moles > 0.0 && activity.lowest.is_none();
+            if bounded && maximum_freezing < liquid_moles {
                 // The thermodynamic cap is DEFINED at 252 K; re-forming
                 // a_w from subtracted water could round it below that
                 // domain. This endpoint is not an inverted/clamped root.
                 let cap_temperature = if eutectic_cap <= activity_cap {
-                    crate::states::BRINE_MODEL_MIN_K
+                    coldest
                 } else {
                     crate::states::transitions_with(activity, ceiling, pressure_kpa)
                         .0
                         .freezing_k
                 };
                 let residual = vessel.energy_between(now, cap_temperature)
-                    - maximum_freezing * water_fusion_enthalpy_at(cap_temperature);
+                    - maximum_freezing * water_fusion_enthalpy_at(cap_temperature, activity);
                 let uncertainty = cap_energy_roundoff_j(
                     vessel,
                     maximum_freezing,
@@ -3298,7 +3322,7 @@ impl Equilibrator for StateEquilibrator {
                 activity,
                 pressure_kpa,
             );
-            let reached_boundary = particle_moles > 0.0
+            let reached_boundary = bounded
                 && maximum_freezing < liquid_moles - 1e-12
                 && freezing >= maximum_freezing - 1e-12;
 
@@ -3333,7 +3357,7 @@ impl Equilibrator for StateEquilibrator {
                 // the solvent model's own range ran out first, which is a
                 // warmer place to stop.
                 Kelvin(if eutectic_cap <= activity_cap {
-                    crate::states::BRINE_MODEL_MIN_K
+                    coldest
                 } else {
                     crate::states::transitions_with(activity, ceiling, pressure_kpa)
                         .0
@@ -3360,7 +3384,8 @@ impl Equilibrator for StateEquilibrator {
                 // phase: 37.7 J/(mol·K) rather than liquid water's 75.3,
                 // which is the difference between −39 °C and −78 °C for a
                 // beaker cooled with 60 kJ.
-                let leftover = excess_j - freezing * water_fusion_enthalpy_at(t.freezing_k);
+                let leftover =
+                    excess_j - freezing * water_fusion_enthalpy_at(t.freezing_k, activity);
                 // Absolute zero is still the floor. `cool` clamps there and
                 // says how much it could not remove; re-deriving the deficit
                 // from the clamped temperature can ask for more than the
@@ -3444,7 +3469,7 @@ impl Equilibrator for StateEquilibrator {
                 Kelvin(settle_from(
                     vessel,
                     t.freezing_k,
-                    available_j - melting * water_fusion_enthalpy_at(t.freezing_k),
+                    available_j - melting * water_fusion_enthalpy_at(t.freezing_k, activity),
                     cp,
                 ))
             };
@@ -3829,9 +3854,9 @@ fn certified_phase_residual(
         current.freezing_k,
     ];
     if !temperatures.iter().all(|t| t.is_finite())
-        || !(crate::states::BRINE_MODEL_MIN_K..=crate::states::WATER_FREEZING_K)
+        || !(earlier.solvent.coldest_k()..=crate::states::WATER_FREEZING_K)
             .contains(&earlier.freezing_k)
-        || !(crate::states::BRINE_MODEL_MIN_K..=crate::states::WATER_FREEZING_K)
+        || !(current.solvent.coldest_k()..=crate::states::WATER_FREEZING_K)
             .contains(&current.freezing_k)
         || !earlier.within_model_range()
         || !current.within_model_range()
@@ -3936,7 +3961,7 @@ fn certified_phase_residual(
     {
         return None;
     }
-    let latent = crate::water_fusion::enthalpy_at(at.0)?;
+    let latent = crate::water_fusion::enthalpy_down_to(at.0, current.solvent.coldest_k())?;
     let sensible = fresh
         .energy_between(fresh.temperature.0, trial.temperature.0)
         .abs();
@@ -4049,9 +4074,23 @@ fn overheated_ice(vessel: &Vessel) -> bool {
         })
 }
 
+/// A solution colder than its lowest freezing point, or than the model of
+/// partial freezing goes, whose freezing point is known all the same.
+fn overcooled_solution(vessel: &Vessel) -> bool {
+    let now = vessel.temperature.0;
+    if let Some(floor) = crate::cryohydrate::floor_k(vessel) {
+        return now < floor;
+    }
+    now < crate::states::BRINE_MODEL_MIN_K
+        && phase_water_moles(vessel, Phase::Liquid) > 0.0
+        && (vessel.solution.is_some() || crate::freezing_curve::of(vessel).is_some())
+        && now < vessel_transitions(vessel).0.freezing_k
+}
+
 /// Solution and ice are brought together in passes, each moving less than the
 /// one before. That is how it is computed and not what is seen: water freezes
-/// once, a salt comes down once, and the pH is the one it ends at.
+/// once, a salt comes down once, neither goes back on the way, and the pH is
+/// the one it ends at.
 fn fold_passes(events: Vec<Event>) -> Vec<Event> {
     let mut out: Vec<Event> = Vec::with_capacity(events.len());
     for event in events {
@@ -4080,6 +4119,52 @@ fn fold_passes(events: Vec<Event>) -> Vec<Event> {
             ) if (&*v, &*s, &*f, &*t) == (vessel, species, from, to) => {
                 sum.0 += moles.0;
                 (*a, *by) = (*at, *shifted_by);
+                true
+            }
+            // A pass that froze too much is put right by the next.
+            (
+                Event::StateChanged {
+                    vessel: v,
+                    species: s,
+                    from: f,
+                    to: t,
+                    at: a,
+                    shifted_by: by,
+                    moles: Some(sum),
+                    ..
+                },
+                Event::StateChanged {
+                    vessel,
+                    species,
+                    from,
+                    to,
+                    at,
+                    shifted_by,
+                    moles: Some(moles),
+                    ..
+                },
+            ) if species.0 == SOLVENT
+                && (&*v, &*s, &*f, &*t) == (vessel, species, to, from)
+                && moles.0 < sum.0 =>
+            {
+                sum.0 -= moles.0;
+                (*a, *by) = (*at, *shifted_by);
+                true
+            }
+            (
+                Event::Precipitated {
+                    vessel: v,
+                    species: s,
+                    moles: sum,
+                    dry: false,
+                },
+                Event::Dissolved {
+                    vessel,
+                    species,
+                    moles,
+                },
+            ) if (&*v, &*s) == (vessel, species) && moles.0 < sum.0 => {
+                sum.0 -= moles.0;
                 true
             }
             (
@@ -4170,6 +4255,12 @@ fn couple_phases_in_passes(
         return Ok(vec![notice]);
     }
     const MAX_PASSES: usize = 32;
+    /// Water that still changes sides when ice, crystals and solution stand at
+    /// their common temperature, mol.
+    const AT_REST_MOLES: f64 = 1e-8;
+    /// The same for the last pass, as a share of the liquid: about a
+    /// thousandth of a degree.
+    const CREEPING: f64 = 2e-5;
     let mut events = Vec::new();
     let mut states = StateEquilibrator;
     let trusted_aqueous = chemistry.trusted_aqueous_readback().is_some();
@@ -4226,10 +4317,16 @@ fn couple_phases_in_passes(
     // The same for a solution cooled below any temperature at which it is
     // liquid: ice and salt pay before the speciation is asked, whose
     // constants say nothing of water at -170 C.
-    if overheated_ice(vessel)
-        || crate::cryohydrate::floor_k(vessel).is_some_and(|floor| vessel.temperature.0 < floor)
-    {
+    if overheated_ice(vessel) || overcooled_solution(vessel) {
         events.extend(settle_states_first(&mut states, vessel)?);
+    }
+
+    // What stays liquid beyond the end of a measured freezing curve is kept as
+    // it is: no speciation speaks for battery acid at -130 C. It is asked
+    // again when the vessel warms.
+    if crate::freezing_curve::beyond_its_end(vessel) {
+        vessel.invalidate_aqueous_diagnostics();
+        return Ok(events);
     }
 
     for pass in 0..MAX_PASSES {
@@ -4350,6 +4447,19 @@ fn couple_phases_in_passes(
                     annotate_last_water_boundary(&mut events, liquidus);
                     return Ok(events);
                 }
+            }
+            // At the lowest freezing point, or where the passes only creep on,
+            // what still moves is no more than rounding.
+            let hardly_moves = if crate::cryohydrate::settled(vessel) {
+                last_transfer_moles <= AT_REST_MOLES
+            } else {
+                pass + 1 == MAX_PASSES && last_transfer_moles <= CREEPING * liquid_after
+            };
+            if hardly_moves {
+                if let Some(answered) = fresh {
+                    *vessel = answered;
+                }
+                return Ok(events);
             }
             previous_fresh = fresh;
         }
@@ -4816,7 +4926,9 @@ pub fn solvent_state(vessel: &Vessel) -> SolventState {
     // reader could be waiting for? A standing `solution` counts even when
     // no portion is filed aqueous, because that is the answer being
     // withheld.
-    let characterisable = dissolved || vessel.solution.is_some();
+    // Nor is it another matter that the salt came out with the ice.
+    let characterisable =
+        dissolved || vessel.solution.is_some() || crate::cryohydrate::is_frozen_solid(vessel);
     if liquid > crate::OBSERVABLE_MOLES {
         // At or above the plateau. The settle in `StateEquilibrator` puts
         // a boiling vessel EXACTLY on `boiling_k`, so this has to admit

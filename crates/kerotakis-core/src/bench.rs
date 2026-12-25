@@ -2864,6 +2864,13 @@ impl Bench {
                                 brown_dry_lemon_mark(v, &mut events);
                                 break 'cool;
                             }
+                            // Below its curve the salt goes on to its lowest
+                            // freezing point, where that is measured; the
+                            // cooling is then sensible first and the ice and
+                            // crystals pay it back.
+                            Some(Err(crate::crystallisation::Refusal::BelowCurveDomain {
+                                ..
+                            })) if crate::cryohydrate::floor_k(v).is_some() => {}
                             Some(Err(refusal)) => {
                                 let phrase = match refusal {
                                 crate::crystallisation::Refusal::Unpriced { salt } => Phrase::new(
@@ -7795,7 +7802,10 @@ fn freezing_boundary_binds(v: &Vessel) -> bool {
         .contents
         .iter()
         .any(|p| p.species.0 == "water" && p.phase == Phase::Liquid && p.moles.0 > 0.0);
-    if !liquid_water || crate::cryohydrate::floor_k(v).is_some() {
+    if !liquid_water
+        || crate::cryohydrate::floor_k(v).is_some()
+        || crate::freezing_curve::of(v).is_some()
+    {
         return false;
     }
     let (mut t, _) = crate::solve::vessel_transitions(v);

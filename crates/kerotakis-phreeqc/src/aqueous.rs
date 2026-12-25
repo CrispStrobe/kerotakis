@@ -13110,11 +13110,19 @@ impl PhreeqcEquilibrator {
                     .map(|(_, m, _)| *m)
                     .unwrap_or(0.0);
                 if *moles > TRACE {
-                    contents.push(Portion {
+                    let formed = Portion {
                         species: SpeciesId::new(species),
                         moles: Moles(*moles),
                         phase: derived::undissolved_phase(species, vessel.temperature.0),
-                    });
+                    };
+                    // Some of it can have stood by while the rest was solved.
+                    match contents
+                        .iter_mut()
+                        .find(|p| p.species == formed.species && p.phase == formed.phase)
+                    {
+                        Some(there) => there.moles.0 += formed.moles.0,
+                        None => contents.push(formed),
+                    }
                 }
                 // Bookkeeping keeps every trace; observation does not.
                 let delta = moles - before;

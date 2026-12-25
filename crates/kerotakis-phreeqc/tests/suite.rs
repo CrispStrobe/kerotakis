@@ -122,6 +122,8 @@ mod finite_gas_temperature;
 mod food_chemistry;
 #[path = "formula_parser_diff.rs"]
 mod formula_parser_diff;
+#[path = "freezing_round_trip.rs"]
+mod freezing_round_trip;
 #[path = "hard_water.rs"]
 mod hard_water;
 #[path = "headspace.rs"]
@@ -416,6 +418,7 @@ fn all_integration_test_files_are_wired() {
         "kinetic_reactants_survive_a_solve",
         "kinetics_trajectory",
         "kinetics_trajectory_oracle",
+        "freezing_round_trip",
         "kno3_cooling",
         "lactate_speciation",
         "lesson_thermal_contract",

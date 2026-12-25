@@ -514,9 +514,10 @@ impl Equilibrator for ParticleBalanceSolver {
 }
 
 fn partially_frozen_test_vessel(temperature_k: f64) -> Vessel {
+    // The general model: a salt whose lowest freezing point is not on record.
     let mut vessel = Vessel::new(VesselId(0), "brine");
     vessel.deposit(SpeciesId::new("water"), Moles(5.5509), Phase::Liquid);
-    vessel.deposit(SpeciesId::new("NaCl"), Moles(0.05), Phase::Aqueous);
+    vessel.deposit(SpeciesId::new("LiCl"), Moles(0.05), Phase::Aqueous);
     vessel.temperature = Kelvin(temperature_k);
     vessel
 }

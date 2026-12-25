@@ -261,7 +261,7 @@ pub(crate) fn mole_fraction_on(
 }
 
 /// Moles of water in a formula unit of `solid`.
-pub(crate) fn crystal_water(solid: &str) -> f64 {
+pub fn crystal_water(solid: &str) -> f64 {
     species::lookup_key(solid)
         .and_then(|data| data.formula.split_once('·'))
         .and_then(|(_, water)| water.strip_suffix("H2O"))
