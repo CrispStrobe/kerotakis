@@ -517,18 +517,14 @@ fn the_added_laboratory_precipitates_are_routed_minerals() {
         ("PbSO4", "Anglesite"),
         ("PbI2", "PbI2"),
     ] {
-        for tag in ["wateq4f", "minteq.v4"] {
+        // The brines have them too since 2026-12-25 (`brine_metals`).
+        for tag in ["wateq4f", "minteq.v4", "pitzer"] {
             assert_eq!(
                 derived::routed_phase_for_solid(key, tag),
                 Some(phase),
                 "{key} on {tag}"
             );
         }
-        assert_eq!(
-            derived::routed_phase_for_solid(key, "pitzer"),
-            None,
-            "{key}: pitzer defines no such phase"
-        );
         match derived::role(key) {
             Some(derived::DerivedRole::Mineral { phase: p, .. }) => {
                 assert_eq!(p, phase, "{key}")

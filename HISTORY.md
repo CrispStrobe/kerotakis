@@ -17,6 +17,27 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-25
 
+**The rule covers calcium, magnesium, strontium, barium, manganese and iron(II) too.** The
+brine dataset has these metals, but says nothing of calcium beside phosphate or of iron(II)
+beside hydroxide. It now takes a reaction where it has neither a coefficient nor a complex
+for the metal and its partner, so nothing binds twice. A pinch of iron(II) sulfate leaves
+strong potash at pH 12.3, where it went to 11.3. What it taught: the choice by metal and
+ligand switched datasets even when the one in use had the complexes; and a definition of a
+solid at the head of every input made the engine sort all coefficients anew each time, four
+to five times the work once the dataset had grown. It goes in once per instance now.
+
+**A pinch of a metal salt no longer moves a brine to a dataset for dilute water.** The
+brine dataset takes nine metals from the two others by one rule: every species and solid
+whose reaction closes over ions it has (`brine_metals`). An ion without coefficients gets
+the median of the measured salts of its charge type (`charge_analogs`; each salt predicted
+from the others misses by 0.06 to 0.09 in log activity at 1 mol/kg, against 0.09 to 1.04
+with none). What it taught: with no coefficients a complex of charge three is made
+thousands of times too stable by the electrostatic term alone, and silver stayed dissolved
+in hydrochloric acid; a dataset defines the electron like an ion, so a rule about "known
+ions" let copper(II) turn into copper(I) and acid in salt water, which only a case with a
+known outcome showed, not a comparison with the step before; and a limit on pairs of ions
+says nothing about an acid that is alone.
+
 **Crystals melt in their own water as one state of salt, water and heat.** A melted
 hydrate is a very strong solution, so its solubility and its heats of solution and dilution
 say where it melts, what that costs, and how warm a seed crystal makes a cold melt

@@ -1,0 +1,409 @@
+# Solids the brine dataset has beyond pitzer.dat, written by the test
+# the_solids_of_the_brines_are_listed (brine_metals.rs). Not read at run time.
+PHASES
+Boric_acid
+    B(OH)3 = B(OH)3
+Thermonatrite
+    Na2CO3:H2O = CO3-2 + 2 Na+ + H2O
+Salammoniac
+    NH4Cl = NH4+ + Cl-
+Mascagnite
+    (NH4)2SO4 = 2 NH4+ + SO4-2
+Teschemacherite
+    NH4HCO3 = NH4+ + HCO3-
+Silica_gel(fresh)
+    SiO2:2H2O = H4SiO4
+Siderite(d)(3)
+    FeCO3 = Fe+2 + CO3-2
+Tremolite
+    Ca2Mg5Si8O22(OH)2 + 14 H+ + 8 H2O = 2 Ca+2 + 5 Mg+2 + 8 H4SiO4
+Anorthite
+    CaAl2Si2O8 + 8 H2O = Ca+2 + 2 Al(OH)4- + 2 H4SiO4
+Kmica
+    KAl3Si3O10(OH)2 + 10 H+ = K+ + 3 Al+3 + 3 H4SiO4
+Phlogopite
+    KMg3AlSi3O10(OH)2 + 10 H+ = K+ + 3 Mg+2 + Al+3 + 3 H4SiO4
+Illite
+    K0.6Mg0.25Al2.3Si3.5O10(OH)2 + 11.2 H2O = 0.6 K+ + 0.25 Mg+2 + 2.3 Al(OH)4- + 3.5 H4SiO4 + 1.2 H+
+Kaolinite
+    Al2Si2O5(OH)4 + 6 H+ = 2 Al+3 + 2 H4SiO4 + H2O
+Halloysite
+    Al2Si2O5(OH)4 + 6 H+ = 2 Al+3 + 2 H4SiO4 + H2O
+Beidellite
+    (NaKMg0.5)0.11Al2.33Si3.67O10(OH)2 + 12 H2O = 0.11 Na+ + 0.11 K+ + 0.055 Mg+2 + 2.33 Al(OH)4- + 3.67 H4SiO4 + 2 H+
+Chlorite14A
+    Mg5Al2Si3O10(OH)8 + 16 H+ = 5 Mg+2 + 2 Al+3 + 3 H4SiO4 + 6 H2O
+Alunite
+    KAl3(SO4)2(OH)6 + 6 H+ = K+ + 3 Al+3 + 2 SO4-2 + 6 H2O
+Gibbsite
+    Al(OH)3 + 3 H+ = Al+3 + 3 H2O
+Boehmite
+    AlOOH + 3 H+ = Al+3 + 2 H2O
+Fluorite
+    CaF2 = Ca+2 + 2 F-
+Montmorillonite-Ca
+    Ca0.165Al2.33Si3.67O10(OH)2 + 12 H2O = 0.165 Ca+2 + 2.33 Al(OH)4- + 3.67 H4SiO4 + 2 H+
+Siderite
+    FeCO3 = Fe+2 + CO3-2
+Hydroxyapatite
+    Ca5(PO4)3OH + 4 H+ = 5 Ca+2 + 3 HPO4-2 + H2O
+Fluorapatite
+    Ca5(PO4)3F + 3 H+ = 5 Ca+2 + 3 HPO4-2 + F-
+Vivianite
+    Fe3(PO4)2:8H2O = 3 Fe+2 + 2 PO4-3 + 8 H2O
+Greenalite
+    Fe3Si2O5(OH)4 + 6 H+ = 3 Fe+2 + 2 H4SiO4 + H2O
+Annite
+    KFe3AlSi3O10(OH)2 + 10 H2O = K+ + 3 Fe+2 + Al(OH)4- + 3 H4SiO4 + 6 OH-
+Chlorite7A
+    Mg5Al2Si3O10(OH)8 + 16 H+ = 5 Mg+2 + 2 Al+3 + 3 H4SiO4 + 6 H2O
+Laumontite
+    CaAl2Si4O12:4H2O + 8 H2O = Ca+2 + 2 Al(OH)4- + 4 H4SiO4
+Al(OH)3(a)
+    Al(OH)3 + 3 H+ = Al+3 + 3 H2O
+Prehnite
+    Ca2Al2Si3O10(OH)2 + 8 H2O + 2 H+ = 2 Ca+2 + 2 Al(OH)4- + 3 H4SiO4
+Witherite
+    BaCO3 = Ba+2 + CO3-2
+Diaspore
+    AlOOH + 3 H+ = Al+3 + 2 H2O
+Wairakite
+    CaAl2Si4O12:2H2O + 10 H2O = Ca+2 + 2 Al(OH)4- + 4 H4SiO4
+Pyrochroite
+    Mn(OH)2 + 2 H+ = Mn+2 + 2 H2O
+Rhodochrosite(d)
+    MnCO3 = Mn+2 + CO3-2
+Mn3(PO4)2
+    Mn3(PO4)2 = 3 Mn+2 + 2 PO4-3
+MnHPO4
+    MnHPO4 = Mn+2 + HPO4-2
+Melanothallite
+    CuCl2 = Cu+2 + 2 Cl-
+CuCO3
+    CuCO3 = Cu+2 + CO3-2
+CuF2
+    CuF2 = Cu+2 + 2 F-
+CuF2:2H2O
+    CuF2:2H2O = Cu+2 + 2 F- + 2 H2O
+Cu(OH)2
+    Cu(OH)2 + 2 H+ = Cu+2 + 2 H2O
+Malachite
+    Cu2(OH)2CO3 + 3 H+ = 2 Cu+2 + 2 H2O + HCO3-
+Azurite
+    Cu3(OH)2(CO3)2 + 4 H+ = 3 Cu+2 + 2 H2O + 2 HCO3-
+Atacamite
+    Cu2(OH)3Cl + 3 H+ = 2 Cu+2 + 3 H2O + Cl-
+Cu2(OH)3NO3
+    Cu2(OH)3NO3 + 3 H+ = 2 Cu+2 + 3 H2O + NO3-
+Antlerite
+    Cu3(OH)4SO4 + 4 H+ = 3 Cu+2 + 4 H2O + SO4-2
+Brochantite
+    Cu4(OH)6SO4 + 6 H+ = 4 Cu+2 + 6 H2O + SO4-2
+Langite
+    Cu4(OH)6SO4:H2O + 6 H+ = 4 Cu+2 + 7 H2O + SO4-2
+Tenorite
+    CuO + 2 H+ = Cu+2 + H2O
+CuOCuSO4
+    CuO:CuSO4 + 2 H+ = 2 Cu+2 + H2O + SO4-2
+Cu3(PO4)2
+    Cu3(PO4)2 = 3 Cu+2 + 2 PO4-3
+Cu3(PO4)2:3H2O
+    Cu3(PO4)2:3H2O = 3 Cu+2 + 2 PO4-3 + 3 H2O
+CuSO4
+    CuSO4 = Cu+2 + SO4-2
+Chalcanthite
+    CuSO4:5H2O = Cu+2 + SO4-2 + 5 H2O
+ZnCl2
+    ZnCl2 = Zn+2 + 2 Cl-
+Smithsonite
+    ZnCO3 = Zn+2 + CO3-2
+ZnCO3:H2O
+    ZnCO3:H2O = Zn+2 + CO3-2 + H2O
+ZnF2
+    ZnF2 = Zn+2 + 2 F-
+Zn(OH)2-a
+    Zn(OH)2 + 2 H+ = Zn+2 + 2 H2O
+Zn(OH)2-c
+    Zn(OH)2 + 2 H+ = Zn+2 + 2 H2O
+Zn(OH)2-b
+    Zn(OH)2 + 2 H+ = Zn+2 + 2 H2O
+Zn(OH)2-g
+    Zn(OH)2 + 2 H+ = Zn+2 + 2 H2O
+Zn(OH)2-e
+    Zn(OH)2 + 2 H+ = Zn+2 + 2 H2O
+Zn2(OH)3Cl
+    Zn2(OH)3Cl + 3 H+ = 2 Zn+2 + 3 H2O + Cl-
+Zn5(OH)8Cl2
+    Zn5(OH)8Cl2 + 8 H+ = 5 Zn+2 + 8 H2O + 2 Cl-
+Zn2(OH)2SO4
+    Zn2(OH)2SO4 + 2 H+ = 2 Zn+2 + 2 H2O + SO4-2
+Zn4(OH)6SO4
+    Zn4(OH)6SO4 + 6 H+ = 4 Zn+2 + 6 H2O + SO4-2
+Zn(NO3)2:6H2O
+    Zn(NO3)2:6H2O = Zn+2 + 2 NO3- + 6 H2O
+ZnO(a)
+    ZnO + 2 H+ = Zn+2 + H2O
+Zincite(c)
+    ZnO + 2 H+ = Zn+2 + H2O
+Zn3O(SO4)2
+    ZnO:2ZnSO4 + 2 H+ = 3 Zn+2 + 2 SO4-2 + H2O
+Zn3(PO4)2:4w
+    Zn3(PO4)2:4H2O = 3 Zn+2 + 2 PO4-3 + 4 H2O
+ZnSiO3
+    ZnSiO3 + 2 H+ + H2O = Zn+2 + H4SiO4
+Willemite
+    Zn2SiO4 + 4 H+ = 2 Zn+2 + H4SiO4
+Zincosite
+    ZnSO4 = Zn+2 + SO4-2
+ZnSO4:H2O
+    ZnSO4:H2O = Zn+2 + SO4-2 + H2O
+Bianchite
+    ZnSO4:6H2O = Zn+2 + SO4-2 + 6 H2O
+Goslarite
+    ZnSO4:7H2O = Zn+2 + SO4-2 + 7 H2O
+Otavite
+    CdCO3 = Cd+2 + CO3-2
+CdCl2
+    CdCl2 = Cd+2 + 2 Cl-
+CdCl2:H2O
+    CdCl2:H2O = Cd+2 + 2 Cl- + H2O
+CdCl2:2.5H2O
+    CdCl2:2.5H2O = Cd+2 + 2 Cl- + 2.5 H2O
+CdF2
+    CdF2 = Cd+2 + 2 F-
+Cd(OH)2(a)
+    Cd(OH)2 + 2 H+ = Cd+2 + 2 H2O
+Cd(OH)2
+    Cd(OH)2 + 2 H+ = Cd+2 + 2 H2O
+CdOHCl
+    CdOHCl + H+ = Cd+2 + H2O + Cl-
+Cd3(OH)4SO4
+    Cd3(OH)4SO4 + 4 H+ = 3 Cd+2 + 4 H2O + SO4-2
+Cd3(OH)2(SO4)2
+    Cd3(OH)2(SO4)2 + 2 H+ = 3 Cd+2 + 2 H2O + 2 SO4-2
+Cd4(OH)6SO4
+    Cd4(OH)6SO4 + 6 H+ = 4 Cd+2 + 6 H2O + SO4-2
+Monteponite
+    CdO + 2 H+ = Cd+2 + H2O
+Cd3(PO4)2
+    Cd3(PO4)2 = 3 Cd+2 + 2 PO4-3
+CdSiO3
+    CdSiO3 + H2O + 2 H+ = Cd+2 + H4SiO4
+CdSO4
+    CdSO4 = Cd+2 + SO4-2
+CdSO4:H2O
+    CdSO4:H2O = Cd+2 + SO4-2 + H2O
+CdSO4:2.7H2O
+    CdSO4:2.67H2O = Cd+2 + SO4-2 + 2.67 H2O
+AlumK
+    KAl(SO4)2:12H2O = K+ + Al+3 + 2 SO4-2 + 12 H2O
+Cotunnite
+    PbCl2 = Pb+2 + 2 Cl-
+Matlockite
+    PbClF = Pb+2 + Cl- + F-
+Phosgenite
+    PbCl2:PbCO3 = 2 Pb+2 + 2 Cl- + CO3-2
+Cerussite
+    PbCO3 = Pb+2 + CO3-2
+PbF2
+    PbF2 = Pb+2 + 2 F-
+Massicot
+    PbO + 2 H+ = Pb+2 + H2O
+Litharge
+    PbO + 2 H+ = Pb+2 + H2O
+PbO:0.3H2O
+    PbO:0.33H2O + 2 H+ = Pb+2 + 1.33 H2O
+Pb2OCO3
+    PbO:PbCO3 + 2 H+ = 2 Pb+2 + CO3-2 + H2O
+Larnakite
+    PbO:PbSO4 + 2 H+ = 2 Pb+2 + SO4-2 + H2O
+Pb3O2SO4
+    PbSO4:2PbO + 4 H+ = 3 Pb+2 + SO4-2 + 2 H2O
+Pb4O3SO4
+    PbSO4:3PbO + 6 H+ = 4 Pb+2 + SO4-2 + 3 H2O
+PbHPO4
+    PbHPO4 = Pb+2 + HPO4-2
+Pb3(PO4)2
+    Pb3(PO4)2 + 2 H+ = 3 Pb+2 + 2 HPO4-2
+Clpyromorphite
+    Pb5(PO4)3Cl = 5 Pb+2 + 3 PO4-3 + Cl-
+Hxypyromorphite
+    Pb5(PO4)3OH + H+ = 5 Pb+2 + 3 PO4-3 + H2O
+Pb3O2CO3
+    PbCO3:2PbO + 4 H+ = 3 Pb+2 + CO3-2 + 2 H2O
+Plumbogummite
+    PbAl3(PO4)2(OH)5:H2O + 5 H+ = Pb+2 + 3 Al+3 + 2 PO4-3 + 6 H2O
+Hinsdalite
+    PbAl3PO4SO4(OH)6 + 6 H+ = Pb+2 + 3 Al+3 + PO4-3 + SO4-2 + 6 H2O
+Tsumebite
+    Pb2CuPO4(OH)3:3H2O + 3 H+ = 2 Pb+2 + Cu+2 + PO4-3 + 6 H2O
+PbSiO3
+    PbSiO3 + H2O + 2 H+ = Pb+2 + H4SiO4
+Pb2SiO4
+    Pb2SiO4 + 4 H+ = 2 Pb+2 + H4SiO4
+Anglesite
+    PbSO4 = Pb+2 + SO4-2
+Pb(OH)2
+    Pb(OH)2 + 2 H+ = Pb+2 + 2 H2O
+Laurionite
+    PbOHCl + H+ = Pb+2 + Cl- + H2O
+Pb2(OH)3Cl
+    Pb2(OH)3Cl + 3 H+ = 2 Pb+2 + 3 H2O + Cl-
+Hydrocerussite
+    Pb(OH)2:2PbCO3 + 2 H+ = 3 Pb+2 + 2 CO3-2 + 2 H2O
+Pb2O(OH)2
+    PbO:Pb(OH)2 + 4 H+ = 2 Pb+2 + 3 H2O
+Pb4(OH)6SO4
+    Pb4(OH)6SO4 + 6 H+ = 4 Pb+2 + SO4-2 + 6 H2O
+FCO3Apatite
+    Ca9.316Na0.36Mg0.144(PO4)4.8(CO3)1.2F2.48 = 9.316 Ca+2 + 0.36 Na+ + 0.144 Mg+2 + 4.8 PO4-3 + 1.2 CO3-2 + 2.48 F-
+BaF2
+    BaF2 = Ba+2 + 2 F-
+SrF2
+    SrF2 = Sr+2 + 2 F-
+NiCO3
+    NiCO3 = Ni+2 + CO3-2
+Ni(OH)2
+    Ni(OH)2 + 2 H+ = Ni+2 + 2 H2O
+Ni4(OH)6SO4
+    Ni4(OH)6SO4 + 6 H+ = 4 Ni+2 + SO4-2 + 6 H2O
+Bunsenite
+    NiO + 2 H+ = Ni+2 + H2O
+Ni3(PO4)2
+    Ni3(PO4)2 = 3 Ni+2 + 2 PO4-3
+Retgersite
+    NiSO4:6H2O = Ni+2 + SO4-2 + 6 H2O
+Morenosite
+    NiSO4:7H2O = Ni+2 + SO4-2 + 7 H2O
+Ni2SiO4
+    Ni2SiO4 + 4 H+ = 2 Ni+2 + H4SiO4
+Dioptase
+    CuSiO3:H2O + 2 H+ = Cu+2 + H4SiO4
+Bromyrite
+    AgBr = Ag+ + Br-
+Cerargyrite
+    AgCl = Ag+ + Cl-
+Ag2CO3
+    Ag2CO3 = 2 Ag+ + CO3-2
+AgF:4H2O
+    AgF:4H2O = Ag+ + F- + 4 H2O
+Iodyrite
+    AgI = Ag+ + I-
+Ag2O
+    Ag2O + 2 H+ = 2 Ag+ + H2O
+Ag3PO4
+    Ag3PO4 = 3 Ag+ + PO4-3
+Ag2SO4
+    Ag2SO4 = 2 Ag+ + SO4-2
+ZnBr2:2H2O
+    ZnBr2:2H2O = Zn+2 + 2 Br- + 2 H2O
+ZnI2
+    ZnI2 = Zn+2 + 2 I-
+CdBr2:4H2O
+    CdBr2:4H2O = Cd+2 + 2 Br- + 4 H2O
+CdI2
+    CdI2 = Cd+2 + 2 I-
+PbBr2
+    PbBr2 = Pb+2 + 2 Br-
+PbBrF
+    PbBrF = Pb+2 + Br- + F-
+PbI2
+    PbI2 = Pb+2 + 2 I-
+Jurbanite
+    AlOHSO4 + H+ = Al+3 + SO4-2 + H2O
+Basaluminite
+    Al4(OH)10SO4 + 10 H+ = 4 Al+3 + SO4-2 + 10 H2O
+Rhodochrosite
+    MnCO3 = Mn+2 + CO3-2
+FeCO3(fresh)
+    FeCO3 = Fe+2 + CO3-2
+Cu(OH)2(fresh)
+    Cu(OH)2 + 2 H+ = Cu+2 + 2 H2O
+SnO
+    SnO + H2O = Sn(OH)2
+Sn(OH)2
+    Sn(OH)2 = Sn(OH)2
+CoO
+    CoO + 2 H+ = Co+2 + H2O
+Co(OH)2
+    Co(OH)2 + 2 H+ = Co+2 + 2 H2O
+Fe(OH)2
+    Fe(OH)2 + 2 H+ = Fe+2 + 2 H2O
+Al2O3
+    Al2O3 + 6 H+ = 2 Al+3 + 3 H2O
+Hercynite
+    FeAl2O4 + 8 H+ = Fe+2 + 2 Al+3 + 4 H2O
+Spinel
+    MgAl2O4 + 8 H+ = Mg+2 + 2 Al+3 + 4 H2O
+CoF2
+    CoF2 = Co+2 + 2 F-
+MgF2
+    MgF2 = Mg+2 + 2 F-
+Cryolite
+    Na3AlF6 = 3 Na+ + Al+3 + 6 F-
+SnCl2
+    SnCl2 + 2 H2O = Sn(OH)2 + 2 H+ + 2 Cl-
+CoCl2
+    CoCl2 = Co+2 + 2 Cl-
+CoCl2:6H2O
+    CoCl2:6H2O = Co+2 + 2 Cl- + 6 H2O
+SnBr2
+    SnBr2 + 2 H2O = Sn(OH)2 + 2 H+ + 2 Br-
+Cu2(OH)3Br
+    Cu2(OH)3Br + 3 H+ = 2 Cu+2 + 3 H2O + Br-
+Pb10(OH)6O(CO3)6
+    Pb10(OH)6O(CO3)6 + 8 H+ = 10 Pb+2 + 6 CO3-2 + 7 H2O
+CoCO3
+    CoCO3 = Co+2 + CO3-2
+SnSO4
+    SnSO4 + 2 H2O = Sn(OH)2 + 2 H+ + SO4-2
+CoSO4
+    CoSO4 = Co+2 + SO4-2
+CoSO4:6H2O
+    CoSO4:6H2O = Co+2 + SO4-2 + 6 H2O
+CoHPO4
+    CoHPO4 = Co+2 + PO4-3 + H+
+Co3(PO4)2
+    Co3(PO4)2 = 3 Co+2 + 2 PO4-3
+Mg3(PO4)2
+    Mg3(PO4)2 = 3 Mg+2 + 2 PO4-3
+MgHPO4:3H2O
+    MgHPO4:3H2O = Mg+2 + H+ + PO4-3 + 3 H2O
+CaHPO4:2H2O
+    CaHPO4:2H2O = Ca+2 + H+ + PO4-3 + 2 H2O
+CaHPO4
+    CaHPO4 = Ca+2 + H+ + PO4-3
+Ca3(PO4)2(beta)
+    Ca3(PO4)2 = 3 Ca+2 + 2 PO4-3
+Ca4H(PO4)3:3H2O
+    Ca4H(PO4)3:3H2O = 4 Ca+2 + H+ + 3 PO4-3 + 3 H2O
+SrHPO4
+    SrHPO4 = Sr+2 + H+ + PO4-3
+BaHPO4
+    BaHPO4 = Ba+2 + H+ + PO4-3
+AgIO3
+    Ag(Iodate) = Ag+ + Iodate-
+Whewellite
+    Ca(Oxalate):H2O = Ca+2 + Oxalate-2 + H2O
+Copper_oxalate
+    Cu(Oxalate) = Cu+2 + Oxalate-2
+Zinc_oxalate
+    Zn(Oxalate):2H2O = Zn+2 + Oxalate-2 + 2 H2O
+Manganese_oxalate
+    Mn(Oxalate):2H2O = Mn+2 + Oxalate-2 + 2 H2O
+Magnesium_oxalate
+    Mg(Oxalate):2H2O = Mg+2 + Oxalate-2 + 2 H2O
+Lead_oxalate
+    Pb(Oxalate) = Pb+2 + Oxalate-2
+Silver_oxalate
+    Ag2(Oxalate) = 2 Ag+ + Oxalate-2
+Humboldtine
+    Fe(Oxalate):2H2O = Fe+2 + Oxalate-2 + 2 H2O
+Calcium_sulfite
+    Ca(Sulfite):0.5H2O = Ca+2 + Sulfite-2 + 0.5 H2O
+Calcium_sulfite_anhydrous
+    Ca(Sulfite) = Ca+2 + Sulfite-2
+Silver_sulfite
+    Ag2(Sulfite) = 2 Ag+ + Sulfite-2
+Teschemacherite
+    NH4HCO3 = NH4+ + HCO3-

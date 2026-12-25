@@ -210,6 +210,10 @@
         {
           "database": "minteq.v4",
           "phase": "Silver_oxalate"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Silver_oxalate"
         }
       ],
       "class": "registry-solid"
@@ -221,6 +225,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Ag2CO3"
+        },
+        {
+          "database": "pitzer",
           "phase": "Ag2CO3"
         },
         {
@@ -249,6 +257,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Ag2O"
+        },
+        {
+          "database": "pitzer",
           "phase": "Ag2O"
         },
         {
@@ -282,6 +294,10 @@
         {
           "database": "minteq.v4",
           "phase": "Silver_sulfite"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Silver_sulfite"
         }
       ],
       "class": "registry-solid"
@@ -293,6 +309,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Ag3PO4"
+        },
+        {
+          "database": "pitzer",
           "phase": "Ag3PO4"
         },
         {
@@ -312,6 +332,10 @@
           "phase": "Bromyrite"
         },
         {
+          "database": "pitzer",
+          "phase": "Bromyrite"
+        },
+        {
           "database": "wateq4f",
           "phase": "Bromyrite"
         }
@@ -325,6 +349,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Cerargyrite"
+        },
+        {
+          "database": "pitzer",
           "phase": "Cerargyrite"
         },
         {
@@ -344,6 +372,10 @@
           "phase": "Iodyrite"
         },
         {
+          "database": "pitzer",
+          "phase": "Iodyrite"
+        },
+        {
           "database": "wateq4f",
           "phase": "Iodyrite"
         }
@@ -357,6 +389,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "AgIO3"
+        },
+        {
+          "database": "pitzer",
           "phase": "AgIO3"
         }
       ],
@@ -373,6 +409,14 @@
         },
         {
           "database": "minteq.v4",
+          "phase": "Gibbsite"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Al(OH)3(a)"
+        },
+        {
+          "database": "pitzer",
           "phase": "Gibbsite"
         },
         {
@@ -393,6 +437,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Al2O3"
+        },
+        {
+          "database": "pitzer",
           "phase": "Al2O3"
         }
       ],
@@ -417,6 +465,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Witherite"
+        },
+        {
+          "database": "pitzer",
           "phase": "Witherite"
         },
         {
@@ -448,6 +500,10 @@
           "phase": "BaF2"
         },
         {
+          "database": "pitzer",
+          "phase": "BaF2"
+        },
+        {
           "database": "wateq4f",
           "phase": "BaF2"
         }
@@ -461,6 +517,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "BaHPO4"
+        },
+        {
+          "database": "pitzer",
           "phase": "BaHPO4"
         }
       ],
@@ -514,6 +574,10 @@
         {
           "database": "minteq.v4",
           "phase": "Ca3(PO4)2(beta)"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Ca3(PO4)2(beta)"
         }
       ],
       "class": "registry-solid"
@@ -525,6 +589,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Whewellite"
+        },
+        {
+          "database": "pitzer",
           "phase": "Whewellite"
         }
       ],
@@ -569,6 +637,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Fluorite"
+        },
+        {
+          "database": "pitzer",
           "phase": "Fluorite"
         },
         {
@@ -626,6 +698,10 @@
         {
           "database": "minteq.v4",
           "phase": "Calcium_sulfite_anhydrous"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Calcium_sulfite_anhydrous"
         }
       ],
       "class": "registry-solid"
@@ -637,6 +713,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Calcium_sulfite"
+        },
+        {
+          "database": "pitzer",
           "phase": "Calcium_sulfite"
         }
       ],
@@ -670,6 +750,10 @@
         {
           "database": "minteq.v4",
           "phase": "Co(OH)2"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Co(OH)2"
         }
       ],
       "class": "registry-solid"
@@ -681,6 +765,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Co3(PO4)2"
+        },
+        {
+          "database": "pitzer",
           "phase": "Co3(PO4)2"
         }
       ],
@@ -694,6 +782,10 @@
         {
           "database": "minteq.v4",
           "phase": "CoCO3"
+        },
+        {
+          "database": "pitzer",
+          "phase": "CoCO3"
         }
       ],
       "class": "registry-solid"
@@ -705,6 +797,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "CoCl2"
+        },
+        {
+          "database": "pitzer",
           "phase": "CoCl2"
         }
       ],
@@ -718,6 +814,10 @@
         {
           "database": "minteq.v4",
           "phase": "CoCl2:6H2O"
+        },
+        {
+          "database": "pitzer",
+          "phase": "CoCl2:6H2O"
         }
       ],
       "class": "registry-solid"
@@ -729,6 +829,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "CoO"
+        },
+        {
+          "database": "pitzer",
           "phase": "CoO"
         }
       ],
@@ -757,6 +861,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "CoSO4"
+        },
+        {
+          "database": "pitzer",
           "phase": "CoSO4"
         }
       ],
@@ -820,6 +928,14 @@
           "phase": "Cu(OH)2(fresh)"
         },
         {
+          "database": "pitzer",
+          "phase": "Cu(OH)2"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Cu(OH)2(fresh)"
+        },
+        {
           "database": "wateq4f",
           "phase": "Cu(OH)2"
         },
@@ -837,6 +953,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Malachite"
+        },
+        {
+          "database": "pitzer",
           "phase": "Malachite"
         },
         {
@@ -900,6 +1020,10 @@
           "phase": "Cu3(PO4)2:3H2O"
         },
         {
+          "database": "pitzer",
+          "phase": "Cu3(PO4)2:3H2O"
+        },
+        {
           "database": "wateq4f",
           "phase": "Cu3(PO4)2:3H2O"
         }
@@ -930,6 +1054,10 @@
         {
           "database": "minteq.v4",
           "phase": "Copper_oxalate"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Copper_oxalate"
         }
       ],
       "class": "registry-solid"
@@ -957,6 +1085,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Melanothallite"
+        },
+        {
+          "database": "pitzer",
           "phase": "Melanothallite"
         },
         {
@@ -992,6 +1124,10 @@
           "phase": "Tenorite"
         },
         {
+          "database": "pitzer",
+          "phase": "Tenorite"
+        },
+        {
           "database": "wateq4f",
           "phase": "Tenorite"
         }
@@ -1024,6 +1160,10 @@
           "phase": "CuSO4"
         },
         {
+          "database": "pitzer",
+          "phase": "CuSO4"
+        },
+        {
           "database": "wateq4f",
           "phase": "CuSO4"
         }
@@ -1037,6 +1177,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Fe(OH)2"
+        },
+        {
+          "database": "pitzer",
           "phase": "Fe(OH)2"
         }
       ],
@@ -1104,6 +1248,10 @@
           "phase": "Vivianite"
         },
         {
+          "database": "pitzer",
+          "phase": "Vivianite"
+        },
+        {
           "database": "wateq4f",
           "phase": "Vivianite"
         }
@@ -1134,6 +1282,10 @@
         {
           "database": "minteq.v4",
           "phase": "Humboldtine"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Humboldtine"
         }
       ],
       "class": "registry-solid"
@@ -1150,6 +1302,18 @@
         {
           "database": "minteq.v4",
           "phase": "Siderite"
+        },
+        {
+          "database": "pitzer",
+          "phase": "FeCO3(fresh)"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Siderite"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Siderite(d)(3)"
         },
         {
           "database": "wateq4f",
@@ -1300,6 +1464,10 @@
           "phase": "K-Alum"
         },
         {
+          "database": "pitzer",
+          "phase": "AlumK"
+        },
+        {
           "database": "wateq4f",
           "phase": "AlumK"
         }
@@ -1362,6 +1530,10 @@
         {
           "database": "minteq.v4",
           "phase": "Mg3(PO4)2"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Mg3(PO4)2"
         }
       ],
       "class": "registry-solid"
@@ -1394,6 +1566,10 @@
         {
           "database": "minteq.v4",
           "phase": "MgF2"
+        },
+        {
+          "database": "pitzer",
+          "phase": "MgF2"
         }
       ],
       "class": "registry-solid"
@@ -1420,6 +1596,10 @@
           "phase": "Pyrochroite"
         },
         {
+          "database": "pitzer",
+          "phase": "Pyrochroite"
+        },
+        {
           "database": "wateq4f",
           "phase": "Pyrochroite"
         }
@@ -1433,6 +1613,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Mn3(PO4)2"
+        },
+        {
+          "database": "pitzer",
           "phase": "Mn3(PO4)2"
         },
         {
@@ -1450,6 +1634,10 @@
         {
           "database": "minteq.v4",
           "phase": "Manganese_oxalate"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Manganese_oxalate"
         }
       ],
       "class": "registry-solid"
@@ -1462,6 +1650,14 @@
         {
           "database": "minteq.v4",
           "phase": "Rhodochrosite"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Rhodochrosite"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Rhodochrosite(d)"
         },
         {
           "database": "wateq4f",
@@ -1712,6 +1908,10 @@
           "phase": "Ni(OH)2"
         },
         {
+          "database": "pitzer",
+          "phase": "Ni(OH)2"
+        },
+        {
           "database": "wateq4f",
           "phase": "Ni(OH)2"
         }
@@ -1725,6 +1925,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Ni3(PO4)2"
+        },
+        {
+          "database": "pitzer",
           "phase": "Ni3(PO4)2"
         },
         {
@@ -1744,6 +1948,10 @@
           "phase": "NiCO3"
         },
         {
+          "database": "pitzer",
+          "phase": "NiCO3"
+        },
+        {
           "database": "wateq4f",
           "phase": "NiCO3"
         }
@@ -1757,6 +1965,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Bunsenite"
+        },
+        {
+          "database": "pitzer",
           "phase": "Bunsenite"
         },
         {
@@ -1800,6 +2012,10 @@
           "phase": "Retgersite"
         },
         {
+          "database": "pitzer",
+          "phase": "Retgersite"
+        },
+        {
           "database": "wateq4f",
           "phase": "Retgersite"
         }
@@ -1832,6 +2048,10 @@
           "phase": "Pb(OH)2"
         },
         {
+          "database": "pitzer",
+          "phase": "Pb(OH)2"
+        },
+        {
           "database": "wateq4f",
           "phase": "Pb(OH)2"
         }
@@ -1845,6 +2065,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Pb3(PO4)2"
+        },
+        {
+          "database": "pitzer",
           "phase": "Pb3(PO4)2"
         },
         {
@@ -1864,6 +2088,10 @@
           "phase": "PbBr2"
         },
         {
+          "database": "pitzer",
+          "phase": "PbBr2"
+        },
+        {
           "database": "wateq4f",
           "phase": "PbBr2"
         }
@@ -1878,6 +2106,10 @@
         {
           "database": "minteq.v4",
           "phase": "Lead_oxalate"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Lead_oxalate"
         }
       ],
       "class": "registry-solid"
@@ -1889,6 +2121,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Cerussite"
+        },
+        {
+          "database": "pitzer",
           "phase": "Cerussite"
         },
         {
@@ -1905,6 +2141,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Cotunnite"
+        },
+        {
+          "database": "pitzer",
           "phase": "Cotunnite"
         },
         {
@@ -1936,6 +2176,10 @@
           "phase": "PbF2"
         },
         {
+          "database": "pitzer",
+          "phase": "PbF2"
+        },
+        {
           "database": "wateq4f",
           "phase": "PbF2"
         }
@@ -1949,6 +2193,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "PbI2"
+        },
+        {
+          "database": "pitzer",
           "phase": "PbI2"
         },
         {
@@ -1969,6 +2217,14 @@
         },
         {
           "database": "minteq.v4",
+          "phase": "Massicot"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Litharge"
+        },
+        {
+          "database": "pitzer",
           "phase": "Massicot"
         },
         {
@@ -2005,6 +2261,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Anglesite"
+        },
+        {
+          "database": "pitzer",
           "phase": "Anglesite"
         },
         {
@@ -2110,6 +2370,10 @@
         {
           "database": "minteq.v4",
           "phase": "Sn(OH)2"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Sn(OH)2"
         }
       ],
       "class": "registry-solid"
@@ -2121,6 +2385,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "SnCl2"
+        },
+        {
+          "database": "pitzer",
           "phase": "SnCl2"
         }
       ],
@@ -2200,6 +2468,10 @@
           "phase": "SrF2"
         },
         {
+          "database": "pitzer",
+          "phase": "SrF2"
+        },
+        {
           "database": "wateq4f",
           "phase": "SrF2"
         }
@@ -2213,6 +2485,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "SrHPO4"
+        },
+        {
+          "database": "pitzer",
           "phase": "SrHPO4"
         }
       ],
@@ -2264,6 +2540,10 @@
           "phase": "Zn(NO3)2:6H2O"
         },
         {
+          "database": "pitzer",
+          "phase": "Zn(NO3)2:6H2O"
+        },
+        {
           "database": "wateq4f",
           "phase": "Zn(NO3)2:6H2O"
         }
@@ -2294,6 +2574,26 @@
         {
           "database": "minteq.v4",
           "phase": "Zn(OH)2(gamma)"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Zn(OH)2-a"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Zn(OH)2-b"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Zn(OH)2-c"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Zn(OH)2-e"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Zn(OH)2-g"
         },
         {
           "database": "wateq4f",
@@ -2340,6 +2640,10 @@
           "phase": "Zn3(PO4)2:4H2O"
         },
         {
+          "database": "pitzer",
+          "phase": "Zn3(PO4)2:4w"
+        },
+        {
           "database": "wateq4f",
           "phase": "Zn3(PO4)2:4w"
         }
@@ -2354,6 +2658,10 @@
         {
           "database": "minteq.v4",
           "phase": "Zinc_oxalate"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Zinc_oxalate"
         }
       ],
       "class": "registry-solid"
@@ -2365,6 +2673,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Smithsonite"
+        },
+        {
+          "database": "pitzer",
           "phase": "Smithsonite"
         },
         {
@@ -2381,6 +2693,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "ZnCl2"
+        },
+        {
+          "database": "pitzer",
           "phase": "ZnCl2"
         },
         {
@@ -2402,6 +2718,14 @@
         {
           "database": "minteq.v4",
           "phase": "ZnO(active)"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Zincite(c)"
+        },
+        {
+          "database": "pitzer",
+          "phase": "ZnO(a)"
         },
         {
           "database": "wateq4f",
@@ -2456,6 +2780,10 @@
           "phase": "Zincosite"
         },
         {
+          "database": "pitzer",
+          "phase": "Zincosite"
+        },
+        {
           "database": "wateq4f",
           "phase": "Zincosite"
         }
@@ -2469,6 +2797,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Goslarite"
+        },
+        {
+          "database": "pitzer",
           "phase": "Goslarite"
         },
         {
@@ -2500,6 +2832,10 @@
           "phase": "Antlerite"
         },
         {
+          "database": "pitzer",
+          "phase": "Antlerite"
+        },
+        {
           "database": "wateq4f",
           "phase": "Antlerite"
         }
@@ -2525,6 +2861,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Atacamite"
+        },
+        {
+          "database": "pitzer",
           "phase": "Atacamite"
         },
         {
@@ -2568,6 +2908,10 @@
           "phase": "Brochantite"
         },
         {
+          "database": "pitzer",
+          "phase": "Brochantite"
+        },
+        {
           "database": "wateq4f",
           "phase": "Brochantite"
         }
@@ -2581,6 +2925,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Chalcanthite"
+        },
+        {
+          "database": "pitzer",
           "phase": "Chalcanthite"
         },
         {
@@ -2640,6 +2988,10 @@
           "phase": "Hydroxylapatite"
         },
         {
+          "database": "pitzer",
+          "phase": "Hydroxyapatite"
+        },
+        {
           "database": "wateq4f",
           "phase": "Hydroxyapatite"
         }
@@ -2653,6 +3005,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Langite"
+        },
+        {
+          "database": "pitzer",
           "phase": "Langite"
         },
         {
@@ -2681,6 +3037,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Ca4H(PO4)3:3H2O"
+        },
+        {
+          "database": "pitzer",
           "phase": "Ca4H(PO4)3:3H2O"
         }
       ],
@@ -2788,6 +3148,10 @@
           "phase": "Ag2SO4"
         },
         {
+          "database": "pitzer",
+          "phase": "Ag2SO4"
+        },
+        {
           "database": "wateq4f",
           "phase": "Ag2SO4"
         }
@@ -2801,6 +3165,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "CaHPO4:2H2O"
+        },
+        {
+          "database": "pitzer",
           "phase": "CaHPO4:2H2O"
         }
       ],
@@ -3004,6 +3372,10 @@
           "phase": "AgF:4H2O"
         },
         {
+          "database": "pitzer",
+          "phase": "AgF:4H2O"
+        },
+        {
           "database": "wateq4f",
           "phase": "AgF:4H2O"
         }
@@ -3020,6 +3392,10 @@
           "phase": "Al4(OH)10SO4"
         },
         {
+          "database": "pitzer",
+          "phase": "Basaluminite"
+        },
+        {
           "database": "wateq4f",
           "phase": "Basaluminite"
         }
@@ -3034,6 +3410,10 @@
         {
           "database": "minteq.v4",
           "phase": "AlOHSO4"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Jurbanite"
         },
         {
           "database": "wateq4f",
@@ -3053,6 +3433,14 @@
         },
         {
           "database": "minteq.v4",
+          "phase": "Diaspore"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Boehmite"
+        },
+        {
+          "database": "pitzer",
           "phase": "Diaspore"
         },
         {
@@ -3084,6 +3472,10 @@
       "reason": null,
       "phases": [
         {
+          "database": "pitzer",
+          "phase": "Fluorapatite"
+        },
+        {
           "database": "wateq4f",
           "phase": "Fluorapatite"
         }
@@ -3097,6 +3489,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "FCO3Apatite"
+        },
+        {
+          "database": "pitzer",
           "phase": "FCO3Apatite"
         },
         {
@@ -3125,6 +3521,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "CaHPO4"
+        },
+        {
+          "database": "pitzer",
           "phase": "CaHPO4"
         }
       ],
@@ -3206,6 +3606,10 @@
         {
           "database": "minteq.v4",
           "phase": "CoF2"
+        },
+        {
+          "database": "pitzer",
+          "phase": "CoF2"
         }
       ],
       "class": "bookable-unclaimed"
@@ -3242,6 +3646,10 @@
         {
           "database": "minteq.v4",
           "phase": "CoHPO4"
+        },
+        {
+          "database": "pitzer",
+          "phase": "CoHPO4"
         }
       ],
       "class": "bookable-unclaimed"
@@ -3253,6 +3661,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "CoSO4:6H2O"
+        },
+        {
+          "database": "pitzer",
           "phase": "CoSO4:6H2O"
         }
       ],
@@ -3426,6 +3838,10 @@
         {
           "database": "minteq.v4",
           "phase": "Cu2(OH)3Br"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Cu2(OH)3Br"
         }
       ],
       "class": "bookable-unclaimed"
@@ -3437,6 +3853,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Cu2(OH)3NO3"
+        },
+        {
+          "database": "pitzer",
           "phase": "Cu2(OH)3NO3"
         },
         {
@@ -3472,6 +3892,10 @@
           "phase": "Azurite"
         },
         {
+          "database": "pitzer",
+          "phase": "Azurite"
+        },
+        {
           "database": "wateq4f",
           "phase": "Azurite"
         }
@@ -3488,6 +3912,10 @@
           "phase": "Cu3(PO4)2"
         },
         {
+          "database": "pitzer",
+          "phase": "Cu3(PO4)2"
+        },
+        {
           "database": "wateq4f",
           "phase": "Cu3(PO4)2"
         }
@@ -3501,6 +3929,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "CuCO3"
+        },
+        {
+          "database": "pitzer",
           "phase": "CuCO3"
         },
         {
@@ -3548,6 +3980,10 @@
           "phase": "CuF2"
         },
         {
+          "database": "pitzer",
+          "phase": "CuF2"
+        },
+        {
           "database": "wateq4f",
           "phase": "CuF2"
         }
@@ -3561,6 +3997,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "CuF2:2H2O"
+        },
+        {
+          "database": "pitzer",
           "phase": "CuF2:2H2O"
         },
         {
@@ -3705,6 +4145,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Hercynite"
+        },
+        {
+          "database": "pitzer",
           "phase": "Hercynite"
         }
       ],
@@ -3864,6 +4308,10 @@
           "phase": "Alunite"
         },
         {
+          "database": "pitzer",
+          "phase": "Alunite"
+        },
+        {
           "database": "wateq4f",
           "phase": "Alunite"
         }
@@ -3942,6 +4390,10 @@
         {
           "database": "minteq.v4",
           "phase": "Magnesium_oxalate"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Magnesium_oxalate"
         }
       ],
       "class": "bookable-unclaimed"
@@ -3981,6 +4433,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Spinel"
+        },
+        {
+          "database": "pitzer",
           "phase": "Spinel"
         }
       ],
@@ -4077,6 +4533,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "MgHPO4:3H2O"
+        },
+        {
+          "database": "pitzer",
           "phase": "MgHPO4:3H2O"
         }
       ],
@@ -4188,6 +4648,10 @@
           "phase": "MnHPO4"
         },
         {
+          "database": "pitzer",
+          "phase": "MnHPO4"
+        },
+        {
           "database": "wateq4f",
           "phase": "MnHPO4"
         }
@@ -4289,6 +4753,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Cryolite"
+        },
+        {
+          "database": "pitzer",
           "phase": "Cryolite"
         }
       ],
@@ -4404,6 +4872,10 @@
           "phase": "Ni4(OH)6SO4"
         },
         {
+          "database": "pitzer",
+          "phase": "Ni4(OH)6SO4"
+        },
+        {
           "database": "wateq4f",
           "phase": "Ni4(OH)6SO4"
         }
@@ -4417,6 +4889,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Morenosite"
+        },
+        {
+          "database": "pitzer",
           "phase": "Morenosite"
         },
         {
@@ -4450,6 +4926,10 @@
         {
           "database": "minteq.v4",
           "phase": "Pb10(OH)6O(CO3)6"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Pb10(OH)6O(CO3)6"
         }
       ],
       "class": "bookable-unclaimed"
@@ -4476,6 +4956,10 @@
           "phase": "Pb2(OH)3Cl"
         },
         {
+          "database": "pitzer",
+          "phase": "Pb2(OH)3Cl"
+        },
+        {
           "database": "wateq4f",
           "phase": "Pb2(OH)3Cl"
         }
@@ -4489,6 +4973,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Tsumebite"
+        },
+        {
+          "database": "pitzer",
           "phase": "Tsumebite"
         },
         {
@@ -4600,6 +5088,10 @@
           "phase": "Pb4(OH)6SO4"
         },
         {
+          "database": "pitzer",
+          "phase": "Pb4(OH)6SO4"
+        },
+        {
           "database": "wateq4f",
           "phase": "Pb4(OH)6SO4"
         }
@@ -4628,6 +5120,10 @@
           "phase": "Pyromorphite"
         },
         {
+          "database": "pitzer",
+          "phase": "Clpyromorphite"
+        },
+        {
           "database": "wateq4f",
           "phase": "Clpyromorphite"
         }
@@ -4642,6 +5138,10 @@
         {
           "database": "minteq.v4",
           "phase": "Hydroxylpyromorphite"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Hxypyromorphite"
         },
         {
           "database": "wateq4f",
@@ -4660,6 +5160,10 @@
           "phase": "Plumbgummite"
         },
         {
+          "database": "pitzer",
+          "phase": "Plumbogummite"
+        },
+        {
           "database": "wateq4f",
           "phase": "Plumbogummite"
         }
@@ -4673,6 +5177,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Hinsdalite"
+        },
+        {
+          "database": "pitzer",
           "phase": "Hinsdalite"
         },
         {
@@ -4692,6 +5200,10 @@
           "phase": "PbBrF"
         },
         {
+          "database": "pitzer",
+          "phase": "PbBrF"
+        },
+        {
           "database": "wateq4f",
           "phase": "PbBrF"
         }
@@ -4708,6 +5220,10 @@
           "phase": "Matlockite"
         },
         {
+          "database": "pitzer",
+          "phase": "Matlockite"
+        },
+        {
           "database": "wateq4f",
           "phase": "Matlockite"
         }
@@ -4721,6 +5237,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "PbHPO4"
+        },
+        {
+          "database": "pitzer",
           "phase": "PbHPO4"
         },
         {
@@ -4756,6 +5276,10 @@
           "phase": "PbO:0.3H2O"
         },
         {
+          "database": "pitzer",
+          "phase": "PbO:0.3H2O"
+        },
+        {
           "database": "wateq4f",
           "phase": "PbO:0.3H2O"
         }
@@ -4769,6 +5293,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Laurionite"
+        },
+        {
+          "database": "pitzer",
           "phase": "Laurionite"
         },
         {
@@ -4822,6 +5350,10 @@
         {
           "database": "minteq.v4",
           "phase": "SnBr2"
+        },
+        {
+          "database": "pitzer",
+          "phase": "SnBr2"
         }
       ],
       "class": "bookable-unclaimed"
@@ -4846,6 +5378,10 @@
         {
           "database": "minteq.v4",
           "phase": "SnO"
+        },
+        {
+          "database": "pitzer",
+          "phase": "SnO"
         }
       ],
       "class": "bookable-unclaimed"
@@ -4857,6 +5393,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "SnSO4"
+        },
+        {
+          "database": "pitzer",
           "phase": "SnSO4"
         }
       ],
@@ -4888,6 +5428,10 @@
           "phase": "Zn2(OH)2SO4"
         },
         {
+          "database": "pitzer",
+          "phase": "Zn2(OH)2SO4"
+        },
+        {
           "database": "wateq4f",
           "phase": "Zn2(OH)2SO4"
         }
@@ -4901,6 +5445,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Zn2(OH)3Cl"
+        },
+        {
+          "database": "pitzer",
           "phase": "Zn2(OH)3Cl"
         },
         {
@@ -4932,6 +5480,10 @@
           "phase": "Zn4(OH)6SO4"
         },
         {
+          "database": "pitzer",
+          "phase": "Zn4(OH)6SO4"
+        },
+        {
           "database": "wateq4f",
           "phase": "Zn4(OH)6SO4"
         }
@@ -4945,6 +5497,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Zn5(OH)8Cl2"
+        },
+        {
+          "database": "pitzer",
           "phase": "Zn5(OH)8Cl2"
         },
         {
@@ -4964,6 +5520,10 @@
           "phase": "ZnBr2:2H2O"
         },
         {
+          "database": "pitzer",
+          "phase": "ZnBr2:2H2O"
+        },
+        {
           "database": "wateq4f",
           "phase": "ZnBr2:2H2O"
         }
@@ -4980,6 +5540,10 @@
           "phase": "ZnCO3:1H2O"
         },
         {
+          "database": "pitzer",
+          "phase": "ZnCO3:H2O"
+        },
+        {
           "database": "wateq4f",
           "phase": "ZnCO3:H2O"
         }
@@ -4993,6 +5557,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "ZnF2"
+        },
+        {
+          "database": "pitzer",
           "phase": "ZnF2"
         },
         {
@@ -5012,6 +5580,10 @@
           "phase": "ZnI2"
         },
         {
+          "database": "pitzer",
+          "phase": "ZnI2"
+        },
+        {
           "database": "wateq4f",
           "phase": "ZnI2"
         }
@@ -5025,6 +5597,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Bianchite"
+        },
+        {
+          "database": "pitzer",
           "phase": "Bianchite"
         },
         {
@@ -5042,6 +5618,10 @@
         {
           "database": "minteq.v4",
           "phase": "ZnSO4:1H2O"
+        },
+        {
+          "database": "pitzer",
+          "phase": "ZnSO4:H2O"
         },
         {
           "database": "wateq4f",
@@ -5107,6 +5687,10 @@
       "registry_species": null,
       "reason": null,
       "phases": [
+        {
+          "database": "pitzer",
+          "phase": "Beidellite"
+        },
         {
           "database": "wateq4f",
           "phase": "Beidellite"
@@ -5281,6 +5865,14 @@
         },
         {
           "database": "minteq.v4",
+          "phase": "Kaolinite"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Halloysite"
+        },
+        {
+          "database": "pitzer",
           "phase": "Kaolinite"
         },
         {
@@ -5656,6 +6248,10 @@
       "reason": null,
       "phases": [
         {
+          "database": "pitzer",
+          "phase": "Montmorillonite-Ca"
+        },
+        {
           "database": "wateq4f",
           "phase": "Montmorillonite-Ca"
         }
@@ -5667,6 +6263,10 @@
       "registry_species": null,
       "reason": null,
       "phases": [
+        {
+          "database": "pitzer",
+          "phase": "Prehnite"
+        },
         {
           "database": "wateq4f",
           "phase": "Prehnite"
@@ -5691,6 +6291,10 @@
       "registry_species": null,
       "reason": null,
       "phases": [
+        {
+          "database": "pitzer",
+          "phase": "Tremolite"
+        },
         {
           "database": "wateq4f",
           "phase": "Tremolite"
@@ -5792,6 +6396,10 @@
       "reason": null,
       "phases": [
         {
+          "database": "pitzer",
+          "phase": "Anorthite"
+        },
+        {
           "database": "wateq4f",
           "phase": "Anorthite"
         }
@@ -5804,6 +6412,10 @@
       "reason": null,
       "phases": [
         {
+          "database": "pitzer",
+          "phase": "Wairakite"
+        },
+        {
           "database": "wateq4f",
           "phase": "Wairakite"
         }
@@ -5815,6 +6427,10 @@
       "registry_species": null,
       "reason": null,
       "phases": [
+        {
+          "database": "pitzer",
+          "phase": "Laumontite"
+        },
         {
           "database": "wateq4f",
           "phase": "Laumontite"
@@ -5956,6 +6572,14 @@
           "phase": "Cd(OH)2(am)"
         },
         {
+          "database": "pitzer",
+          "phase": "Cd(OH)2"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Cd(OH)2(a)"
+        },
+        {
           "database": "wateq4f",
           "phase": "Cd(OH)2"
         },
@@ -5988,6 +6612,10 @@
           "phase": "Cd3(OH)2(SO4)2"
         },
         {
+          "database": "pitzer",
+          "phase": "Cd3(OH)2(SO4)2"
+        },
+        {
           "database": "wateq4f",
           "phase": "Cd3(OH)2(SO4)2"
         }
@@ -6001,6 +6629,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Cd3(OH)4SO4"
+        },
+        {
+          "database": "pitzer",
           "phase": "Cd3(OH)4SO4"
         },
         {
@@ -6020,6 +6652,10 @@
           "phase": "Cd3(PO4)2"
         },
         {
+          "database": "pitzer",
+          "phase": "Cd3(PO4)2"
+        },
+        {
           "database": "wateq4f",
           "phase": "Cd3(PO4)2"
         }
@@ -6033,6 +6669,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Cd4(OH)6SO4"
+        },
+        {
+          "database": "pitzer",
           "phase": "Cd4(OH)6SO4"
         },
         {
@@ -6052,6 +6692,10 @@
           "phase": "CdBr2:4H2O"
         },
         {
+          "database": "pitzer",
+          "phase": "CdBr2:4H2O"
+        },
+        {
           "database": "wateq4f",
           "phase": "CdBr2:4H2O"
         }
@@ -6065,6 +6709,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Otavite"
+        },
+        {
+          "database": "pitzer",
           "phase": "Otavite"
         },
         {
@@ -6084,6 +6732,10 @@
           "phase": "CdCl2"
         },
         {
+          "database": "pitzer",
+          "phase": "CdCl2"
+        },
+        {
           "database": "wateq4f",
           "phase": "CdCl2"
         }
@@ -6097,6 +6749,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "CdCl2:2.5H2O"
+        },
+        {
+          "database": "pitzer",
           "phase": "CdCl2:2.5H2O"
         },
         {
@@ -6116,6 +6772,10 @@
           "phase": "CdCl2:1H2O"
         },
         {
+          "database": "pitzer",
+          "phase": "CdCl2:H2O"
+        },
+        {
           "database": "wateq4f",
           "phase": "CdCl2:H2O"
         }
@@ -6132,6 +6792,10 @@
           "phase": "CdF2"
         },
         {
+          "database": "pitzer",
+          "phase": "CdF2"
+        },
+        {
           "database": "wateq4f",
           "phase": "CdF2"
         }
@@ -6145,6 +6809,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "CdI2"
+        },
+        {
+          "database": "pitzer",
           "phase": "CdI2"
         },
         {
@@ -6176,6 +6844,10 @@
           "phase": "Monteponite"
         },
         {
+          "database": "pitzer",
+          "phase": "Monteponite"
+        },
+        {
           "database": "wateq4f",
           "phase": "Monteponite"
         }
@@ -6189,6 +6861,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "CdOHCl"
+        },
+        {
+          "database": "pitzer",
           "phase": "CdOHCl"
         },
         {
@@ -6224,6 +6900,10 @@
           "phase": "CdSO4"
         },
         {
+          "database": "pitzer",
+          "phase": "CdSO4"
+        },
+        {
           "database": "wateq4f",
           "phase": "CdSO4"
         }
@@ -6240,6 +6920,10 @@
           "phase": "CdSO4:2.67H2O"
         },
         {
+          "database": "pitzer",
+          "phase": "CdSO4:2.7H2O"
+        },
+        {
           "database": "wateq4f",
           "phase": "CdSO4:2.7H2O"
         }
@@ -6254,6 +6938,10 @@
         {
           "database": "minteq.v4",
           "phase": "CdSO4:1H2O"
+        },
+        {
+          "database": "pitzer",
+          "phase": "CdSO4:H2O"
         },
         {
           "database": "wateq4f",
@@ -6303,6 +6991,10 @@
       "registry_species": null,
       "reason": null,
       "phases": [
+        {
+          "database": "pitzer",
+          "phase": "CdSiO3"
+        },
         {
           "database": "wateq4f",
           "phase": "CdSiO3"
@@ -6536,6 +7228,10 @@
       "reason": null,
       "phases": [
         {
+          "database": "pitzer",
+          "phase": "Dioptase"
+        },
+        {
           "database": "wateq4f",
           "phase": "Dioptase"
         }
@@ -6613,6 +7309,10 @@
       "phases": [
         {
           "database": "minteq.v4",
+          "phase": "Greenalite"
+        },
+        {
+          "database": "pitzer",
           "phase": "Greenalite"
         },
         {
@@ -6980,6 +7680,10 @@
       "reason": null,
       "phases": [
         {
+          "database": "pitzer",
+          "phase": "Illite"
+        },
+        {
           "database": "wateq4f",
           "phase": "Illite"
         }
@@ -7032,6 +7736,10 @@
       "reason": null,
       "phases": [
         {
+          "database": "pitzer",
+          "phase": "Kmica"
+        },
+        {
           "database": "wateq4f",
           "phase": "Kmica"
         }
@@ -7056,6 +7764,10 @@
       "reason": null,
       "phases": [
         {
+          "database": "pitzer",
+          "phase": "Annite"
+        },
+        {
           "database": "wateq4f",
           "phase": "Annite"
         }
@@ -7067,6 +7779,10 @@
       "registry_species": null,
       "reason": null,
       "phases": [
+        {
+          "database": "pitzer",
+          "phase": "Phlogopite"
+        },
         {
           "database": "wateq4f",
           "phase": "Phlogopite"
@@ -7239,6 +7955,14 @@
       "registry_species": null,
       "reason": null,
       "phases": [
+        {
+          "database": "pitzer",
+          "phase": "Chlorite14A"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Chlorite7A"
+        },
         {
           "database": "wateq4f",
           "phase": "Chlorite14A"
@@ -7640,6 +8364,10 @@
       "reason": null,
       "phases": [
         {
+          "database": "pitzer",
+          "phase": "Ni2SiO4"
+        },
+        {
           "database": "wateq4f",
           "phase": "Ni2SiO4"
         }
@@ -7744,6 +8472,10 @@
       "reason": null,
       "phases": [
         {
+          "database": "pitzer",
+          "phase": "Pb2SiO4"
+        },
+        {
           "database": "wateq4f",
           "phase": "Pb2SiO4"
         }
@@ -7831,6 +8563,10 @@
       "registry_species": null,
       "reason": null,
       "phases": [
+        {
+          "database": "pitzer",
+          "phase": "PbSiO3"
+        },
         {
           "database": "wateq4f",
           "phase": "PbSiO3"
@@ -8800,6 +9536,10 @@
       "reason": null,
       "phases": [
         {
+          "database": "pitzer",
+          "phase": "Willemite"
+        },
+        {
           "database": "wateq4f",
           "phase": "Willemite"
         }
@@ -8875,6 +9615,10 @@
       "registry_species": null,
       "reason": null,
       "phases": [
+        {
+          "database": "pitzer",
+          "phase": "ZnSiO3"
+        },
         {
           "database": "wateq4f",
           "phase": "ZnSiO3"

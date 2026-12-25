@@ -62,12 +62,13 @@ fn known_gaps_are_still_undefined_on_every_routed_database() {
 
 #[test]
 fn enumerated_families_match_the_database_text() {
-    // Silver ammines exist only in minteq.v4 (NIST46.4 rows); the copper
+    // Silver ammines are minteq.v4's (NIST46.4 rows), and the brine dataset
+    // takes its metals' complexes from there; the copper
     // ammines are on both ligand routes through the shared reviewed slice.
-    assert_eq!(routes_defining("Ag", "N(-3)"), vec!["minteq.v4"]);
+    assert_eq!(routes_defining("Ag", "N(-3)"), vec!["minteq.v4", "pitzer"]);
     let cu = routes_defining("Cu", "N(-3)");
     assert!(cu.contains(&"wateq4f") && cu.contains(&"minteq.v4"));
-    assert_eq!(routes_defining("Ni", "N(-3)"), vec!["minteq.v4"]);
+    assert_eq!(routes_defining("Ni", "N(-3)"), vec!["minteq.v4", "pitzer"]);
     // A ternary ferrocyanide with an ammonium counter-ion is not an iron
     // ammine, and must not be counted as one.
     assert!(routes_defining("Fe", "N(-3)").is_empty());
