@@ -823,3 +823,28 @@ fn a_gated_term_reaches_the_rendered_line() {
     );
     assert!(!line.contains("sucrose"), "English leaked: {line}");
 }
+
+/// "A colourless to white crystals solid" and "A orange solid" were both told.
+#[test]
+fn a_solid_is_described_in_good_english() {
+    let told = |key: &str| {
+        let event = Event::Precipitated {
+            vessel: kerotakis_core::VesselId(0),
+            species: kerotakis_core::SpeciesId::new(key),
+            moles: kerotakis_core::Moles(0.1),
+            dry: false,
+        };
+        kerotakis_core::render::render_event(&event, kerotakis_core::render::Register::LV1)
+    };
+    let crystals = told("NaCH3COO·3H2O");
+    assert!(
+        crystals.contains("A colourless to white solid"),
+        "{crystals}"
+    );
+    let orange = species::registry()
+        .iter()
+        .find(|s| s.appearance == Some("orange"))
+        .unwrap();
+    let orange = told(orange.key);
+    assert!(orange.contains("An orange solid"), "{orange}");
+}
