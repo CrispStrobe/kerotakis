@@ -733,6 +733,37 @@ impl Equilibrator for CombustionEquilibrator {
     }
 }
 
+/// What is left of a flame that this step has already told of does not also
+/// "never catch": it caught, and it went out.
+pub(crate) fn tell_flame_once(events: &mut Vec<Event>) {
+    let burned_down: Vec<_> = events
+        .iter()
+        .filter_map(|event| match event {
+            Event::FlameStarved {
+                vessel,
+                fuel,
+                burned,
+                ..
+            } if burned.0 > 0.0 => Some((*vessel, fuel.clone())),
+            _ => None,
+        })
+        .collect();
+    events.retain(|event| match event {
+        Event::FlameStarved {
+            vessel,
+            fuel,
+            burned,
+            ..
+        } => {
+            burned.0 > 0.0
+                || !burned_down
+                    .iter()
+                    .any(|(v, burned_fuel)| v == vessel && burned_fuel == fuel)
+        }
+        _ => true,
+    });
+}
+
 /// Burn the curated condensed fuels against whatever the boundary offers,
 /// returning the events and the heat released, J. Shared by the solver
 /// route and the spark route ([`flame_at_spark`]).

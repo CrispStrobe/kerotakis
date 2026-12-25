@@ -1065,31 +1065,7 @@ pub fn layered_pair(vessel: &Vessel) -> Option<(&'static str, &'static str)> {
 pub fn try_layered_pair(
     vessel: &Vessel,
 ) -> Result<Option<(&'static str, &'static str)>, kerotakis_thermo::unifac::UnifacError> {
-    const LLE_PAIRS: &[(&str, &str)] = &[
-        // (upper by density, lower)
-        ("hexane", "water"),
-    ];
-    for (upper, lower) in LLE_PAIRS {
-        let moles_of = |key: &str| -> f64 {
-            vessel
-                .contents
-                .iter()
-                .filter(|p| p.species.0 == key && p.phase == Phase::Liquid)
-                .map(|p| p.moles.0)
-                .sum()
-        };
-        let a = moles_of(upper);
-        let b = moles_of(lower);
-        if a > crate::OBSERVABLE_MOLES && b > crate::OBSERVABLE_MOLES {
-            let z = a / (a + b);
-            if let kerotakis_thermo::lle::LleResult::TwoPhase { .. } =
-                kerotakis_thermo::lle::try_water_hexane_lle(z, vessel.temperature.0)?
-            {
-                return Ok(Some((upper, lower)));
-            }
-        }
-    }
-    Ok(None)
+    Ok(crate::layers::try_layers(vessel)?.map(|pair| (pair.upper(), pair.lower())))
 }
 
 impl Equilibrator for MixingEquilibrator {
@@ -1130,46 +1106,29 @@ impl Equilibrator for MixingEquilibrator {
                 return Ok(events);
             }
         };
-        if let Some((upper, lower)) = pair {
+        let told = std::mem::replace(&mut vessel.layers_said, pair);
+        let still_there = |key: &str| {
+            vessel
+                .contents
+                .iter()
+                .any(|p| p.phase == Phase::Liquid && p.species.0 == key && p.moles.0 > 1e-6)
+        };
+        if let (Some((upper, lower)), None) = (told, pair) {
+            // A layer that was drained or boiled off has not mixed.
+            if still_there(upper) && still_there(lower) {
+                events.push(Event::LayersUnited {
+                    vessel: vessel.id,
+                    upper: SpeciesId::new(upper),
+                    lower: SpeciesId::new(lower),
+                });
+            }
+        }
+        if let Some((upper, lower)) = pair.filter(|_| told != pair) {
             events.push(Event::LayersFormed {
                 vessel: vessel.id,
                 upper: SpeciesId::new(upper),
                 lower: SpeciesId::new(lower),
             });
-            // Sweep 2026-12-02: the layers share a solute only when the
-            // lower one is drained or the vessel is extracted. Say so for
-            // every solute that has a distribution coefficient, rather than
-            // drawing iodine in the water under a colourless hexane layer.
-            let upper_id = SpeciesId::new(upper);
-            let mut solutes: Vec<String> = Vec::new();
-            for portion in &vessel.contents {
-                let key = portion.species.0.as_str();
-                if !matches!(portion.phase, Phase::Aqueous | Phase::Solid)
-                    || portion.moles.0 <= crate::OBSERVABLE_MOLES
-                    || key == upper
-                    || key == lower
-                    || solutes.iter().any(|s| s == key)
-                    || crate::bench::extraction_partition_basis(&portion.species, &upper_id)
-                        .is_none()
-                {
-                    continue;
-                }
-                solutes.push(key.to_string());
-            }
-            if !solutes.is_empty() {
-                events.push(Event::not_modeled(
-                    vessel.id,
-                    crate::ops::NotModelledCause::ModelBoundary,
-                    crate::phrase::Phrase::new(
-                        "not-modeled.layer-partition-on-drain",
-                        "{species} is shared between the two liquid layers only when the lower layer is drained or the vessel is extracted: until then it is shown where it was added, not distributed by its partition coefficient",
-                        vec![(
-                            "species".to_string(),
-                            crate::phrase::Slot::terms("species", solutes),
-                        )],
-                    ),
-                ));
-            }
         }
         if vessel
             .contents
@@ -1306,6 +1265,7 @@ impl Equilibrator for MixingEquilibrator {
                 }),
             }
         }
+        events.extend(crate::layers::announce(vessel));
         Ok(events)
     }
 
@@ -1759,11 +1719,13 @@ pub fn saturation_moves(vessel: &Vessel) -> Vec<SaturationMove> {
                 None => pure_water_capacity,
             };
         // Iodine in iodide solution: the triiodide-enhanced capacity, the
-        // same figure `starch_iodine::iodine_to_dissolve` dissolves to.
+        // same figure `starch_iodine::iodine_to_dissolve` dissolves to. A
+        // liquid layer above the water holds its share of any solute it has a
+        // coefficient for beside water that is saturated with it.
         let capacity = if portion.species.0 == "I2" {
             crate::iodine_chemistry::enhanced_capacity(vessel, capacity, water_ml / 1000.0)
         } else {
-            capacity
+            capacity * (1.0 + crate::layers::capacity_ratio(vessel, &portion.species))
         };
         if aqueous > capacity + 1e-12 && undissolved == Phase::Liquid {
             // A liquid does not supersaturate: the excess is its own layer.
@@ -1854,7 +1816,7 @@ pub(crate) fn aqueous_room(vessel: &Vessel, species: &SpeciesId) -> f64 {
     let capacity = if species.0 == "I2" {
         crate::iodine_chemistry::enhanced_capacity(vessel, pure, water_ml / 1000.0)
     } else {
-        pure
+        pure * (1.0 + crate::layers::capacity_ratio(vessel, species))
     };
     let dissolved = vessel
         .contents
@@ -2550,11 +2512,13 @@ pub(crate) fn open_water_boils_at(vessel: &Vessel) -> Option<f64> {
     (t.within_model_range() && t.boiling_k.is_finite()).then_some(t.boiling_k)
 }
 
-/// Say that `moles` of water have boiled out of an open vessel. The water and its latent heat are already booked.
+/// Say that `moles` of water have boiled out of an open vessel, `raised` K above the boiling point of pure water for
+/// what is dissolved in it. The water and its latent heat are already booked.
 pub(crate) fn book_open_steam(
     vessel: &mut Vessel,
     moles: Moles,
     boiling_k: f64,
+    raised: f64,
     events: &mut Vec<Event>,
 ) {
     if moles.0 <= crate::OBSERVABLE_MOLES {
@@ -2572,7 +2536,7 @@ pub(crate) fn book_open_steam(
         Phase::Liquid,
         Phase::Gas,
         Kelvin(boiling_k),
-        boiling_k - crate::states::WATER_BOILING_K,
+        raised,
         moles,
     ));
     if let Some(ph) = vessel.solution.as_ref().map(|s| s.ph) {

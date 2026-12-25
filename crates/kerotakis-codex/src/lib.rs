@@ -63,6 +63,7 @@ pub const KNOWN_EVENT_KINDS: &[&str] = &[
     "inert",
     "inert_in_solvent",
     "layers_formed",
+    "layers_united",
     "melted_in_own_water",
     "magnet_separated",
     "material_added",
@@ -1490,6 +1491,7 @@ pub fn event_matches(event: &kerotakis_core::Event, claim: &str) -> bool {
         E::Evaporated { .. } => ("evaporated", None),
         E::Distilled { .. } => ("distilled", None),
         E::LayersFormed { .. } => ("layers_formed", None),
+        E::LayersUnited { .. } => ("layers_united", None),
         E::MaterialLayersFormed { .. } => ("material_layers_formed", None),
         E::Drained { .. } => ("drained", None),
         E::Extracted { solutes, .. } => (

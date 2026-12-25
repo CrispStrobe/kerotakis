@@ -47,11 +47,6 @@ const ALLOWED: &[(&str, usize, &str)] = &[
         "shared family applier reactants (variable) and its virtual water deficit",
     ),
     (
-        "kerotakis-core/src/nonaqueous.rs",
-        1,
-        "solid->liquid relabel of an organic solute; should debit Solid (follow-up, behaviour change)",
-    ),
-    (
         "kerotakis-core/src/selectivity.rs",
         1,
         "selectivity entry reactant (variable)",

@@ -49,6 +49,7 @@ const COMPOSERS: &[(&str, &str)] = &[
         include_str!("../src/nitrogen_oxides.rs"),
     ),
     ("haloform.rs", include_str!("../src/haloform.rs")),
+    ("layers.rs", include_str!("../src/layers.rs")),
     ("dry_reactions.rs", include_str!("../src/dry_reactions.rs")),
     (
         "nitrate_decomposition.rs",

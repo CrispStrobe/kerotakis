@@ -87,7 +87,7 @@ fn drain(fresh: bool, domain: bool) {
     if domain {
         deposit(&mut bench, "hexane", 4.0, Phase::Liquid);
         deposit(&mut bench, "I2", 0.001, Phase::Aqueous);
-        bench.vessels[0].temperature = Kelvin(300.0);
+        bench.vessels[0].temperature = Kelvin(320.0);
         assert!(
             solve::layered_pair(&bench.vessels[0]).is_some(),
             "domain test must reach layered branch"

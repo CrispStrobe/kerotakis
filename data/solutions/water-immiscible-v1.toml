@@ -1,0 +1,236 @@
+# Liquids that do not mix with water in every proportion.
+#
+# `in_water` and `water_in` are per cent by mass at a temperature in Celsius:
+# the liquid in its saturated solution in water, and the water in the liquid
+# saturated with it. Read by crates/kerotakis-core/src/immiscible.rs, which
+# decides from them whether a beaker holds one liquid or two.
+#
+# `water_in` is left out where no figure was found; the liquid then counts as
+# taking up none. An `in_water` of 0 stands for "insoluble" in the source.
+#
+# `one_with_ethanol` is measured too: the grams of ethanol that turn half a
+# gram of the liquid and half a gram of water into one solution at 0 C.
+# Without it a curve through those that have one is used.
+
+schema = 1
+
+[[liquid]]
+key = "hexane"
+in_water = [[20, 0.0013]]
+one_with_ethanol = 2.93
+source = "icsc"
+also_from = ["seidell-1919"]
+
+[[liquid]]
+key = "pentane"
+in_water = [[20, 0.004]]
+source = "icsc"
+
+[[liquid]]
+key = "heptane"
+in_water = [[25, 0.00022]]
+one_with_ethanol = 3.16
+source = "icsc"
+also_from = ["seidell-1919"]
+
+[[liquid]]
+key = "octane"
+in_water = [[20, 0]]
+source = "icsc"
+
+[[liquid]]
+# The longer the chain, the less dissolves: octane is already "none".
+key = "dodecane"
+in_water = [[20, 0]]
+source = "icsc"
+
+[[liquid]]
+key = "hexadecane"
+in_water = [[20, 0]]
+source = "icsc"
+
+[[liquid]]
+key = "cyclohexane"
+in_water = [[25, 0.0058]]
+source = "icsc"
+
+[[liquid]]
+key = "cyclohexene"
+in_water = [[20, 0]]
+source = "icsc"
+
+[[liquid]]
+key = "benzene"
+in_water = [[0, 0.08], [25, 0.15], [100, 0.176]]
+water_in = [[10, 0.041], [20, 0.057], [30, 0.082], [40, 0.114], [50, 0.155], [60, 0.205], [70, 0.270]]
+one_with_ethanol = 1.18
+source = "ict-1928-3"
+also_from = ["seidell-1919"]
+
+[[liquid]]
+key = "toluene"
+in_water = [[20, 0.05]]
+one_with_ethanol = 1.53
+source = "chris"
+also_from = ["seidell-1919"]
+
+[[liquid]]
+key = "styrene"
+in_water = [[20, 0.03]]
+source = "icsc"
+
+[[liquid]]
+key = "dichloromethane"
+in_water = [[0, 2.30], [10, 2.08], [20, 1.96], [30, 1.93]]
+source = "ict-1928-3"
+
+[[liquid]]
+key = "chloroform"
+in_water = [[0, 0.98], [10, 0.86], [20, 0.80], [30, 0.76], [40, 0.735], [50, 0.745], [55, 0.77]]
+water_in = [[25, 0.1]]
+one_with_ethanol = 0.73
+source = "ict-1928-3"
+also_from = ["seidell-1919"]
+
+[[liquid]]
+# Dissolved bromine has its own place in the ledger, filled by its own rule
+# (3.4 % at 25 C). What is booked as the liquid is what was left over.
+key = "Br2"
+in_water = [[0, 0]]
+dissolved_is_booked_apart = true
+source = "ict-1928-3"
+
+[[liquid]]
+key = "diethyl_ether"
+in_water = [[0, 11.60], [10, 8.90], [20, 6.81], [30, 5.32], [40, 4.50]]
+water_in = [[0, 0.98], [10, 1.11], [20, 1.24], [30, 1.37], [40, 1.50]]
+source = "ict-1928-3"
+
+[[liquid]]
+key = "ethyl_formate"
+in_water = [[0, 9.34], [10, 9.07], [20, 8.58], [30, 7.34]]
+source = "ict-1928-3"
+
+[[liquid]]
+key = "methyl_acetate"
+in_water = [[0, 25.0], [20, 24.2], [25, 24.1], [40, 24.2], [60, 25.1], [80, 27.5], [100, 35.2]]
+water_in = [[0, 6.4], [20, 8.2], [25, 8.7], [40, 10.6], [60, 14.1], [80, 19.4], [100, 28.2]]
+source = "ict-1928-3"
+
+[[liquid]]
+key = "ethyl_acetate"
+in_water = [[0, 10.08], [10, 8.88], [20, 7.94], [25, 7.56], [30, 7.22], [40, 6.86], [50, 6.70]]
+water_in = [[0, 2.28], [10, 2.61], [20, 3.01], [25, 3.24], [30, 3.47], [40, 4.00], [50, 4.53], [60, 5.10]]
+one_with_ethanol = 0.30
+source = "ict-1928-3"
+also_from = ["seidell-1919"]
+
+[[liquid]]
+key = "ethyl_propanoate"
+in_water = [[0, 3.41], [10, 2.78], [20, 2.32], [30, 2.02]]
+water_in = [[0, 1.2]]
+one_with_ethanol = 0.52
+source = "ict-1928-3"
+also_from = ["seidell-1919"]
+
+[[liquid]]
+key = "propyl_acetate"
+in_water = [[0, 3.35], [10, 2.57], [20, 2.30], [30, 2.05]]
+source = "ict-1928-3"
+
+[[liquid]]
+key = "isopropyl_acetate"
+in_water = [[20, 2.8]]
+source = "chris"
+
+[[liquid]]
+key = "butyl_acetate"
+in_water = [[20, 0.7]]
+source = "icsc"
+
+[[liquid]]
+key = "pentyl_acetate"
+in_water = [[20, 0.2]]
+source = "seidell-1919"
+
+[[liquid]]
+key = "isoamyl_acetate"
+in_water = [[20, 0.2]]
+source = "icsc"
+
+[[liquid]]
+key = "methyl_methacrylate"
+in_water = [[20, 1.5]]
+source = "icsc"
+
+[[liquid]]
+key = "methyl_salicylate"
+in_water = [[30, 0.074]]
+source = "seidell-1919"
+
+[[liquid]]
+key = "benzaldehyde"
+in_water = [[20, 0.3]]
+one_with_ethanol = 0.64
+source = "ict-1928-3"
+also_from = ["seidell-1919"]
+
+[[liquid]]
+key = "aniline"
+in_water = [[10, 3.38], [20, 3.49], [25, 3.55], [40, 3.83], [60, 4.40], [80, 5.59], [100, 7.18]]
+water_in = [[10, 4.82], [20, 5.07], [25, 5.23], [40, 5.71], [60, 6.6], [80, 8.05], [100, 10.3]]
+source = "ict-1928-3"
+
+[[liquid]]
+key = "butanone"
+in_water = [[0, 30.6], [20, 22.6], [40, 18.6], [60, 16.5], [80, 15.7], [100, 16.4]]
+water_in = [[0, 10.4], [20, 9.9], [40, 10.4], [60, 11.8], [80, 14.2], [100, 17.4]]
+source = "ict-1928-3"
+
+[[liquid]]
+key = "butan_1_ol"
+in_water = [[5, 9.55], [20, 7.81], [25, 7.35], [40, 6.60], [60, 6.52], [80, 6.89], [100, 9.2]]
+water_in = [[5, 19.62], [20, 20.07], [25, 20.27], [40, 21.41], [60, 23.62], [80, 26.47], [100, 33.8]]
+source = "ict-1928-3"
+
+[[liquid]]
+key = "butan_2_ol"
+in_water = [[0, 25.0], [10, 23.4], [20, 20.1], [30, 17.2], [40, 15.0], [60, 13.3], [80, 13.7], [100, 17.4]]
+water_in = [[0, 38.2], [10, 38.3], [20, 36.3], [30, 35.0], [40, 34.5], [60, 34.3], [80, 35.5], [100, 40.7]]
+source = "ict-1928-3"
+
+[[liquid]]
+key = "pentan_1_ol"
+in_water = [[20, 2.2]]
+source = "icsc"
+
+[[liquid]]
+key = "cyclohexanol"
+in_water = [[11, 5.37], [20, 3.8]]
+water_in = [[11, 10.13]]
+source = "icsc"
+also_from = ["seidell-1919"]
+
+[[source]]
+id = "ict-1928-3"
+citation = "International Critical Tables, vol. III (McGraw-Hill, 1928), Mutual solubility of liquids, pp. 387-391"
+url = "https://archive.org/details/international-critical-tables_1928_3"
+licence = "public domain in the United States (published 1928)"
+
+[[source]]
+id = "seidell-1919"
+citation = "A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd edition, Van Nostrand (1919), pp. 70, 280; miscibility of ethyl alcohol with mixtures of water and another liquid (Bonner 1910), pp. 287-299; methyl salicylate (Gibbs 1908)"
+url = "https://archive.org/details/2ndsolubilitieso00seiduoft"
+licence = "public domain in the United States (published 1919)"
+
+[[source]]
+id = "icsc"
+citation = "ILO/WHO International Chemical Safety Cards 0073, 0242, 0243, 0279, 0300, 0356, 0399, 0534, 0535, 0657, 0933, 1054: solubility in water, single values"
+url = "https://chemicalsafety.ilo.org/dyn/icsc/showcard.home"
+licence = "single facts, cited; no text copied"
+
+[[source]]
+id = "chris"
+citation = "U.S. Coast Guard, Chemical Hazards Response Information System, sheets TOL and IAC: solubility in water at 68 F"
+url = "https://cameochemicals.noaa.gov/chris/TOL.pdf"
+licence = "public domain (work of the U.S. government)"

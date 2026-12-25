@@ -359,7 +359,7 @@ fn missing_native_spectra(vessel: &Vessel) -> Vec<String> {
 /// litre of liquid), not a measured visual detection limit. Returns `Some`
 /// with the peroxide-deepened state when the colour is in that trace band.
 pub fn trace_hexacyanoferrate_green(vessel: &Vessel) -> Option<bool> {
-    let litres = vessel.liquid_volume().0;
+    let litres = crate::layers::solution_litres(vessel);
     if litres <= 1e-9 {
         return None;
     }
@@ -432,7 +432,7 @@ pub fn indicator_colour_word(vessel: &Vessel) -> Option<&'static str> {
     if total.is_nan() || peak <= FAINTEST_NAMED_ABSORBANCE {
         return None;
     }
-    let litres = vessel.liquid_volume().0.max(1e-9);
+    let litres = crate::layers::solution_litres(vessel).max(1e-9);
     if let Some((_, indicator)) = vessel
         .contents
         .iter()
@@ -478,7 +478,7 @@ pub fn iodine_colour_word(vessel: &Vessel) -> Option<&'static str> {
     if split.iodine + split.triiodide <= 0.0 {
         return None;
     }
-    let litres = vessel.liquid_volume().0.max(1e-9);
+    let litres = crate::layers::solution_litres(vessel).max(1e-9);
     let molar = (split.iodine + split.triiodide) / litres;
     Some(if molar <= 3.0e-4 {
         "yellow"
@@ -648,7 +648,7 @@ pub fn is_copper_carbonate_complex(name: &str) -> bool {
 
 pub fn absorbance(vessel: &Vessel, path_cm: f64) -> [f64; crate::spectrum::BANDS] {
     let mut result = [0.0; crate::spectrum::BANDS];
-    let litres = vessel.liquid_volume().0.max(1e-9);
+    let litres = crate::layers::solution_litres(vessel).max(1e-9);
     for portion in &vessel.contents {
         if !matches!(portion.phase, Phase::Aqueous | Phase::Liquid) {
             continue;
@@ -742,6 +742,14 @@ pub fn absorbance(vessel: &Vessel, path_cm: f64) -> [f64; crate::spectrum::BANDS
         &mut result,
     );
     add_copper_peroxide_blue(vessel, litres, path_cm, &mut result);
+    // A layer on the water has its own colour; a hydrocarbon that is the only
+    // liquid is what the light goes through.
+    if crate::layers::layers(vessel).is_none() {
+        let own = crate::layers::hydrocarbon_absorbance(vessel, path_cm);
+        for (total, at) in result.iter_mut().zip(own) {
+            *total += at;
+        }
+    }
     result
 }
 

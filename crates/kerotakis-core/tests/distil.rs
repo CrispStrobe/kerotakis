@@ -67,7 +67,7 @@ fn additional_solvents_are_computed_not_silently_left_behind() {
 #[test]
 fn unrepresented_competing_liquid_is_an_atomic_distillation_boundary() {
     // Operators consume canonical registry identifiers, not bottle aliases.
-    for solvent in ["propanone", "NH3"] {
+    for solvent in ["glycerol", "NH3"] {
         let (mut bench, _) = bench_with(&[
             Operator::NewVessel { kind: None },
             Operator::NewVessel { kind: None },
@@ -103,6 +103,72 @@ fn unrepresented_competing_liquid_is_an_atomic_distillation_boundary() {
             .iter()
             .any(|event| matches!(event, Event::Distilled { .. })));
     }
+}
+
+/// Distil `fraction` of a pot; what came over and between which temperatures,
+/// in degrees Celsius.
+fn cut(pot: &[(&str, f64)], fraction: f64, stages: u32) -> (Bench, f64, f64) {
+    let mut ops = vec![
+        Operator::NewVessel { kind: None },
+        Operator::NewVessel { kind: None },
+    ];
+    ops.extend(pot.iter().map(|(key, moles)| Operator::Add {
+        vessel: VesselId(1),
+        species: SpeciesId::new(key),
+        moles: Moles(*moles),
+        at: None,
+    }));
+    ops.push(Operator::Distil {
+        from: VesselId(1),
+        to: VesselId(2),
+        fraction: Some(fraction),
+        energy: None,
+        stages,
+    });
+    let (bench, events) = bench_with(&ops);
+    let (at, ended) = events
+        .iter()
+        .find_map(|event| match event {
+            Event::Distilled { at, ended, .. } => Some((at.to_celsius(), ended.to_celsius())),
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("{pot:?}: {events:?}"));
+    (bench, at, ended)
+}
+
+/// Steam carries over what boils far above it: two layers keep one boiling
+/// point and one vapour for as long as both are there, whatever their
+/// amounts. Lecat found 84.1 °C and 44.4 mole per cent of toluene.
+#[test]
+fn steam_carries_over_what_does_not_mix_with_water() {
+    let share = |bench: &Bench, key: &str| {
+        let over = moles_in(bench, 2, key);
+        over / (over + moles_in(bench, 2, "water"))
+    };
+    for (water, toluene) in [(5.0, 1.0), (1.0, 1.0), (1.0, 3.0)] {
+        let (bench, at, ended) = cut(&[("water", water), ("toluene", toluene)], 0.1, 1);
+        assert!((at - 84.1).abs() < 1.5, "{at}");
+        assert!((at - ended).abs() < 0.01, "{at} to {ended}");
+        let toluene = share(&bench, "toluene");
+        assert!((toluene - 0.444).abs() < 0.03, "{toluene}");
+    }
+    let (_, at, ended) = cut(&[("water", 5.0), ("toluene", 0.2)], 0.5, 1);
+    assert!((at - 84.1).abs() < 1.5 && (ended - 100.0).abs() < 0.1);
+}
+
+/// A column takes acetone nearly free of water out of a tenth of it, and
+/// 2-propanol no further than its lowest-boiling mixture with water, 68.5
+/// mole per cent of it (Lecat).
+#[test]
+fn a_column_stops_where_vapour_and_liquid_are_alike() {
+    let top = |key: &str| {
+        let (bench, ..) = cut(&[("water", 9.0), (key, 1.0)], 0.02, 20);
+        let over = moles_in(&bench, 2, key);
+        over / (over + moles_in(&bench, 2, "water"))
+    };
+    let (acetone, propanol) = (top("propanone"), top("isopropanol"));
+    assert!(acetone > 0.95, "{acetone}");
+    assert!((propanol - 0.685).abs() < 0.03, "{propanol}");
 }
 
 fn bench_with(ops: &[Operator]) -> (Bench, Vec<Event>) {

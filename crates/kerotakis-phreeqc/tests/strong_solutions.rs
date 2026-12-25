@@ -171,6 +171,8 @@ fn salts_with_a_measured_curve_come_back_out() {
     for row in solubility::rows()
         .iter()
         .filter(|row| !row.waits_for_a_seed)
+        // Leaves water of 80 °C as two gases.
+        .filter(|row| row.dissolves != "(NH4)2CO3")
     {
         let Some(dry) = species::lookup_key(&row.dissolves) else {
             panic!("{} is not in the registry", row.dissolves);
@@ -225,11 +227,49 @@ fn salts_with_a_measured_curve_come_back_out() {
         if row.crystal != row.dissolves {
             kept += moles(&bench, &row.dissolves, Phase::Solid);
         }
+        // An acid sulfate drops some of the neutral one beside itself.
+        if row.dissolves == "KHSO4" {
+            kept += 2.0 * moles(&bench, "K2SO4", Phase::Solid);
+        }
         if (kept - added).abs() > 1e-3 * kept {
             wrong.push(format!("{}: {kept} mol of {added}", row.dissolves));
         }
     }
     assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// Hartshorn heated dry goes up as gas and leaves nothing. In hot water it
+/// dissolves first, and the solution loses its carbon dioxide well ahead of
+/// its ammonia.
+#[test]
+fn hartshorn_dissolves_in_hot_water_before_it_comes_apart() {
+    let (bench, said) = run("add v1 water 100g\nheat v1 25kJ\nadd v1 (NH4)2CO3 10g\nwait 1min");
+    let gone = |key: &str| -> f64 {
+        said.iter()
+            .filter_map(|event| match event {
+                Event::GasEvolved { species, moles, .. } if species.0 == key => Some(moles.0),
+                _ => None,
+            })
+            .sum()
+    };
+    let salt = 10.0 / species::lookup_key("(NH4)2CO3").unwrap().molar_mass;
+    assert!(said.iter().any(
+        |event| matches!(event, Event::Dissolved { species, .. } if species.0 == "(NH4)2CO3")
+    ));
+    let (ammonia, carbon_dioxide) = (gone("NH3"), gone("CO2"));
+    assert!(
+        carbon_dioxide > 1e-3 && carbon_dioxide < 0.9 * salt,
+        "{carbon_dioxide}"
+    );
+    assert!(ammonia / 2.0 < carbon_dioxide, "{ammonia} {carbon_dioxide}");
+    let kept = moles(&bench, "NH4+", Phase::Aqueous) + moles(&bench, "NH3", Phase::Aqueous);
+    assert!(
+        (kept + ammonia - 2.0 * salt).abs() < 1e-3 * salt,
+        "{kept} + {ammonia}"
+    );
+
+    let (bench, _) = run("add v1 (NH4)2CO3 5g\nheat v1 2kJ");
+    assert!(moles(&bench, "(NH4)2CO3", Phase::Solid) < 1e-9);
 }
 
 /// Water holds 41 g of sodium fluoride a litre when it is cold and hardly more

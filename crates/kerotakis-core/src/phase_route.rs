@@ -896,7 +896,7 @@ fn moles_in_phase(vessel: &Vessel, species: &SpeciesId, phase: Phase) -> f64 {
         .sum()
 }
 
-fn withdraw_phase(vessel: &mut Vessel, species: &SpeciesId, phase: Phase, moles: f64) {
+pub(crate) fn withdraw_phase(vessel: &mut Vessel, species: &SpeciesId, phase: Phase, moles: f64) {
     let mut remaining = moles;
     for p in vessel.contents.iter_mut() {
         if &p.species == species && p.phase == phase && remaining > 0.0 {
@@ -910,7 +910,12 @@ fn withdraw_phase(vessel: &mut Vessel, species: &SpeciesId, phase: Phase, moles:
 
 /// Release `moles` of a gas: into the headspace if the vessel owns one,
 /// otherwise across the boundary. Either way the balance notices.
-fn release_gas(vessel: &mut Vessel, species: SpeciesId, moles: Moles, events: &mut Vec<Event>) {
+pub(crate) fn release_gas(
+    vessel: &mut Vessel,
+    species: SpeciesId,
+    moles: Moles,
+    events: &mut Vec<Event>,
+) {
     let id = vessel.id;
     if vessel.retain_gas(species.clone(), moles) {
         events.push(Event::GasContained {
@@ -1604,6 +1609,13 @@ impl PhaseRouteEquilibrator {
         // Latent heat an exothermic change has released and nothing has
         // spent yet.
         let mut pool = 0.0;
+        // Each change pays its own latent heat here. To the solver that
+        // balances the step's reactions, matter that boiled was vapour from
+        // the start, and one that froze a solid.
+        let before = vessel
+            .step_start
+            .is_some()
+            .then(|| (vessel.contents.clone(), events.len()));
         for _ in 0..4 {
             let a = self.condensing(vessel, events, &mut pool);
             let b = self.vaporising(vessel, events, &mut pool);
@@ -1611,6 +1623,20 @@ impl PhaseRouteEquilibrator {
                 break;
             }
             moved = true;
+        }
+        if let (true, Some((before, told)), Some(start)) =
+            (moved, before, vessel.step_start.as_mut())
+        {
+            let mut after = vessel.contents.clone();
+            after.extend(events[told..].iter().filter_map(|event| match event {
+                Event::GasEvolved { species, moles, .. } => Some(crate::vessel::Portion {
+                    species: species.clone(),
+                    moles: *moles,
+                    phase: Phase::Gas,
+                }),
+                _ => None,
+            }));
+            start.rebase(&before, &after);
         }
         spend_pool(vessel, &mut pool, events);
         moved
@@ -1769,10 +1795,32 @@ impl PhaseRouteEquilibrator {
             settle(vessel, &l, l.moles, point, events);
         }
 
+        // Liquids that share a vessel boil together, each by its part in the
+        // vapour; a burning one is left to the flame.
+        let burning = vessel
+            .contents
+            .iter()
+            .any(|p| p.phase == Phase::Liquid && burns_on_ignition(vessel, &p.species.0));
+        let mixture: Vec<&str> = if !burning && crate::co_boiling::boil_together(vessel) {
+            moved |= crate::co_boiling::settle(vessel, pool, events);
+            crate::co_boiling::volatiles(vessel)
+                .into_iter()
+                .map(|liquid| liquid.key)
+                .collect()
+        } else {
+            Vec::new()
+        };
+        // Down to one, it has a boiling point of its own again.
+        let mixture = if mixture.len() > 1 {
+            mixture
+        } else {
+            Vec::new()
+        };
         let mut boiling: Vec<(SpeciesId, f64, f64)> = vessel
             .contents
             .iter()
             .filter(|p| p.phase == Phase::Liquid && p.moles.0 > TRACE)
+            .filter(|p| !mixture.contains(&p.species.0.as_str()))
             .filter_map(|p| {
                 let boiling = boils_at(&p.species.0)?;
                 let latent = vaporisation_enthalpy(&p.species.0)?;

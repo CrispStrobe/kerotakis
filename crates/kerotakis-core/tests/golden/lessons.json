@@ -2602,7 +2602,7 @@
     ]
   },
   "equilibrium-can-run-backward": {
-    "event_count": 13,
+    "event_count": 15,
     "events_sample": [
       "v1: +0.0100 mol acetic acid",
       "v1: +0.0100 mol ethanol",
@@ -2613,7 +2613,9 @@
       "v2: new vessel",
       "v2: +0.0100 mol water",
       "v2: +0.0100 mol ethyl acetate",
+      "v2: two layers — ethyl acetate floating on water; neither takes up more than a little of the other",
       "v2: esterification ran — CH3COOH + C2H5OH ⇌ CH3COOC2H5 + H2O (-3.33 mmol reacted)",
+      "v2: the two layers become one — ethyl acetate and water are now one solution",
       "v2: 25.0 °C → 23.3 °C",
       "v2: heat of mixing absorbed 4.1 J",
       "v2: not yet modelled — a mixed solvent that is mostly organic (water is 33% of the liquid): the shipped activity models assume water as the solvent, and in this dielectric environment their equilibrium constants do not apply, so ionic speciation here is reported uncharacterised"
