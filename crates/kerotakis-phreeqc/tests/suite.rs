@@ -456,6 +456,7 @@ fn all_integration_test_files_are_wired() {
         "open_gas_oxide_species",
         "order_invariance",
         "organic_solids",
+        "own_water",
         "oxalate",
         "oxide_heat",
         "partial_freezing",
