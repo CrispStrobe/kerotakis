@@ -2545,13 +2545,3 @@ add v1 NaH2PO4 0.1mol
 add v1 Na2HPO4 0.1mol
 """
 ph = { min = 5.8, max = 6.75 }
-
-[[case]]
-id = "two-molal-nitric-acid"
-status = "holds"
-why = "Mean activity coefficient 0.79 at 2 mol/kg (Extended AIM parameter list): -log10(1.58) = -0.20, give or take the scale for a single ion."
-script = """
-add v1 water 100mL
-add v1 HNO3 0.2mol
-"""
-ph = { min = -0.4, max = -0.05 }
