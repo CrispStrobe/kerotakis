@@ -184,8 +184,10 @@ pub fn ideal_still_checked(
         stages,
         pressure_kpa,
         bubble_checked,
-        100_000,
-        0.0,
+        Ends {
+            steps: 100_000,
+            spent: 0.0,
+        },
     )
 }
 
@@ -210,8 +212,10 @@ pub fn still_checked(
         stages,
         pressure_kpa,
         |n, models, pressure| bubble_with(n, models, pressure, activities),
-        100_000,
-        SPENT,
+        Ends {
+            steps: 100_000,
+            spent: SPENT,
+        },
     )
 }
 
@@ -234,10 +238,19 @@ fn ideal_still_with_bubble(
         |n, models, pressure| {
             evaluate_bubble(n, models, pressure).ok_or(StillError::PhaseEvaluation)
         },
-        100_000,
-        0.0,
+        Ends {
+            steps: 100_000,
+            spent: 0.0,
+        },
     )
     .ok()
+}
+
+/// When a cut stops: after so many steps, and for one component once no more
+/// than `spent` of what there was of it is left in the pot.
+struct Ends {
+    steps: usize,
+    spent: f64,
 }
 
 // Passing the evaluator explicitly gives unit tests a local cost counter;
@@ -253,8 +266,7 @@ fn still_checked_with_limit(
         &[ConstantLatent],
         f64,
     ) -> Result<(f64, Vec<f64>), StillError>,
-    step_limit: usize,
-    spent: f64,
+    ends: Ends,
 ) -> Result<BatchCut, StillError> {
     if inventory.is_empty()
         || inventory.len() != models.len()
@@ -328,7 +340,7 @@ fn still_checked_with_limit(
     // Completion is relative to the request, never to the starting inventory
     // or an absolute one-kilojoule floor. Compare ratios to avoid an underflowed
     // tolerance for otherwise representable microscopic requests.
-    for _ in 0..step_limit {
+    for _ in 0..ends.steps {
         let removed_total = cut.overhead.iter().sum::<f64>();
         let remaining = budget - removed_total;
         let complete = match take {
@@ -358,7 +370,7 @@ fn still_checked_with_limit(
             // A microscopic positive overhead may leave bulk stock unchanged
             // at its floating-point resolution; the overhead remains explicit.
             for (residual, removed) in pot.iter().zip(&cut.overhead) {
-                if *removed > 0.0 && *residual <= 0.0 && spent == 0.0 {
+                if *removed > 0.0 && *residual <= 0.0 && ends.spent == 0.0 {
                     return Err(StillError::UnrepresentableResidue);
                 }
             }
@@ -406,7 +418,7 @@ fn still_checked_with_limit(
         }
         for i in 0..pot.len() {
             let mut removed = dn * y[i];
-            if pot[i] > 0.0 && pot[i] <= spent * inventory[i] {
+            if pot[i] > 0.0 && pot[i] <= ends.spent * inventory[i] {
                 cut.overhead[i] = inventory[i];
                 cut.energy_kj += pot[i] * models[i].latent_kj_mol;
                 pot[i] = 0.0;

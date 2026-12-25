@@ -36,6 +36,9 @@ Receiver solvents (all via the one generic mechanism): benzene, chloroform, diet
 | acetanilide | benzene | 1.65 | yes | K = 1.65 at 25 °C: Farmer and Warth (1904), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 4, https://archive.org/details/2ndsolubilitieso00seiduoft |
 | acetanilide | chloroform | 7.75 | yes | K = 7.75 at 25 °C: Marden (1914), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 4, https://archive.org/details/2ndsolubilitieso00seiduoft |
 | acetanilide | diethyl_ether | 2.98 | yes | K = 2.98 at 25 °C: Marden (1914), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 4, https://archive.org/details/2ndsolubilitieso00seiduoft |
+| CH3COOH | benzene | 0.014 | yes | K and the pairs from 5 readings from 0.8 to 6.7 mol/L in the water at 25 °C, met within 10 %: Herz and Fischer (1905), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 6, https://archive.org/details/2ndsolubilitieso00seiduoft |
+| formic_acid | benzene | 0.0242 | yes | K = 0.0242 at room temperature: King and Narracott (1909), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 304, https://archive.org/details/2ndsolubilitieso00seiduoft |
+| propanoic_acid | diethyl_ether | 1.97 | yes | K = 1.97 (1.170 g in 100 cc of water, 2.305 in the ether) at 18 °C: de Kolossovsky (1911), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 570, https://archive.org/details/2ndsolubilitieso00seiduoft |
 
 ## I2 hydrocarbon/water K search (2026-11-11)
 

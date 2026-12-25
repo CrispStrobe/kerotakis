@@ -2572,6 +2572,34 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
                 }
             }
         }
+        // "100% in the lower, the rest in the upper" has no rest.
+        Event::Partitioned { vessel, species, fraction_lower }
+            if register.level() < 3 && (*fraction_lower >= 0.995 || *fraction_lower < 0.0005) =>
+        {
+            let slots = [("species", species_name(locale, species)), ("vessel", &vessel.to_string())];
+            match (register.level() == 1, *fraction_lower >= 0.5) {
+                (true, true) => locale.fill(
+                    "event.partitioned.lv1-lower",
+                    "The {species} in {vessel} is now all in the lower layer.",
+                    &slots,
+                ),
+                (true, false) => locale.fill(
+                    "event.partitioned.lv1-upper",
+                    "The {species} in {vessel} is now all in the upper layer.",
+                    &slots,
+                ),
+                (false, true) => locale.fill(
+                    "event.partitioned.lv2-lower",
+                    "{vessel}: {species} is practically all in the lower layer",
+                    &slots,
+                ),
+                (false, false) => locale.fill(
+                    "event.partitioned.lv2-upper",
+                    "{vessel}: {species} is practically all in the upper layer",
+                    &slots,
+                ),
+            }
+        }
         Event::Partitioned { vessel, species, fraction_lower } => match register.level() {
             1 => locale.fill(
                 "event.partitioned.lv1",

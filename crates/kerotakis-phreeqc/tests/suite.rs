@@ -230,6 +230,8 @@ mod particle_census;
 mod pe_authority;
 #[path = "peroxide_medium.rs"]
 mod peroxide_medium;
+#[path = "phenols_and_aniline.rs"]
+mod phenols_and_aniline;
 #[path = "physical_solid_settling.rs"]
 mod physical_solid_settling;
 #[path = "positive_phase_inventory.rs"]
@@ -316,6 +318,8 @@ mod titration_refinement;
 mod transport_effluent_ownership;
 #[path = "transport_feed_triggers.rs"]
 mod transport_feed_triggers;
+#[path = "two_liquids.rs"]
+mod two_liquids;
 #[path = "unknown_water.rs"]
 mod unknown_water;
 #[path = "unsupported_ionic.rs"]
@@ -454,6 +458,7 @@ fn all_integration_test_files_are_wired() {
         "particle_census",
         "pe_authority",
         "peroxide_medium",
+        "phenols_and_aniline",
         "physical_solid_settling",
         "positive_phase_inventory",
         "pourbaix",
@@ -501,6 +506,7 @@ fn all_integration_test_files_are_wired() {
         "titration_refinement",
         "transport_effluent_ownership",
         "transport_feed_triggers",
+        "two_liquids",
         "unknown_water",
         "unsupported_ionic",
         "validity_ceiling",

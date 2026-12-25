@@ -170,6 +170,27 @@
       "k": "2.98",
       "primary_measurement": true,
       "source": "K = 2.98 at 25 °C: Marden (1914), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 4, https://archive.org/details/2ndsolubilitieso00seiduoft"
+    },
+    {
+      "solute": "CH3COOH",
+      "receiver_solvent": "benzene",
+      "k": "0.014",
+      "primary_measurement": true,
+      "source": "K and the pairs from 5 readings from 0.8 to 6.7 mol/L in the water at 25 °C, met within 10 %: Herz and Fischer (1905), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 6, https://archive.org/details/2ndsolubilitieso00seiduoft"
+    },
+    {
+      "solute": "formic_acid",
+      "receiver_solvent": "benzene",
+      "k": "0.0242",
+      "primary_measurement": true,
+      "source": "K = 0.0242 at room temperature: King and Narracott (1909), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 304, https://archive.org/details/2ndsolubilitieso00seiduoft"
+    },
+    {
+      "solute": "propanoic_acid",
+      "receiver_solvent": "diethyl_ether",
+      "k": "1.97",
+      "primary_measurement": true,
+      "source": "K = 1.97 (1.170 g in 100 cc of water, 2.305 in the ether) at 18 °C: de Kolossovsky (1911), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 570, https://archive.org/details/2ndsolubilitieso00seiduoft"
     }
   ],
   "i2_hydrocarbon_k_search": [

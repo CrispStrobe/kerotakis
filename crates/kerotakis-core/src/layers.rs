@@ -528,7 +528,9 @@ pub(crate) fn announce(vessel: &mut Vessel, ionising: bool) -> Vec<Event> {
         match share {
             Ok(Some(share)) => {
                 let fraction_lower = share.fraction_lower(&pair);
-                if share.organic_moles <= crate::OBSERVABLE_MOLES {
+                // Never there is no news; gone back into the water is.
+                let none = share.organic_moles <= crate::OBSERVABLE_MOLES;
+                if none && before.flatten().is_none() {
                     continue;
                 }
                 match before.flatten() {

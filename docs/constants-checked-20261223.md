@@ -386,8 +386,11 @@ Only the uncharged molecule goes over, and carboxylic acids and phenols join in 
 | vanillin | ether | 7.9 | | | Marden 1914 |
 | phthalic | ether | 1.55 | | | Chandler 1908 |
 | acetanilide | benzene, chloroform, ether | 1.65, 7.75, 2.98 | | | Farmer and Warth 1904, Marden 1914 |
+| acetic | benzene | 0.014 | 0.0174 | | Herz and Fischer 1905, up to 6.7 mol/L in the water, within 10 % |
+| formic | benzene | 0.024 | | | King and Narracott 1909 |
+| propionic | ether, 18 °C | 1.97 | | | de Kolossovsky 1911 |
 
-All are in Seidell, 2nd ed. (1919), pp. 4, 137, 447, 482, 483, 491, 592 and 744. K and P are fitted to the readings after taking off what is ionised.
+All are in Seidell, 2nd ed. (1919), pp. 4, 6, 137, 304, 447, 482, 483, 491, 570, 592 and 744. K and P are fitted to the readings after taking off what is ionised.
 
 Not used for the fits:
 

@@ -28,6 +28,9 @@ yields less iodine to hexane than iodide-free water.
 | acetanilide | benzene/water | 1.65 | plain | — | — |
 | acetanilide | chloroform/water | 7.75 | plain | — | — |
 | acetanilide | diethyl_ether/water | 2.98 | plain | — | — |
+| CH3COOH | benzene/water | 0.014 | plain | — | — |
+| formic_acid | benzene/water | 0.0242 | plain | — | — |
+| propanoic_acid | diethyl_ether/water | 1.97 | plain | — | — |
 
 K_D sources (unchanged by this lane):
 
@@ -48,6 +51,9 @@ K_D sources (unchanged by this lane):
 - acetanilide benzene/water: K = 1.65 at 25 °C: Farmer and Warth (1904), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 4, https://archive.org/details/2ndsolubilitieso00seiduoft
 - acetanilide chloroform/water: K = 7.75 at 25 °C: Marden (1914), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 4, https://archive.org/details/2ndsolubilitieso00seiduoft
 - acetanilide diethyl_ether/water: K = 2.98 at 25 °C: Marden (1914), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 4, https://archive.org/details/2ndsolubilitieso00seiduoft
+- CH3COOH benzene/water: K and the pairs from 5 readings from 0.8 to 6.7 mol/L in the water at 25 °C, met within 10 %: Herz and Fischer (1905), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 6, https://archive.org/details/2ndsolubilitieso00seiduoft
+- formic_acid benzene/water: K = 0.0242 at room temperature: King and Narracott (1909), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 304, https://archive.org/details/2ndsolubilitieso00seiduoft
+- propanoic_acid diethyl_ether/water: K = 1.97 (1.170 g in 100 cc of water, 2.305 in the ether) at 18 °C: de Kolossovsky (1911), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 570, https://archive.org/details/2ndsolubilitieso00seiduoft
 
 Typed refusals (EN in code, DE/FR in crates/kerotakis-core/i18n): `not-modeled.aqueous-complex-temperature`, `not-modeled.aqueous-complex-with-solid`.
 

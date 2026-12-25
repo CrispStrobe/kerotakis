@@ -1301,7 +1301,7 @@ pub fn mineral_crosswalk() -> Vec<CrosswalkRow> {
 /// is true and nowhere else, and this is the size of "nowhere else".
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SolubilityGap {
-    /// Solid species in the shipped registry.
+    /// Solid species in the shipped registry, and liquids with a phase.
     pub registry_solids: usize,
     /// Of those, how many are a phase in at least one shipped database.
     pub database_phases: usize,
@@ -1352,7 +1352,12 @@ pub fn solubility_gap() -> SolubilityGap {
                 }),
         )
         .filter(|s| s.standard_phase == Phase::Solid)
-        .count();
+        .count()
+        + rows
+            .iter()
+            .filter_map(|row| species::lookup_key(row.species))
+            .filter(|s| s.standard_phase == Phase::Liquid)
+            .count();
     let with = rows.iter().filter(|r| r.reviewed_solubility).count();
     SolubilityGap {
         registry_solids,
