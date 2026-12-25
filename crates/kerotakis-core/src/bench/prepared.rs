@@ -176,7 +176,10 @@ pub(super) fn freezing_boundary_binds(v: &Vessel) -> bool {
         .contents
         .iter()
         .any(|p| p.species.0 == "water" && p.phase == Phase::Liquid && p.moles.0 > 0.0);
-    if !liquid_water || crate::cryohydrate::floor_k(v).is_some() {
+    if !liquid_water
+        || crate::cryohydrate::floor_k(v).is_some()
+        || crate::freezing_curve::of(v).is_some()
+    {
         return false;
     }
     let (mut t, _) = crate::solve::vessel_transitions(v);

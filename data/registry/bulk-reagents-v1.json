@@ -11,6 +11,7 @@
   "ict-4-1928": "International Critical Tables, vol. IV (1928), J. N. Bronsted, Solubility of salts, p. 240: potassium phosphate 9.1 mol/kg of water at 25 C, public domain, https://archive.org/details/international-critical-tables_1928_4",
   "ict-5-1929": "International Critical Tables, vol. V (1929), Heats of solution of organic substances, Table 1, pp. 148-150, public domain, https://archive.org/details/international-critical-tables_1929_5",
   "ict-5-1929-salts": "F. R. Bichowsky, Thermochemistry, International Critical Tables, vol. V (1929), pp. 169-212, public domain, https://archive.org/details/international-critical-tables_1929_5 . Heats of solution of the hydrates near 18 C; the phosphate's 61 kJ/mol less 14 for its hydrolysis in that solution, from the NBS tables: docs/constants-checked-20261223.md.",
+  "granberg-1999": "R. A. Granberg and A. C. Rasmuson, Solubility of Paracetamol in Pure Solvents, J. Chem. Eng. Data 44 (1999) 1391-1395, doi:10.1021/je990124v: the slope of its solubility in water between 0 and 30 C",
   "seidell-1919": "A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (Van Nostrand, New York, 1919), public domain, https://archive.org/details/2ndsolubilitieso00seiduoft . Temperatures of the single values: docs/constants-checked-20261222.md.",
   "kopp-1865": "Estimate: Kopp's rule (Neumann-Kopp additivity of tabulated atomic heat capacities, H. Kopp, Ann. Chem. Pharm. Suppl. 3 (1864-65) 1, 289), applied at runtime by heat_capacity::kopp_solid_heat_capacity.",
   "chueh-swanson-1973": "Estimate: C. F. Chueh, A. C. Swanson, 'Estimation of liquid heat capacity', Can. J. Chem. Eng. 51 (1973) 596, group contributions CH3 36.82, CH2 30.38, CH 20.92, -COO- 60.67, ring CH2 25.94, ring CH 18.41, Br 37.66 J/(mol K).",
@@ -18,6 +19,8 @@
   "nist-chris-acetates": "Isopropyl acetate. Liquid heat capacity 196.6 J/(mol K) at 298.15 K (Fuchs 1979): NIST Chemistry WebBook, SRD 69, https://webbook.nist.gov/cgi/cbook.cgi?ID=C108214 . Specific gravity 0.874 at 20 C and boiling point 361.7 K: USCG CHRIS manual, sheet IAC, https://cameochemicals.noaa.gov/chris/IAC.pdf . Read as search excerpts, 2026-12-23. The WebBook's melting point (241.85 K) contradicts other handbooks and is not carried.",
   "dibromides": "Densities 1.79 and 1.74 g/cm3: supplier listings, https://www.chemicalbook.com/ChemicalProductProperty_EN_CB2277103.htm and https://chemicalbook.com/ChemicalProductProperty_EN_CB3232628.htm . Melting point of (1,2-dibromoethyl)benzene 346.2 K: NIST Chemistry WebBook, SRD 69, https://webbook.nist.gov/cgi/cbook.cgi?ID=C93527&Mask=4 . Read as search excerpts, 2026-12-24.",
   "icsc": "ILO/WHO International Chemical Safety Cards, density and transitions: potassium oxide 0769, phosphorus pentoxide 0545, sulfur trioxide 1202 (beta form), chromium(VI) oxide 1194, https://chemicalsafety.ilo.org/dyn/icsc/showcard.display?p_card_id=1194&p_version=2&p_lang=en , read 2026-12-25.",
+  "wikipedia-pyrosulfates": "Wikipedia, 'Potassium pyrosulfate' and 'Sodium pyrosulfate', infobox density, melting and decomposition points, read 2026-12-25; secondary quotation.",
+  "wallner-2002": "H. Wallner, W. Preis, H. Gamsjager, Solid-solute phase equilibria in aqueous solutions, Thermochim. Acta 382 (2002) 289-296, doi:10.1016/S0040-6031(01)00754-7: nickel carbonate -713.4 +- 1.6 kJ/mol. The abstract, read as a search excerpt, 2026-12-25.",
   "vogel-flame": "Characteristic flame colour of the cation: G. Svehla, Vogel's Qualitative Inorganic Analysis, 7th ed. (1996), flame tests."
  },
  "species": [
@@ -1782,6 +1785,54 @@
    "database_phases": []
   },
   {
+   "key": "K2CO3·1.5H2O",
+   "name": "potassium carbonate sesquihydrate",
+   "name_de": "Kaliumcarbonat-Sesquihydrat",
+   "name_fr": "carbonate de potassium sesquihydraté",
+   "formula": "K2CO3·1.5H2O",
+   "phase": "solid",
+   "molar_mass": 165.227,
+   "density": 2.16,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -1609.2,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "lilac",
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": 111.0,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "wikipedia-pboh2"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   },
+   "database_phases": []
+  },
+  {
    "key": "KHCO3",
    "name": "potassium hydrogen carbonate",
    "name_de": "Kaliumhydrogencarbonat",
@@ -2175,8 +2226,8 @@
    "phase": "solid",
    "molar_mass": 270.308,
    "density": 2.48,
-   "heat_capacity": 0.0,
-   "formation_enthalpy_kj": null,
+   "heat_capacity": 213.09,
+   "formation_enthalpy_kj": -1916.1,
    "melting_k": null,
    "boiling_k": null,
    "decomposition_k": 373.0,
@@ -2195,9 +2246,12 @@
      "source": "crc-97"
     },
     "heat_capacity": {
-     "tier": "estimated",
-     "source": "kopp-1865",
-     "method": "Kopp's rule from the formula, at runtime"
+     "tier": "secondary_quoted",
+     "source": "nbs-1982"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
     },
     "transitions": {
      "tier": "secondary_quoted",
@@ -2210,6 +2264,102 @@
     "solubility_20c": {
      "tier": "secondary_quoted",
      "source": "crc-97"
+    }
+   },
+   "database_phases": []
+  },
+  {
+   "key": "K2S2O7",
+   "name": "potassium pyrosulfate",
+   "name_de": "Kaliumdisulfat",
+   "name_fr": "pyrosulfate de potassium",
+   "formula": "K2S2O7",
+   "phase": "solid",
+   "molar_mass": 254.309,
+   "density": 2.28,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -1986.6,
+   "melting_k": 598.0,
+   "boiling_k": null,
+   "decomposition_k": 873.0,
+   "flame_colour": "lilac",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "wikipedia-pyrosulfates"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "wikipedia-pyrosulfates"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   },
+   "database_phases": []
+  },
+  {
+   "key": "Na2S2O7",
+   "name": "sodium pyrosulfate",
+   "name_de": "Natriumdisulfat",
+   "name_fr": "pyrosulfate de sodium",
+   "formula": "Na2S2O7",
+   "phase": "solid",
+   "molar_mass": 222.093,
+   "density": 2.658,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -1925.1,
+   "melting_k": 674.0,
+   "boiling_k": null,
+   "decomposition_k": 733.0,
+   "flame_colour": "bright yellow",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "wikipedia-pyrosulfates"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "wikipedia-pyrosulfates"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
     }
    },
    "database_phases": []
@@ -2794,7 +2944,7 @@
    "molar_mass": 228.19,
    "density": 1.98,
    "heat_capacity": 0.0,
-   "formation_enthalpy_kj": null,
+   "formation_enthalpy_kj": -1648.1,
    "melting_k": null,
    "boiling_k": null,
    "decomposition_k": 393.0,
@@ -2816,6 +2966,10 @@
      "tier": "estimated",
      "source": "kopp-1865",
      "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
     },
     "transitions": {
      "tier": "secondary_quoted",
@@ -3059,6 +3213,58 @@
     "solubility_20c": {
      "tier": "secondary_quoted",
      "source": "crc-97"
+    }
+   },
+   "database_phases": []
+  },
+  {
+   "key": "CaCl2·6H2O",
+   "name": "calcium chloride hexahydrate",
+   "name_de": "Calciumchlorid-Hexahydrat",
+   "name_fr": "chlorure de calcium hexahydraté",
+   "formula": "CaCl2·6H2O",
+   "phase": "solid",
+   "molar_mass": 219.068,
+   "density": 1.71,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -2607.9,
+   "melting_k": 303.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "brick red",
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": 74.5,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "wikipedia-pboh2"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     }
    },
    "database_phases": []
@@ -7050,7 +7256,9 @@
      "source": "ict-5-1929"
     }
    },
-   "database_phases": [],
+   "database_phases": [
+    "Phenol(s)"
+   ],
    "dissolution_enthalpy_kj": 10.9
   },
   {
@@ -7168,7 +7376,7 @@
    "decomposition_k": null,
    "flame_colour": null,
    "appearance": "white",
-   "solubility_g_per_100g_20c": 1.4,
+   "solubility_g_per_100g_20c": 1.278,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -7191,10 +7399,17 @@
     },
     "solubility_20c": {
      "tier": "secondary_quoted",
-     "source": "crc-97"
+     "source": "granberg-1999"
+    },
+    "dissolution_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "granberg-1999"
     }
    },
-   "database_phases": []
+   "database_phases": [
+    "Paracetamol(s)"
+   ],
+   "dissolution_enthalpy_kj": 23.2
   },
   {
    "key": "caffeine",
@@ -7291,7 +7506,9 @@
      "source": "ict-5-1929"
     }
    },
-   "database_phases": [],
+   "database_phases": [
+    "Vanillin(s)"
+   ],
    "dissolution_enthalpy_kj": 21.8
   },
   {
@@ -7640,7 +7857,7 @@
    "decomposition_k": null,
    "flame_colour": null,
    "appearance": "white",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 0.06,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -7660,9 +7877,20 @@
     "transitions": {
      "tier": "secondary_quoted",
      "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
+    },
+    "dissolution_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     }
    },
-   "database_phases": []
+   "database_phases": [
+    "2-Naphthol(s)"
+   ],
+   "dissolution_enthalpy_kj": 29.1
   },
   {
    "key": "methyl_acetate",
@@ -9075,7 +9303,9 @@
      "source": "crc-97"
     }
    },
-   "database_phases": []
+   "database_phases": [
+    "Aniline(l)"
+   ]
   },
   {
    "key": "butanone",
@@ -9756,7 +9986,7 @@
    "molar_mass": 118.701,
    "density": 4.39,
    "heat_capacity": 0.0,
-   "formation_enthalpy_kj": null,
+   "formation_enthalpy_kj": -713.4,
    "melting_k": null,
    "boiling_k": null,
    "decomposition_k": null,
@@ -9778,6 +10008,10 @@
      "tier": "estimated",
      "source": "kopp-1865",
      "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "wallner-2002"
     }
    },
    "database_phases": [

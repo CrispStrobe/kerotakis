@@ -15,7 +15,7 @@ binary formats keep the enum) and I2 there is the iodine pool
 | inspect iodine inventory pool | `crates/kerotakis-core/src/iodine_chemistry.rs` | yes |
 | inspect oxidised iodine sum | `crates/kerotakis-core/src/iodine_chemistry.rs` | yes |
 
-Receiver solvents (all via the one generic mechanism): chloroform, diethyl_ether, hexane.
+Receiver solvents (all via the one generic mechanism): benzene, chloroform, diethyl_ether, hexane, toluene.
 
 | solute | receiver | K | primary measurement | source |
 |---|---|---|---|---|
@@ -23,6 +23,22 @@ Receiver solvents (all via the one generic mechanism): chloroform, diethyl_ether
 | I2 | chloroform | 130.0 | yes | K = 130 (molar, 25 °C), the mean of four pairs from 0.034 to 0.34 mol/L in the chloroform, 126 to 135: Herz & Kurzer (1910), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 333, https://archive.org/details/2ndsolubilitieso00seiduoft |
 | caffeine | chloroform | 21.1 | yes | K = 21.1 (equal volumes, room temperature), the mean of three ratios of 0.0456 to 0.0492 in the water: Marden (1914), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 187, https://archive.org/details/2ndsolubilitieso00seiduoft |
 | CH3COOH | diethyl_ether | 0.55 | yes | K = 0.55 (g per 100 mL, 18 °C, 0.37 g in the water; 0.57 at 13 °C, 0.51 at 27 °C, and 0.62 at twice the strength): de Kolossovsky (1911), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 13, https://archive.org/details/2ndsolubilitieso00seiduoft |
+| benzoic_acid | benzene | 1.76 | yes | K and the pairs from 12 readings at 10 and 40 °C, met within 2 %: Hendrixon (1897), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 137, https://archive.org/details/2ndsolubilitieso00seiduoft. Nernst's at 20 °C lie within 6 % |
+| benzoic_acid | chloroform | 2.13 | yes | K and the pairs from 8 readings at 10 and 40 °C, met within 2 %: Hendrixon (1897), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 137, https://archive.org/details/2ndsolubilitieso00seiduoft |
+| salicylic_acid | benzene | 2.89 | yes | K and the pairs from 9 readings at 10 and 40 °C, met within 2 %: Hendrixon (1897), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 592, https://archive.org/details/2ndsolubilitieso00seiduoft |
+| salicylic_acid | chloroform | 2.26 | yes | K and the pairs from 10 readings at 10 and 40 °C, met within 2 %: Hendrixon (1897), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 592, https://archive.org/details/2ndsolubilitieso00seiduoft |
+| phenol | benzene | 2.18 | yes | K and the pairs from 5 readings up to 0.1 mol/L in the water at 20 °C, met within 1 %: Philip and Bramley (1915), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 482, https://archive.org/details/2ndsolubilitieso00seiduoft |
+| phenol | toluene | 1.47 | yes | K and the pairs from 6 readings up to 0.53 mol/L in the water at 25 °C, met within 7 %: Herz and Fischer (1905), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 483, https://archive.org/details/2ndsolubilitieso00seiduoft. Stronger solutions pass far more into the toluene than this |
+| phenol | chloroform | 1.4 | yes | K and the pairs from 5 readings up to 0.44 mol/L in the water at 25 °C, met within 13 %: Herz and Rathmann (1913), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 483, https://archive.org/details/2ndsolubilitieso00seiduoft |
+| vanillin | diethyl_ether | 7.9 | yes | K = 7.9, the mean of three ratios of concentrations at 25 °C, 7.7 to 8.2: Marden (1914), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 744, https://archive.org/details/2ndsolubilitieso00seiduoft. Marden's own coefficients, printed beside them, make 9.3 |
+| naphthol | chloroform | 58.0 | yes | K = 58 at 25 °C: Marden (1914), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 447, https://archive.org/details/2ndsolubilitieso00seiduoft |
+| phthalic_acid | diethyl_ether | 1.55 | yes | K = 1.55 for the acid that is not ionised, the mean of four between 1.50 and 1.57 at 25 °C: Chandler (1908), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 491, https://archive.org/details/2ndsolubilitieso00seiduoft |
+| acetanilide | benzene | 1.65 | yes | K = 1.65 at 25 °C: Farmer and Warth (1904), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 4, https://archive.org/details/2ndsolubilitieso00seiduoft |
+| acetanilide | chloroform | 7.75 | yes | K = 7.75 at 25 °C: Marden (1914), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 4, https://archive.org/details/2ndsolubilitieso00seiduoft |
+| acetanilide | diethyl_ether | 2.98 | yes | K = 2.98 at 25 °C: Marden (1914), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 4, https://archive.org/details/2ndsolubilitieso00seiduoft |
+| CH3COOH | benzene | 0.014 | yes | K and the pairs from 5 readings from 0.8 to 6.7 mol/L in the water at 25 °C, met within 10 %: Herz and Fischer (1905), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 6, https://archive.org/details/2ndsolubilitieso00seiduoft |
+| formic_acid | benzene | 0.0242 | yes | K = 0.0242 at room temperature: King and Narracott (1909), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 304, https://archive.org/details/2ndsolubilitieso00seiduoft |
+| propanoic_acid | diethyl_ether | 1.97 | yes | K = 1.97 (1.170 g in 100 cc of water, 2.305 in the ether) at 18 °C: de Kolossovsky (1911), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 570, https://archive.org/details/2ndsolubilitieso00seiduoft |
 
 ## I2 hydrocarbon/water K search (2026-11-11)
 

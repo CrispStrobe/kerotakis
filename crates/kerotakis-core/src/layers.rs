@@ -17,6 +17,7 @@
 
 use crate::apparatus::{
     aqueous_only_complex, extract, extract_free_solute, partition_coefficient_row,
+    ExtractionResult, PARTITION_COEFFICIENTS,
 };
 use crate::bench::{try_partition_k, PartitionPrediction};
 use crate::immiscible::{self, Organic};
@@ -159,6 +160,199 @@ pub fn try_layers(vessel: &Vessel) -> Result<Option<Layers>, UnifacError> {
     }))
 }
 
+const WATER_PRODUCT: f64 = 1.0e-14;
+
+/// How much of a dissolved solute is the uncharged molecule, the only form that
+/// goes over into an organic liquid.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Undissociated {
+    /// Its share of what is in the water.
+    share: f64,
+    /// Its activity over its concentration: salt drives it out of the water.
+    activity: f64,
+    /// Activities of H+ and OH-, the concentration of the other charges less
+    /// the negative ones, and the sign the solute's own ions carry.
+    protons: f64,
+    hydroxide: f64,
+    others: f64,
+    sign: f64,
+}
+
+impl Undissociated {
+    const WHOLE: Self = Self {
+        share: 1.0,
+        activity: 1.0,
+        protons: 0.0,
+        hydroxide: 0.0,
+        others: 0.0,
+        sign: 0.0,
+    };
+
+    /// From the forms the aqueous engine found in this vessel's water.
+    pub(crate) fn of(vessel: &Vessel, solute: &SpeciesId, organic: &str) -> Self {
+        let row =
+            partition_coefficient_row(solute, &SpeciesId::new(organic), &SpeciesId::new("water"));
+        let (Some(name), Some(solution)) = (
+            row.and_then(|row| row.undissociated),
+            vessel.solution.as_ref(),
+        ) else {
+            return Self::WHOLE;
+        };
+        // "H2(Phthalate)": every form carries the name in the brackets.
+        let stem = name
+            .split_once('(')
+            .and_then(|(_, rest)| rest.strip_suffix(')'))
+            .unwrap_or(name);
+        let forms = || {
+            solution
+                .species
+                .iter()
+                .filter(|form| form.name.contains(stem))
+        };
+        let all: f64 = forms().map(|form| form.molality).sum();
+        if all <= 0.0 {
+            return Self::WHOLE;
+        }
+        let ions: f64 = forms()
+            .filter(|form| form.name != name)
+            .map(|form| form.molality)
+            .sum();
+        let sign = if forms().any(|form| form.name.contains('+')) {
+            1.0
+        } else {
+            -1.0
+        };
+        let molecule = forms().find(|form| form.name == name);
+        let protons = 10f64.powf(-solution.ph);
+        let hydroxide = WATER_PRODUCT / protons;
+        Self {
+            share: molecule.map_or(0.0, |form| form.molality / all),
+            activity: molecule
+                .filter(|form| form.molality > 0.0)
+                .map_or(1.0, |form| form.activity / form.molality),
+            protons,
+            hydroxide,
+            others: hydroxide - protons - sign * ions,
+            sign,
+        }
+    }
+
+    /// Where `moles` stand when the two liquids have come to rest, at the pH
+    /// the water has now.
+    fn settled(
+        &self,
+        moles: f64,
+        aqueous_l: f64,
+        organic_l: f64,
+        k: f64,
+        pairs: f64,
+    ) -> ExtractionResult {
+        if pairs <= 0.0 && self.share >= 1.0 {
+            return extract(moles, aqueous_l, organic_l, k * self.activity);
+        }
+        if self.share <= 0.0 || organic_l <= 0.0 || aqueous_l <= 0.0 {
+            return split(moles, 0.0);
+        }
+        // Of `c` in the molecule: c V_aq / share + V_org (K c + P c²) = moles.
+        let single = k * self.activity;
+        let paired = pairs * self.activity * self.activity;
+        let linear = aqueous_l / self.share + organic_l * single;
+        let square = organic_l * paired;
+        let c = 2.0 * moles / (linear + (linear * linear + 4.0 * square * moles).sqrt());
+        split(moles, organic_l * c * (single + paired * c))
+    }
+
+    /// Shaken `stages` times with fresh portions of `organic_l`. The water
+    /// becomes less acid as an acid leaves it, and the ions still there follow:
+    /// their constant and all other charges stay. `saturated` is the most of the
+    /// molecule that the water holds while some is undissolved.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn shaken_out(
+        &self,
+        moles: f64,
+        aqueous_l: f64,
+        organic_l: f64,
+        k: f64,
+        pairs: f64,
+        saturated: Option<f64>,
+        stages: u32,
+    ) -> ExtractionResult {
+        let single = k * self.activity;
+        let paired = pairs * self.activity * self.activity;
+        let in_water = |c: f64| c * (1.0 + self.ions_per_molecule(c));
+        let over = |c: f64| organic_l * c * (single + paired * c);
+        let mut left = moles;
+        for _ in 0..stages {
+            let held = |c: f64| aqueous_l * in_water(c) + over(c);
+            let (mut low, mut high) = (0.0, left / aqueous_l);
+            if let Some(most) = saturated {
+                high = high.min(most);
+            }
+            if held(high) > left {
+                for _ in 0..60 {
+                    let middle = 0.5 * (low + high);
+                    if held(middle) > left {
+                        high = middle;
+                    } else {
+                        low = middle;
+                    }
+                }
+            }
+            left = (left - over(high)).max(0.0);
+        }
+        split(moles, moles - left)
+    }
+
+    /// Ions per molecule in water that holds `c` of the molecule.
+    fn ions_per_molecule(&self, c: f64) -> f64 {
+        if self.share >= 1.0 || self.share <= 0.0 || c <= 0.0 {
+            return if self.share <= 0.0 {
+                f64::INFINITY
+            } else {
+                0.0
+            };
+        }
+        let now = 1.0 / self.share - 1.0;
+        // `f` is how many times more acid the water is than at the start.
+        let ratio = |f: f64| now * f.powf(self.sign);
+        let charge =
+            |f: f64| self.protons * f - self.hydroxide / f + self.others + self.sign * c * ratio(f);
+        let (mut low, mut high) = (-20.0_f64, 20.0_f64);
+        for _ in 0..60 {
+            let middle = 0.5 * (low + high);
+            if charge(10f64.powf(middle)) > 0.0 {
+                high = middle;
+            } else {
+                low = middle;
+            }
+        }
+        ratio(10f64.powf(low))
+    }
+
+    /// The most of the molecule, mol/L, that this water holds: what it has now
+    /// beside the solid.
+    pub(crate) fn concentration(&self, dissolved: f64, aqueous_l: f64) -> f64 {
+        self.share * dissolved / aqueous_l
+    }
+
+    pub(crate) fn is_all(&self) -> bool {
+        self.share >= 1.0
+    }
+}
+
+fn split(moles: f64, organic_moles: f64) -> ExtractionResult {
+    let organic_moles = organic_moles.clamp(0.0, moles);
+    ExtractionResult {
+        aqueous_moles: moles - organic_moles,
+        organic_moles,
+        efficiency: if moles > 0.0 {
+            organic_moles / moles
+        } else {
+            0.0
+        },
+    }
+}
+
 /// Where `dissolved` moles of `solute` stand between the layers `pair`.
 /// `Ok(None)`: no reviewed distribution coefficient, so it stays where it is
 /// dissolved. An ion never has one.
@@ -202,7 +396,13 @@ pub(crate) fn share_between(
                 1,
             )
         }
-        None => extract(free, pair.aqueous_l, pair.organic_l, k),
+        None => Undissociated::of(vessel, solute, pair.organic).settled(
+            free,
+            pair.aqueous_l,
+            pair.organic_l,
+            k,
+            prediction.pairs_l_per_mol,
+        ),
     }
     .organic_moles;
     Ok(Some(Share {
@@ -213,7 +413,7 @@ pub(crate) fn share_between(
 }
 
 /// Moles of dissolved `solute` in this vessel, wherever it is.
-fn dissolved_moles(vessel: &Vessel, solute: &str) -> f64 {
+pub(crate) fn dissolved_moles(vessel: &Vessel, solute: &str) -> f64 {
     vessel
         .contents
         .iter()
@@ -257,6 +457,29 @@ pub fn capacity_ratio(vessel: &Vessel, solute: &SpeciesId) -> f64 {
     })
 }
 
+/// What the organic layer takes of a molecule at activity `a` in the water,
+/// moles per kilogram of that water: `(single, pairs)` of `single a + pairs a²`.
+/// `None` without layers or without a coefficient that reaches this
+/// temperature. The aqueous engine puts this beside the ionisation.
+pub fn taken_per_kg_of_water(vessel: &Vessel, solute: &str) -> Option<(f64, f64)> {
+    let pair = layers(vessel)?;
+    let prediction = try_partition_k(
+        &SpeciesId::new(solute),
+        &SpeciesId::new(pair.organic),
+        &SpeciesId::new("water"),
+        vessel.temperature.0,
+    )
+    .ok()
+    .flatten()?;
+    let molar = species::lookup_key("water")?.molar_volume_l_per_mol()?;
+    let kg = pair.aqueous_l / molar * crate::constants::WATER_MOLAR_MASS_G_PER_MOL / 1000.0;
+    let ratio = pair.organic_l / pair.aqueous_l;
+    Some((
+        prediction.k_organic_over_aqueous * ratio,
+        prediction.pairs_l_per_mol * ratio * kg / pair.aqueous_l,
+    ))
+}
+
 fn unknown_share(solute: &SpeciesId, pair: &Layers) -> Phrase {
     Phrase::new(
         "not-modeled.unknown-share-between-layers",
@@ -271,18 +494,31 @@ fn unknown_share(solute: &SpeciesId, pair: &Layers) -> Phrase {
 /// Say where each dissolved solute stands between the layers, when that is
 /// news: a share that has not moved by a percent stands and says nothing. A
 /// coefficient that does not reach the vessel's temperature is said once.
-pub(crate) fn announce(vessel: &mut Vessel) -> Vec<Event> {
-    let said = std::mem::take(&mut vessel.layer_shares_said);
+///
+/// Molecules that ionise are spoken of after the aqueous engine has found how
+/// much of them does: `ionising` says which kind this is about.
+pub(crate) fn announce(vessel: &mut Vessel, ionising: bool) -> Vec<Event> {
     let Some(pair) = layers(vessel) else {
+        vessel.layer_shares_said.clear();
         return Vec::new();
     };
     let (organic, water) = (SpeciesId::new(pair.organic), SpeciesId::new("water"));
-    let mut standing: Vec<(SpeciesId, Option<f64>)> = Vec::new();
+    let concerned = |solute: &SpeciesId| {
+        PARTITION_COEFFICIENTS
+            .iter()
+            .any(|row| row.solute == solute.0 && row.undissociated.is_some())
+            == ionising
+    };
+    let (said, mut standing): (Vec<(SpeciesId, Option<f64>)>, Vec<_>) =
+        std::mem::take(&mut vessel.layer_shares_said)
+            .into_iter()
+            .partition(|(solute, _)| concerned(solute));
     let mut events = Vec::new();
     for portion in &vessel.contents {
         let solute = &portion.species;
         if portion.phase != Phase::Aqueous
             || portion.moles.0 <= crate::OBSERVABLE_MOLES
+            || !concerned(solute)
             || standing.iter().any(|(s, _)| s == solute)
         {
             continue;
@@ -292,7 +528,9 @@ pub(crate) fn announce(vessel: &mut Vessel) -> Vec<Event> {
         match share {
             Ok(Some(share)) => {
                 let fraction_lower = share.fraction_lower(&pair);
-                if share.organic_moles <= crate::OBSERVABLE_MOLES {
+                // Never there is no news; gone back into the water is.
+                let none = share.organic_moles <= crate::OBSERVABLE_MOLES;
+                if none && before.flatten().is_none() {
                     continue;
                 }
                 match before.flatten() {

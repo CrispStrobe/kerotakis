@@ -15,8 +15,10 @@ fn an_exhausted_integration_limit_is_distinct_from_phase_failure() {
         1,
         101.325,
         bubble_checked,
-        0,
-        0.0,
+        Ends {
+            steps: 0,
+            spent: 0.0,
+        },
     );
     assert!(matches!(result, Err(StillError::IntegrationLimit)));
 }

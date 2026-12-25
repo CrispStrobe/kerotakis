@@ -17,61 +17,109 @@ use crate::species::{Phase, SpeciesId};
 use crate::units::{Kelvin, Moles};
 use crate::vessel::Vessel;
 
-/// Where one salt and ice are both in equilibrium with the solution.
+/// Where one solute and ice are both in equilibrium with the solution.
 #[derive(Debug, Clone, Copy)]
 pub struct Cryohydrate {
-    /// The crystal that forms beside the ice.
+    /// The crystal that forms beside the ice; a hydrate takes its water along.
     pub salt: &'static str,
     pub kelvin: f64,
-    /// Salt in the liquid there, mol per kg of water.
+    /// Dry solute in the liquid there, mol per kg of water.
     pub molality: f64,
     pub source: &'static str,
 }
 
 const MARION: &str = "Linke 1965, in G. M. Marion et al., Icarus 2012, 220, 932";
 const SEIDELL: &str = "A. Seidell, Solubilities, 2nd ed., New York 1919";
+const ICT: &str = "International Critical Tables, vol. IV, New York 1928, pp. 254-263";
+
+const DEF: &str = "diesel exhaust fluid, ISO 22241 strength, as its makers state it";
+
+const fn row(salt: &'static str, kelvin: f64, molality: f64, source: &'static str) -> Cryohydrate {
+    Cryohydrate {
+        salt,
+        kelvin,
+        molality,
+        source,
+    }
+}
+
+/// The International Critical Tables print the strength at the lowest point
+/// and the lowering for each mol/kg of it.
+const fn ict(salt: &'static str, molality: f64, lowering_per_molal: f64) -> Cryohydrate {
+    row(salt, 273.15 - molality * lowering_per_molal, molality, ICT)
+}
 
 pub const CRYOHYDRATES: &[Cryohydrate] = &[
-    Cryohydrate {
-        salt: "NH4Cl",
-        kelvin: 257.79,
-        molality: 4.58,
-        source: MARION,
-    },
-    Cryohydrate {
-        salt: "NH4NO3",
-        kelvin: 256.35,
-        molality: 9.20,
-        source: MARION,
-    },
-    Cryohydrate {
-        salt: "(NH4)2SO4",
-        kelvin: 254.15,
-        molality: 5.00,
-        source: MARION,
-    },
+    row("NH4Cl", 257.79, 4.58, MARION),
+    row("NH4NO3", 256.35, 9.20, MARION),
+    row("(NH4)2SO4", 254.15, 5.00, MARION),
     // -11 C, 24.6 g per 100 g of water, read to the degree.
-    Cryohydrate {
-        salt: "KCl",
-        kelvin: 262.15,
-        molality: 3.300,
-        source: SEIDELL,
-    },
+    row("KCl", 262.15, 3.300, SEIDELL),
     // Jones 1908: -2.8 C, 11.62 g per 100 g of water.
-    Cryohydrate {
-        salt: "KNO3",
-        kelvin: 270.35,
-        molality: 1.149,
-        source: SEIDELL,
-    },
+    row("KNO3", 270.35, 1.149, SEIDELL),
     // -11.35 C, 54.54 g per 100 g of water.
-    Cryohydrate {
-        salt: "K2CrO4",
-        kelvin: 261.80,
-        molality: 2.809,
-        source: SEIDELL,
-    },
+    row("K2CrO4", 261.80, 2.809, SEIDELL),
+    ict("NH4SCN", 9.38, 2.69),
+    ict("Pb(NO3)2", 1.061, 2.4),
+    ict("Pb(CH3COO)2·3H2O", 0.674, 2.08),
+    ict("ZnSO4·7H2O", 2.314, 2.83),
+    ict("Zn(NO3)2·6H2O", 3.43, 8.45),
+    ict("chalcanthite", 0.846, 1.692),
+    ict("Cu(NO3)2·3H2O", 3.0, 8.0),
+    ict("AgNO3", 5.24, 1.393),
+    ict("FeSO4·7H2O", 0.983, 1.856),
+    ict("CoCl2·6H2O", 2.43, 9.26),
+    ict("cobalt_nitrate_hexahydrate", 3.57, 7.29),
+    ict("NiSO4·6H2O", 1.676, 2.48),
+    ict("Ni(NO3)2·6H2O", 3.46, 7.8),
+    ict("Al2(SO4)3·18H2O", 0.878, 4.56),
+    ict("H3BO3", 0.376, 2.02),
+    ict("bischofite", 2.94, 11.4),
+    ict("epsomite", 1.636, 2.38),
+    ict("Mg(NO3)2·6H2O", 3.57, 8.1),
+    ict("CaCl2·6H2O", 4.325, 11.79),
+    ict("Ca(NO3)2·4H2O", 4.578, 6.27),
+    ict("Sr(OH)2·8H2O", 0.0371, 2.7),
+    ict("SrCl2·6H2O", 2.24, 8.35),
+    ict("Sr(NO3)2", 1.533, 3.78),
+    ict("Ba(OH)2·8H2O", 0.098, 5.1),
+    ict("BaCl2·2H2O", 1.346, 5.57),
+    ict("Ba(NO3)2", 0.214, 3.74),
+    ict("NaCl", 5.2, 4.061),
+    ict("NaBr", 6.56, 4.27),
+    ict("NaI", 4.27, 7.4),
+    ict("Na2SO3", 0.992, 3.54),
+    ict("Na2SO4·10H2O", 0.282, 3.89),
+    ict("Na2S2O3·5H2O", 2.71, 4.05),
+    ict("NaNO2", 9.54, 1.62),
+    ict("NaNO3", 7.35, 2.375),
+    ict("Na2HPO4·12H2O", 0.104, 4.53),
+    ict("Na2CO3·10H2O", 0.595, 3.53),
+    ict("NaCH3COO·3H2O", 3.7, 4.86),
+    ict("KBr", 3.836, 3.285),
+    ict("KI", 6.58, 3.5),
+    ict("K2SO4", 0.402, 3.79),
+    ict("KNO2", 29.92, 1.056),
+    ict("K2CO3·1.5H2O", 4.74, 7.7),
+    ict("KSCN", 10.4, 3.0),
+    ict("KMnO4", 0.19, 3.05),
+    ict("K4Fe(CN)6", 0.363, 4.52),
+    ict("K2Cr2O7", 0.153, 4.12),
+    ict("citric_acid", 4.7, 2.6),
+    // The tables end before the crystals come; their course is run on to where
+    // it meets the solubility, which is run on below 0 C as it was going.
+    ict("sucrose", 4.80, 2.86),
+    ict("glucose", 2.54, 2.00),
+    ict("tartaric_acid", 6.53, 2.52),
+    ict("NaHCO3", 0.79, 2.95),
+    ict("KHCO3", 2.02, 2.68),
+    // 32.5 % by weight, the mixture sold for diesel exhausts because it is the
+    // last to freeze: 12 F.
+    row("urea", 262.04, 8.02, DEF),
 ];
+
+/// Share of something else beside the solute that is not counted.
+const FOREIGN: f64 = 0.02;
 
 fn water(vessel: &Vessel, phase: Phase) -> f64 {
     amount(vessel, "water", phase)
@@ -90,10 +138,50 @@ fn priced(row: &Cryohydrate) -> bool {
     crate::crystallisation::dissolution_enthalpy_kj(row.salt).is_some()
 }
 
-/// The row of the only salt in this solution, and what it holds of it.
+/// Waters bound by one mole of the crystal.
+fn waters(row: &Cryohydrate) -> f64 {
+    crate::solubility::crystal_water(row.salt)
+}
+
+/// A formula without its crystal water.
+fn dry(salt: &str) -> Option<&'static str> {
+    let formula = crate::species::lookup_key(salt)?.formula;
+    Some(formula.split_once('·').map_or(formula, |(dry, _)| dry))
+}
+
+/// The two ions a salt comes apart into, with the number of each in a formula
+/// unit: carbonate as carbonate, whatever the water then makes of it.
+pub fn ions_of_salt(salt: &str) -> Option<Vec<(SpeciesId, f64)>> {
+    dry(salt).and_then(Solute::dissociated)
+}
+
+/// What the crystals of a row go into solution as: ions, or the molecule.
+fn ions_of(row: &Cryohydrate) -> Vec<(SpeciesId, f64)> {
+    ions_of_salt(row.salt).unwrap_or_else(|| vec![(SpeciesId::new(row.salt), 1.0)])
+}
+
+/// What the solution holds of a row's solute, if it holds nothing else: the
+/// ions of a salt, or the molecule itself.
+fn solute(vessel: &Vessel, row: &Cryohydrate) -> Option<Solute> {
+    Solute::of_formula(vessel, dry(row.salt)?, 0.0).or_else(|| {
+        let units = amount(vessel, row.salt, Phase::Aqueous);
+        let dissolved: f64 = vessel
+            .contents
+            .iter()
+            .filter(|p| p.phase == Phase::Aqueous)
+            .map(|p| p.moles.0)
+            .sum();
+        (dissolved - units <= FOREIGN * units).then(|| Solute {
+            units,
+            ions: vec![(SpeciesId::new(row.salt), 1.0)],
+        })
+    })
+}
+
+/// The row of the only solute in this solution, and what it holds of it.
 fn of(vessel: &Vessel) -> Option<(&'static Cryohydrate, Solute)> {
     CRYOHYDRATES.iter().find_map(|row| {
-        let solute = Solute::of(vessel, row.salt, 0.0)?;
+        let solute = solute(vessel, row)?;
         (solute.units > 0.0 && priced(row)).then_some((row, solute))
     })
 }
@@ -103,14 +191,20 @@ fn frozen(vessel: &Vessel) -> Option<&'static Cryohydrate> {
     let row = CRYOHYDRATES
         .iter()
         .find(|row| amount(vessel, row.salt, Phase::Solid) > 0.0 && priced(row))?;
-    vessel
+    let foreign: f64 = vessel
         .contents
         .iter()
-        .all(|p| {
-            p.moles.0 <= 1e-12
-                || (p.phase == Phase::Solid && (p.species.0 == "water" || p.species.0 == row.salt))
+        .filter(|p| {
+            !(p.phase == Phase::Solid && (p.species.0 == "water" || p.species.0 == row.salt))
         })
-        .then_some(row)
+        .map(|p| p.moles.0)
+        .sum();
+    (foreign <= 1e-5 * amount(vessel, row.salt, Phase::Solid)).then_some(row)
+}
+
+/// Whether this is a solution of one salt that has frozen altogether.
+pub fn is_frozen_solid(vessel: &Vessel) -> bool {
+    water(vessel, Phase::Solid) > 0.0 && frozen(vessel).is_some()
 }
 
 /// The temperature this solution cannot go below while any of it is liquid.
@@ -119,6 +213,39 @@ pub fn floor_k(vessel: &Vessel) -> Option<f64> {
         return None;
     }
     of(vessel).map(|(row, _)| row.kelvin)
+}
+
+/// What the freezing of this solution goes by: the activity of its water with
+/// `particles` of them per kilogram, as a speciation or Raoult's law has it,
+/// led to what is measured. That is a whole freezing curve or the lowest point
+/// alone, or neither. Returns the particle molality the activity then goes
+/// with.
+pub fn guide(
+    vessel: &Vessel,
+    activity: crate::states::SolventActivity,
+    particles: f64,
+) -> (crate::states::SolventActivity, f64) {
+    let liquid = water(vessel, Phase::Liquid) * WATER_MOLAR_MASS_KG_PER_MOL;
+    if liquid <= 0.0 {
+        return (activity, particles);
+    }
+    let lowest = of(vessel);
+    let (activity, particles) = if let Some((curve, molality)) = crate::freezing_curve::of(vessel) {
+        (crate::states::SolventActivity::along(curve), molality)
+    } else {
+        let mingled = crate::freezing_curve::mingled(vessel);
+        // Dissolved, but no speciation has counted it: each ion is one.
+        let uncounted = lowest.as_ref().filter(|_| particles <= 0.0);
+        let more = uncounted.map_or(0.0, |(row, solute)| {
+            solute.units * ions_of(row).iter().map(|(_, n)| n).sum::<f64>() / liquid
+        }) + mingled;
+        (activity.with_unspeciated(particles, more), particles + more)
+    };
+    let activity = lowest.map_or(activity, |(row, solute)| {
+        let more = row.molality * liquid / solute.units;
+        activity.freezing_down_to(particles, more, row.kelvin)
+    });
+    (activity, particles)
 }
 
 /// The salt that stands beside ice and solution at their common point, to
@@ -143,10 +270,16 @@ pub fn settled(vessel: &Vessel) -> bool {
 }
 
 /// Whether solid salt beside this solution stays solid while the solution is
-/// speciated. A heat within that step moves the temperature a little; the ice
-/// answers it, not the salt alone.
+/// speciated. A heat within that step moves the temperature, the less liquid
+/// there is the more; where there is ice, the ice answers it, not the salt
+/// alone.
 pub fn holds_solid(vessel: &Vessel, salt: &str) -> bool {
-    standing(vessel, 0.05) == Some(salt)
+    let answers = if water(vessel, Phase::Solid) > 0.0 {
+        f64::INFINITY
+    } else {
+        0.05
+    };
+    standing(vessel, answers) == Some(salt)
 }
 
 /// What froze or crystallised; negative what melted or dissolved.
@@ -159,8 +292,8 @@ pub struct Settled {
 }
 
 /// Heat one mole of the salt gives back when it crystallises at the lowest
-/// point, J: its heat of solution at 25 C and what solid and solute differ by
-/// in warming from there.
+/// point, J: its heat of solution at 25 C and what solid and solute, with the
+/// water the crystal binds, differ by in warming from there.
 fn heat_of_crystal(row: &Cryohydrate, ions: &[(SpeciesId, f64)]) -> Option<f64> {
     let warming = |key: &SpeciesId, phase| {
         crate::species::lookup(key).map_or(0.0, |data| {
@@ -170,9 +303,92 @@ fn heat_of_crystal(row: &Cryohydrate, ions: &[(SpeciesId, f64)]) -> Option<f64> 
     let solute: f64 = ions
         .iter()
         .map(|(ion, count)| count * warming(ion, Phase::Aqueous))
-        .sum();
+        .sum::<f64>()
+        + waters(row) * warming(&SpeciesId::new("water"), Phase::Liquid);
     let dissolving = crate::crystallisation::dissolution_enthalpy_kj(row.salt)?;
     Some(1000.0 * dissolving + warming(&SpeciesId::new(row.salt), Phase::Solid) - solute)
+}
+
+/// What the last liquid holds of the salt in another form goes into the
+/// crystals too: an acid's ion with the hydrogen it took from the water, and
+/// the carbonate and carbon dioxide that hydrogencarbonate turns into. Returns
+/// the heat this gives back, J.
+fn gather_the_rest(
+    vessel: &mut Vessel,
+    row: &Cryohydrate,
+    solute: &Solute,
+    crystal: f64,
+    fusion: f64,
+) -> f64 {
+    let [(metal, metals), (anion, anions)] = &solute.ions[..] else {
+        return 0.0;
+    };
+    if water(vessel, Phase::Liquid) > 0.0 {
+        return 0.0;
+    }
+    let formula =
+        |key: &str| crate::stoich::parse_formula(crate::species::lookup_key(key)?.formula).ok();
+    let Some(bare) = formula(&anion.0) else {
+        return 0.0;
+    };
+    let mut protonated = bare.counts.clone();
+    *protonated.entry("H".to_string()).or_default() += 1.0;
+    let with_hydrogen = vessel.contents.iter().find(|p| {
+        p.phase == Phase::Aqueous
+            && formula(&p.species.0)
+                .is_some_and(|f| f.counts == protonated && f.charge == bare.charge + 1.0)
+    });
+    // Two forms, the anions and the water one of each makes. OH- is booked as
+    // base.
+    let (one, other, made, wet) = if anion.0 == "HCO3-" {
+        ("CO2(aq)".to_string(), "CO3-2", 2.0, -1.0)
+    } else if let Some(acid) = with_hydrogen {
+        (acid.species.0.clone(), "OH-", 1.0, 1.0)
+    } else {
+        return 0.0;
+    };
+    let booked = if other == "OH-" {
+        crate::species::BASE_EQUIVALENTS
+    } else {
+        other
+    };
+    let kj = |key: &str, phase| crate::formation::enthalpy_kj(key, phase);
+    let (Some(a), Some(b), Some(ion), Some(w)) = (
+        kj(&one, Phase::Aqueous),
+        kj(other, Phase::Aqueous),
+        kj(&anion.0, Phase::Aqueous),
+        kj("water", Phase::Liquid),
+    ) else {
+        return 0.0;
+    };
+    let units = made / anions;
+    let moles = amount(vessel, &one, Phase::Aqueous)
+        .min(amount(vessel, booked, Phase::Aqueous))
+        .min(amount(vessel, &metal.0, Phase::Aqueous) / (units * metals));
+    // Water made, less what the crystals bind.
+    let ice = wet - units * waters(row);
+    if moles <= 0.0 || -ice * moles > water(vessel, Phase::Solid) {
+        return 0.0;
+    }
+    for (key, each) in [(&one[..], 1.0), (booked, 1.0), (&metal.0, units * metals)] {
+        vessel.withdraw_phase(&SpeciesId::new(key), Moles(each * moles), Phase::Aqueous);
+    }
+    let solvent = SpeciesId::new("water");
+    if ice < 0.0 {
+        vessel.withdraw_phase(&solvent, Moles(-ice * moles), Phase::Solid);
+    } else {
+        vessel.deposit(solvent, Moles(ice * moles), Phase::Solid);
+    }
+    vessel.deposit(SpeciesId::new(row.salt), Moles(units * moles), Phase::Solid);
+    moles * (1000.0 * (a + b - made * ion - wet * w) + units * crystal + ice * fusion)
+}
+
+/// Moles that freeze or crystallise, and whether something was used up on the
+/// way, so that the temperature moves on past the point.
+struct Extent {
+    ice: f64,
+    salt: f64,
+    used_up: bool,
 }
 
 /// Bring a solution of one salt back to its lowest point: from below, paid for
@@ -190,36 +406,104 @@ pub fn settle(vessel: &mut Vessel, freezes_at: impl Fn(f64) -> f64) -> Option<Se
             row,
             Solute {
                 units: 0.0,
-                ions: vec![(SpeciesId::new(row.salt), 1.0)],
+                ions: ions_of(row),
             },
         )
     };
+    let fusion = crate::water_fusion::enthalpy_down_to(row.kelvin, row.kelvin)?;
+    let crystal = heat_of_crystal(row, &solute.ions)?;
+    // Heats at 25 C, the zero of what warming a vessel takes.
+    let standard = Kelvin::STANDARD.0;
+    let warmed = |v: &Vessel| v.energy_between(standard, v.temperature.0) + v.excess_enthalpy_j;
+    let warming = |phase| {
+        crate::species::lookup_key("water").map_or(0.0, |data| {
+            crate::states::enthalpy_between(data, phase, row.kelvin, standard)
+        })
+    };
+    let melting = fusion + warming(Phase::Liquid) - warming(Phase::Solid);
+    let dissolving = 1000.0 * crate::crystallisation::dissolution_enthalpy_kj(row.salt)?;
+
+    // What crystallising has to give back; negative: what there is to spend.
+    let mut owed = vessel.energy_between(vessel.temperature.0, row.kelvin);
+    let before = warmed(vessel);
+    let accuracy = 1e-9 * owed.abs();
+    // The heat of a crystal is that of its ions in much water. A strong
+    // solution takes a little less to warm, and the balance is with that one.
+    const ROUNDS: usize = 12;
+    let mut done = None;
+    for _ in 0..ROUNDS {
+        let extent = extent(vessel, row, &solute, [fusion, crystal], owed, &freezes_at)?;
+        let mut trial = vessel.clone();
+        let gathered = crystallise(&mut trial, row, &solute, &extent, [melting, dissolving]);
+        trial.temperature = Kelvin(row.kelvin);
+        // What a strong solution holds back goes off with the salt.
+        if let Some(heat) = crate::hmix::settled_heat(&trial) {
+            trial.set_solution_heat(heat);
+        }
+        let released = extent.ice * melting + extent.salt * dissolving + gathered;
+        let too_much = before + released - warmed(&trial);
+        let used_up = extent.used_up;
+        done = Some((trial, extent, too_much));
+        if used_up || too_much.abs() <= accuracy {
+            break;
+        }
+        owed -= too_much;
+    }
+    let (mut trial, extent, rest) = done?;
+    // One of them was used up; the rest of the heat goes past the point.
+    if extent.used_up {
+        trial.temperature = Kelvin(trial.temperature_after_from(row.kelvin, rest).max(0.0));
+    }
+    *vessel = trial;
+    Some(Settled {
+        salt: row.salt,
+        floor_k: row.kelvin,
+        ice_mol: extent.ice,
+        salt_mol: extent.salt,
+    })
+}
+
+/// How much ice and salt it takes to give back `owed`, with the heats of ice
+/// and of the crystals at the lowest point.
+fn extent(
+    vessel: &Vessel,
+    row: &Cryohydrate,
+    solute: &Solute,
+    [fusion, crystal]: [f64; 2],
+    owed: f64,
+    freezes_at: &impl Fn(f64) -> f64,
+) -> Option<Extent> {
+    let liquid = water(vessel, Phase::Liquid);
     let ice_there = water(vessel, Phase::Solid);
     let salt_there = amount(vessel, row.salt, Phase::Solid);
-    let fusion = crate::water_fusion::enthalpy_at(row.kelvin)?;
-    let crystal = heat_of_crystal(row, &solute.ions)?;
-    // Salt per mole of water in the last liquid.
+    // Salt per mole of water in the last liquid, and per mole of ice that
+    // forms beside the crystals.
     let ratio = row.molality * WATER_MOLAR_MASS_KG_PER_MOL;
-    // What crystallising has to give back; negative: what there is to spend.
-    let owed = vessel.energy_between(vessel.temperature.0, row.kelvin);
-    if !(owed != 0.0 && fusion > 0.0 && crystal > 0.0) {
+    let binds = waters(row);
+    let free = 1.0 - ratio * binds;
+    if free <= 0.0 {
+        return None;
+    }
+    let beside = ratio / free;
+    // What a mole of ice and the crystals beside it give back together.
+    let both = fusion + beside * crystal;
+    if !(owed != 0.0 && fusion > 0.0 && both > 0.0) {
         return None;
     }
     let (ice, salt) = if owed < 0.0 {
-        let melts = (-owed / (fusion + ratio * crystal))
-            .min(ice_there)
-            .min(salt_there / ratio);
+        let melts = (-owed / both).min(ice_there).min(salt_there / beside);
         if melts <= 0.0 {
             return None;
         }
-        (-melts, -ratio * melts)
+        (-melts, -beside * melts)
     } else {
         if liquid <= 0.0 {
             return None;
         }
-        // salt - x = ratio * (liquid - ice), and ice * fusion + x * crystal = owed.
-        let surplus = solute.units - ratio * liquid;
-        let ice_first = (-surplus / ratio).max(0.0);
+        // salt - x = ratio * (liquid - ice - binds * x), and
+        // ice * fusion + x * crystal = owed.
+        let surplus = (solute.units - ratio * liquid) / free;
+        let ice_first = (-surplus / beside).max(0.0);
         if owed <= ice_first * fusion {
             let ice = owed / fusion;
             if freezes_at(ice) > row.kelvin {
@@ -229,48 +513,79 @@ pub fn settle(vessel: &mut Vessel, freezes_at: impl Fn(f64) -> f64) -> Option<Se
         } else if owed <= surplus.max(0.0) * crystal {
             (0.0, owed / crystal)
         } else {
-            let ice = (owed - surplus * crystal) / (fusion + ratio * crystal);
-            (ice.min(liquid), surplus + ratio * ice)
+            let ice = (owed - surplus * crystal) / both;
+            (ice, surplus + beside * ice)
         }
     };
+    // No more crystals than there is salt, and water to go into them.
     let salt = salt.clamp(-salt_there, solute.units);
-    let left = owed - ice * fusion - salt * crystal;
-
-    let turn = |vessel: &mut Vessel, key: &SpeciesId, moles: f64, from: Phase, to: Phase| {
-        let (from, to) = if moles < 0.0 { (to, from) } else { (from, to) };
-        vessel.withdraw_phase(key, Moles(moles.abs()), from);
-        vessel.deposit(key.clone(), Moles(moles.abs()), to);
+    let salt = if binds > 0.0 {
+        salt.min(liquid / binds)
+    } else {
+        salt
     };
-    turn(
-        vessel,
-        &SpeciesId::new("water"),
-        ice,
-        Phase::Liquid,
-        Phase::Solid,
-    );
-    let crystals = SpeciesId::new(row.salt);
-    if salt > 0.0 {
-        vessel.deposit(crystals, Moles(salt), Phase::Solid);
-        for (ion, count) in &solute.ions {
-            vessel.withdraw_phase(ion, Moles(salt * count), Phase::Aqueous);
+    let ice = ice.min(liquid - binds * salt.max(0.0));
+    // The last drop: no rounding is left liquid.
+    let last = |amount: f64, of: f64| {
+        if (of - amount).abs() < 1e-9 * of {
+            of
+        } else {
+            amount
         }
-    } else if salt < 0.0 {
+    };
+    let salt = if ice > 0.0 {
+        last(salt, solute.units)
+    } else {
+        salt
+    };
+    let ice = last(ice, liquid - binds * salt.max(0.0));
+    let left = owed - ice * fusion - salt * crystal;
+    Some(Extent {
+        ice,
+        salt,
+        used_up: left.abs() > 1e-9 * owed.abs(),
+    })
+}
+
+/// Move the matter. Returns the heat of what else went into the crystals, with
+/// the heats of melting and dissolving at 25 C, J.
+fn crystallise(
+    vessel: &mut Vessel,
+    row: &Cryohydrate,
+    solute: &Solute,
+    extent: &Extent,
+    [melting, dissolving]: [f64; 2],
+) -> f64 {
+    let (ice, salt) = (extent.ice, extent.salt);
+    let binds = waters(row);
+    let liquid = water(vessel, Phase::Liquid);
+    let solvent = SpeciesId::new("water");
+    let crystals = SpeciesId::new(row.salt);
+    let ions = solute.ions.iter();
+    if salt < 0.0 {
         vessel.withdraw_phase(&crystals, Moles(-salt), Phase::Solid);
-        for (ion, count) in &solute.ions {
+        vessel.deposit(solvent.clone(), Moles(-salt * binds), Phase::Liquid);
+        for (ion, count) in ions {
             vessel.deposit(ion.clone(), Moles(-salt * count), Phase::Aqueous);
         }
+    } else {
+        vessel.deposit(crystals, Moles(salt), Phase::Solid);
+        vessel.withdraw_phase(&solvent, Moles(salt * binds), Phase::Liquid);
+        for (ion, count) in ions {
+            vessel.withdraw_phase(ion, Moles(salt * count), Phase::Aqueous);
+        }
     }
-    vessel.temperature = Kelvin(row.kelvin);
-    // One of them was used up; the rest of the heat goes past the point.
-    if left.abs() > 1e-9 * owed.abs() {
-        vessel.temperature = Kelvin(vessel.temperature_after_from(row.kelvin, -left).max(0.0));
-    }
-    Some(Settled {
-        salt: row.salt,
-        floor_k: row.kelvin,
-        ice_mol: ice,
-        salt_mol: salt,
-    })
+    let (from, to) = if ice < 0.0 {
+        (Phase::Solid, Phase::Liquid)
+    } else {
+        (Phase::Liquid, Phase::Solid)
+    };
+    vessel.withdraw_phase(&solvent, Moles(ice.abs()), from);
+    vessel.deposit(solvent, Moles(ice.abs()), to);
+    vessel
+        .contents
+        .retain(|p| p.phase == Phase::Solid || p.moles.0 > 1e-12 * liquid);
+    gather_the_rest(vessel, row, solute, dissolving, melting)
 }
 
 #[cfg(test)]
@@ -289,8 +604,8 @@ mod tests {
 
     /// Enthalpy above the elements in solution at 25 C, J.
     fn enthalpy(v: &Vessel, row: &Cryohydrate, ions: &[(SpeciesId, f64)]) -> f64 {
-        let fusion = crate::water_fusion::enthalpy_at(row.kelvin).unwrap();
-        v.energy_between(row.kelvin, v.temperature.0)
+        let fusion = crate::water_fusion::enthalpy_down_to(row.kelvin, row.kelvin).unwrap();
+        v.energy_between(row.kelvin, v.temperature.0) + v.solution_heat().at(row.kelvin)
             - water(v, Phase::Solid) * fusion
             - amount(v, row.salt, Phase::Solid) * heat_of_crystal(row, ions).unwrap()
     }
@@ -303,8 +618,29 @@ mod tests {
                 "{}",
                 row.salt
             );
-            assert!((240.0..273.0).contains(&row.kelvin), "{}", row.salt);
-            assert!(row.molality > 1.0, "{}", row.salt);
+            assert!((205.0..273.1).contains(&row.kelvin), "{}", row.salt);
+            // Crystals that bind all the water leave none to freeze.
+            let bound = row.molality * WATER_MOLAR_MASS_KG_PER_MOL * waters(row);
+            assert!((0.0..0.9).contains(&bound), "{}: {bound}", row.salt);
+        }
+    }
+
+    /// Only a molecule goes back into the water as it is; a hydrate that did
+    /// would bring its water twice.
+    #[test]
+    fn every_salt_comes_apart_into_ions() {
+        for row in CRYOHYDRATES {
+            let ions = ions_of(row);
+            let molecule = [
+                "H3BO3",
+                "citric_acid",
+                "sucrose",
+                "glucose",
+                "tartaric_acid",
+                "urea",
+            ]
+            .contains(&row.salt);
+            assert_eq!(ions.len(), if molecule { 1 } else { 2 }, "{}", row.salt);
         }
     }
 
@@ -321,6 +657,7 @@ mod tests {
         let row = &CRYOHYDRATES[1];
         assert_eq!(row.salt, "NH4NO3");
         let mut v = vessel(&start, 222.0);
+        v.set_solution_heat(crate::hmix::settled_heat(&v).unwrap());
         let ions = of(&v).unwrap().1.ions;
         let before = enthalpy(&v, row, &ions);
         let done = settle(&mut v, |_| f64::NEG_INFINITY).unwrap();

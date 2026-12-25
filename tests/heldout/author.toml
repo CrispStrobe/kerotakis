@@ -2400,3 +2400,84 @@ wait 10min
 species = "SO3-2"
 min = 0.00028
 max = 0.0003001
+
+[[case]]
+id = "potassium-persulfate-warmed"
+status = "holds"
+why = "Persulfate loses oxygen well below red heat and leaves the pyrosulfate, one for one: K2S2O8 = K2S2O7 + 1/2 O2. The sulfate needs more than 600 degrees C."
+script = """
+add v1 K2S2O8 0.01mol
+heat v1 0.5kJ
+"""
+[[case.amount]]
+species = "K2S2O7"
+min = 0.0099
+max = 0.0100001
+[[case.amount]]
+species = "K2SO4"
+max = 0.0000001
+
+[[case]]
+id = "potassium-hydrogen-sulfate-roasted"
+status = "holds"
+why = "Two hydrogen sulfates lose one water and leave one pyrosulfate, the classic flux for fusing oxides. 0.93 kJ of the 2.2 kJ go into the reaction."
+script = """
+add v1 KHSO4 0.02mol
+heat v1 2.2kJ
+"""
+[[case.amount]]
+species = "K2S2O7"
+min = 0.0095
+max = 0.0100001
+
+[[case]]
+id = "sodium-hydrogen-sulfate-melted"
+status = "holds"
+why = "Below 280 degrees C sodium hydrogen sulfate keeps its water; 0.25 kJ bring 0.02 mol to about 170 degrees C."
+script = """
+add v1 NaHSO4 0.02mol
+heat v1 0.25kJ
+"""
+[[case.amount]]
+species = "NaHSO4"
+min = 0.0199999
+max = 0.0200001
+
+[[case]]
+id = "sodium-pyrosulfate-in-water"
+status = "holds"
+why = "Water turns pyrosulfate into hydrogen sulfate. 0.2 mol/L of it, with pKa 1.99, has a pH near 1.2."
+script = """
+add v1 water 100mL
+add v1 Na2S2O7 0.01mol
+"""
+ph = { min = 0.9, max = 1.5 }
+[[case.amount]]
+species = "Na2S2O7"
+max = 0.0000001
+
+[[case]]
+id = "strontium-carbonate-in-a-hot-flame"
+status = "holds"
+why = "Strontium carbonate gives off its carbon dioxide at one bar near 1100 degrees C. 2.35 kJ of the 5 kJ go into the reaction."
+script = """
+add v1 SrCO3 0.01mol
+heat v1 5kJ
+"""
+[[case.amount]]
+species = "SrO"
+min = 0.0095
+max = 0.0100001
+
+[[case]]
+id = "nickel-carbonate-roasted"
+status = "holds"
+why = "Nickel carbonate leaves nickel(II) oxide, as the carbonates of cobalt and manganese leave theirs."
+script = """
+add v1 NiCO3 0.01mol
+heat v1 2kJ
+"""
+[[case.amount]]
+species = "NiO"
+min = 0.0095
+max = 0.0100001

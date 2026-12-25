@@ -31,6 +31,15 @@ the search climbed above the potential water allows although the balance was met
 accepted balance misses was judged by a second, tighter limit; and a potential that ends
 with its couple was an error instead of another round.
 
+**Heat for roasting comes from one balance.** Dry salts and nitrates that come apart
+were charged the reaction heat on the light residue alone: lead nitrate, aluminium
+hydroxide and nickel carbonate ended at -273 °C. `roasting.rs` now finds extent and
+temperature together, from the heat held before, the reaction enthalpy and what the
+products and the escaping gas hold; salt that is left stands at its onset. A test runs
+every row of both tables. New rows: hydrogen sulfates and potassium persulfate give the
+pyrosulfate, that gives sulfate and sulfur trioxide, and water takes it back; strontium
+and nickel carbonate leave their oxides.
+
 **What a step makes may boil or freeze within it.** The record of how a step began counts
 such a change as already paid. For matter the step itself had made, that left less than
 none of one phase, and the whole answer was refused: copper won from its oxide by zinc,

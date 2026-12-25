@@ -33,7 +33,8 @@
 //! as the heat allows, at once), the intermediate basic nitrates of lead, the
 //! nitrite's own further decomposition to oxide and nitrogen oxides (Stern
 //! p. 768: above ~800 °C, and dependent on the atmosphere), the temperature
-//! dependence of the enthalpy, and the sensible heat the gases carry away.
+//! dependence of the enthalpy. How far a salt goes on the heat at hand is
+//! [`crate::roasting`]'s.
 //!
 //! No row may leave an alkali metal: Group 1 nitrates stop at the nitrite.
 //! The same guard on the Gibbs route is `kerotakis_cea`'s alkali-metal
@@ -41,8 +42,9 @@
 
 use crate::ops::{Event, NotModelledCause};
 use crate::phrase::{Phrase, Slot};
+use crate::roasting::{self, Outcome, Roast};
 use crate::species::{self, Phase};
-use crate::units::{Kelvin, Moles};
+use crate::units::Moles;
 use crate::vessel::Vessel;
 use crate::SpeciesId;
 
@@ -352,15 +354,19 @@ fn candidates(vessel: &Vessel, beside_fuel: bool) -> Vec<(Decomposition, f64)> {
         .collect()
 }
 
-/// How far one salt can go on the heat the vessel holds above its onset.
-fn extent(vessel: &Vessel, d: &Decomposition, moles: f64) -> f64 {
-    if d.heat_j_per_mol <= 0.0 || vessel.heat_capacity() <= 0.0 {
-        return moles;
-    }
-    let above = vessel
-        .energy_between(d.onset_k, vessel.temperature.0)
-        .max(0.0);
-    moles.min(above / d.heat_j_per_mol)
+/// What the heat in the vessel makes of one salt.
+fn outcome(vessel: &Vessel, d: &Decomposition, moles: f64) -> Outcome {
+    with_roast(d, |roast| roasting::outcome(vessel, roast, moles))
+}
+
+fn with_roast<T>(d: &Decomposition, use_it: impl FnOnce(&Roast) -> T) -> T {
+    use_it(&Roast {
+        salt: d.nitrate,
+        residues: &[(d.residue.as_str(), d.residue_per_mol)],
+        gases: &[("NO2", d.no2_per_mol), ("O2", d.o2_per_mol)],
+        onset_k: d.onset_k,
+        heat_j_per_mol: d.heat_j_per_mol,
+    })
 }
 
 fn residue_known(d: &Decomposition) -> bool {
@@ -371,7 +377,7 @@ fn residue_known(d: &Decomposition) -> bool {
 pub fn fires(vessel: &Vessel) -> bool {
     candidates(vessel, false)
         .iter()
-        .any(|(d, moles)| !residue_known(d) || extent(vessel, d, *moles) > TRACE)
+        .any(|(d, moles)| !residue_known(d) || outcome(vessel, d, *moles).moles > TRACE)
 }
 
 fn note_once(events: &mut Vec<Event>, vessel: &Vessel, phrase: Phrase) {
@@ -455,23 +461,11 @@ fn apply_with(vessel: &mut Vessel, events: &mut Vec<Event>, beside_fuel: bool) -
         if !balanced {
             continue;
         }
-        let x = extent(vessel, &d, moles);
-        if x <= TRACE {
+        let end = outcome(vessel, &d, moles);
+        if end.moles <= TRACE {
             continue;
         }
-        let before = vessel.temperature.0;
-        let mut left = x;
-        for phase in [Phase::Solid, Phase::Liquid] {
-            left -= vessel
-                .withdraw_phase(&SpeciesId::new(d.nitrate), Moles(left), phase)
-                .0;
-        }
-        let taken = x - left;
-        vessel.deposit(
-            SpeciesId::new(&d.residue),
-            Moles(taken * d.residue_per_mol),
-            Phase::Solid,
-        );
+        let taken = with_roast(&d, |roast| roasting::swap(vessel, roast, end.moles));
         events.push(Event::ReactionOccurred {
             vessel: vessel.id,
             equation: equation(&d),
@@ -487,15 +481,7 @@ fn apply_with(vessel: &mut Vessel, events: &mut Vec<Event>, beside_fuel: bool) -
         // The reaction is paid out of the heat the vessel holds above the
         // onset: the contents fall back toward it, and a burner still on
         // brings them up again on its next pass.
-        let to = vessel.temperature_after(-taken * d.heat_j_per_mol);
-        if to.is_finite() && to != before {
-            vessel.temperature = Kelvin(to);
-            events.push(Event::TemperatureChanged {
-                vessel: vessel.id,
-                from: Kelvin(before),
-                to: Kelvin(to),
-            });
-        }
+        roasting::settle(vessel, events, end.kelvin);
         progressed = true;
     }
     progressed

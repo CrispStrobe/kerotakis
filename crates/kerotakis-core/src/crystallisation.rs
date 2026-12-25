@@ -841,8 +841,12 @@ pub(crate) fn dissolving_until_chilled(
 
 /// The part of `solid_moles` that goes in whatever its own chill does: what
 /// the water holds at the coldest measured point. A curveless solid, or one
-/// in a waterless liquid, has no such floor and is returned whole.
+/// in a waterless liquid, has no such floor and is returned whole. Beside ice
+/// and its own saturated solution a salt rests, and nothing goes in.
 pub fn certainly_dissolvable_moles(vessel: &Vessel, salt: &str, solid_moles: f64) -> f64 {
+    if crate::cryohydrate::holds_solid(vessel, salt) {
+        return 0.0;
+    }
     let Some(curve) = curve_for(salt).filter(|c| c.runtime_admitted) else {
         return solid_moles;
     };

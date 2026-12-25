@@ -615,6 +615,10 @@ fn no_german_refusal_translates_something_the_bench_cannot_say() {
 fn fixed_gap_reasons() -> Vec<(&'static str, String)> {
     const SOURCES: &[(&str, &str)] = &[
         ("bench.rs", include_str!("../src/bench.rs")),
+        (
+            "bench/electrolyse.rs",
+            include_str!("../src/bench/electrolyse.rs"),
+        ),
         ("solve.rs", include_str!("../src/solve.rs")),
         ("solve/state.rs", include_str!("../src/solve/state.rs")),
         ("solve/phase.rs", include_str!("../src/solve/phase.rs")),

@@ -113,6 +113,10 @@ fn walk(
             if !rel.contains("/src/") {
                 continue;
             }
+            // A test module in a file of its own, as `#[cfg(test)]` below.
+            if rel.ends_with("/tests.rs") || rel.ends_with("_tests.rs") {
+                continue;
+            }
             let text = std::fs::read_to_string(&path).unwrap();
             for module in test_modules(&path, &text) {
                 let module = module.strip_prefix(crates).unwrap().to_string_lossy();

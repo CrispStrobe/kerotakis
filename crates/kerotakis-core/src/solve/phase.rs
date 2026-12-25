@@ -163,9 +163,9 @@ pub(super) fn certified_phase_residual(
         current.freezing_k,
     ];
     if !temperatures.iter().all(|t| t.is_finite())
-        || !(crate::states::BRINE_MODEL_MIN_K..=crate::states::WATER_FREEZING_K)
+        || !(earlier.solvent.coldest_k()..=crate::states::WATER_FREEZING_K)
             .contains(&earlier.freezing_k)
-        || !(crate::states::BRINE_MODEL_MIN_K..=crate::states::WATER_FREEZING_K)
+        || !(current.solvent.coldest_k()..=crate::states::WATER_FREEZING_K)
             .contains(&current.freezing_k)
         || !earlier.within_model_range()
         || !current.within_model_range()
@@ -270,7 +270,7 @@ pub(super) fn certified_phase_residual(
     {
         return None;
     }
-    let latent = crate::water_fusion::enthalpy_at(at.0)?;
+    let latent = crate::water_fusion::enthalpy_down_to(at.0, current.solvent.coldest_k())?;
     let sensible = fresh
         .energy_between(fresh.temperature.0, trial.temperature.0)
         .abs();
@@ -333,7 +333,22 @@ pub fn equilibrate_phase_coupled(
     let start = vessel.step_start.clone();
     let result = couple_phases(chemistry, vessel);
     vessel.step_start = start;
-    result
+    let mut events = result?;
+    events.extend(crate::layers::announce(vessel, true));
+    Ok(events)
+}
+
+/// Ice leaves a stronger mixture, which holds another heat of mixing. That of
+/// ions alone is settled by the chemistry of the next pass.
+fn remix_beside_ice(vessel: &mut Vessel, passed: &[Event]) -> Vec<Event> {
+    let froze = passed
+        .iter()
+        .any(|event| matches!(event, Event::StateChanged { species, .. } if species.0 == SOLVENT));
+    if froze && !crate::hmix::is_only_ions(vessel) {
+        crate::hmix::settle(vessel)
+    } else {
+        Vec::new()
+    }
 }
 
 /// Let water, and salt with it, change state before the chemistry is asked.
@@ -344,7 +359,8 @@ pub(super) fn settle_states_first(
     vessel: &mut Vessel,
 ) -> Result<Vec<Event>, SolveError> {
     let before = vessel.contents.clone();
-    let events = states.equilibrate(vessel)?;
+    let mut events = states.equilibrate(vessel)?;
+    events.extend(remix_beside_ice(vessel, &events));
     if let Some(start) = vessel.step_start.as_mut() {
         start.rebase(&before, &vessel.contents);
     }
@@ -360,9 +376,23 @@ pub(super) fn overheated_ice(vessel: &Vessel) -> bool {
         })
 }
 
+/// A solution colder than its lowest freezing point, or than the model of
+/// partial freezing goes, whose freezing point is known all the same.
+fn overcooled_solution(vessel: &Vessel) -> bool {
+    let now = vessel.temperature.0;
+    if let Some(floor) = crate::cryohydrate::floor_k(vessel) {
+        return now < floor;
+    }
+    now < crate::states::BRINE_MODEL_MIN_K
+        && phase_water_moles(vessel, Phase::Liquid) > 0.0
+        && (vessel.solution.is_some() || crate::freezing_curve::of(vessel).is_some())
+        && now < vessel_transitions(vessel).0.freezing_k
+}
+
 /// Solution and ice are brought together in passes, each moving less than the
 /// one before. That is how it is computed and not what is seen: water freezes
-/// once, a salt comes down once, and the pH is the one it ends at.
+/// once, a salt comes down once, neither goes back on the way, and the pH is
+/// the one it ends at.
 fn fold_passes(events: Vec<Event>) -> Vec<Event> {
     let mut out: Vec<Event> = Vec::with_capacity(events.len());
     for event in events {
@@ -393,6 +423,52 @@ fn fold_passes(events: Vec<Event>) -> Vec<Event> {
                 (*a, *by) = (*at, *shifted_by);
                 true
             }
+            // A pass that froze too much is put right by the next.
+            (
+                Event::StateChanged {
+                    vessel: v,
+                    species: s,
+                    from: f,
+                    to: t,
+                    at: a,
+                    shifted_by: by,
+                    moles: Some(sum),
+                    ..
+                },
+                Event::StateChanged {
+                    vessel,
+                    species,
+                    from,
+                    to,
+                    at,
+                    shifted_by,
+                    moles: Some(moles),
+                    ..
+                },
+            ) if species.0 == SOLVENT
+                && (&*v, &*s, &*f, &*t) == (vessel, species, to, from)
+                && moles.0 < sum.0 =>
+            {
+                sum.0 -= moles.0;
+                (*a, *by) = (*at, *shifted_by);
+                true
+            }
+            (
+                Event::Precipitated {
+                    vessel: v,
+                    species: s,
+                    moles: sum,
+                    dry: false,
+                },
+                Event::Dissolved {
+                    vessel,
+                    species,
+                    moles,
+                },
+            ) if (&*v, &*s) == (vessel, species) && moles.0 < sum.0 => {
+                sum.0 -= moles.0;
+                true
+            }
             (
                 Event::Precipitated {
                     vessel: v,
@@ -408,6 +484,16 @@ fn fold_passes(events: Vec<Event>) -> Vec<Event> {
                 },
             ) if (&*v, &*s, &*d) == (vessel, species, dry) => {
                 sum.0 += moles.0;
+                true
+            }
+            (
+                Event::HeatOfMixing {
+                    vessel: v,
+                    joules: sum,
+                },
+                Event::HeatOfMixing { vessel, joules },
+            ) if v == vessel => {
+                *sum += joules;
                 true
             }
             (
@@ -481,6 +567,12 @@ fn couple_phases_in_passes(
         return Ok(vec![notice]);
     }
     const MAX_PASSES: usize = 32;
+    /// Water that still changes sides when ice, crystals and solution stand at
+    /// their common temperature, mol.
+    const AT_REST_MOLES: f64 = 1e-8;
+    /// The same for the last pass, as a share of the liquid: about a
+    /// thousandth of a degree.
+    const CREEPING: f64 = 2e-5;
     let mut events = Vec::new();
     let mut states = StateEquilibrator;
     let trusted_aqueous = chemistry.trusted_aqueous_readback().is_some();
@@ -537,10 +629,26 @@ fn couple_phases_in_passes(
     // The same for a solution cooled below any temperature at which it is
     // liquid: ice and salt pay before the speciation is asked, whose
     // constants say nothing of water at -170 C.
-    if overheated_ice(vessel)
-        || crate::cryohydrate::floor_k(vessel).is_some_and(|floor| vessel.temperature.0 < floor)
-    {
+    if overheated_ice(vessel) || overcooled_solution(vessel) {
         events.extend(settle_states_first(&mut states, vessel)?);
+    }
+
+    // What stays liquid beyond the end of a measured freezing curve is kept as
+    // it is: no speciation speaks for battery acid at -130 C. It is asked
+    // again when the vessel warms.
+    if crate::freezing_curve::beyond_its_end(vessel) {
+        vessel.invalidate_aqueous_diagnostics();
+        // The heat of mixing can still move the ice.
+        for _ in 0..MAX_PASSES {
+            events.extend(crate::hmix::settle(vessel));
+            let moved = states.equilibrate(vessel)?;
+            let froze = |e: &Event| matches!(e, Event::StateChanged { .. });
+            if !moved.iter().any(froze) {
+                break;
+            }
+            events.extend(moved);
+        }
+        return Ok(events);
     }
 
     for pass in 0..MAX_PASSES {
@@ -607,6 +715,7 @@ fn couple_phases_in_passes(
             .map(|portion| portion.moles.0)
             .sum();
         let mut phase_events = states.equilibrate(vessel)?;
+        phase_events.extend(remix_beside_ice(vessel, &phase_events));
         let liquid_after: f64 = vessel
             .contents
             .iter()
@@ -661,6 +770,19 @@ fn couple_phases_in_passes(
                     annotate_last_water_boundary(&mut events, liquidus);
                     return Ok(events);
                 }
+            }
+            // At the lowest freezing point, or where the passes only creep on,
+            // what still moves is no more than rounding.
+            let hardly_moves = if crate::cryohydrate::settled(vessel) {
+                last_transfer_moles <= AT_REST_MOLES
+            } else {
+                pass + 1 == MAX_PASSES && last_transfer_moles <= CREEPING * liquid_after
+            };
+            if hardly_moves {
+                if let Some(answered) = fresh {
+                    *vessel = answered;
+                }
+                return Ok(events);
             }
             previous_fresh = fresh;
         }

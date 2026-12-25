@@ -130,6 +130,45 @@ Phthalic_acid
         -analytical_expression -147.1597 0 5131.936 48.55259
 ";
 
+/// Crystals of the phenols, and aniline as the liquid beside water, by the same
+/// rule: the measured solubility of the molecule times its own constant.
+///
+/// Phenol: the water layer between 10 and 65 C (Seidell 1919, p. 479) within
+/// 9 %; its heat of solution is the calorimetric one (International Critical
+/// Tables, vol. V). Above 68 C it mixes with water, which this does not say.
+/// Paracetamol: 0 to 30 C within 0.3 % (Granberg and Rasmuson, J. Chem. Eng.
+/// Data 44 (1999) 1391). 2-Naphthol: 0.74 g/L at 25.1 C, and 0.44 and 0.876 at
+/// 12.5 and 29.5 C, which make its 29 kJ/mol (Seidell 1919, p. 447); the crystal
+/// in dilute soda lye gives off 9.2 kJ/mol (Berthelot 1897). Vanillin: 10 g/kg near 25 C (Dehn 1917, in
+/// Seidell, p. 744) and the calorimetric heat. Aniline: 10 to 100 C within 2 %,
+/// the row of `water-immiscible-v1.toml`.
+pub const PHENOLS_AND_ANILINE: &[u8] = b"
+PHASES
+Phenol(s)
+        H(Phenolate) = Phenolate- + H+
+        log_k -10.038
+        delta_h 34.7 kJ
+        -analytical_expression -308.4153 0 11947.639 104.38925
+2-Naphthol(s)
+        H(Naphtholate) = Naphtholate- + H+
+        log_k -11.798
+        delta_h 48.1 kJ
+Vanillin(s)
+        H(Vanillinate) = Vanillinate- + H+
+        log_k -8.562
+        delta_h 40.2 kJ
+Paracetamol(s)
+        H(Paracetamolate) = Paracetamolate- + H+
+        log_k -10.507
+        delta_h 47.0 kJ
+        -analytical_expression -97.6688 0 1792.024 32.79590
+Aniline(l)
+        Aniline = Aniline
+        log_k -0.407
+        delta_h 2.8 kJ
+        -analytical_expression -64.5442 0 2729.211 22.22056
+";
+
 /// The gel that acid throws out of water glass: the amorphous silica of
 /// `wateq4f.dat`, whose constant and temperature term the other two files have
 /// too. It holds far more water than this in the beaker; the two molecules
@@ -448,6 +487,7 @@ pub fn append_minteq_borrows(database: &[u8]) -> Vec<u8> {
             OXALATE,
             OXALATE_CITED,
             AROMATIC_ACIDS,
+            PHENOLS_AND_ANILINE,
             SULFITE_SOLIDS,
         ],
     )

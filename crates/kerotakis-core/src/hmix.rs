@@ -97,6 +97,61 @@ pub fn settled_heat(vessel: &Vessel) -> Option<SolutionHeat> {
     })
 }
 
+/// Settle a vessel in which salt has dissolved or crystallised by a table,
+/// at one temperature and without the aqueous engine: the crystals' own heat
+/// and what the solution holds then. `before` is the vessel before that.
+///
+/// Returns whether the heat is known. Where it is not, the vessel keeps its
+/// temperature, and what its solution holds is booked without one, so that no
+/// later step takes that part for a change.
+pub fn settle_dissolved_by_table(before: &Vessel, vessel: &mut Vessel) -> bool {
+    let solid = |v: &Vessel, key: &SpeciesId| -> f64 {
+        v.contents
+            .iter()
+            .filter(|p| p.phase == Phase::Solid && p.species == *key)
+            .map(|p| p.moles.0)
+            .sum()
+    };
+    let mut solids: Vec<&SpeciesId> = Vec::new();
+    for portion in before.contents.iter().chain(&vessel.contents) {
+        if portion.phase == Phase::Solid && !solids.contains(&&portion.species) {
+            solids.push(&portion.species);
+        }
+    }
+    let mut released = Some(0.0);
+    for key in solids {
+        let grown = solid(vessel, key) - solid(before, key);
+        if grown.abs() > 1e-12 {
+            let heat = crate::crystallisation::dissolution_enthalpy_kj(&key.0);
+            released = released
+                .zip(heat)
+                .map(|(sum, kj)| sum + 1000.0 * kj * grown);
+        }
+    }
+    let measured = crate::electrolyte::Solutes::of(vessel).is_some_and(|s| s.heat_was_measured());
+    let Some(held) = settled_heat(vessel) else {
+        return false;
+    };
+    let Some(released) = released.filter(|_| measured) else {
+        vessel.set_solution_heat(held);
+        return false;
+    };
+    if matches!(vessel.thermal_mode, crate::vessel::ThermalMode::Adiabatic)
+        && vessel.heat_capacity() > 0.0
+    {
+        // The heats are those at 25 C, so each side is warmed from there.
+        let standard = crate::units::Kelvin::STANDARD.0;
+        let from = vessel.temperature.0;
+        let was = before.energy_between(standard, from) + before.excess_enthalpy_j;
+        vessel.set_solution_heat(held);
+        let is = vessel.energy_between(standard, from) + held.held_j;
+        vessel.temperature = crate::units::Kelvin(vessel.temperature_after(released + was - is));
+    } else {
+        vessel.set_solution_heat(held);
+    }
+    true
+}
+
 /// The parts of a bottled liquid as they stand in the bottle, and the heat, J,
 /// they still hold there against endless dilution.
 ///
@@ -164,6 +219,50 @@ const ANNOUNCED_K: f64 = 0.01;
 const OBSERVABLE_J: f64 = 0.05;
 const OBSERVABLE_J_PER_K: f64 = 0.001;
 
+/// Whether nothing but ions is mixed with the water in here.
+pub(crate) fn is_only_ions(vessel: &Vessel) -> bool {
+    total_excess_j(vessel) == 0.0
+        && crate::electrolyte::Solutes::of(vessel).is_some_and(|s| s.has_ions())
+}
+
+/// Book the heat the solution now holds, and let the difference to what it held
+/// before warm or cool the vessel.
+pub(crate) fn settle(vessel: &mut Vessel) -> Vec<Event> {
+    let mut events = Vec::new();
+    let Some(now) = settled_heat(vessel) else {
+        return events;
+    };
+    let from = vessel.temperature;
+    let held = vessel.solution_heat();
+    // Forming a more negative Hᴱ releases heat: q = −ΔHᴱ.
+    let q = held.at(from.0) - now.at(from.0);
+    vessel.set_solution_heat(now);
+    if matches!(vessel.thermal_mode, crate::vessel::ThermalMode::Adiabatic)
+        && vessel.heat_capacity() > 0.0
+    {
+        let to = crate::units::Kelvin(vessel.temperature_after(q));
+        vessel.temperature = to;
+        // A salt solution gains or loses a little of this in almost every
+        // step; what no thermometer shows is booked without a sentence.
+        if (to.0 - from.0).abs() < ANNOUNCED_K && total_excess_j(vessel) == 0.0 {
+            return events;
+        }
+        events.push(Event::TemperatureChanged {
+            vessel: vessel.id,
+            from,
+            to,
+        });
+    }
+    if q.abs() <= OBSERVABLE_J {
+        return events;
+    }
+    events.push(Event::HeatOfMixing {
+        vessel: vessel.id,
+        joules: q,
+    });
+    events
+}
+
 /// Applies the heat of mixing incrementally as composition changes.
 /// Runs in every stack between the mixing pass and the honesty pass.
 pub struct MixingEnthalpyEquilibrator;
@@ -177,10 +276,8 @@ impl Equilibrator for MixingEnthalpyEquilibrator {
         // Characterising a solution at a fixed temperature owns no heat.
         // Nor does this pass where nothing but ions is mixed with the water:
         // the aqueous engine comes next and settles their heat with the rest.
-        let only_ions = total_excess_j(vessel) == 0.0
-            && crate::electrolyte::Solutes::of(vessel).is_some_and(|s| s.has_ions());
         crate::aqueous_continuation::whole_step_heat_available(vessel)
-            && !only_ions
+            && !is_only_ions(vessel)
             && settled_heat(vessel).is_some_and(|now| {
                 let held = vessel.solution_heat();
                 let t = vessel.temperature.0;
@@ -190,38 +287,6 @@ impl Equilibrator for MixingEnthalpyEquilibrator {
     }
 
     fn equilibrate(&mut self, vessel: &mut Vessel) -> Result<Vec<Event>, SolveError> {
-        let mut events = Vec::new();
-        let Some(now) = settled_heat(vessel) else {
-            return Ok(events);
-        };
-        let from = vessel.temperature;
-        let held = vessel.solution_heat();
-        // Forming a more negative Hᴱ releases heat: q = −ΔHᴱ.
-        let q = held.at(from.0) - now.at(from.0);
-        vessel.set_solution_heat(now);
-        if matches!(vessel.thermal_mode, crate::vessel::ThermalMode::Adiabatic)
-            && vessel.heat_capacity() > 0.0
-        {
-            let to = crate::units::Kelvin(vessel.temperature_after(q));
-            vessel.temperature = to;
-            // A salt solution gains or loses a little of this in almost every
-            // step; what no thermometer shows is booked without a sentence.
-            if (to.0 - from.0).abs() < ANNOUNCED_K && total_excess_j(vessel) == 0.0 {
-                return Ok(events);
-            }
-            events.push(Event::TemperatureChanged {
-                vessel: vessel.id,
-                from,
-                to,
-            });
-        }
-        if q.abs() <= OBSERVABLE_J {
-            return Ok(events);
-        }
-        events.push(Event::HeatOfMixing {
-            vessel: vessel.id,
-            joules: q,
-        });
-        Ok(events)
+        Ok(settle(vessel))
     }
 }

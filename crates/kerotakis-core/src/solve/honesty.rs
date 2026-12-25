@@ -148,7 +148,9 @@ pub fn solvent_state(vessel: &Vessel) -> SolventState {
     // reader could be waiting for? A standing `solution` counts even when
     // no portion is filed aqueous, because that is the answer being
     // withheld.
-    let characterisable = dissolved || vessel.solution.is_some();
+    // Nor is it another matter that the salt came out with the ice.
+    let characterisable =
+        dissolved || vessel.solution.is_some() || crate::cryohydrate::is_frozen_solid(vessel);
     if liquid > crate::OBSERVABLE_MOLES {
         // At or above the plateau. The settle in `StateEquilibrator` puts
         // a boiling vessel EXACTLY on `boiling_k`, so this has to admit

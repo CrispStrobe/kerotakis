@@ -84,6 +84,7 @@ COMPOSERS = [
     ROOT / "crates/kerotakis-core/src/solve/phase.rs",
     ROOT / "crates/kerotakis-core/src/solve/honesty.rs",
     ROOT / "crates/kerotakis-core/src/nonaqueous.rs",
+    ROOT / "crates/kerotakis-core/src/layers.rs",
     # I18N-11. `scene.rs` composes the sentences the WEB bench paints from
     # — the caption under a drawn vessel and its accessibility text — and
     # those never pass through `render.rs` at all. Ten of them were still a
@@ -97,8 +98,8 @@ COMPOSERS = [
     ROOT / "crates/kerotakis-core/src/clock.rs",
     ROOT / "crates/kerotakis-core/src/family.rs",
     ROOT / "crates/kerotakis-core/src/bench.rs",
+    ROOT / "crates/kerotakis-core/src/bench/electrolyse.rs",
     ROOT / "crates/kerotakis-core/src/bench/titrate.rs",
-    ROOT / "crates/kerotakis-core/src/layers.rs",
     # I18N-12. `corrosion.rs` composes four verdicts and three clauses;
     # `chart.rs` names the axes and the title of a drawn curve. Both were
     # finished English until a French transcript showed them, and both

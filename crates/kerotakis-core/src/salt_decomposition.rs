@@ -29,17 +29,17 @@
 //! standard reaction enthalpy. What is NOT claimed: rates (the decomposition
 //! runs as far as the heat allows, at once), intermediates (copper
 //! oxysulfate CuO·CuSO4; potassium perchlorate from chlorate
-//! disproportionation), the SO3 = SO2 + 1/2 O2 equilibrium as a function of
-//! temperature, the temperature dependence of the enthalpy, and the
-//! sensible heat the gases carry away.
+//! disproportionation), and the SO3 = SO2 + 1/2 O2 equilibrium as a function of
+//! temperature. How far a salt goes on the heat at hand is [`crate::roasting`]'s.
 //!
 //! Every row, here and in the nitrate table, is held to atom balance by
 //! [`balanced`]: by a test over the tables, and again at run time before
 //! any amount moves.
 
 use crate::ops::Event;
+use crate::roasting::{self, Roast};
 use crate::species::{self, Phase};
-use crate::units::{Kelvin, Moles};
+use crate::units::Moles;
 use crate::vessel::Vessel;
 use crate::SpeciesId;
 
@@ -338,6 +338,72 @@ pub const ROWS: &[Row] = &[
         heat_j_per_mol: 75_730.0,
         source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: (NH4)2HPO4 -1566.91, NH4H2PO4 -1445.07, NH3(g) -46.11. Onset: the registry's reviewed decomposition point.",
     },
+    // Hydrogen sulfates give up water and persulfates oxygen; both leave the
+    // pyrosulfate, which gives up sulfur trioxide when much hotter. Water takes
+    // the pyrosulfate back to the hydrogen sulfate (`oxide_hydration`).
+    Row {
+        salt: "KHSO4",
+        residues: &[("K2S2O7", 0.5)],
+        gases: &[("water", 0.5)],
+        onset: Onset::Equilibrium { entropy_j: 83.9, floor_k: 298.15 },
+        catalyst: None,
+        heat_j_per_mol: 46_391.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: KHSO4 -1160.6, K2S2O7 -1986.6, H2O(g) -241.818. Onset: where the gas reaches one bar, from the same tables' entropies.",
+    },
+    Row {
+        salt: "NaHSO4",
+        residues: &[("Na2S2O7", 0.5)],
+        gases: &[("water", 0.5)],
+        onset: Onset::Equilibrium { entropy_j: 82.5, floor_k: 553.15 },
+        catalyst: None,
+        heat_j_per_mol: 42_041.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: NaHSO4 -1125.5, Na2S2O7 -1925.1, H2O(g) -241.818. Onset: where the gas reaches one bar, from the same tables' entropies, but not below 280 °C, where it is made in practice (W. A. Noyes, A Textbook of Chemistry, 1913, p. 186, as quoted by Wikipedia, 'Sodium pyrosulfate', read 2026-12-25).",
+    },
+    Row {
+        salt: "K2S2O8",
+        residues: &[("K2S2O7", 1.0)],
+        gases: &[("O2", 0.5)],
+        onset: Onset::Registry,
+        catalyst: None,
+        heat_j_per_mol: -70_500.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: K2S2O8 -1916.1, K2S2O7 -1986.6. Onset: the registry's decomposition point.",
+    },
+    Row {
+        salt: "K2S2O7",
+        residues: &[("K2SO4", 1.0)],
+        gases: &[("SO3", 1.0)],
+        onset: Onset::Equilibrium { entropy_j: 177.1, floor_k: 873.15 },
+        catalyst: None,
+        heat_j_per_mol: 153_090.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: K2S2O7 -1986.6, K2SO4 -1437.79, SO3(g) -395.72. Onset: where the gas reaches one bar, from the same tables' entropies, but not below 600 °C (Hinds, Inorganic Chemistry, 1908, as quoted by Wikipedia, 'Potassium pyrosulfate', read 2026-12-25).",
+    },
+    Row {
+        salt: "Na2S2O7",
+        residues: &[("Na2SO4", 1.0)],
+        gases: &[("SO3", 1.0)],
+        onset: Onset::Equilibrium { entropy_j: 204.2, floor_k: 733.15 },
+        catalyst: None,
+        heat_j_per_mol: 142_300.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: Na2S2O7 -1925.1, Na2SO4 -1387.08, SO3(g) -395.72. Onset: where the gas reaches one bar, from the same tables' entropies, but not below 460 °C (Wikipedia, 'Sodium pyrosulfate', read 2026-12-25).",
+    },
+    Row {
+        salt: "SrCO3",
+        residues: &[("SrO", 1.0)],
+        gases: &[("CO2", 1.0)],
+        onset: Onset::Equilibrium { entropy_j: 171.0, floor_k: 298.15 },
+        catalyst: None,
+        heat_j_per_mol: 234_591.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: SrCO3 -1220.1, SrO -592.0, CO2(g) -393.509. Onset: where the gas reaches one bar, from the same tables' entropies.",
+    },
+    Row {
+        salt: "NiCO3",
+        residues: &[("NiO", 1.0)],
+        gases: &[("CO2", 1.0)],
+        onset: Onset::Cited(573.15),
+        catalyst: None,
+        heat_j_per_mol: 80_191.0,
+        source: "NiCO3 -713.4 +- 1.6 kJ/mol from its solubility: H. Wallner, W. Preis, H. Gamsjäger, Thermochim. Acta 382 (2002) 289-296, doi:10.1016/S0040-6031(01)00754-7 (abstract, read as a search excerpt 2026-12-25); NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2): NiO -239.7, CO2(g) -393.509. Onset: the usual temperature for this kind of solid (Estimate).",
+    },
 ];
 
 /// Element counts of a registry key's formula, or `None`.
@@ -492,21 +558,21 @@ fn candidates(vessel: &Vessel, beside_fuel: bool) -> Vec<(&'static Row, f64, f64
         .collect()
 }
 
-/// How far one salt can go on the heat the vessel holds above its onset.
-/// An exothermic decomposition, once started, runs to the end.
-fn extent(vessel: &Vessel, row: &Row, moles: f64, onset: f64) -> f64 {
-    if row.heat_j_per_mol <= 0.0 || vessel.heat_capacity() <= 0.0 {
-        return moles;
+fn roast(row: &'static Row, onset_k: f64) -> Roast<'static> {
+    Roast {
+        salt: row.salt,
+        residues: row.residues,
+        gases: row.gases,
+        onset_k,
+        heat_j_per_mol: row.heat_j_per_mol,
     }
-    let above = vessel.energy_between(onset, vessel.temperature.0).max(0.0);
-    moles.min(above / row.heat_j_per_mol)
 }
 
 /// Whether any salt would decompose on this solve.
 pub fn fires(vessel: &Vessel) -> bool {
-    candidates(vessel, false)
-        .iter()
-        .any(|(row, moles, onset)| row_balances(row) && extent(vessel, row, *moles, *onset) > TRACE)
+    candidates(vessel, false).iter().any(|(row, moles, onset)| {
+        row_balances(row) && roasting::outcome(vessel, &roast(row, *onset), *moles).moles > TRACE
+    })
 }
 
 fn gas(vessel: &mut Vessel, events: &mut Vec<Event>, key: &str, moles: f64) {
@@ -563,21 +629,12 @@ fn apply_with(vessel: &mut Vessel, events: &mut Vec<Event>, beside_fuel: bool) -
         if !balanced {
             continue;
         }
-        let x = extent(vessel, row, moles, onset);
-        if x <= TRACE {
+        let roast = roast(row, onset);
+        let end = roasting::outcome(vessel, &roast, moles);
+        if end.moles <= TRACE {
             continue;
         }
-        let before = vessel.temperature.0;
-        let mut left = x;
-        for phase in [Phase::Solid, Phase::Liquid] {
-            left -= vessel
-                .withdraw_phase(&SpeciesId::new(row.salt), Moles(left), phase)
-                .0;
-        }
-        let taken = x - left;
-        for (key, n) in row.residues {
-            vessel.deposit(SpeciesId::new(key), Moles(taken * n), Phase::Solid);
-        }
+        let taken = roasting::swap(vessel, &roast, end.moles);
         events.push(Event::ReactionOccurred {
             vessel: vessel.id,
             equation: equation(row),
@@ -591,15 +648,7 @@ fn apply_with(vessel: &mut Vessel, events: &mut Vec<Event>, beside_fuel: bool) -
         for (key, n) in row.gases {
             gas(vessel, events, key, taken * n);
         }
-        let to = vessel.temperature_after(-taken * row.heat_j_per_mol);
-        if to.is_finite() && to != before {
-            vessel.temperature = Kelvin(to);
-            events.push(Event::TemperatureChanged {
-                vessel: vessel.id,
-                from: Kelvin(before),
-                to: Kelvin(to),
-            });
-        }
+        roasting::settle(vessel, events, end.kelvin);
         progressed = true;
     }
     progressed
@@ -697,6 +746,7 @@ pub fn unsourced_decompositions(vessel: &Vessel) -> Vec<Event> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::units::Kelvin;
     use crate::VesselId;
 
     #[test]
@@ -728,6 +778,58 @@ mod tests {
         ));
         assert!(balanced(&[("KClO3", 2.0)], &[("KCl", 2.0), ("O2", 3.0)]));
         assert!(!balanced(&[("KClO3", 1.0)], &[("KCl", 1.0), ("O2", 1.0)]));
+    }
+
+    /// The heat written in a row is the one the formation enthalpies give,
+    /// wherever the registry knows them all.
+    #[test]
+    fn each_heat_agrees_with_the_formation_enthalpies() {
+        let of = |key: &str, phase| match (key, phase) {
+            ("water", Phase::Gas) => Some(crate::formation::STEAM_ENTHALPY_KJ),
+            ("O2", Phase::Gas) => Some(0.0),
+            _ => crate::formation::enthalpy_kj(key, phase),
+        };
+        let mut checked = Vec::new();
+        for row in ROWS {
+            let sum = |side: &[(&str, f64)], phase| {
+                side.iter()
+                    .map(|(key, n)| Some(n * of(key, phase)?))
+                    .sum::<Option<f64>>()
+            };
+            let (Some(salt), Some(left), Some(gas)) = (
+                of(row.salt, Phase::Solid),
+                sum(row.residues, Phase::Solid),
+                sum(row.gases, Phase::Gas),
+            ) else {
+                continue;
+            };
+            let heat = (left + gas - salt) * 1000.0;
+            assert!(
+                (heat - row.heat_j_per_mol).abs() < 1500.0,
+                "{}: {heat} against {}",
+                row.salt,
+                row.heat_j_per_mol
+            );
+            checked.push(row.salt);
+        }
+        for salt in ["KHSO4", "NaHSO4", "K2S2O8", "SrCO3", "NiCO3"] {
+            assert!(checked.contains(&salt), "{salt} not checked: {checked:?}");
+        }
+    }
+
+    #[test]
+    fn persulfate_leaves_pyrosulfate_and_then_sulfate() {
+        let mut v = hot("K2S2O8", 0.01, 400.0);
+        assert!(apply(&mut v, &mut Vec::new()));
+        assert!((v.moles_of(&SpeciesId::new("K2S2O7")).0 - 0.01).abs() < 1e-12);
+        assert!(!fires(&v), "the pyrosulfate stays at {}", v.temperature.0);
+        v.temperature = Kelvin(1000.0);
+        let mut events = Vec::new();
+        assert!(apply(&mut v, &mut events));
+        assert!(v.moles_of(&SpeciesId::new("K2SO4")).0 > 0.0);
+        assert!(events
+            .iter()
+            .any(|e| matches!(e, Event::GasEvolved { species, .. } if species.0 == "SO3")));
     }
 
     #[test]

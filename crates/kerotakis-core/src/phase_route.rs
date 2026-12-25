@@ -507,6 +507,12 @@ impl Solute {
     /// dissolved yet: a trace of sand or chalk in the water beside grams of dry
     /// salt is no other solution.
     pub(crate) fn of(vessel: &Vessel, salt: &str, solid: f64) -> Option<Self> {
+        Self::of_formula(vessel, crate::species::lookup_key(salt)?.formula, solid)
+    }
+
+    /// [`Self::of`] for a dry salt given by its formula, which need not be on
+    /// the shelf.
+    pub(crate) fn of_formula(vessel: &Vessel, salt: &str, solid: f64) -> Option<Self> {
         let formula =
             |key: &str| crate::stoich::parse_formula(crate::species::lookup_key(key)?.formula).ok();
         let dissolved: Vec<_> = vessel
@@ -521,7 +527,7 @@ impl Solute {
         if dissolved.is_empty() {
             return Some(clean);
         }
-        let salt = formula(salt)?.counts;
+        let salt = crate::stoich::parse_formula(salt).ok()?.counts;
         let mut held: BTreeMap<String, f64> = BTreeMap::new();
         for portion in &dissolved {
             for (element, n) in formula(&portion.species.0)
@@ -552,31 +558,9 @@ impl Solute {
             let plus = formula(&cation.species.0)?;
             for anion in dissolved.iter().filter(priced) {
                 let minus = formula(&anion.species.0)?;
-                if plus.charge <= 0.0 || minus.charge >= 0.0 {
-                    continue;
-                }
-                // Neutral, so one count fixes the other; the metal gives it.
-                let Some(cations) = plus
-                    .counts
-                    .iter()
-                    .find_map(|(e, n)| salt.get(e).map(|there| there / n))
-                else {
+                let Some((cations, anions)) = Self::makes(&salt, &plus, &minus) else {
                     continue;
                 };
-                let anions = -cations * plus.charge / minus.charge;
-                let mut made: BTreeMap<String, f64> = BTreeMap::new();
-                for (ion, count) in [(&plus, cations), (&minus, anions)] {
-                    for (element, n) in &ion.counts {
-                        *made.entry(element.clone()).or_default() += n * count;
-                    }
-                }
-                let same = made.len() == salt.len()
-                    && made
-                        .iter()
-                        .all(|(e, n)| salt.get(e).is_some_and(|m| (n - m).abs() < 1e-9));
-                if !same {
-                    continue;
-                }
                 let units = (cation.moles.0 / cations).min(anion.moles.0 / anions);
                 return Some(Self {
                     units,
@@ -588,6 +572,58 @@ impl Solute {
             }
         }
         None
+    }
+
+    /// How many of a cation and of an anion make a formula unit of this salt.
+    fn makes(
+        salt: &BTreeMap<String, f64>,
+        plus: &crate::stoich::Formula,
+        minus: &crate::stoich::Formula,
+    ) -> Option<(f64, f64)> {
+        if plus.charge <= 0.0 || minus.charge >= 0.0 {
+            return None;
+        }
+        // Neutral, so one count fixes the other; the metal gives it.
+        let cations = plus
+            .counts
+            .iter()
+            .find_map(|(e, n)| salt.get(e).map(|there| there / n))?;
+        let anions = -cations * plus.charge / minus.charge;
+        let mut made: BTreeMap<String, f64> = BTreeMap::new();
+        for (ion, count) in [(plus, cations), (minus, anions)] {
+            for (element, n) in &ion.counts {
+                *made.entry(element.clone()).or_default() += n * count;
+            }
+        }
+        let same = made.len() == salt.len()
+            && made
+                .iter()
+                .all(|(e, n)| salt.get(e).is_some_and(|m| (n - m).abs() < 1e-9));
+        same.then_some((cations, anions))
+    }
+
+    /// The ions a formula unit of a dry salt comes apart into, of those whose
+    /// formation is tabulated.
+    pub(crate) fn dissociated(salt: &str) -> Option<Vec<(SpeciesId, f64)>> {
+        let salt = crate::stoich::parse_formula(salt).ok()?.counts;
+        let ions: Vec<_> = crate::formation::FORMATION_ENTHALPIES
+            .iter()
+            .filter(|row| row.phase == Phase::Aqueous)
+            .filter_map(|row| {
+                let formula = crate::species::lookup_key(row.species)?.formula;
+                let formula = crate::stoich::parse_formula(formula).ok()?;
+                (formula.charge != 0.0).then_some((row.species, formula))
+            })
+            .collect();
+        ions.iter().find_map(|(cation, plus)| {
+            ions.iter().find_map(|(anion, minus)| {
+                let (cations, anions) = Self::makes(&salt, plus, minus)?;
+                Some(vec![
+                    (SpeciesId::new(cation), cations),
+                    (SpeciesId::new(anion), anions),
+                ])
+            })
+        })
     }
 }
 

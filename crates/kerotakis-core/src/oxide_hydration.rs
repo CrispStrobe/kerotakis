@@ -21,8 +21,11 @@ use crate::SpeciesId;
 use std::collections::BTreeMap;
 
 /// Oxides that water turns into hydroxide or acid within minutes: those of the
-/// alkali metals and the heavier alkaline earths, and the anhydrides of acids.
-pub const TAKES_WATER: &[&str] = &["Li2O", "Na2O", "K2O", "SrO", "BaO", "B2O3", "P4O10", "SO3"];
+/// alkali metals and the heavier alkaline earths, and the anhydrides of acids and
+/// of acid salts (a pyrosulfate is hydrogen sulfate less water).
+pub const TAKES_WATER: &[&str] = &[
+    "Li2O", "Na2O", "K2O", "SrO", "BaO", "B2O3", "P4O10", "SO3", "K2S2O7", "Na2S2O7",
+];
 
 /// `oxide + waters H2O -> products product`.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -199,6 +202,8 @@ mod tests {
             ("K₂O + H₂O → 2 KOH", -202.0),
             ("SO₃ + H₂O → H₂SO₄", -74.0),
             ("P₄O₁₀ + 6 H₂O → 4 H₃PO₄", -369.0),
+            ("K₂S₂O₇ + H₂O → 2 KHSO₄", -49.0),
+            ("Na₂S₂O₇ + H₂O → 2 NaHSO₄", -40.0),
         ] {
             assert!(
                 found
