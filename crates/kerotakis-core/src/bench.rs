@@ -1347,20 +1347,52 @@ impl Bench {
                 continue;
             };
             // Nor was a boiling solution ever as hot as the heat on its way
-            // into steam would have made it, or a melting solid as hot as if
-            // it had not melted: only the start and the end are temperatures
-            // it had.
+            // into steam would have made it: only the start and the end are
+            // temperatures it had.
             let boiled = events.iter().any(|e| {
                 matches!(e, Event::StateChanged { vessel, from: Phase::Liquid, to: Phase::Gas, .. }
                     if *vessel == id)
             });
-            if boiled || matches!(op, Operator::Heat { .. } | Operator::Cool { .. }) {
+            if boiled {
                 let mut first = true;
                 events.retain(|e| {
                     let told =
                         matches!(e, Event::TemperatureChanged { vessel, .. } if *vessel == id);
                     !told || std::mem::take(&mut first)
                 });
+            }
+            // Nor was a melting solid as hot as if it had not melted, or a
+            // setting one as cold. A temperature that the step goes back from
+            // was only the heat on its way; one that a reaction goes on from,
+            // as iron and sulfur do once lit, was real.
+            let warming = match op {
+                Operator::Heat { .. } => Some(true),
+                Operator::Cool { .. } => Some(false),
+                _ => None,
+            };
+            if let Some(warming) = warming {
+                let mut told: Option<usize> = None;
+                let mut i = 0;
+                while i < events.len() {
+                    let step = match &events[i] {
+                        Event::TemperatureChanged { vessel, from, to } if *vessel == id => {
+                            Some((from.0, *to))
+                        }
+                        _ => None,
+                    };
+                    if let Some((from, to)) = step {
+                        let goes_back = (to.0 < from) == warming;
+                        if let (Some(before), true) = (told, goes_back) {
+                            if let Event::TemperatureChanged { to: end, .. } = &mut events[before] {
+                                *end = to;
+                            }
+                            events.remove(i);
+                            continue;
+                        }
+                        told = Some(i);
+                    }
+                    i += 1;
+                }
             }
             // A coupled solver can leave a trailing provisional event whose
             // `from` already equals the settled temperature.  Correcting
