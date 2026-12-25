@@ -752,12 +752,13 @@ pub fn species_enthalpy(key: &str, phase: Phase, db_tag: &str) -> Result<f64, Un
         // on the other. The volcano then cooled by 1.70 K poured one way
         // and 1.28 K poured the other, and the 1.28 was the correct one.
         Phase::Gas => {
-            if !idx.phases.contains_key(&format!("{key}(g)")) {
+            let name = derived::gas_phase_name(key);
+            if !idx.phases.contains_key(&name) {
                 if let Some(h) = formation_molecule(key, Phase::Gas, db_tag) {
                     return Ok(h);
                 }
             }
-            let phase = idx.phases.get(&format!("{key}(g)")).ok_or(Unpriced {
+            let phase = idx.phases.get(&name).ok_or(Unpriced {
                 species: key.to_string(),
                 why: "the routed database defines no gas phase of this name",
             })?;
@@ -2012,6 +2013,19 @@ mod tests {
             "expected the database's own 55.81 kJ/mol, got {} J",
             q
         );
+    }
+
+    /// Hydrogen sulfide takes 19.07 kJ/mol to leave water (NBS tables: the gas
+    /// at -20.63, dissolved at -39.7), under the bench's own name for it.
+    #[test]
+    fn a_gas_is_priced_under_the_name_the_bench_gives_it() {
+        // minteq.v4 writes 0 where the tables have 3.0 for H2S(g) = H+ + HS-.
+        for (db, off) in [("wateq4f", 0.1), ("minteq.v4", 3.5)] {
+            let gas = species_enthalpy("hydrogen_sulfide", Phase::Gas, db).expect("priced");
+            let water = aqueous_enthalpy("H2S", db).or_else(|| aqueous_enthalpy("H2S(aq)", db));
+            let leaving = gas - water.expect("dissolved");
+            assert!((leaving - 19.07).abs() < off, "{db}: {leaving}");
+        }
     }
 
     /// The reaction this module was written for, and the number the world

@@ -1618,6 +1618,7 @@ impl Clock for GasExchangeClock {
             return Ok(());
         }
         ammonia_film_outflux(vessel, seconds);
+        hydrogen_sulfide_film_outflux(vessel, seconds);
         crate::gas_boundary::chlorine_film_outflux(vessel, seconds, events);
         // Nothing has characterised this solution, so there is no measured
         // pressure to drive anything. A vessel nobody has solved is not
@@ -1781,29 +1782,50 @@ impl Clock for GasExchangeClock {
 /// says so with [`ammonia_film_notice`]. Parked in
 /// [`Vessel::pending_nh3_transfer_mol`]; no event is emitted here.
 fn ammonia_film_outflux(vessel: &mut Vessel, seconds: f64) {
-    if crate::properties::henry_lookup("NH3").is_none() {
-        return;
+    if crate::properties::henry_lookup("NH3").is_some() {
+        let parked = vessel.pending_nh3_transfer_mol;
+        vessel.pending_nh3_transfer_mol -= film_outflux(vessel, "NH3", parked, seconds);
     }
-    let volume_l = vessel.solvent_volume().0;
+}
+
+/// Dissolved hydrogen sulfide leaving an open beaker for room air.
+///
+/// The same film as ammonia's, and here the liquid side is the right one: the
+/// gas is as sparingly soluble as carbon dioxide (0.10 against 0.034
+/// mol/(L atm)), so the water's film holds it back and not the air's. Only the
+/// neutral share leaves; what is over saturation bubbles off in the solve.
+/// Parked in [`Vessel::pending_h2s_transfer_mol`].
+fn hydrogen_sulfide_film_outflux(vessel: &mut Vessel, seconds: f64) {
+    if crate::properties::henry_lookup("H2S").is_some() {
+        let parked = vessel.pending_h2s_transfer_mol;
+        vessel.pending_h2s_transfer_mol -= film_outflux(vessel, "H2S(aq)", parked, seconds);
+    }
+}
+
+/// Moles of a dissolved gas that room air holds none of, leaving through the
+/// still surface in `seconds`. `parked` is what already waits to leave (≤ 0).
+///
+/// Unlike CO2, a sub-floor parcel is not parked: a parked parcel holds every
+/// other boundary owner (MIX, the acid/gas endpoint) shut, and the trace of
+/// free base over a neutral ammonium salt would keep one parked for ever.
+/// Below the floor nothing observable left.
+fn film_outflux(vessel: &Vessel, dissolved: &str, parked: f64, seconds: f64) -> f64 {
     let available = vessel
         .contents
         .iter()
-        .filter(|p| p.species.0 == "NH3" && p.phase == Phase::Aqueous)
+        .filter(|p| p.species.0 == dissolved && p.phase == Phase::Aqueous)
         .map(|p| p.moles.0)
         .sum::<f64>()
-        + vessel.pending_nh3_transfer_mol.min(0.0);
-    let tau_s = film_time_s(volume_l, &vessel.label);
+        + parked.min(0.0);
+    let tau_s = film_time_s(vessel.solvent_volume().0, &vessel.label);
     if !(available > 0.0 && available.is_finite() && tau_s > 0.0 && tau_s.is_finite()) {
-        return;
+        return 0.0;
     }
     let transfer = available * (-(-seconds / tau_s).exp_m1());
-    // Unlike CO2, a sub-floor ammonia parcel is not parked: a parked parcel
-    // holds every other boundary owner (MIX, the acid/gas endpoints) shut,
-    // and the trace of free base over a neutral ammonium salt would keep
-    // one parked for ever. Below the floor nothing observable left.
-    if transfer.is_finite() && (transfer - vessel.pending_nh3_transfer_mol) > CO2_TRANSFER_FLOOR_MOL
-    {
-        vessel.pending_nh3_transfer_mol -= transfer;
+    if transfer.is_finite() && transfer - parked > CO2_TRANSFER_FLOOR_MOL {
+        transfer
+    } else {
+        0.0
     }
 }
 

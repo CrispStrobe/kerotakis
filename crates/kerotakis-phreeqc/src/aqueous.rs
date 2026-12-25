@@ -7488,9 +7488,8 @@ impl PhreeqcEquilibrator {
         // Reduced sulfur at an external boundary: the native namespace keeps
         // S(-2) a separate conserved component, so the room's O2 does not
         // turn it into sulfate inside a step (its slow kinetics are not
-        // modelled at all). Its escape is only the bubble/sweep endpoint of
-        // the posed boundary; slow diffusive loss over timed steps is not
-        // modelled either.
+        // modelled at all). What is above saturation bubbles off here; the
+        // rest leaves with the film clock over timed steps.
         if matches!(vessel.headspace, Headspace::Open | Headspace::Swept { .. })
             && problem
                 .totals
@@ -7502,7 +7501,7 @@ impl PhreeqcEquilibrator {
                 kerotakis_core::ops::NotModelledCause::RateNotModelled,
                 Phrase::bare(
                     "not-modeled.sulfide-open-air",
-                    "Dissolved sulfide is held as sulfide: its oxidation by air is slow on bench time scales (hours to days) and its rate is not modelled, so none is converted here. Hydrogen sulfide leaves only as bubbles above saturation or into an inert sweep; its slow escape to room air over time is not modelled either",
+                    "Dissolved sulfide is held as sulfide: its oxidation by air is slow on bench time scales (hours to days) and its rate is not modelled, so none is converted here. Dissolved hydrogen sulfide leaves over time through the still surface; that rate is an upper bound, not a calibrated one",
                 ),
             ));
         }

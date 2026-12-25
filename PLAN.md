@@ -3414,9 +3414,6 @@ listed for one experiment.
       is done (`anthocyanin_sulfite`). Still to read: Brouillard and El Hage
       Chahine 1980 itself, for its constant and the competing hydration.
 - [ ] **Gas pressure and suck-back** (8). Steam now condenses in a cooling closed vessel.
-- [ ] **Ascorbate species** as a minteq.v4 extension, like oxalate (done, see
-      HISTORY), so that ascorbic acid leaves `UNSPECIATED_ACIDS`. Needs the two
-      acid constants from a source that can be read.
 - [ ] **Beaker rims, second part.** Foam now has the 0.33 L that a 250 mL beaker holds
       to its rim (ISO 3819). The dome of water still stands on the 250 mL mark, because
       no script can fill to the rim without knowing its volume, and the other pieces are
@@ -3442,11 +3439,6 @@ listed for one experiment.
       coefficients fitted to such curves, and so may the other chloride complexes.
       Done: 2 mmol of each registry substance in 5 mol/kg potash and in brine makes no
       jump of pH or warmth that the substance itself does not cause.
-- [ ] **Acid on sulfide has a step.** Below an ionic strength of 1 all the hydrogen sulfide
-      that forms leaves at once (`carbonate_endpoint`); above it only what is over
-      saturation, and 0.1 mol/kg stay. Nothing in nature changes there: what is dissolved
-      leaves through the surface in minutes to hours. Needs a sourced transfer rate, as
-      carbon dioxide has. Done when 0.4 and 1.1 mol/kg behave alike.
 - [ ] **Prussian blue or iron(III) hydroxide.** Iron(II) ferrocyanide left standing
       in air turns blue; here its iron ends as hydroxide at pH 3.8, because the two
       solids lie within a few powers of ten of each other and the blue's constant

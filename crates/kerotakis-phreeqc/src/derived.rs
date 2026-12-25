@@ -101,16 +101,35 @@ pub const EQUILIBRIUM_GASES: &[(&str, &str)] = &[("CO2(g)", "CO2"), ("HBr(g)", "
 /// beaker keeps its dissolved S(IV): room air holds none at bench
 /// resolution and no reviewed escape rate exists, so no instantaneous
 /// sink is offered (docs/gas-phase-coverage-20261027.md).
-pub const FINITE_EQUILIBRIUM_GASES: &[(&str, &str)] = &[("SO2(g)", "SO2")];
+///
+/// Hydrogen sulfide shares itself between water and a closed air space by the
+/// constant of whichever dataset answers. From an open beaker it bubbles off
+/// above saturation (`ATMOSPHERIC`) and otherwise leaves with the film clock.
+pub const FINITE_EQUILIBRIUM_GASES: &[(&str, &str)] =
+    &[("SO2(g)", "SO2"), ("H2S(g)", "hydrogen_sulfide")];
 
 /// Every gas the native solve may equilibrate with a finite headspace.
 pub fn finite_headspace_gases() -> impl Iterator<Item = &'static (&'static str, &'static str)> {
     EQUILIBRIUM_GASES.iter().chain(FINITE_EQUILIBRIUM_GASES)
 }
 
+/// The database's name for a gas the bench keeps under `key`: `H2S(g)` for
+/// `hydrogen_sulfide`, and the key itself where that is the formula.
+pub fn gas_phase_name(key: &str) -> String {
+    let reservoirs = ATMOSPHERIC
+        .iter()
+        .map(|(phase, species, _)| (phase, species));
+    finite_headspace_gases()
+        .map(|(phase, species)| (phase, species))
+        .chain(reservoirs)
+        .find(|(_, species)| **species == key)
+        .map_or_else(|| format!("{key}(g)"), |(phase, _)| (*phase).to_string())
+}
+
 /// Non-H/O analytical components a gas phase moves between headspace and
 /// solution, per mole of gas. Read from the phase name for ordinary gases;
-/// SO2(g) is the exception and the reason this exists: its sulfur is the
+/// SO2(g) and H2S(g) are the exceptions. Hydrogen sulfide moves the valence
+/// that is a component of its own, `S(-2)`. Sulfur dioxide's sulfur is the
 /// `Sulfite` pseudo-element (decoupled from sulfur redox), never bare `S`,
 /// which the redox-coupled routes would speciate as sulfate or sulfide.
 /// The H2O its native formula `H2(Sulfite)` carries beyond physical SO2 is
@@ -119,6 +138,9 @@ pub fn finite_headspace_gases() -> impl Iterator<Item = &'static (&'static str, 
 pub fn gas_component_elements(phase: &str) -> Option<BTreeMap<String, f64>> {
     if phase == "SO2(g)" {
         return Some(BTreeMap::from([("Sulfite".to_string(), 1.0)]));
+    }
+    if let Some(valence) = atmospheric_gate(phase) {
+        return Some(BTreeMap::from([(valence.to_string(), 1.0)]));
     }
     let mut formula = parse_formula(phase.trim_end_matches("(g)"))?;
     formula.retain(|element, _| element != "H" && element != "O");
