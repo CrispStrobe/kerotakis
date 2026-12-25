@@ -428,6 +428,24 @@ fn written_by(table: &SourceTable, reaction: &Reaction) -> bool {
     })
 }
 
+/// Whether the routed table reaches this ion of nitrogen or sulfur only by
+/// trading electrons. Those oxidation states are separate stocks in every solve
+/// ([`crate::redox_isolation`]), so where the table puts the zero of one of
+/// them cancels from every heat, exactly as it does for a basis species:
+/// nitrate is written from ammonium in one dataset and is a basis in the next.
+fn keeps_its_own_zero(routed: &SourceTable, species: &str) -> bool {
+    let of_a_slow_couple = atoms(species).is_some_and(|(atoms, _)| {
+        ["N", "S"]
+            .iter()
+            .any(|element| atoms.contains_key(*element))
+    });
+    of_a_slow_couple
+        && routed
+            .species
+            .get(species)
+            .is_some_and(|r| r.lhs.iter().chain(&r.rhs).any(|(term, _)| term == "e-"))
+}
+
 /// Whether a reviewed source's reaction enthalpy may be combined with the
 /// routed database's enthalpy for `species`.
 ///
@@ -440,7 +458,10 @@ fn written_by(table: &SourceTable, reaction: &Reaction) -> bool {
 /// (in either direction) with log K within [`LOGK_TOLERANCE`] and `delta_h`
 /// within [`DELTA_H_TOLERANCE_KJ`], or the two may not be mixed.
 pub fn linked(species: &str, source: &SourceTable, routed: &SourceTable) -> bool {
-    if BASIS[..2].contains(&species) || is_basis(routed, species) {
+    if BASIS[..2].contains(&species)
+        || is_basis(routed, species)
+        || keeps_its_own_zero(routed, species)
+    {
         return true;
     }
     if let Some(r) = routed.species.get(species) {

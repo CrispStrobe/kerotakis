@@ -98,7 +98,9 @@ COMPOSERS = [
     ROOT / "crates/kerotakis-core/src/clock.rs",
     ROOT / "crates/kerotakis-core/src/family.rs",
     ROOT / "crates/kerotakis-core/src/bench.rs",
+    ROOT / "crates/kerotakis-core/src/bench/cool.rs",
     ROOT / "crates/kerotakis-core/src/bench/electrolyse.rs",
+    ROOT / "crates/kerotakis-core/src/bench/separation.rs",
     ROOT / "crates/kerotakis-core/src/bench/titrate.rs",
     # I18N-12. `corrosion.rs` composes four verdicts and three clauses;
     # `chart.rs` names the axes and the title of a drawn curve. Both were
@@ -118,6 +120,8 @@ COMPOSERS = [
     ROOT / "crates/kerotakis-core/src/states.rs",
     ROOT / "crates/kerotakis-core/src/volatility.rs",
     ROOT / "crates/kerotakis-phreeqc/src/aqueous.rs",
+    ROOT / "crates/kerotakis-phreeqc/src/aqueous/input.rs",
+    ROOT / "crates/kerotakis-phreeqc/src/aqueous/projection.rs",
     ROOT / "crates/kerotakis-phreeqc/src/activity_range.rs",
     ROOT / "crates/kerotakis-phreeqc/src/inventory.rs",
     ROOT / "crates/kerotakis-core/src/orchestrator.rs",

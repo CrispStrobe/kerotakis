@@ -45,6 +45,16 @@ the search climbed above the potential water allows although the balance was met
 accepted balance misses was judged by a second, tighter limit; and a potential that ends
 with its couple was an error instead of another round.
 
+**A strong solution keeps the model made for its strength.** The dataset for strong brines
+knew no nitrate, phosphate, acetate, formate or citrate, so a pinch of any of them moved
+the whole solution to one for dilute water: potassium carbonate of 5 mol/kg went from pH
+12.6 to 14.2 on a little citric acid, and from 58 to 27 °C. It has them now, with measured
+coefficients: salts from May et al. 2011, nitrate mixtures from the Extended AIM list,
+citrates fitted to water activities of the NIST ThermoML archive (`fit_citrate_pitzer.py`).
+The strength is asked first, and only a partner without coefficients moves a solution to
+the dilute datasets. The gas that spent acid and soda give off is bounded by the range of
+the model in use, not by 1 mol/kg for all.
+
 **What boils or breaks during a wait does so at its moment.** A wait whose contents
 passed a boiling or melting point was solved to its end first and paid the latent heat
 afterwards; the glass was judged only then. A closed bottle of peroxide held 3.6 bar after

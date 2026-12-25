@@ -55,6 +55,7 @@ def build(database_dir: Path) -> dict:
     if elements is not None:
         # Added to the shipped dataset with its own coefficients.
         elements |= set(table.get("weak_base", []))
+        elements |= {anion["element"] for anion in table["added_anions"]}
     rows = []
     for row in table["electrolytes"]:
         if elements is not None:
