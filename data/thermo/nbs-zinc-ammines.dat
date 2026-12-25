@@ -1,0 +1,22 @@
+# Source: nbs-zinc-ammines
+# Zinc ammines from the NBS Tables of Chemical Thermodynamic Properties (Wagman
+# et al., J. Phys. Chem. Ref. Data 11, 1982, Suppl. 2, p. 2-138 and 2-141),
+# 25 C, 1 bar:
+#   formation Gibbs energy in kJ/mol, aqueous
+#   Zn+2 -147.06     NH3 -26.50
+#   Zn(NH3)n+2, n = 1..4: -185.7, -225.0, -264.3, -301.9
+# log_k = -dG/(R T ln 10) by subtraction. The heats stand in ligand_heats.rs.
+#
+# They replace the rows of llnl.dat (2.05, 4.26, 6.47, 8.37), whose origin is
+# not stated. Ammonia still dissolves less zinc hydroxide here than was measured
+# (Seidell 1919, p. 752): complexes that hold ammonia and hydroxide at once are
+# not in any dataset at hand.
+SOLUTION_SPECIES
+    Zn+2 + NH3 = Zn(NH3)+2
+        log_k 2.13
+    Zn+2 + 2 NH3 = Zn(NH3)2+2
+        log_k 4.37
+    Zn+2 + 3 NH3 = Zn(NH3)3+2
+        log_k 6.61
+    Zn+2 + 4 NH3 = Zn(NH3)4+2
+        log_k 8.56

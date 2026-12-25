@@ -286,7 +286,7 @@ fn boiling_water_dissolves_no_more_than_was_measured() {
 /// the solution to there and no further.
 #[test]
 fn crystals_warm_a_cold_solution_to_their_melting_point() {
-    let (bench, _) = run("add v1 water 100mL\nadd v1 Ba(OH)2 90g\nheat v1 60kJ\ncool v1 60kJ");
+    let (bench, _) = run("add v1 water 100mL\nadd v1 Ba(OH)2 90g\nheat v1 60kJ\ncool v1 30kJ");
     assert!(
         (76.5..78.5).contains(&celsius(&bench)),
         "{} °C",
@@ -297,6 +297,30 @@ fn crystals_warm_a_cold_solution_to_their_melting_point() {
     assert!(crystals > 0.3 && dissolved > 0.03, "{crystals} {dissolved}");
     let base = moles(&bench, "base_equivalents", Phase::Aqueous);
     assert!((base - 2.0 * dissolved).abs() < 1e-3, "{base}");
+}
+
+/// Twice that heat is more than the melt has to give: it sets, and the
+/// crystals go on cooling. The dose used to stop at -10 °C, 21 kJ short, and
+/// leave the vessel at the melting point.
+#[test]
+fn a_melt_that_has_set_goes_on_cooling() {
+    let (bench, events) = run("add v1 water 100mL\nadd v1 Ba(OH)2 90g\nheat v1 60kJ\ncool v1 60kJ");
+    let given = events.iter().rev().find_map(|event| match event {
+        Event::EnergyTransferred {
+            heating: false,
+            delivered_j,
+            ..
+        } => Some(*delivered_j),
+        _ => None,
+    });
+    assert!((given.unwrap() - 60_000.0).abs() < 1.0, "{given:?}");
+    assert!(
+        (-10.0..20.0).contains(&celsius(&bench)),
+        "{}",
+        celsius(&bench)
+    );
+    let crystals = moles(&bench, "Ba(OH)2·8H2O", Phase::Solid);
+    assert!((0.51..0.53).contains(&crystals), "{crystals}");
 }
 
 /// Oxalate is booked by its acid, and still dissolves no further than the

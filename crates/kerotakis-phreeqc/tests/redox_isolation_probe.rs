@@ -36,6 +36,9 @@ fn transformed_databases_load_natively() {
         let db =
             redox_isolation::transform_with(bytes, more).unwrap_or_else(|e| panic!("{tag}: {e}"));
         assert!(!db.totals.is_empty());
+        assert!(more
+            .iter()
+            .all(|metal| db.separate.iter().any(|e| e == metal)));
         assert!(!db.species.is_empty());
         let physical = kerotakis_phreeqc::dbindex::DbIndex::parse(bytes);
         let isolated = kerotakis_phreeqc::dbindex::DbIndex::parse(&db.database);

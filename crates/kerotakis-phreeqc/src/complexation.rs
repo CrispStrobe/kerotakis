@@ -12,7 +12,7 @@ pub const REFERENCE_TEMPERATURE_K: f64 = 298.15;
 pub const EXTENSION: &[u8] = include_bytes!("../../../data/thermo/usbm-ic9429-complexes.dat");
 
 /// Complexes borrowed (log K only) from shipped-but-unrouted databases:
-/// zinc and cadmium ammines from llnl.dat. Appended to every ligand route.
+/// cadmium ammines from llnl.dat. Appended to every ligand route.
 pub const BORROWED: &[u8] = include_bytes!("../../../data/thermo/shipped-complex-borrows.dat");
 
 /// The minteq.v4-only part: the ligands are pseudo-elements defined on that
@@ -21,9 +21,12 @@ pub const BORROWED: &[u8] = include_bytes!("../../../data/thermo/shipped-complex
 pub const BORROWED_MINTEQ: &[u8] =
     include_bytes!("../../../data/thermo/shipped-complex-borrows-minteq.dat");
 
+/// Two nickel(II) ammines, from the NBS tables.
+pub const NICKEL_AMMINES: &[u8] = include_bytes!("../../../data/thermo/nbs-nickel-ammines.dat");
+/// Zinc ammines, from the NBS tables; their heats stand in `ligand_heats`.
+pub const ZINC_AMMINES: &[u8] = include_bytes!("../../../data/thermo/nbs-zinc-ammines.dat");
 /// Copper(II) ammines with their heats, from the NBS tables; replaces the
 /// copper rows of [`EXTENSION`].
-pub const NICKEL_AMMINES: &[u8] = include_bytes!("../../../data/thermo/nbs-nickel-ammines.dat");
 pub const COPPER_AMMINES: &[u8] = include_bytes!("../../../data/thermo/nbs-copper-ammines.dat");
 
 /// Oxalate, its metal complexes and sparingly soluble salts, on the
@@ -838,6 +841,7 @@ pub fn append_to(database: &[u8]) -> Vec<u8> {
         &[
             EXTENSION,
             COPPER_AMMINES,
+            ZINC_AMMINES,
             BORROWED,
             BORIC_ACID,
             IRON_CARBONATE,
@@ -978,6 +982,7 @@ mod tests {
             assert!(!String::from_utf8_lossy(EXTENSION).contains("delta_h"));
             let stated: usize = [
                 COPPER_AMMINES,
+                ZINC_AMMINES,
                 BORROWED,
                 BORIC_ACID,
                 IRON_CARBONATE,

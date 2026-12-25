@@ -82,12 +82,16 @@ fn one_wait_equals_two() {
     assert!((one - two).abs() < 2e-5, "{one} {two}");
 }
 
-/// 2 Fe+3 + Cu -> 2 Fe+2 + Cu+2 by the NBS tables: 2(-89.1) + 64.77 - 2(-48.5)
-/// = -16.4 kJ per mole of copper. The chloride complexes shift it a little.
+/// 2 FeCl3 + Cu -> 2 FeCl2 + CuCl2 by the solutions in the NBS tables of 1982
+/// (pp. 2-154, 2-177 and 2-178): FeCl3 in 600 waters -530.9; with as much
+/// chloride as there is here, 100 waters, FeCl2 -417.90 and CuCl2 -264.55.
+/// That makes -38.6 kJ per mole of copper. The bare ions make -16.4, which
+/// used to stand here: what iron(III) and chloride do to each other is more
+/// than half of the heat.
 #[test]
 fn etching_copper_warms_by_the_tabulated_heat() {
     let run = Run::new(&format!("{ETCH}\nstir v1 600rpm 60s"));
-    let expected = 16.4 * run.moles("Fe+2") / 2.0 / 0.43;
+    let expected = 38.6 * run.moles("Fe+2") / 2.0 / 0.43;
     assert!(expected > 0.2, "{expected}");
     assert!(
         (0.75..1.35).contains(&(run.rise() / expected)),

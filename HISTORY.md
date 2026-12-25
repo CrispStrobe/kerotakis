@@ -36,10 +36,8 @@ taught: an anion needs its acids too. Nitrite without nitrous acid, which the di
 datasets have from a file of their own, gave pH 0.9 for 3.3, and a test now asks this of
 every anion. Plain `Cr` is chromium(III) in the ledger and chromate in the dataset, so a
 price is refused where a dataset lacks the oxidation state.
-Two repairs to the metals of the day before: where a dataset gives a constant twice the
-engine uses the last and the rule took the first, which halved the deep blue copper
-complex in ammonia; and water that is strong by ammonia, not by ions, keeps a metal on the
-dilute dataset, since the brine dataset has no word on that metal beside ammonia.
+Water that is strong by ammonia and not by ions keeps a metal on the dilute dataset, since
+the brine dataset has no word on that metal beside ammonia.
 
 **The rule covers calcium, magnesium, strontium, barium, manganese and iron(II) too.** The
 brine dataset has these metals, but says nothing of calcium beside phosphate or of iron(II)
@@ -74,7 +72,19 @@ its melting point or heat is lost.
 **Hot solutions left standing crystallise, whatever the salt.** Potassium nitrate and six
 more kept a solubility ledger of their own that only the `cool` command asked; left to cool
 in the room they stayed dissolved at two and a half times their limit. Their points now feed
-the common table. Found by reading a lesson's output after changing it.
+the common table. Found by reading a lesson's output after changing it. The command has no
+path of its own any more: chilled in one dose, a solution of any salt lets its crystals out
+and closes the balance on the temperature they hold the rest at.
+
+**Checks that finish.** Main had published nothing for a day. Jobs that run on `always()`
+ignore cancelling, so the tests of superseded runs stayed in the queue for hours with the
+newest run behind them, and every merge cancelled the run before it. The tests took 84
+minutes on the runner; at optimisation level 1 the whole suite takes 13 here, and 6 more to
+build. What it taught: time a job's wait and its work apart before making the work faster.
+And the level found a fault of the compiler: one remark about iodine and toluene was
+missing. LLVM 22.1.6 in Rust 1.97.0 answers `x != Some(None)` wrongly at levels 1, s and z
+where the same function also flattens `x`; a program of 20 lines shows it. The release's
+level 3 was right. The engine asks two plain questions there now (`layers.rs`).
 
 **An answer no longer depends on what was solved before.** A solve that holds an element
 in one oxidation state redefines species in the engine, and such definitions stay for the

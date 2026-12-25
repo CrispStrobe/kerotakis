@@ -20,9 +20,8 @@ fn constructing_the_stack_registers_the_routed_dissolution_pricer() {
     assert!(enthalpy::dissolution_enthalpy_kj("sucrose").is_none());
 }
 
-/// With the routed price in place, the coupled solve against the Berkeley
-/// curve releases crystallisation heat at that price, and the runtime
-/// (which admits the measured curve, S6) gives the same answer.
+/// With the routed price in place, a dose of cooling along the Berkeley curve
+/// releases crystallisation heat at that price.
 #[test]
 fn the_curve_mechanism_charges_the_routed_price() {
     use kerotakis_core::*;
@@ -44,20 +43,17 @@ fn the_curve_mechanism_charges_the_routed_price() {
         Phase::Aqueous,
     );
     v.temperature = Kelvin(321.76);
-    let curve = crystallisation::curve_for("KNO3").unwrap();
-    let from = v.temperature.0;
-    let sensible = |t: f64, n: f64| {
-        let mut end = v.clone();
-        crystallisation::apply(&mut end, curve, n);
-        end.energy_between(t, from)
-    };
-    let owned = crystallisation::cool_against_curve(&v, curve, 12_000.0, &sensible).unwrap();
+    v.set_solution_heat(hmix::settled_heat(&v).unwrap());
+    let standard = Kelvin::STANDARD.0;
+    let warmth = |v: &Vessel| v.energy_between(standard, v.temperature.0) + v.excess_enthalpy_j;
+    let mut end = v.clone();
+    end.temperature = Kelvin(v.temperature_after(-12_000.0));
+    let moles: f64 = hmix::let_crystals_out(&mut end)
+        .iter()
+        .map(|out| out.moles.0)
+        .sum();
     let price = enthalpy::dissolution_enthalpy_kj("KNO3").unwrap();
-    assert!((owned.heat_j - owned.moles * price * 1000.0).abs() < 1e-6);
-    assert!((289.0..294.0).contains(&owned.final_k), "{owned:?}");
-    // Admitted at runtime (S6): the runtime answer IS the curve solve.
-    assert_eq!(
-        crystallisation::cool_with_crystallisation(&v, 12_000.0, &sensible),
-        Some(Ok(owned))
-    );
+    let paid = warmth(&v) - warmth(&end) + moles * price * 1000.0;
+    assert!((paid - 12_000.0).abs() < 1e-3, "{paid}");
+    assert!((289.0..294.0).contains(&end.temperature.0), "{end:?}");
 }
