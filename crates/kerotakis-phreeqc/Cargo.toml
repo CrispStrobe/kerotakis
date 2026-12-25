@@ -7,7 +7,7 @@ license.workspace = true
 repository.workspace = true
 authors.workspace = true
 links = "IPhreeqc"
-
+autotests = false
 [features]
 default = ["engine", "my-basic"]
 # The native IPhreeqc engine. Without it the crate still parses the
@@ -49,3 +49,59 @@ kerotakis-stack = { path = "../kerotakis-stack" }
 [[bench]]
 name = "equilibrate"
 harness = false
+
+[[test]]
+name = "suite"
+path = "tests/suite.rs"
+
+[[test]]
+name = "acid_base"
+path = "tests/acid_base.rs"
+
+[[test]]
+name = "acid_permanganate_cache_only"
+path = "tests/acid_permanganate_cache_only.rs"
+
+[[test]]
+name = "aqueous_continuation_cache_only"
+path = "tests/aqueous_continuation_cache_only.rs"
+
+[[test]]
+name = "crystallisation_route_coverage"
+path = "tests/crystallisation_route_coverage.rs"
+
+[[test]]
+name = "curated_reachability_at_runtime"
+path = "tests/curated_reachability_at_runtime.rs"
+
+[[test]]
+name = "dissolution_enthalpy_coverage"
+path = "tests/dissolution_enthalpy_coverage.rs"
+
+[[test]]
+name = "gas_phase_coverage"
+path = "tests/gas_phase_coverage.rs"
+
+[[test]]
+name = "instrument_oracle"
+path = "tests/instrument_oracle.rs"
+
+[[test]]
+name = "metal_ligand_routing"
+path = "tests/metal_ligand_routing.rs"
+
+[[test]]
+name = "official_examples_completion"
+path = "tests/official_examples_completion.rs"
+
+[[test]]
+name = "prewarm"
+path = "tests/prewarm.rs"
+
+[[test]]
+name = "redox_isolation_probe"
+path = "tests/redox_isolation_probe.rs"
+
+[[test]]
+name = "surface"
+path = "tests/surface.rs"

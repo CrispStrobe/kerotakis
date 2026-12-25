@@ -6,7 +6,7 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
-
+autotests = false
 [features]
 default = []
 # OPT-2: alternative allocators (measure before enabling)
@@ -56,3 +56,95 @@ toml = "0.8"
 [[bench]]
 name = "solve"
 harness = false
+
+[[test]]
+name = "suite"
+path = "tests/suite.rs"
+
+[[test]]
+name = "allocation_profile"
+path = "tests/allocation_profile.rs"
+
+[[test]]
+name = "buoyancy"
+path = "tests/buoyancy.rs"
+
+[[test]]
+name = "compensated_amount_contracts"
+path = "tests/compensated_amount_contracts.rs"
+
+[[test]]
+name = "conductivity_sources"
+path = "tests/conductivity_sources.rs"
+
+[[test]]
+name = "crystallisation_heat"
+path = "tests/crystallisation_heat.rs"
+
+[[test]]
+name = "crystallisation_unpriced"
+path = "tests/crystallisation_unpriced.rs"
+
+[[test]]
+name = "density"
+path = "tests/density.rs"
+
+[[test]]
+name = "english_input_alias"
+path = "tests/english_input_alias.rs"
+
+[[test]]
+name = "float_or_sink"
+path = "tests/float_or_sink.rs"
+
+[[test]]
+name = "heat_capacity_curves"
+path = "tests/heat_capacity_curves.rs"
+
+[[test]]
+name = "input_alias_coverage"
+path = "tests/input_alias_coverage.rs"
+
+[[test]]
+name = "instrument_oracle"
+path = "tests/instrument_oracle.rs"
+
+[[test]]
+name = "loader_fidelity"
+path = "tests/loader_fidelity.rs"
+
+[[test]]
+name = "material_recipe"
+path = "tests/material_recipe.rs"
+
+[[test]]
+name = "one_value"
+path = "tests/one_value.rs"
+
+[[test]]
+name = "plastics"
+path = "tests/plastics.rs"
+
+[[test]]
+name = "proven_input_alias"
+path = "tests/proven_input_alias.rs"
+
+[[test]]
+name = "registry_snapshot"
+path = "tests/registry_snapshot.rs"
+
+[[test]]
+name = "resistivity"
+path = "tests/resistivity.rs"
+
+[[test]]
+name = "scene_golden"
+path = "tests/scene_golden.rs"
+
+[[test]]
+name = "starch_iodine"
+path = "tests/starch_iodine.rs"
+
+[[test]]
+name = "surface"
+path = "tests/surface.rs"

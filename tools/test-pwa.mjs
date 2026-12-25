@@ -108,6 +108,7 @@ try {
   const localizedManifests = await page.evaluate(`Promise.all([
     ["manifest.webmanifest", "en"],
     ["manifest.de.webmanifest", "de"],
+    ["manifest.fr.webmanifest", "fr"],
   ].map(async ([file, lang]) => {
     const response = await fetch(new URL(file, location.origin + ${JSON.stringify(PREFIX + "/")}));
     let body = null;
@@ -126,23 +127,28 @@ try {
   }
 
   // Exercise the actual pre-app switcher, not only direct fetches.
-  await page.evaluate(`localStorage.setItem("kerotakis.locale", "de")`);
-  await page.goto(`${origin}/app/`);
-  // Wait for the DOM before asking Chrome. `Page.getAppManifest` answers
-  // from Chrome's own parse of the document, which it can take before the
-  // inline switcher has rewritten the href — the same payload failed,
-  // passed and failed again on three consecutive runs. The switcher itself
-  // is synchronous and correct; this check was simply asking too early.
-  const switched = await waitFor(page,
-    `document.getElementById("app-manifest")?.getAttribute("href")?.endsWith("manifest.de.webmanifest") === true`,
-    { timeout: 10000 });
-  check(switched === true, "the page switches its manifest link to German");
-  const germanManifest = await page.cdp.send("Page.getAppManifest", {}, page.sessionId);
-  check(germanManifest.url === `${origin}/manifest.de.webmanifest`,
-        "German locale selects the German manifest", germanManifest.url);
-  check((germanManifest.errors ?? []).length === 0,
-        "Chrome parses the German manifest without complaint",
-        JSON.stringify(germanManifest.errors ?? []));
+  for (const [locale, label, file] of [
+    ["de", "German", "manifest.de.webmanifest"],
+    ["fr", "French", "manifest.fr.webmanifest"],
+  ]) {
+    await page.evaluate(`localStorage.setItem("kerotakis.locale", ${JSON.stringify(locale)})`);
+    await page.goto(`${origin}/app/`);
+    // Wait for the DOM before asking Chrome. `Page.getAppManifest` answers
+    // from Chrome's own parse of the document, which it can take before the
+    // inline switcher has rewritten the href — the same payload failed,
+    // passed and failed again on three consecutive runs. The switcher itself
+    // is synchronous and correct; this check was simply asking too early.
+    const switched = await waitFor(page,
+      `document.getElementById("app-manifest")?.getAttribute("href")?.endsWith(${JSON.stringify(file)}) === true`,
+      { timeout: 10000 });
+    check(switched === true, `the page switches its manifest link to ${label}`);
+    const localizedManifest = await page.cdp.send("Page.getAppManifest", {}, page.sessionId);
+    check(localizedManifest.url === `${origin}/${file}`,
+          `${label} locale selects the ${label} manifest`, localizedManifest.url);
+    check((localizedManifest.errors ?? []).length === 0,
+          `Chrome parses the ${label} manifest without complaint`,
+          JSON.stringify(localizedManifest.errors ?? []));
+  }
   await page.evaluate(`localStorage.setItem("kerotakis.locale", "en")`);
   await page.goto(`${origin}/app/`);
 
@@ -191,7 +197,8 @@ try {
   check(cached.names.length === 1, "exactly one cache generation is live",
         cached.names.join(", "));
   for (const want of ["/app/index.html", "/index.html", "/manifest.webmanifest",
-                      "/manifest.de.webmanifest", "/privacy.html", "/privacy.de.html",
+                      "/manifest.de.webmanifest", "/manifest.fr.webmanifest",
+                      "/privacy.html", "/privacy.de.html", "/privacy.fr.html",
                       "/kerotakis_wasm_bg.wasm", "/db/wateq4f.dat"]) {
     check(cached.urls.includes(PREFIX + want), `precached ${want}`);
   }

@@ -38,6 +38,9 @@ solver is linked in-process rather than run in a worker — same UI, same
 answers, no network at all. See [PACKAGING.md](PACKAGING.md) for how the
 three are built and how they stay identical.
 
+Experiments are shareable as links:
+[silver meets salt](https://crispstrobe.github.io/kerotakis/#run=add%20v1%20water%20200mL;add%20v1%20NaCl%200.1mol;add%20v1%20AgNO3%200.01mol;look%20v1;particles%20v1).
+
 ## What works today
 
 Breadth is measured against a checked-in 500-question child/teen curiosity
@@ -227,16 +230,6 @@ From that follow the rest of the design commitments:
   best-documented failure mode in science education, so the codex leads with
   a paradigm case, a committed prediction and a model with a stated boundary;
   the free REPL is the faded end of the scaffold, not the front door.
-
-## Try it in a browser
-
-**[crispstrobe.github.io/kerotakis](https://crispstrobe.github.io/kerotakis/)** —
-the bench, with PHREEQC compiled to WebAssembly and solving in the tab. Not a
-recording: type something nobody anticipated and it computes an answer, or
-tells you it cannot. The header says which of the two it is.
-
-Experiments are shareable as links:
-[silver meets salt](https://crispstrobe.github.io/kerotakis/#run=add%20v1%20water%20200mL;add%20v1%20NaCl%200.1mol;add%20v1%20AgNO3%200.01mol;look%20v1;particles%20v1).
 
 ## Try it locally
 

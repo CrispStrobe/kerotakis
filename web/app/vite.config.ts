@@ -72,7 +72,7 @@ function payloadRootTags(): Plugin {
       // consume a rel=manifest link as soon as the parser sees it, so mutating
       // an already-present English link can leave Chrome installing the
       // English manifest even though the DOM later shows the German href.
-      children: '{ let choice; try { choice = localStorage.getItem("kerotakis.locale"); } catch {} const manifest = document.createElement("link"); manifest.id = "app-manifest"; manifest.rel = "manifest"; manifest.href = (choice || navigator.language).toLowerCase().startsWith("de") ? "../manifest.de.webmanifest" : "../manifest.webmanifest"; document.head.append(manifest); }',
+      children: '{ const shipped = ["de", "fr"]; let choice; try { choice = localStorage.getItem("kerotakis.locale"); } catch {} const want = (choice || navigator.language || "").toLowerCase().split(/[-_]/)[0]; const manifest = document.createElement("link"); manifest.id = "app-manifest"; manifest.rel = "manifest"; manifest.href = shipped.includes(want) ? `../manifest.${want}.webmanifest` : "../manifest.webmanifest"; document.head.append(manifest); }',
       injectTo: "head",
     },
   ];

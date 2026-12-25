@@ -10,7 +10,7 @@
     report: "Lab report",
     entries: "observations",
   };
-  const defaults: Record<Section, number> = { details: 38, result: 24, report: 32, entries: 62 };
+  const defaults: Record<Section, number> = { details: 18, result: 26, report: 24, entries: 86 };
   const storageKey = "kerotakis.journal-section-sizes.v1";
   const minHeight = 60;
 
@@ -156,9 +156,10 @@
   }
   .journal-region[hidden] { display: none; }
   .journal-region.compact { flex: none; min-height: 0; }
+  #journal-section-result:not(.compact) { min-height: 82px; }
   .journal-region > :global(.inspector),
   .journal-region > :global(.feed) { flex: 1; min-height: 0; max-height: none; }
-  .journal-region > :global(.result-card) { max-height: none; margin-block: .35rem; }
+  .journal-region > :global(.result-card) { max-height: none; margin-block: 3px; }
   .journal-region > :global(.result-card[open]) { flex-grow: 1; }
   .journal-region :global(.result-body) { max-height: none; }
   .section-divider {
