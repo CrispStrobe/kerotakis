@@ -16,10 +16,10 @@
     "Ca": 2, "Mg": 2, "Sr": 2, "Ba": 2, "Mn": 2, "Fe": 2,
     "N": 1,
     "Cl": -1, "Br": -1, "S": -2, "N(5)": -1,
-    "I": -1, "Thiocyanate": -1, "Chlorate": -1, "Perchlorate": -1, "Thiosulfate": -2, "Tetrathionate": -2, "Iodate": -1, "OH": -1
+    "I": -1, "Thiocyanate": -1, "Chlorate": -1, "Perchlorate": -1, "Thiosulfate": -2, "Tetrathionate": -2, "Iodate": -1, "Cr": -2, "N(3)": -1, "Ferrocyanide": -4, "Ferricyanide": -3, "OH": -1
   },
   "weak_acid_capacity": {
-    "C": 2, "B": 1, "Si": 1, "P": 3, "Acetate": 1, "Formate": 1, "Citrate": 3, "F": 1,
+    "C": 2, "B": 1, "Si": 1, "P": 3, "Acetate": 1, "Formate": 1, "Citrate": 3, "F": 1, "Cr": 1, "S(-2)": 1,
     "Sulfite": 2, "Hypochlorite": 1, "Lactate": 1, "Malate": 2, "Tartarate": 2, "Oxalate": 2, "Ascorbate": 2, "Acetylsalicylate": 1
   },
   "weak_base": ["N"],
@@ -43,12 +43,17 @@
     {"element": "Tartarate", "binds": true, "cations": []},
     {"element": "Oxalate", "binds": true, "cations": []},
     {"element": "Ascorbate", "binds": true, "cations": []},
+    {"element": "S(-2)", "binds": true, "cations": []},
     {"element": "Acetylsalicylate", "binds": true, "cations": []},
     {"element": "F",       "binds": true,  "cations": ["Na", "K"]},
     {"element": "P",       "binds": true,  "cations": ["Na", "K"]},
     {"element": "Acetate", "binds": true,  "cations": ["Li", "Na", "K"]},
     {"element": "Formate", "binds": true,  "cations": ["Na"]},
-    {"element": "Citrate", "binds": true,  "cations": ["Na", "K"]}
+    {"element": "Citrate", "binds": true,  "cations": ["Na", "K"]},
+    {"element": "Cr",      "binds": true,  "cations": ["Na", "K"]},
+    {"element": "N(3)",    "binds": true,  "cations": ["Li", "Na", "K"]},
+    {"element": "Ferrocyanide", "binds": true, "cations": ["K"]},
+    {"element": "Ferricyanide", "binds": true, "cations": ["K"]}
   ],
   "electrolytes": [
     {"electrolyte": "HCl",   "cation": "H",  "anion": "Cl", "nu_cation": 1, "nu_anion": 1, "max_molality": 6.0, "source": "PM73"},
@@ -107,6 +112,13 @@
     {"electrolyte": "CaBr2", "cation": "Ca", "anion": "Br", "nu_cation": 1, "nu_anion": 2, "max_molality": 2.0, "source": "PM73"},
     {"electrolyte": "NH4Br", "cation": "N", "anion": "Br", "nu_cation": 1, "nu_anion": 1, "max_molality": 7.5, "source": "MRHK11"},
     {"electrolyte": "MgBr2", "cation": "Mg", "anion": "Br", "nu_cation": 1, "nu_anion": 2, "max_molality": 5.0, "source": "PM73"},
+    {"electrolyte": "Na2CrO4", "cation": "Na", "anion": "Cr", "nu_cation": 2, "nu_anion": 1, "max_molality": 4.363, "source": "MRHK11"},
+    {"electrolyte": "K2CrO4", "cation": "K", "anion": "Cr", "nu_cation": 2, "nu_anion": 1, "max_molality": 3.5, "source": "MRHK11"},
+    {"electrolyte": "LiNO2", "cation": "Li", "anion": "N(3)", "nu_cation": 1, "nu_anion": 1, "max_molality": 9.0, "source": "MRHK11"},
+    {"electrolyte": "NaNO2", "cation": "Na", "anion": "N(3)", "nu_cation": 1, "nu_anion": 1, "max_molality": 8.0, "source": "MRHK11"},
+    {"electrolyte": "KNO2", "cation": "K", "anion": "N(3)", "nu_cation": 1, "nu_anion": 1, "max_molality": 5.0, "source": "MRHK11"},
+    {"electrolyte": "K4Fe(CN)6", "cation": "K", "anion": "Ferrocyanide", "nu_cation": 4, "nu_anion": 1, "max_molality": 0.9, "source": "MRHK11"},
+    {"electrolyte": "K3Fe(CN)6", "cation": "K", "anion": "Ferricyanide", "nu_cation": 3, "nu_anion": 1, "max_molality": 1.4, "source": "MRHK11"},
     {"electrolyte": "Li2SO4","cation": "Li", "anion": "S",  "nu_cation": 2, "nu_anion": 1, "max_molality": 3.0, "source": "PM73"},
     {"electrolyte": "Na2SO4","cation": "Na", "anion": "S",  "nu_cation": 2, "nu_anion": 1, "max_molality": 4.0, "source": "PM73"},
     {"electrolyte": "K2SO4", "cation": "K",  "anion": "S",  "nu_cation": 2, "nu_anion": 1, "max_molality": 0.7, "source": "PM73"},

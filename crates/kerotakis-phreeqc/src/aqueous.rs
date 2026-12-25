@@ -5222,6 +5222,15 @@ impl PhreeqcEquilibrator {
             .elements
             .iter()
             .all(|el| derived::index_for("pitzer").has_element(el))
+            // The brines keep the states of a metal apart; what could react
+            // belongs to a dataset that has the reaction.
+            && !["wateq4f", "minteq.v4"]
+                .iter()
+                .any(|tag| redox_coupling(&problem, tag).is_some())
+            // Two states of one metal set the potential between them.
+            && FAST_REDOX
+                .iter()
+                .all(|base| held_states(&phase_inclusive_totals(&problem), base).len() < 2)
             && !crate::activity_range::lacks_a_pair(
                 &activity_route_totals(&problem, vessel.temperature.0),
                 problem.kgw,

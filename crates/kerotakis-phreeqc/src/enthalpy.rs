@@ -573,6 +573,10 @@ pub(crate) fn aqueous_enthalpy(key: &str, db_tag: &str) -> Option<f64> {
     let key = if known(key) {
         key
     } else {
+        // The brines' chromium is chromate only: chromium(III) is not it.
+        if derived::stated_element(key).is_some_and(|state| !idx.has_element(state)) {
+            return None;
+        }
         split_form().or_else(booked).unwrap_or(key)
     };
     // Relative to the primary basis, never to whatever the defining

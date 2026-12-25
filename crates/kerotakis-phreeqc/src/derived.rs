@@ -1111,6 +1111,14 @@ const ION_ELEMENT_STATES: &[(&str, &str)] = &[
     ("Fe(CN)6-3", "Ferricyanide"),
 ];
 
+/// The oxidation state an ion stands for, where its formula does not say.
+pub(crate) fn stated_element(ion: &str) -> Option<&'static str> {
+    ION_ELEMENT_STATES
+        .iter()
+        .find(|(name, _)| *name == ion)
+        .map(|(_, state)| *state)
+}
+
 /// What else a database calls a species of a protonation split: the same
 /// molecule, or the same with its water written in (B(OH)4- is H2BO3- + H2O).
 const OTHER_SPELLINGS: &[(&str, &str)] = &[("H3BO3", "B(OH)3"), ("H2BO3-", "B(OH)4-")];

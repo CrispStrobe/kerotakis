@@ -156,10 +156,17 @@ const METAL_SHARE: f64 = 0.05;
 const NONE_M: f64 = 1e-9;
 
 /// The table's name for an element. Nitrate is an anion of its own beside
-/// ammonium, though both are nitrogen.
+/// ammonium, though both are nitrogen, and sulfide one beside sulfate.
 fn ion_key(element: &str) -> &str {
     match element {
         "N(5)" | "N(+5)" => "N(5)",
+        "N(3)" | "N(+3)" => "N(3)",
+        "S(-2)" => "S(-2)",
+        "Fe(3)" | "Fe(+3)" => "Fe(3)",
+        "Cr(3)" => "Cr(3)",
+        "Mn(3)" => "Mn(3)",
+        "Mn(6)" => "Mn(6)",
+        "Mn(7)" => "Mn(7)",
         other => crate::ligand_routing::base(other),
     }
 }
@@ -186,13 +193,30 @@ pub fn lacks_a_pair(totals: &[(String, f64)], kgw: f64) -> bool {
     if crate::brine_metals::elements().any(|metal| molality(metal) > trace) {
         return true;
     }
+    // Strong by ammonia and not by ions: the dataset knows what ammonia does
+    // to hydroxide and nothing of what it does to such a metal, which is half
+    // of the balance. At this ionic strength the other datasets are at home.
+    let table = table();
+    let charges: f64 = table
+        .ions
+        .iter()
+        .filter(|(ion, _)| !table.weak_base.contains(ion))
+        .map(|(ion, charge)| charge * molality(ion))
+        .sum();
+    let bases: f64 = table.weak_base.iter().map(|base| molality(base)).sum();
+    let uncharged = bases - bases.min((-charges).max(0.0));
+    if uncharged > PAIR_MATTERS_M
+        && uncharged > dissolved - uncharged
+        && crate::brine_metals::elements().any(|metal| molality(metal) > NONE_M)
+    {
+        return true;
+    }
     if crate::brine_metals::left_out()
         .iter()
         .any(|(metal, ligand)| molality(metal) > NONE_M && molality(ion_key(ligand)) > NONE_M)
     {
         return true;
     }
-    let table = table();
     let unfitted = table
         .unfitted_pairs
         .iter()
@@ -591,6 +615,11 @@ mod tests {
         );
         assert!(with(&[("Ag", 0.02), ("Thiosulfate", 0.05)]));
         assert!(!with(&[("Zn", 0.02), ("Acetate", 0.05)]));
+        // Zinc in ammonia water; in brine with ammonia; beside ammonium.
+        let zinc = [("Zn", 0.01), ("Na", 0.02), ("S(6)", 0.01)];
+        assert!(lacks(&[&zinc[..], &[("N(-3)", 2.0)]].concat()));
+        assert!(!with(&[("Zn", 0.02), ("N(-3)", 2.0)]));
+        assert!(!lacks(&[("Zn", 0.01), ("N(-3)", 4.0), ("Cl", 4.02)]));
     }
 
     /// Every added anion with a coefficient in the dataset, and no other.
@@ -598,15 +627,15 @@ mod tests {
     fn the_listed_cations_are_those_with_coefficients() {
         // The measured ones, without the estimates of `charge_analogs`.
         let measured = crate::complexation::append_pitzer(b"END\n");
-        let text = String::from_utf8_lossy(&measured);
-        let b0 = text.rsplit("-B0").next().unwrap();
-        let b0 = b0.split("-B1").next().unwrap();
+        let pairs = crate::charge_analogs::measured_pairs(&measured);
         for anion in &table().added_anions {
             let stem = match anion.element.as_str() {
                 "N(5)" => "NO3-",
                 "P" => "PO4",
                 "I" => "I-",
                 "F" => "F-",
+                "Cr" => "CrO4-2",
+                "N(3)" => "NO2-",
                 name => name,
             };
             for cation in table().ions.keys().filter(|c| *c != "H" && *c != "OH") {
@@ -614,10 +643,7 @@ mod tests {
                     continue;
                 }
                 let ion = if cation == "N" { "NH4+" } else { cation };
-                let has = b0.lines().any(|line| {
-                    let mut words = line.split_whitespace();
-                    let first = words.next().unwrap_or("");
-                    let second = words.next().unwrap_or("");
+                let has = pairs.iter().any(|(first, second)| {
                     first.trim_end_matches(|c: char| "+2".contains(c)) == ion.trim_end_matches('+')
                         && second.contains(stem)
                 });
