@@ -3298,7 +3298,37 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
                 &[("vessel", &vessel.to_string()), ("moles", &locale.number(format!("{:.6}", moles.0)))],
             ),
         },
-        Event::Distilled { from, to, components, model, at, ended, stages, energy_kj, .. } if !model.is_empty() => {
+        Event::Distilled { from, to, components, model, at, ended, stages, .. } if !model.is_empty() && register.level() == 2 => {
+            let over = components.iter().filter(|(_, n)| n.0 > 0.0).map(|(id, n)| format!("{} mol {}", locale.number(format!("{:.3}", n.0)), species_name(locale, id))).collect::<Vec<_>>().join(" + ");
+            let column = if *stages > 1 {
+                locale.fill(
+                    "event.distilled.lv2",
+                    " through a {stages}-stage column",
+                    &[("stages", &stages.to_string())],
+                )
+            } else {
+                String::new()
+            };
+            let (t0, t1) = (at.to_celsius(), ended.to_celsius());
+            let (from, to) = (from.to_string(), to.to_string());
+            let first = locale.number(format!("{t0:.1}"));
+            let last = locale.number(format!("{t1:.1}"));
+            let slots = [("from", from.as_str()), ("to", to.as_str()), ("over", over.as_str()), ("column", column.as_str()), ("t0", first.as_str()), ("t1", last.as_str())];
+            if (t1 - t0).abs() > 0.05 {
+                locale.fill(
+                    "event.distilled.lv2-over-climbing",
+                    "{from} → {to}: {over} over{column}; the pot boiled at {t0} °C and climbed to {t1} °C as the more volatile part left",
+                    &slots,
+                )
+            } else {
+                locale.fill(
+                    "event.distilled.lv2-over-level",
+                    "{from} → {to}: {over} over{column}, boiling at {t0} °C",
+                    &slots[..5],
+                )
+            }
+        }
+        Event::Distilled { from, to, components, model, at, ended, stages, energy_kj, .. } if !model.is_empty() && register.level() > 2 => {
             let contents = components.iter().map(|(id, n)| format!("{} mol {}", locale.number(format!("{:.6}", n.0)), species_name(locale, id))).collect::<Vec<_>>().join(" + ");
             locale.fill(
                 "event.distilled.lv3-modelled",

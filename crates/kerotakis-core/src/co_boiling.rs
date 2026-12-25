@@ -113,6 +113,13 @@ fn boils_with_others(key: &str) -> bool {
         && crate::phase_route::vaporisation_enthalpy(key).is_some()
 }
 
+/// Boiling point, K, and heat of vaporisation, kJ/mol, of a liquid a still
+/// can carry over with others.
+pub(crate) fn still_properties(key: &str) -> Option<(f64, f64)> {
+    let boils = boils_with_others(key).then(|| crate::dryness::boiling_point_k(key))??;
+    Some((boils, latent_j(key) / 1000.0))
+}
+
 /// Van Laar's constants, of the organic liquid and of water.
 #[derive(Debug, Clone, Copy)]
 struct VanLaar {

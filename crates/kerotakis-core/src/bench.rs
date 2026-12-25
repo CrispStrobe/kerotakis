@@ -5017,7 +5017,7 @@ impl Bench {
                         events.push(Event::Distilled {
                             from: *from, to: *to, water: amount_of(&water), ethanol: amount_of(&ethanol),
                             components,
-                            model: "Ideal-liquid Raoult/Rayleigh approximation with constant-latent Clausius-Clapeyron pressures, bounded within 40 K of every normal boiling point. USCG CHRIS June 1999 fields 9.2/9.3/9.12 for additional solvents; existing water/ethanol latent-reference data. Activity coefficients, azeotropes and dissolved-solute boiling shifts are not predicted. Dissolved solids without registered volatility are treated as nonvolatile. Stage enrichment uses a total-reflux composition cascade as a separation approximation, not a literal operating column. Reported energy counts only withdrawn condensate latent heat, excluding reflux/reboiler circulation and sensible heating. Sensible condensate mixing uses the source temperature.".to_string(),
+                            model: "Rayleigh batch cut. Activities from measured mutual solubilities (van Laar) for water and a liquid that does not mix with it, from the UNIFAC group model otherwise, and ideal where neither applies; azeotropes and two boiling layers follow from them. Vapour pressures by Clausius-Clapeyron with a constant latent heat within 80 K of every normal boiling point; USCG CHRIS June 1999 fields 9.2/9.3/9.12 for methanol and 2-propanol. Dissolved solids without registered volatility stay behind and lower the vapour pressure of the water. Stages are ideal, at total reflux: an upper bound for a column. Reported energy counts only withdrawn condensate latent heat, excluding reflux/reboiler circulation and sensible heating. Sensible condensate mixing uses the source temperature.".to_string(),
                             at: Kelvin(cut.t_start_k), ended: Kelvin(cut.t_end_k),
                             stages: *stages, energy_kj: cut.energy_kj, azeotropic: false,
                         });
@@ -5052,9 +5052,7 @@ impl Bench {
                         crate::ops::NotModelledCause::NotParameterised,
                         Phrase::bare(
                             "not-modeled.distil-without-water-or-ethanol",
-                            "distillation of a vessel with no liquid water or ethanol — \
-                               other volatile liquids need their Antoine constants curated \
-                               first",
+                            "distillation of a vessel in which no liquid can boil off",
                         ),
                     ));
                 } else {

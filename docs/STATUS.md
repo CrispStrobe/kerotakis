@@ -112,6 +112,10 @@ General models from measured tables; every number and its source is in
 - **Liquids** (`volumetrics.rs`): expansion with heat, and volume and heat of
   mixing for measured pairs. A millilitre holds what it does at its own
   temperature. Distillate arrives mixed and does not warm its flask.
+- **Distillation** (2026-12-25) uses the same mixtures model as boiling
+  (`co_boiling.rs`): a column stops where vapour and liquid are alike, and steam
+  carries over a liquid that does not mix with water, toluene at 84.8 °C. A
+  component may be used up during a cut.
 - **Melts** (`melts.rs`): molten salts lower one another's melting point; heats of
   fusion for 19 salts. Molten salts, sulfur and eight metals have the density of
   their melt, so a melt takes more room than its solid.

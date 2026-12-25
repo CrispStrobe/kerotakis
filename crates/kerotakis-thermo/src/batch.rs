@@ -1,5 +1,6 @@
-//! Multicomponent, ideal-liquid Rayleigh distillation. This is a bounded
-//! teaching approximation, not an activity-coefficient or azeotrope model.
+//! Multicomponent Rayleigh distillation: of an ideal liquid
+//! ([`ideal_still_checked`]), or of liquids whose activities the caller
+//! computes ([`still_checked`]), azeotropes and layers included.
 //! No substance identifiers or experiment recipes enter the numerical kernel.
 
 use crate::vle::{StillError, StillTake};
@@ -43,10 +44,27 @@ pub struct BatchCut {
     pub energy_kj: f64,
 }
 
+/// Activities, on the pure-liquid scale, of these amounts at a temperature
+/// in kelvin.
+pub type Activities<'a> = &'a dyn Fn(&[f64], f64) -> Vec<f64>;
+
 fn bubble_checked(
     n: &[f64],
     models: &[ConstantLatent],
     pressure: f64,
+) -> Result<(f64, Vec<f64>), StillError> {
+    let ideal = |n: &[f64], _| {
+        let total: f64 = n.iter().sum();
+        n.iter().map(|amount| amount / total).collect()
+    };
+    bubble_with(n, models, pressure, &ideal)
+}
+
+fn bubble_with(
+    n: &[f64],
+    models: &[ConstantLatent],
+    pressure: f64,
+    activities: Activities,
 ) -> Result<(f64, Vec<f64>), StillError> {
     let total: f64 = n.iter().sum();
     if !total.is_finite() || total <= 0.0 {
@@ -66,35 +84,57 @@ fn bubble_checked(
     let partials = |t| -> Result<Vec<f64>, StillError> {
         n.iter()
             .zip(models)
-            .map(|(amount, model)| {
+            .zip(activities(n, t))
+            .map(|((amount, model), activity)| {
                 if *amount == 0.0 {
                     Ok(0.0)
                 } else {
-                    let fraction = amount / total;
                     let partial =
-                        fraction * model.pressure_kpa(t).ok_or(StillError::PhaseEvaluation)?;
+                        activity * model.pressure_kpa(t).ok_or(StillError::PhaseEvaluation)?;
                     // Normalization must not silently remove a positive
                     // volatile before the integration sees its budget.
-                    (fraction > 0.0 && partial > 0.0 && partial.is_finite())
+                    (activity > 0.0 && partial > 0.0 && partial.is_finite())
                         .then_some(partial)
                         .ok_or(StillError::UnrepresentableComposition)
                 }
             })
             .collect()
     };
-    if partials(lo)?.iter().sum::<f64>() > pressure || partials(hi)?.iter().sum::<f64>() < pressure
-    {
+    // The logarithm of a vapour pressure is all but a straight line in 1/T,
+    // so the root is met in a few steps; it stays between two temperatures
+    // on either side of it all the while.
+    let excess = |t: f64| -> Result<f64, StillError> {
+        Ok((partials(t)?.iter().sum::<f64>() / pressure).ln())
+    };
+    let (mut below, mut above) = (excess(lo)?, excess(hi)?);
+    if below > 0.0 || above < 0.0 {
         return Err(StillError::PhaseEvaluation);
     }
-    for _ in 0..64 {
-        let mid = 0.5 * (lo + hi);
-        if partials(mid)?.iter().sum::<f64>() > pressure {
-            hi = mid;
+    let mut t = if below == 0.0 { lo } else { hi };
+    let mut width = f64::INFINITY;
+    while below < 0.0 && above > 0.0 && hi - lo > 1e-12 * hi {
+        let (cold, warm) = (1.0 / lo, 1.0 / hi);
+        let straight = 1.0 / (cold + (warm - cold) * below / (below - above));
+        // Halve where the straight line hardly narrows it down.
+        t = if hi - lo > 0.5 * width || !(straight > lo && straight < hi) {
+            0.5 * (lo + hi)
         } else {
-            lo = mid;
+            straight
+        };
+        width = hi - lo;
+        if t <= lo || t >= hi {
+            break;
+        }
+        let here = excess(t)?;
+        if here.abs() < 1e-13 {
+            break;
+        }
+        if here > 0.0 {
+            (hi, above) = (t, here);
+        } else {
+            (lo, below) = (t, here);
         }
     }
-    let t = 0.5 * (lo + hi);
     let mut y = partials(t)?;
     let sum: f64 = y.iter().sum();
     if !sum.is_finite() || sum <= 0.0 {
@@ -137,7 +177,7 @@ pub fn ideal_still_checked(
     stages: u32,
     pressure_kpa: f64,
 ) -> Result<BatchCut, StillError> {
-    ideal_still_checked_with_limit(
+    still_checked_with_limit(
         inventory,
         models,
         take,
@@ -145,6 +185,33 @@ pub fn ideal_still_checked(
         pressure_kpa,
         bubble_checked,
         100_000,
+        0.0,
+    )
+}
+
+/// The share of itself at which a component of a real mixture has gone over.
+/// What hardly dissolves leaves the pot within a small part of a cut, and
+/// there is no last trace of it to follow.
+const SPENT: f64 = 1e-12;
+
+/// The same cut of liquids that are not ideal together.
+pub fn still_checked(
+    inventory: &[f64],
+    models: &[ConstantLatent],
+    activities: Activities,
+    take: StillTake,
+    stages: u32,
+    pressure_kpa: f64,
+) -> Result<BatchCut, StillError> {
+    still_checked_with_limit(
+        inventory,
+        models,
+        take,
+        stages,
+        pressure_kpa,
+        |n, models, pressure| bubble_with(n, models, pressure, activities),
+        100_000,
+        SPENT,
     )
 }
 
@@ -158,7 +225,7 @@ fn ideal_still_with_bubble(
     pressure_kpa: f64,
     mut evaluate_bubble: impl FnMut(&[f64], &[ConstantLatent], f64) -> Option<(f64, Vec<f64>)>,
 ) -> Option<BatchCut> {
-    ideal_still_checked_with_limit(
+    still_checked_with_limit(
         inventory,
         models,
         take,
@@ -168,13 +235,14 @@ fn ideal_still_with_bubble(
             evaluate_bubble(n, models, pressure).ok_or(StillError::PhaseEvaluation)
         },
         100_000,
+        0.0,
     )
     .ok()
 }
 
 // Passing the evaluator explicitly gives unit tests a local cost counter;
 // production uses the same bubble solver without shared instrumentation.
-fn ideal_still_checked_with_limit(
+fn still_checked_with_limit(
     inventory: &[f64],
     models: &[ConstantLatent],
     take: StillTake,
@@ -186,6 +254,7 @@ fn ideal_still_checked_with_limit(
         f64,
     ) -> Result<(f64, Vec<f64>), StillError>,
     step_limit: usize,
+    spent: f64,
 ) -> Result<BatchCut, StillError> {
     if inventory.is_empty()
         || inventory.len() != models.len()
@@ -289,7 +358,7 @@ fn ideal_still_checked_with_limit(
             // A microscopic positive overhead may leave bulk stock unchanged
             // at its floating-point resolution; the overhead remains explicit.
             for (residual, removed) in pot.iter().zip(&cut.overhead) {
-                if *removed > 0.0 && *residual <= 0.0 {
+                if *removed > 0.0 && *residual <= 0.0 && spent == 0.0 {
                     return Err(StillError::UnrepresentableResidue);
                 }
             }
@@ -337,6 +406,12 @@ fn ideal_still_checked_with_limit(
         }
         for i in 0..pot.len() {
             let mut removed = dn * y[i];
+            if pot[i] > 0.0 && pot[i] <= spent * inventory[i] {
+                cut.overhead[i] = inventory[i];
+                cut.energy_kj += pot[i] * models[i].latent_kj_mol;
+                pot[i] = 0.0;
+                continue;
+            }
             if y[i] > 0.0 && removed == 0.0 {
                 return Err(StillError::UnrepresentableCondensate);
             }
