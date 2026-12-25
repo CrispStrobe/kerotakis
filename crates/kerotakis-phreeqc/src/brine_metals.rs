@@ -83,6 +83,25 @@ fn terms(side: &str) -> Vec<String> {
         .collect()
 }
 
+/// Of two entries for the same species or solid the later one counts, as it
+/// does in PHREEQC: a slice that corrects a constant is appended.
+fn last_of_each(entries: Vec<Entry>) -> Vec<Entry> {
+    let key = |entry: &Entry| {
+        entry
+            .name
+            .clone()
+            .or_else(|| sides(&entry.equation).1.into_iter().next())
+    };
+    let mut seen = BTreeSet::new();
+    let mut kept: Vec<Entry> = entries
+        .into_iter()
+        .rev()
+        .filter(|entry| key(entry).is_none_or(|key| seen.insert(key)))
+        .collect();
+    kept.reverse();
+    kept
+}
+
 /// (masters as (element, line), species, solids) of a dataset.
 fn read(database: &[u8]) -> (Vec<(String, String)>, Vec<Entry>, Vec<Entry>) {
     let text = String::from_utf8_lossy(database);
@@ -131,7 +150,7 @@ fn read(database: &[u8]) -> (Vec<(String, String)>, Vec<Entry>, Vec<Entry>) {
             last.options.push(word.to_string());
         }
     }
-    (masters, species, solids)
+    (masters, last_of_each(species), last_of_each(solids))
 }
 
 fn sides(equation: &str) -> (Vec<String>, Vec<String>) {
@@ -402,6 +421,27 @@ mod tests {
         }
         for foreign in ["HS-", "e-", "CuCl2-", "CuMetal", "Covellite", "why"] {
             assert!(!text.contains(foreign), "{foreign} in {text}");
+        }
+    }
+
+    /// The fourth copper ammine is corrected by a slice that comes after the
+    /// first one. The brines used to take the value it replaces.
+    #[test]
+    fn a_corrected_constant_reaches_the_brines() {
+        let of = |database: &[u8], name: &str| -> Entry {
+            let (_, species, _) = read(database);
+            let made = |entry: &Entry| sides(&entry.equation).1.first().cloned();
+            let found: Vec<_> = species
+                .into_iter()
+                .filter(|entry| made(entry).as_deref() == Some(name))
+                .collect();
+            assert_eq!(found.len(), 1, "{name}");
+            found[0].clone()
+        };
+        for (name, log_k) in [("Cu(NH3)4+2", "log_k 12.36"), ("Cu(NH3)5+2", "log_k 11.76")] {
+            let brine = of(crate::databases::pitzer(), name);
+            assert_eq!(brine.options, of(crate::databases::wateq4f(), name).options);
+            assert_eq!(brine.options[0], log_k);
         }
     }
 
