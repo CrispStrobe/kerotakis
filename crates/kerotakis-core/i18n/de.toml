@@ -1289,6 +1289,7 @@ calcium = "Calcium"
 "dehydrated.lv2" = "{vessel}: {hydrate} → {anhydrous} + Wasser, bei {at} °C ausgetrieben — {water_g} g Wasser haben den Tiegel verlassen"
 "dehydrated.lv3" = "{vessel}: Entwässerung bei {at} K — {units} mol {hydrate} → {units} mol {anhydrous} + {water} mol H2O ({water_g} g). In einem Schritt bis zum wasserfreien Salz: Die Zwischenhydrate gibt es wirklich, sie werden hier aber nicht modelliert"
 "hydrated.lv2" = "{vessel}: {anhydrous} + Wasser → {hydrate}; {water} mol Wasser sind wieder ins Kristallgitter zurückgekehrt"
+"melted-in-own-water.whole" = "{vessel}: {hydrate} schmilzt bei {at} °C im eigenen Kristallwasser: {units} mol sind jetzt eine Lösung in {water} mol flüssigem Wasser"
 "melted-in-own-water.lv2" = "{vessel}: {hydrate} schmilzt bei {at} °C im eigenen Kristallwasser: {units} mol hinterlassen {remaining} und {water} mol flüssiges Wasser"
 "hydrated.lv3" = "{vessel}: Rehydratation — {units} mol {anhydrous} + {water} mol H2O → {units} mol {hydrate}. Hier ist nicht mehr Wasser, als die Kristalle binden können, deshalb bleibt im Gleichgewicht keine Lösung übrig; mit mehr Wasser würde sich das Salz bis zur Sättigung lösen"
 

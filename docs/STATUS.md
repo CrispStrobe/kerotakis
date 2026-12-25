@@ -7,6 +7,26 @@
 Older checkpoints (2026-10-27/28 delivery, release acceptance, snapshot cleanup, earlier coverage
 counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-moved-2026-11-12).
 
+## Crystals that melt in their own water (2026-12-25)
+
+- **A heat pack works from beginning to end.** Sodium acetate trihydrate melts
+  at 57.9 °C in its own water, stays liquid when it cools, and goes back to
+  57.5 °C when a seed crystal is dropped in. Standing in the room it keeps that
+  warmth while it sets.
+- The same holds for nine salts: thiosulfate, disodium phosphate, calcium
+  chloride, and the nitrates of calcium, magnesium, zinc, nickel and cobalt.
+  They used to stay solid with a note that melting is not modelled.
+- **One rule**: such a melt is a very strong solution, so how much is crystal
+  follows from the solubility and how warm it is from the heats of solution and
+  dilution. Melting and setting close to 0.01 g and a degree.
+- **Heats of dilution for eleven more salts** (copper sulfate and nitrate, nickel
+  chloride, manganese sulfate, strontium chloride and nitrate, zinc nitrate,
+  soda, potash, potassium acetate and thiocyanate).
+- Alums, iron(III) salts, barium hydroxide and Rochelle salt still say that
+  their melting is not modelled: the heat of so strong a solution was not found.
+  A melt with a second salt in it goes to the aqueous engine as before. No pH is
+  given for a melt. Values: `docs/constants-checked-20261223.md`.
+
 ## Solutions in the cold (2026-12-25)
 
 - **Every common salt has its own lowest temperature.** 59 salts and molecules

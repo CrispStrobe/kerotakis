@@ -5255,14 +5255,7 @@ fn dissolve_past_the_equations(vessel: &mut Vessel) -> Option<Vec<Event>> {
         events.push(out.event(vessel.id));
     }
     let reason = if kerotakis_core::hmix::settle_dissolved_by_table(vessel, &mut trial) {
-        Phrase::new(
-            "not-modeled.strong-solution-by-table",
-            "what is in this solution: it holds {particles} mol of dissolved particles per kilogram of water, more than the model's equations answer for. How much dissolves and the heat of it are measured; the pH and the activities are not reported",
-            vec![(
-                "particles".to_string(),
-                Slot::number(format!("{particles:.0}")),
-            )],
-        )
+        strong_by_table(particles)
     } else if particles < NO_WATER_LEFT {
         no_answer
     } else {
@@ -5285,6 +5278,18 @@ fn dissolve_past_the_equations(vessel: &mut Vessel) -> Option<Vec<Event>> {
     trial.activity_range_refusal = Some(reason);
     *vessel = trial;
     Some(events)
+}
+
+/// What is said of a solution whose dissolving is read from tables.
+fn strong_by_table(particles: f64) -> Phrase {
+    Phrase::new(
+        "not-modeled.strong-solution-by-table",
+        "what is in this solution: it holds {particles} mol of dissolved particles per kilogram of water, more than the model's equations answer for. How much dissolves and the heat of it are measured; the pH and the activities are not reported",
+        vec![(
+            "particles".to_string(),
+            Slot::number(format!("{particles:.0}")),
+        )],
+    )
 }
 
 /// Oxides of the metals whose hydroxides are bases take up water as solids.
@@ -6177,6 +6182,27 @@ impl Equilibrator for PhreeqcEquilibrator {
     /// contracts: an endothermic salt that cools the beaker dissolves less,
     /// which cools it less. Two or three passes settle it.
     fn equilibrate(&mut self, vessel: &mut Vessel) -> Result<Vec<Event>, SolveError> {
+        // A crystal melted in its own water is past what the databases reach.
+        if kerotakis_core::own_water::owns(vessel) {
+            let mut events = Vec::new();
+            kerotakis_core::own_water::settle(vessel, &mut events);
+            if let Some(particles) = kerotakis_core::own_water::particles_per_kg(vessel) {
+                let reason = strong_by_table(particles);
+                // Once while it stays such a solution, not at every strength.
+                let said = vessel.activity_range_refusal.as_ref();
+                if said.is_none_or(|said| said.shape() != reason.shape()) {
+                    events.push(Event::not_modeled(
+                        vessel.id,
+                        kerotakis_core::ops::NotModelledCause::ModelBoundary,
+                        reason.clone(),
+                    ));
+                }
+                vessel.activity_range_refusal = Some(reason);
+            } else {
+                vessel.activity_range_refusal = None;
+            }
+            return Ok(events);
+        }
         let start = vessel.clone();
         let refused = match self.settle_with_crystals(vessel) {
             Err(refused) => refused,

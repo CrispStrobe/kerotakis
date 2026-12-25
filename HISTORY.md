@@ -17,6 +17,15 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-25
 
+**Crystals melt in their own water as one state of salt, water and heat.** A melted
+hydrate is a very strong solution, so its solubility and its heats of solution and dilution
+say where it melts, what that costs, and how warm a seed crystal makes a cold melt
+(`own_water.rs`). A heat pack runs from beginning to end. What it taught: a big step of heat
+passes the drying temperature before the crystals have melted, so melting is asked first;
+a wait must be walked in small steps while a melt sets, or the room takes too little; and a
+crystal whose curve crosses its own strength melts at that point sharply, which has to be
+its melting point or heat is lost.
+
 **An answer no longer depends on what was solved before.** A solve that holds an element
 in one oxidation state redefines species in the engine, and such definitions stay for the
 life of an engine instance. One instance served all of them, so the pin of an earlier solve

@@ -4830,6 +4830,11 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
                     "The crystals turn wet and slushy. The water was inside them all along, and the warmth has set it free.",
                     &[],
                 ),
+                _ if remaining.0 == "water" => locale.fill(
+                    "event.melted-in-own-water.whole",
+                    "{vessel}: {hydrate} melts in its own water at {at} °C: {units} mol are now a solution in {water} mol of liquid water",
+                    &[("vessel", &vessel.to_string()), ("hydrate", hname), ("at", &locale.number(format!("{:.1}", at.0 - 273.15))), ("units", &locale.number(format!("{:.6}", formula_units.0))), ("water", &locale.number(format!("{:.6}", water.0)))],
+                ),
                 _ => locale.fill(
                     "event.melted-in-own-water.lv2",
                     "{vessel}: {hydrate} melts in its own water at {at} °C: {units} mol leave {remaining} and {water} mol of liquid water",

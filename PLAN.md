@@ -3337,14 +3337,14 @@ listed for one experiment.
       point of their own and keep the general limit of -21.1 C. Done: the
       dihydrate of salt forms below 0.1 C, and one mixture (sodium and potassium
       chloride) stops where it was measured to.
-- [ ] **Heats of dilution for more salts.** Thomsen (1908), Table 10, pp. 86-88,
-      has 35 of them up to very strong solutions. About 14 are not in
-      `electrolyte-solutions-v1.toml`: potassium and sodium carbonate, the
-      chlorides of nickel and copper, the acetates of potassium, ammonium and
-      zinc, ammonium sulfate, the nitrates of manganese, zinc, copper, strontium
-      and lead, the sulfates of manganese and copper. Done: they are in, joined to
+- [ ] **Heats of dilution for more salts.** Eleven came in from NBS Circular 500
+      (2026-12-25). Thomsen (1908), Table 10, pp. 86-88, has some that are still
+      not in `electrolyte-solutions-v1.toml`: copper chloride, the acetates of
+      ammonium and zinc, ammonium sulfate, the nitrates of manganese and lead. Done: they are in, joined to
       a value at endless dilution, and one heat of solution not used for it agrees.
-- [ ] **Hydrates that melt in their own water.** Glauber's salt and washing soda
+- [x] **Hydrates that melt in their own water** (2026-12-25, `own_water.rs`, nine
+      salts; the alums, iron(III) salts, barium hydroxide and Rochelle salt still
+      need the heat of a solution as strong as their crystal). As it was: Glauber's salt and washing soda
       do (`phase_route.rs`); the rest stay solid: sodium acetate trihydrate, the
       salt of heat packs, is solid at 309 C and says that melting is not
       modelled. The registry has the melting points of about 20 more (thiosulfate,

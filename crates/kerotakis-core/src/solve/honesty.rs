@@ -927,12 +927,14 @@ fn saturated_with(vessel: &Vessel, species: &SpeciesId) -> bool {
     let Some(data) = species::lookup(species) else {
         return false;
     };
-    crate::solubility::is_molecule(data.key)
-        && !data.dissolves_without_speciation
-        && vessel
-            .contents
-            .iter()
-            .any(|p| p.species == *species && p.phase == Phase::Aqueous && p.moles.0 > 0.0)
+    // Beside a melt of this salt, how much of it stays solid is worked out.
+    crate::own_water::settles(vessel, data.key)
+        || crate::solubility::is_molecule(data.key)
+            && !data.dissolves_without_speciation
+            && vessel
+                .contents
+                .iter()
+                .any(|p| p.species == *species && p.phase == Phase::Aqueous && p.moles.0 > 0.0)
 }
 
 /// D3-AN-004: an organic molecular solid the bench has no reviewed aqueous
