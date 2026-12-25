@@ -3439,7 +3439,7 @@
     ]
   },
   "hand-warmer": {
-    "event_count": 12,
+    "event_count": 23,
     "events_sample": [
       "v1: 25.0 °C → 60.0 °C",
       "v1: +2.7287 mol water",
@@ -3452,7 +3452,15 @@
       "v1 thermometer: 25.00 °C",
       "v1: +735 µmol sodium acetate trihydrate",
       "v1: not yet modelled — sodium acetate trihydrate in contact with liquid: no wired solver models this dissolution/reaction",
-      "v1 thermometer: 25.00 °C"
+      "v1 thermometer: 25.00 °C",
+      "v2: new vessel",
+      "v2: +0.3674 mol sodium acetate trihydrate",
+      "v2: 25.0 °C → 257.1 °C",
+      "v2: 18.00 kJ requested; 18.00 kJ delivered — time model not yet coupled",
+      "v2: not yet modelled — no measured heat capacity is tabulated for sodium acetate trihydrate, so its share of this heat balance uses an estimate by Kopp's rule (the sum of tabulated atomic contributions, Kopp 1865); the temperature reached is approximate to that extent",
+      "v1: 100% of the suspended particles settle in 10800 s",
+      "v2: 257.1 °C → 25.0 °C",
+      "v2 thermometer: 25.00 °C"
     ],
     "lesson": "hand-warmer.lab",
     "vessels": [
@@ -3472,6 +3480,18 @@
             "moles": 2.72872914,
             "phase": "Liquid",
             "species": "water"
+          }
+        ],
+        "headspace": "Open",
+        "label": "beaker",
+        "temperature_k": 298.15
+      },
+      {
+        "contents": [
+          {
+            "moles": 0.36816849,
+            "phase": "Solid",
+            "species": "NaCH3COO·3H2O"
           }
         ],
         "headspace": "Open",

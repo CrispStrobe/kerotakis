@@ -529,3 +529,36 @@ fn much_calcium_chloride_heats_its_water_to_boiling() {
     }
     assert!(moles(&bench, "water", Phase::Liquid) < 5.0);
 }
+
+/// Whatever cools a solution, it lets go of what it can no longer hold: left
+/// standing as much as cooled by hand. Seven salts did so only by hand.
+#[test]
+fn a_hot_saturated_solution_sets_crystals_as_it_stands() {
+    // Moles per kilogram of water at 25 C, by the curve of each.
+    for (key, grams, holds) in [
+        ("KNO3", 60.0, 3.75),
+        ("NaNO3", 140.0, 10.7),
+        ("KBr", 95.0, 5.69),
+        ("Pb(NO3)2", 100.0, 1.77),
+    ] {
+        let (bench, said) = run(&format!(
+            "add v1 water 100mL @ 90C
+            add v1 {key} {grams}g
+            heat v1 25kJ
+            wait 5h
+            wait 10h"
+        ));
+        let water = moles(&bench, "water", Phase::Liquid) * 0.018015;
+        let solid = moles(&bench, key, Phase::Solid);
+        let dissolved = grams / species::lookup_key(key).unwrap().molar_mass - solid;
+        let strength = dissolved / water;
+        assert!((celsius(&bench) - 25.0).abs() < 1.0, "{key}");
+        assert!(
+            (strength - holds).abs() < 0.05 * holds,
+            "{key}: {strength} mol/kg, not {holds}"
+        );
+        assert!(said
+            .iter()
+            .any(|e| matches!(e, Event::Precipitated { species, .. } if species.0 == key)));
+    }
+}

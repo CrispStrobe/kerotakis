@@ -131,6 +131,7 @@ fn file() -> &'static DataFile {
                 );
             }
         }
+        file.salt.extend(measured_curves());
         for row in &mut file.salt {
             assert!(
                 row.grams_per_kg.is_empty() != row.moles_per_kg.is_empty(),
@@ -145,6 +146,28 @@ fn file() -> &'static DataFile {
         }
         file
     })
+}
+
+/// The salts whose curves stand in [`crate::crystallisation`] with their
+/// sources. Ammonium chloride is left to the brine database.
+fn measured_curves() -> impl Iterator<Item = Row> {
+    crate::crystallisation::CURVES
+        .iter()
+        .filter(|curve| curve.runtime_admitted && curve.salt != "NH4Cl")
+        .map(|curve| Row {
+            dissolves: curve.salt.to_string(),
+            crystal: curve.salt.to_string(),
+            ions: [curve.cation, curve.anion]
+                .map(|(ion, count)| (ion.to_string(), count))
+                .to_vec(),
+            waits_for_a_seed: false,
+            takes_up_water: 0.0,
+            grams_per_kg: curve.points.iter().map(|(c, g)| (*c, 10.0 * g)).collect(),
+            moles_per_kg: Vec::new(),
+            source: curve.source.to_string(),
+            also_from: None,
+            crystal_until_k: always(),
+        })
 }
 
 /// The works the numbers were read from.

@@ -22,6 +22,13 @@ counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-
 - **Heats of dilution for eleven more salts** (copper sulfate and nitrate, nickel
   chloride, manganese sulfate, strontium chloride and nitrate, zinc nitrate,
   soda, potash, potassium acetate and thiocyanate).
+- **Solutions that cool as they stand set their crystals.** Seven salts
+  (potassium and sodium nitrate, potassium bromide, iodide and permanganate,
+  silver and lead nitrate) did so only when cooled by hand: hot saturated
+  saltpetre left overnight stayed at 9.6 mol/kg where 3.7 is its limit. Their
+  curves now serve the one rule all other salts follow.
+- A step of heating or cooling is told by its first and last temperature, no
+  longer by one the vessel never had ("25 °C → 257 °C" for a melt at 58 °C).
 - Alums, iron(III) salts, barium hydroxide and Rochelle salt still say that
   their melting is not modelled: the heat of so strong a solution was not found.
   A melt with a second salt in it goes to the aqueous engine as before. No pH is
