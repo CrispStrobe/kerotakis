@@ -266,8 +266,9 @@ intro.2 = "Hier ist dasselbe im Becherglas. Der Klick ist ein einzelner Kristall
 part.1 = "Setz die Lösung so an, wie der Beutel angesetzt wird: viel Salz in heißes Wasser."
 part.2 = "Lass sie nun auf der Werkbank stehen, bis sie so kühl ist wie der Raum, weit über den Punkt hinaus, an dem sie hätte kristallisieren müssen. In einem echten Beutel ist das der Zustand, den man den ganzen Winter in der Jacke mit sich herumträgt: flüssig, kalt und geladen. Die Werkbank sagt, wie weit die Lösung über ihrer Grenze liegt und dass sie wartet."
 part.3 = "Wirf einen kleinen Kristall Natriumacetat-Trihydrat hinein, ein Zehntelgramm. Er ist das, was die Lösung gern werden möchte, und nun hat sie etwas, womit sie anfangen kann. Schau auf das Thermometer."
-part.4 = "Die meisten Handwärmer kommen weiter als dieser hier, bis auf etwa 58 °C, weil sie weniger Wasser enthalten, das mit den Kristallen warm werden muss. Bei 58 °C ist Schluss: Dort schmelzen die Kristalle in ihrem eigenen Wasser, und genau so lädt man das Kissen auch wieder auf, in einem Topf mit heißem Wasser."
-part.5 = "Vergleiche das mit Borax, eine Lektion weiter: dieselbe Idee, eine Lösung, die beim Abkühlen über ihre Grenze gerät, aber Borax wartet nicht. Seine Kristalle fangen von selbst an."
+part.4 = "Dieses Becherglas wurde warm, ein Kissen wird heiß. Darin ist viel weniger Wasser: Es ist mit den Kristallen selbst gefüllt. Gib 50 g davon in ein zweites Becherglas und lade es auf wie ein Kissen im heißen Wasserbad. Bei 58 °C schmelzen die Kristalle in dem Wasser, aus dem sie mit gebaut sind. Lass es dann auf Raumtemperatur abkühlen."
+part.5 = "Noch einmal ein kleiner Kristall. Diesmal steigt das Thermometer auf 58 °C, und zwanzig Minuten später steht es noch immer dort: Solange ein Teil der Schmelze flüssig ist, ersetzen die Kristalle, die sich bilden, die Wärme, die der Raum abführt."
+part.6 = "Vergleiche das mit Borax, eine Lektion weiter: dieselbe Idee, eine Lösung, die beim Abkühlen über ihre Grenze gerät, aber Borax wartet nicht. Seine Kristalle fangen von selbst an."
 boundary = "Was hier nicht abgebildet wird: der Klick selbst. Wie eine geknickte Metallscheibe den ersten Kristall auslöst und wie schnell die Kristalle durch den Beutel laufen, wird nicht berechnet. Sie sind am Ende des Schritts einfach da."
 
 ["hard-water-soap-boundary"]

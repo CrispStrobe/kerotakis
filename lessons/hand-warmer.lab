@@ -28,12 +28,25 @@ add v1 NaCH3COO·3H2O 0.1g
 measure v1 thermometer
 inspect v1
 
-#@part.4 Most hand warmers go further than this one, up to about 58 °C, because
-# they hold less water that has to be warmed along with the crystals. At 58 °C
-# it stops: there the crystals melt in their own water, and that is also how
-# the pouch is charged again, in a pan of hot water.
-#
-#@part.5 Compare this with borax, one lesson over: same idea, a solution past its
+#@part.4 That beaker got warm, but a pouch gets hot. It holds much less water: it is
+# filled with the crystals themselves. Put 50 g of them into a second beaker and
+# charge it like a pouch in a pan of hot water. At 58 °C the crystals melt in the
+# water they are built with. Then let it cool to the room.
+new beaker
+add v2 NaCH3COO·3H2O 50g
+heat v2 18kJ
+wait 3h
+measure v2 thermometer
+
+#@part.5 One small crystal again. This time the thermometer goes up to 58 °C, and
+# twenty minutes later it still stands there: while part of the melt is liquid,
+# the crystals that form replace the heat the room takes away.
+add v2 NaCH3COO·3H2O 0.1g
+measure v2 thermometer
+wait 20min
+measure v2 thermometer
+
+#@part.6 Compare this with borax, one lesson over: same idea, a solution past its
 # limit on cooling, but borax does not wait. Its crystals start by themselves.
 
 #@boundary What this does not model: the click itself. How a bent metal disc starts
