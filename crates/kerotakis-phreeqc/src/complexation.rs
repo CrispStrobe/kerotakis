@@ -797,7 +797,17 @@ SOLUTION_MASTER_SPECIES
     Oxalate   Oxalate-2   2   88.018   88.018
     Tartarate Tartarate-2 0  148.072  148.072
     Iodate    Iodate-     0  174.9026 174.9026
+    S(-2)     H2S         0  32.064
 SOLUTION_SPECIES
+    SO4-2 + 10 H+ + 8 e- = H2S + 4 H2O
+        log_k 40.644
+        delta_h -65.44 kcal
+    H2S = HS- + H+
+        log_k -6.994
+        delta_h 5.3 kcal
+    HS- = S-2 + H+
+        log_k -17.3
+        delta_h 49.4 kJ
     Oxalate-2 = Oxalate-2
         log_k 0
     H+ + Oxalate-2 = H(Oxalate)-

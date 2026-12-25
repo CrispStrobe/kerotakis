@@ -20,7 +20,9 @@ use crate::charge_analogs::{charge, LARGEST_CHARGE, MAJOR};
 
 /// The metals: element, and the ion its reactions are written on. wateq4f is
 /// asked first, as it is for dilute water; minteq.v4 gives the metals and the
-/// complexes (acetate, citrate, sulfite) that wateq4f does not have.
+/// complexes (acetate, citrate, sulfite) that wateq4f does not have. Tin(IV)
+/// is not here: its ion of charge four would stay out, and what is left of it
+/// is the hydroxide complex, which in acid is wrong.
 const METALS: &[(&str, &str)] = &[
     ("Ag", "Ag+"),
     ("Al", "Al+3"),

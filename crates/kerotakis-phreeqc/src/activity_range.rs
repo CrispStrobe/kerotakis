@@ -156,11 +156,12 @@ const METAL_SHARE: f64 = 0.05;
 const NONE_M: f64 = 1e-9;
 
 /// The table's name for an element. Nitrate is an anion of its own beside
-/// ammonium, though both are nitrogen.
+/// ammonium, though both are nitrogen, and sulfide one beside sulfate.
 fn ion_key(element: &str) -> &str {
     match element {
         "N(5)" | "N(+5)" => "N(5)",
         "N(3)" | "N(+3)" => "N(3)",
+        "S(-2)" => "S(-2)",
         other => crate::ligand_routing::base(other),
     }
 }

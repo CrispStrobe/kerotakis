@@ -19,7 +19,7 @@
     "I": -1, "Thiocyanate": -1, "Chlorate": -1, "Perchlorate": -1, "Thiosulfate": -2, "Tetrathionate": -2, "Iodate": -1, "Cr": -2, "N(3)": -1, "Ferrocyanide": -4, "Ferricyanide": -3, "OH": -1
   },
   "weak_acid_capacity": {
-    "C": 2, "B": 1, "Si": 1, "P": 3, "Acetate": 1, "Formate": 1, "Citrate": 3, "F": 1, "Cr": 1,
+    "C": 2, "B": 1, "Si": 1, "P": 3, "Acetate": 1, "Formate": 1, "Citrate": 3, "F": 1, "Cr": 1, "S(-2)": 1,
     "Sulfite": 2, "Hypochlorite": 1, "Lactate": 1, "Malate": 2, "Tartarate": 2, "Oxalate": 2, "Ascorbate": 2, "Acetylsalicylate": 1
   },
   "weak_base": ["N"],
@@ -43,6 +43,7 @@
     {"element": "Tartarate", "binds": true, "cations": []},
     {"element": "Oxalate", "binds": true, "cations": []},
     {"element": "Ascorbate", "binds": true, "cations": []},
+    {"element": "S(-2)", "binds": true, "cations": []},
     {"element": "Acetylsalicylate", "binds": true, "cations": []},
     {"element": "F",       "binds": true,  "cations": ["Na", "K"]},
     {"element": "P",       "binds": true,  "cations": ["Na", "K"]},
