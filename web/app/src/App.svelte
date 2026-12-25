@@ -1115,8 +1115,9 @@
 
   let titrationComparisonOpen = $state<"compare" | "sweep" | null>(null);
   /** The supply room keeps chemicals and reusable equipment distinct. */
-  let kidsSandboxBrief = $state<KidsSandboxBrief | null>(labMode === "sandbox" ? takePendingKidsSandbox(appStorage) : null);
-  let catalogScope = $state<CatalogScope>(kidsSandboxBrief ? "mission" : labMode === "sandbox" ? "all" : "unlocked");
+  const initialKidsSandboxBrief = labMode === "sandbox" ? takePendingKidsSandbox(appStorage) : null;
+  let kidsSandboxBrief = $state<KidsSandboxBrief | null>(initialKidsSandboxBrief);
+  let catalogScope = $state<CatalogScope>(initialKidsSandboxBrief ? "mission" : labMode === "sandbox" ? "all" : "unlocked");
   let shelfFocusRequest = $state<{ key: string; nonce: number } | null>(null);
   function chooseShelfReagent(key: string) {
     if (cabinetCollapsed) setPanelCollapsed("cabinet", false);

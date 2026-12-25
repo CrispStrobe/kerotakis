@@ -15,11 +15,14 @@ binary formats keep the enum) and I2 there is the iodine pool
 | inspect iodine inventory pool | `crates/kerotakis-core/src/iodine_chemistry.rs` | yes |
 | inspect oxidised iodine sum | `crates/kerotakis-core/src/iodine_chemistry.rs` | yes |
 
-Receiver solvents (all via the one generic mechanism): hexane.
+Receiver solvents (all via the one generic mechanism): chloroform, diethyl_ether, hexane.
 
 | solute | receiver | K | primary measurement | source |
 |---|---|---|---|---|
 | I2 | hexane | 26.0 | yes | K = 26.0 (molar, [I2]hexane/[I2]water, 25 °C), DERIVED as the ratio of saturation concentrations, which equals the partition coefficient up to the negligible mutual solubility of hexane and water: I2 mole fraction 0.00456 in n-hexane (molar volume 131.6 cm3/mol) -> 0.0347 M, Hildebrand & Scott, The Solubility of Nonelectrolytes, 3rd ed. (1950), p. 274, Table 1 'Iodine Solutions, 25°C' (as read from archive.org solubilityofnone0000joel); aqueous solubility 0.3393 g/L (1.334e-3 M) at 25 °C: Hartley & Campbell, J. Chem. Soc. Trans. 93 (1908) 741-745, doi:10.1039/CT9089300741. The same ratio for CCl4 gives 88.5 against Jakowkin's measured 89.6 (Z. physik. Chem. 18 (1895) 585, as tabulated by Hildebrand & Scott p. 208), which checks the method; the earlier K = 85 cited an exam question and was the CCl4 value. Neither source gives a temperature model |
+| I2 | chloroform | 130.0 | yes | K = 130 (molar, 25 °C), the mean of four pairs from 0.034 to 0.34 mol/L in the chloroform, 126 to 135: Herz & Kurzer (1910), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 333, https://archive.org/details/2ndsolubilitieso00seiduoft |
+| caffeine | chloroform | 21.1 | yes | K = 21.1 (equal volumes, room temperature), the mean of three ratios of 0.0456 to 0.0492 in the water: Marden (1914), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 187, https://archive.org/details/2ndsolubilitieso00seiduoft |
+| CH3COOH | diethyl_ether | 0.55 | yes | K = 0.55 (g per 100 mL, 18 °C, 0.37 g in the water; 0.57 at 13 °C, 0.51 at 27 °C, and 0.62 at twice the strength): de Kolossovsky (1911), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 13, https://archive.org/details/2ndsolubilitieso00seiduoft |
 
 ## I2 hydrocarbon/water K search (2026-11-11)
 

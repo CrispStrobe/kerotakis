@@ -242,6 +242,7 @@ fn ideal_still_with_bubble(
 
 // Passing the evaluator explicitly gives unit tests a local cost counter;
 // production uses the same bubble solver without shared instrumentation.
+#[allow(clippy::too_many_arguments)]
 fn still_checked_with_limit(
     inventory: &[f64],
     models: &[ConstantLatent],

@@ -478,7 +478,7 @@ fn efficiency_clause(locale: Locale, register: Register, efficiency: f64, name: 
         2 => locale.fill(
             "event.electrolysed.efficiency.lv2",
             " Current efficiency {percent}%: the ion ran out before the charge did, and the rest of it reduced water to hydrogen.",
-            &[("percent", &percent), ("name", name)],
+            &[("percent", &percent)],
         ),
         _ => locale.fill(
             "event.electrolysed.efficiency.lv3",
