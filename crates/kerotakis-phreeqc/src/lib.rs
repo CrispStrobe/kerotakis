@@ -658,7 +658,7 @@ SOLUTION_SPECIES
         })
     }
 
-    /// Pitzer plus reviewed gas uptake; no unsupported ligand extension.
+    /// Pitzer plus reviewed gas uptake, added anions, and acids for traces.
     pub fn pitzer() -> &'static [u8] {
         use std::sync::OnceLock;
         static RECONCILED: OnceLock<Vec<u8>> = OnceLock::new();
@@ -669,10 +669,28 @@ SOLUTION_SPECIES
         use std::sync::OnceLock;
         static EXTENDED: OnceLock<Vec<u8>> = OnceLock::new();
         EXTENDED.get_or_init(|| {
-            super::aqueous_gases::append_to(&super::complexation::append_pitzer(&with_values(
+            let own = super::complexation::append_pitzer(&with_values(
                 &with_phase_heats(PITZER),
                 PITZER_VALUES,
-            )))
+            ));
+            // What minteq.v4 is given above, for the little of it a brine may
+            // hold (`complexation::TRACE_ACIDS_PITZER`).
+            let with_traces = super::complexation::insert_before_end(
+                &own,
+                &[
+                    LACTATE_EXTENSION,
+                    MALATE_EXTENSION,
+                    MEDICINE_ACIDS,
+                    HYPOCHLORITE_EXTENSION,
+                    THIOSULFATE_EXTENSION,
+                    SULFITE_EXTENSION,
+                    TETRATHIONATE_EXTENSION,
+                    super::complexation::TRACE_ACIDS_PITZER,
+                ],
+            );
+            super::aqueous_gases::as_real_gases(&super::aqueous_gases::append_to(
+                &super::aqueous_gases::sulfur_dioxide::append_to(&with_traces),
+            ))
         })
     }
 

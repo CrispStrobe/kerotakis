@@ -562,19 +562,18 @@ fn oxalate_is_read_from_its_salts_and_from_nothing_else() {
 }
 
 #[test]
-fn malate_is_defined_in_exactly_one_loaded_database() {
+fn malate_is_defined_for_dilute_water_and_for_brines() {
     // Malic acid's two carboxyl protons are now modelled by the reviewed
     // malate extension on minteq.v4, the same shape as lactate.
     assert!(
         index_for("minteq.v4").has_element("Malate"),
         "the malate extension is not reaching the parsed minteq.v4 index"
     );
-    for tag in ["wateq4f", "pitzer"] {
-        assert!(
-            !index_for(tag).has_element("Malate"),
-            "{tag} is not expected to define Malate"
-        );
-    }
+    assert!(
+        index_for("pitzer").has_element("Malate"),
+        "a brine keeps its own model beside a little malate"
+    );
+    assert!(!index_for("wateq4f").has_element("Malate"));
     assert!(
         !UNSPECIATED_ACIDS.iter().any(|(k, _)| *k == "malic_acid"),
         "malic acid can be speciated; it must leave UNSPECIATED_ACIDS"
@@ -582,7 +581,7 @@ fn malate_is_defined_in_exactly_one_loaded_database() {
 }
 
 #[test]
-fn lactate_is_defined_in_exactly_one_loaded_database() {
+fn lactate_is_defined_for_dilute_water_and_for_brines() {
     // This test used to assert the opposite, and said so: "if a loaded
     // database ever gains the species this test says the refusal must
     // go." It has, so it did.
@@ -590,22 +589,17 @@ fn lactate_is_defined_in_exactly_one_loaded_database() {
     // The species is not in the vendored file. `databases::minteq_v4()`
     // is minteq.v4 plus one reviewed lactate definition, taken from
     // llnl-organics' own log K — see that constant for why the
-    // enthalpy is deliberately left behind. So the assertion is
-    // narrow on purpose: exactly one database has it, because that is
-    // the one this lab extended, and the other two must not silently
-    // acquire it.
+    // enthalpy is deliberately left behind. `databases::pitzer()` has the
+    // same definition for the little of it a brine may hold; wateq4f must
+    // not silently acquire it.
     assert!(
         index_for("minteq.v4").has_element("Lactate"),
         "the lactate extension is not reaching the parsed index — a \
          species the engine has and the ledger does not is worse than \
          one neither has"
     );
-    for tag in ["wateq4f", "pitzer"] {
-        assert!(
-            !index_for(tag).has_element("Lactate"),
-            "{tag} now defines Lactate; the extension is meant for minteq.v4 alone"
-        );
-    }
+    assert!(index_for("pitzer").has_element("Lactate"));
+    assert!(!index_for("wateq4f").has_element("Lactate"));
     // And the refusal is gone, because the acidity is modelled now.
     assert!(
         !UNSPECIATED_ACIDS.iter().any(|(k, _)| *k == "lactic_acid"),

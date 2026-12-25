@@ -138,7 +138,8 @@ pub struct AddedAnion {
     /// Holds ions of charge two and more in complexes or solids which only the
     /// dataset for dilute water defines.
     pub binds: bool,
-    /// The cations it has interaction coefficients with.
+    /// The cations it has interaction coefficients with. None: a brine may hold
+    /// a little of it (`complexation::TRACE_ACIDS_PITZER`).
     pub cations: Vec<String>,
 }
 
@@ -191,6 +192,20 @@ pub fn lacks_a_pair(totals: &[(String, f64)], kgw: f64) -> bool {
                         && !anion.cations.contains(cation)
                         && beside.min(held) > needed
                 })
+        })
+}
+
+/// Whether some of what is dissolved has no interaction coefficients at all:
+/// [`lacks_a_pair`] admits only a little of it.
+pub fn holds_an_unmeasured_trace(totals: &[(String, f64)], kgw: f64) -> bool {
+    table()
+        .added_anions
+        .iter()
+        .filter(|anion| anion.cations.is_empty())
+        .any(|anion| {
+            totals
+                .iter()
+                .any(|(e, n)| ion_key(e) == anion.element && n / kgw > NONE_M)
         })
 }
 
@@ -493,7 +508,7 @@ mod tests {
                 pairs.iter().map(|(e, m)| (e.to_string(), *m)).collect();
             lacks_a_pair(&totals, 1.0)
         };
-        for acid in ["Citrate", "Acetate", "P", "N(5)"] {
+        for acid in ["Citrate", "Acetate", "P", "N(5)", "I", "Thiocyanate", "F"] {
             for m in [0.001, 0.3, 3.0] {
                 assert!(
                     !lacks(&[("K", 10.0), ("C(4)", 5.0), (acid, m)]),
@@ -528,6 +543,8 @@ mod tests {
             let stem = match anion.element.as_str() {
                 "N(5)" => "NO3-",
                 "P" => "PO4",
+                "I" => "I-",
+                "F" => "F-",
                 name => name,
             };
             for cation in table().ions.keys().filter(|c| *c != "H" && *c != "OH") {

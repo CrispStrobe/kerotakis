@@ -381,7 +381,7 @@ Thermonatrite
 /// solution are from the NBS formation enthalpies. The solubility products of the chloride and the sulfate are those at
 /// which this model saturates at the solubilities measured from 0 to 100 C
 /// (Mulder, in A. Seidell, Solubilities, 2nd ed. 1919). The pairs of ammonium
-/// with carbonate, bromide and borate are missing here, and mixtures made of
+/// with carbonate and borate are missing here, and mixtures made of
 /// them stay on the other databases (`activity_range`). Limit: ammonia drives ammonium sulfate out more
 /// strongly than this (D'Ans and Schreiner 1910, in Seidell).
 const AMMONIUM_PITZER: &[u8] = b"
@@ -448,8 +448,9 @@ PITZER
   NH3  SO4-2  0.14
 ";
 
-/// Nitrate, phosphate, acetate, formate and citrate in concentrated brines;
-/// `pitzer.dat` has none of them. Without them a pinch of any of these moved a
+/// Nitrate, phosphate, acetate, formate, citrate, iodide, fluoride,
+/// thiocyanate, chlorate and perchlorate in concentrated brines; `pitzer.dat`
+/// has none of them. Without them a pinch of any of these moved a
 /// whole strong solution to a dilute-water dataset: potassium carbonate of 5
 /// mol/kg went from pH 12.6 to 14.2 on a little citric acid.
 ///
@@ -463,9 +464,10 @@ PITZER
 /// of potassium were not measured and take sodium's values. All hold for 25 C
 /// and carry no temperature terms. Molecules of the other acids are ideal.
 ///
-/// The dilute constants are minteq.v4's, nitrate's is wateq4f's, so that the
-/// datasets share one dilute limit. Which mixtures may use these is decided
-/// in `activity_range`.
+/// Ammonium bromide, which `pitzer.dat` also lacks, is from the same table.
+/// The dilute constants are minteq.v4's, those of nitrate and fluoride
+/// wateq4f's, so that the datasets share one dilute limit. Which mixtures may
+/// use these is decided in `activity_range`.
 const ADDED_ANIONS_PITZER: &[u8] = b"
 SOLUTION_MASTER_SPECIES
 N(5)       NO3-      0  14.0067
@@ -473,6 +475,11 @@ P          PO4-3     2  30.9738  30.9738
 Acetate    Acetate-  1  59.045   59.045
 Formate    Formate-  0  45.018   45.018
 Citrate    Citrate-3 2  189.102  189.102
+I          I-        0  126.9045 126.9045
+F          F-        0  18.9984  18.9984
+Thiocyanate Thiocyanate- 0 58.078 58.078
+Chlorate   Chlorate- 0  83.4509  83.4509
+Perchlorate Perchlorate- 0 99.4503 99.4503
 SOLUTION_SPECIES
 NH4+ + 3 H2O = NO3- + 10 H+ + 8 e-
         log_k -119.077
@@ -509,8 +516,48 @@ H+ + Citrate-3 = H(Citrate)-2
 3 H+ + Citrate-3 = H3(Citrate)
         log_k 14.285
         delta_h -2.7614 kJ
+I- = I-
+        log_k 0
+F- = F-
+        log_k 0
+Thiocyanate- = Thiocyanate-
+        log_k 0
+Chlorate- = Chlorate-
+        log_k 0
+Perchlorate- = Perchlorate-
+        log_k 0
+H+ + F- = HF
+        log_k 3.18
+        delta_h 3.18 kcal
+        -analytical -2.033 0.012645 429.01 0 0
+H+ + 2 F- = HF2-
+        log_k 3.76
+        delta_h 4.55 kcal
 PITZER
 -B0
+  NH4+   Br-          0.05921
+  H+     I-           0.2242
+  Li+    I-           0.1903
+  Na+    I-           0.1261
+  K+     I-           0.06468
+  NH4+   I-           0.05671
+  Mg+2   I-           0.4944
+  Ca+2   I-           0.4301
+  Sr+2   I-           0.3889
+  Ba+2   I-           0.4008
+  Na+    Thiocyanate- 0.1048
+  K+     Thiocyanate- 0.04159
+  K+     Chlorate-    -0.09346
+  H+     Perchlorate- 0.1813
+  Li+    Perchlorate- 0.1966
+  Na+    Perchlorate- 0.0185
+  NH4+   Perchlorate- 0.005579
+  Mg+2   Perchlorate- 0.4956
+  Ca+2   Perchlorate- 0.4638
+  Sr+2   Perchlorate- 0.4401
+  Ba+2   Perchlorate- 0.3309
+  Na+    F-           0.02109
+  K+     F-           0.08286
   H+     NO3-      0.111
   Li+    NO3-      0.1343
   Na+    NO3-      0.003614
@@ -537,6 +584,29 @@ PITZER
   Na+    H2(Citrate)- -0.0347
   K+     H2(Citrate)- -0.0347
 -B1
+  NH4+   Br-          0.2153
+  H+     I-           0.4685
+  Li+    I-           0.478
+  Na+    I-           0.317
+  K+     I-           0.3112
+  NH4+   I-           0.2893
+  Mg+2   I-           1.834
+  Ca+2   I-           1.878
+  Sr+2   I-           2.001
+  Ba+2   I-           1.881
+  Na+    Thiocyanate- 0.3242
+  K+     Thiocyanate- 0.2291
+  K+     Chlorate-    0.2435
+  H+     Perchlorate- 0.276
+  Li+    Perchlorate- 0.4182
+  Na+    Perchlorate- 0.286
+  NH4+   Perchlorate- -0.1015
+  Mg+2   Perchlorate- 2.097
+  Ca+2   Perchlorate- 1.716
+  Sr+2   Perchlorate- 1.456
+  Ba+2   Perchlorate- 1.729
+  Na+    F-           0.2183
+  K+     F-           0.2004
   H+     NO3-      0.3805
   Li+    NO3-      0.3339
   Na+    NO3-      0.2062
@@ -563,6 +633,29 @@ PITZER
   Na+    H2(Citrate)- 0.05
   K+     H2(Citrate)- 0.05
 -C0
+  NH4+   Br-          -0.00379
+  H+     I-           0.004286
+  Li+    I-           0.00554
+  Na+    I-           0.00026
+  K+     I-           -0.00213
+  NH4+   I-           -0.00311
+  Mg+2   I-           0.00733
+  Ca+2   I-           0.001749
+  Sr+2   I-           0.006908
+  Ba+2   I-           -0.00843
+  Na+    Thiocyanate- -0.0018
+  K+     Thiocyanate- -0.00254
+  K+     Chlorate-    -0.00176
+  H+     Perchlorate- 0.006718
+  Li+    Perchlorate- 0.000636
+  Na+    Perchlorate- 0.002029
+  NH4+   Perchlorate- -0.00635
+  Mg+2   Perchlorate- 0.009471
+  Ca+2   Perchlorate- -0.00706
+  Sr+2   Perchlorate- -0.01511
+  Ba+2   Perchlorate- -0.01883
+  Na+    F-           -0.001
+  K+     F-           0.000505
   H+     NO3-     -0.00424
   Li+    NO3-     -0.00433
   Na+    NO3-     -0.0000518
@@ -617,6 +710,40 @@ pub fn append_pitzer(database: &[u8]) -> Vec<u8> {
         ],
     )
 }
+
+/// Acids of which a brine may hold a little, with the constants they have on
+/// minteq.v4 (oxalate: [`OXALATE`], [`OXALATE_CITED`]; iodate: `lib.rs`).
+/// No interaction coefficients are known for them, so `activity_range` lets
+/// them in up to 0.1 mol/kg: the brine keeps the model made for it, and only
+/// the split of the small acid itself is approximate.
+pub const TRACE_ACIDS_PITZER: &[u8] = b"
+SOLUTION_MASTER_SPECIES
+    Oxalate   Oxalate-2   2   88.018   88.018
+    Tartarate Tartarate-2 0  148.072  148.072
+    Iodate    Iodate-     0  174.9026 174.9026
+SOLUTION_SPECIES
+    Oxalate-2 = Oxalate-2
+        log_k 0
+    H+ + Oxalate-2 = H(Oxalate)-
+        log_k 4.266
+        delta_h 6.7 kJ
+    2 H+ + Oxalate-2 = H2(Oxalate)
+        log_k 5.667
+        delta_h 7.4 kJ
+    Tartarate-2 = Tartarate-2
+        log_k 0
+    H+ + Tartarate-2 = H(Tartarate)-
+        log_k 4.366
+        delta_h -0.7531 kJ
+    2 H+ + Tartarate-2 = H2(Tartarate)
+        log_k 7.402
+        delta_h -3.6819 kJ
+    Iodate- = Iodate-
+        log_k 0
+    H+ + Iodate- = H(Iodate)
+        log_k 0.806
+        delta_h 9.868 kJ
+";
 
 /// Append before the final END; bytes after END are not read by PHREEQC.
 pub fn append_to(database: &[u8]) -> Vec<u8> {

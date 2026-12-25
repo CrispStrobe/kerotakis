@@ -128,12 +128,20 @@ fn iron_and_sulfur_lit_together_make_iron_sulfide_never_burnt_in_air() {
         e,
         Event::ReactionOccurred { equation, .. } if equation == "Fe + S →Δ FeS"
     )));
-    // Heat: the formation enthalpy warms the charge beyond what the
-    // burner alone did.
+    // Heat: the formation enthalpy warms the charge beyond what the burner
+    // alone did, from the temperature it lit at, and past what a burner can
+    // reach.
     assert!(
         events.iter().any(|e| matches!(
             e,
             Event::TemperatureChanged { from, to, .. } if to.0 > from.0 && from.0 > 523.0
+        )),
+        "{events:?}"
+    );
+    assert!(
+        events.iter().any(|e| matches!(
+            e,
+            Event::TemperatureChanged { to, .. } if to.0 > 1773.15
         )),
         "{events:?}"
     );
