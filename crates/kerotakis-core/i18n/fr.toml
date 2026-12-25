@@ -2557,6 +2557,7 @@ solvent-relation-only = "aucun acide, aucune base, aucun sel, aucune surface, au
 mix-by-fraction = "MIX : deux solutions dissoutes mélangées proportionnellement"
 extended-chemistry = "choisi parce que le problème demande une chimie absente du jeu de données par défaut (ligands organiques, le couple hypochlorite emprunté, ou l'acide phosphorique libre)"
 concentrated-ion-interaction = "choisi parce que la solution est concentrée (~{molality} mol/kgw) ; c'est là que le modèle d'interaction ionique est valide"
+concentrated-with-unmeasured-trace = "choisi parce que la solution est concentrée (~{molality} mol/kgw) ; c'est là que le modèle d'interaction ionique est valide. Une petite part de ce qui est dissous n'a pas de coefficients d'interaction mesurés : sa propre force acide n'est donc qu'approchée ici"
 specific-ion-interaction = "choisi parce que {metal}-{ligand} à une force ionique estimée de ~{ionic_strength} mol/kgw (d'après les quantités saisies, pas une valeur mesurée) nécessite les complexes et le modèle d'activité d'interaction ionique spécifique que {dataset} définit"
 default-inorganic = "le jeu de données aqueux inorganique par défaut"
 activity-model-fallback = "{routing} ; l'entrée porte une charge de soluté peut-être concentrée (~{molality} mol/kgw, sans force ionique mesurée), mais la route de Pitzer ne peut pas représenter toute la chimie demandée. Ce repli sur un autre modèle d'activité n'est pas une prédiction validée pour les mélanges concentrés"

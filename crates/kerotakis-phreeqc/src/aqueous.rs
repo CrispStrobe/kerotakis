@@ -8852,19 +8852,26 @@ impl PhreeqcEquilibrator {
             && problem.exchanges.is_empty()
             && problem.solid_solutions.is_empty()
         {
-            (
-                "pitzer",
+            // A measured quantity, not a word: German writes
+            // ~16,0 mol/kgw and the separator is the reader's.
+            let molality = Slot::number(format!("{potential_molality:.1}"));
+            let routing = if crate::activity_range::holds_an_unmeasured_trace(
+                &activity_route_totals(&problem, vessel.temperature.0),
+                problem.kgw,
+            ) {
+                Phrase::new(
+                    "routing.concentrated-with-unmeasured-trace",
+                    "chosen because the solution is concentrated (~{molality} mol/kgw), where the ion-interaction model is the valid one; a small part of what is dissolved has no measured interaction coefficients, so its own acid strength is approximate here",
+                    vec![("molality".to_string(), molality)],
+                )
+            } else {
                 Phrase::new(
                     "routing.concentrated-ion-interaction",
                     "chosen because the solution is concentrated (~{molality} mol/kgw), where the ion-interaction model is the valid one",
-                    // A measured quantity, not a word: German writes
-                    // ~16,0 mol/kgw and the separator is the reader's.
-                    vec![(
-                        "molality".to_string(),
-                        Slot::number(format!("{potential_molality:.1}")),
-                    )],
-                ),
-            )
+                    vec![("molality".to_string(), molality)],
+                )
+            };
+            ("pitzer", routing)
         } else if needs_extended {
             (
                 "minteq.v4",

@@ -1808,8 +1808,14 @@ mod tests {
             let taken_up = of("Cu(NH3)4+2") - 4.0 * of("NH3");
             assert!((taken_up + 92.1).abs() < 0.05, "{db}: {taken_up}");
         }
-        assert!(species_enthalpy("SCN-", Phase::Aqueous, "pitzer").is_err());
-        assert!(species_enthalpy("KSCN", Phase::Aqueous, "pitzer").is_err());
+        // A brine knows the ion since 2026-12-25, and no iron complex of it.
+        let ion = species_enthalpy("SCN-", Phase::Aqueous, "pitzer").unwrap();
+        let salt = species_enthalpy("KSCN", Phase::Aqueous, "pitzer").unwrap();
+        let potassium = species_enthalpy("K+", Phase::Aqueous, "pitzer").unwrap();
+        assert!((salt - ion - potassium).abs() < 1e-12);
+        let crystal = species_enthalpy("KSCN", Phase::Solid, "pitzer").unwrap();
+        assert!((crystal - salt + 24.22).abs() < 0.02, "{crystal} {salt}");
+        assert!(species_enthalpy("Fe(SCN)+2", Phase::Aqueous, "pitzer").is_err());
     }
 
     /// A solid is where its ions go, less what the trip costs. Both terms

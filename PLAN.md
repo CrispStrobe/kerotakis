@@ -3358,7 +3358,7 @@ listed for one experiment.
       25 C. Marion et al. 2012 have ammonium nitrate from 256 to 283 K. Done:
       ammonium nitrate saturates within 5 % of measured solubilities.
 - [ ] **Ammonium brines, second part.** Chloride and sulfate are done
-      (`AMMONIUM_PITZER`). Left: ammonium with carbonate, bromide and borate has
+      (`AMMONIUM_PITZER`). Left: ammonium with carbonate and borate has
       no coefficients in the sources read; carbamate is missing
       everywhere. Ammonia drives ammonium sulfate out more strongly than the
       model (D'Ans and Schreiner 1910: 2.2 mol/kg left beside 4.7 mol/kg of
@@ -3385,14 +3385,20 @@ listed for one experiment.
       to its rim (ISO 3819). The dome of water still stands on the 250 mL mark, because
       no script can fill to the rim without knowing its volume, and the other pieces are
       estimates. Done when a verb fills to the rim and domes use it.
-- [ ] **Strong mixtures, second part.** Nitrate, phosphate, acetate, formate and
-      citrate keep a strong solution on `pitzer.dat` (`ADDED_ANIONS_PITZER`).
+- [ ] **Strong mixtures, second part.** Nitrate, phosphate, acetate, formate,
+      citrate, iodide, fluoride, thiocyanate, chlorate and perchlorate keep a strong
+      solution on `pitzer.dat` (`ADDED_ANIONS_PITZER`).
       Left: calcium, magnesium and iron beside phosphate, acetate or citrate, whose
       complexes only minteq.v4 has; ammonium beside phosphate, acetate and citrate;
-      iodide, thiocyanate, chlorate and fluoride, which the same table holds (May et
-      al. 2011); tartrate and oxalate, which it lacks. None of the added coefficients
-      changes with temperature. Done: adding acid to any strong
-      alkaline solution of the registry never raises its pH.
+      tartrate and oxalate. None of the added coefficients changes with temperature.
+      A pinch of a heavy metal still moves a whole brine to the dilute datasets.
+      Worst: sulfite, thiosulfate, hypochlorite, iodate, lactate, oxalate, malate or
+      ascorbate moves strong potash to minteq.v4, whose Davies equation at 9 mol/kg
+      turns 77 % of the carbonate into bicarbonate; pH 14.7, and 40 degrees colder.
+      Done: `kero_pinch_scan`, 2 mmol of each registry substance in potash and in
+      brine, finds no jump of pH or warmth that the substance itself does not cause
+      (at the boil, steam carries out carbon dioxide and the pH rises, with or
+      without more acid; that is no jump).
 - [ ] **Prussian blue or iron(III) hydroxide.** Iron(II) ferrocyanide left standing
       in air turns blue; here its iron ends as hydroxide at pH 3.8, because the two
       solids lie within a few powers of ten of each other and the blue's constant

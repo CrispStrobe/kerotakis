@@ -633,3 +633,50 @@ fn spent_acid_gives_off_a_little_gas_at_any_strength() {
         }
     }
 }
+
+/// The salts of strong acids are no acids: a pinch of one leaves strong potash
+/// as alkaline as it was. Iodide took it from pH 12.6 to 11.5.
+#[test]
+fn a_neutral_salt_leaves_the_ph_of_strong_potash() {
+    let ph = |salt: &str| {
+        let (bench, _) = run(&format!("add v1 water 100mL\nadd v1 K2CO3 0.5mol\n{salt}"));
+        bench.vessels[0].solution.as_ref().expect("a solution").ph
+    };
+    let alone = ph("");
+    for salt in ["KCl", "KNO3", "KI", "KSCN", "KClO3", "NaOAc"] {
+        let with = ph(&format!("add v1 {salt} 0.002mol"));
+        assert!((with - alone).abs() < 0.05, "{salt}: {with} after {alone}");
+    }
+}
+
+/// Two millimoles cannot cool a strong solution by forty degrees. The little
+/// acid sent strong potash to the Davies equation, which turned three quarters
+/// of the carbonate into bicarbonate and charged the heat of that.
+#[test]
+fn a_pinch_of_an_acid_or_its_salt_does_not_cool_strong_potash() {
+    let state = |pinch: &str| {
+        let (bench, _) = run(&format!("add v1 water 100mL\nadd v1 K2CO3 0.5mol\n{pinch}"));
+        let vessel = &bench.vessels[0];
+        let solution = vessel.solution.as_ref().expect("a solution");
+        (solution.ph, vessel.temperature.0)
+    };
+    let (ph, t) = state("");
+    for pinch in [
+        "Na2SO3",
+        "Na2S2O3",
+        "NaOCl",
+        "KIO3",
+        "lactic_acid",
+        "malic_acid",
+        "tartaric_acid",
+        "H2C2O4",
+        "ascorbic_acid",
+    ] {
+        let (with, warm) = state(&format!("add v1 {pinch} 0.002mol"));
+        assert!((warm - t).abs() < 1.5, "{pinch}: {warm} K after {t} K");
+        assert!(
+            with < ph + 0.05 && with > ph - 0.7,
+            "{pinch}: {with} after {ph}"
+        );
+    }
+}

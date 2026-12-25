@@ -22,15 +22,15 @@ pub fn append_to(database: &[u8]) -> Vec<u8> {
 
 /// Reviewed neutral S(IV) + SO2(g) slice for minteq.v4's `Sulfite`
 /// pseudo-element (Goldberg and Parker 1985, Table 9), appended to the
-/// minteq.v4 route only (`databases::minteq_v4`). Wiring:
+/// minteq.v4 and pitzer routes, which define `Sulfite`. Wiring:
 /// `derived::PROTONATION_SPLITS` books `H2(Sulfite)` as registry `SO2`
 /// (aqueous); `derived::FINITE_EQUILIBRIUM_GASES` poses SO2(g) against a
 /// finite headspace only and `derived::gas_component_elements` moves the
 /// `Sulfite` component, never bare S; the extra H2O of the `H2(Sulfite)`
 /// formula is closed by `inventory::complete_basis`. Ownership:
 /// `kerotakis_core::sulfur_iv::owner` (native solve = speciation and
-/// headspace; sulfur_iv = redox extents). wateq4f and pitzer define no
-/// S(IV) and refuse typed (`gas-phase-unavailable`).
+/// headspace; sulfur_iv = redox extents). wateq4f defines no
+/// S(IV) and refuses typed (`gas-phase-unavailable`).
 pub mod sulfur_dioxide {
     pub const SOURCE_ID: &str = "goldberg-parker-1985-so2";
     pub const EXTENSION: &[u8] =
@@ -126,15 +126,15 @@ mod tests {
         assert!(String::from_utf8_lossy(EXTENSION).contains("log_k 9.0624396554686752"));
     }
 
-    /// The routing truth after wiring: minteq.v4 carries SO2(g) and the
-    /// neutral species, coupled for finite headspaces only; wateq4f and
-    /// pitzer define no S(IV) and keep refusing (`gas-phase-unavailable`).
+    /// The routing truth after wiring: minteq.v4 and pitzer carry SO2(g)
+    /// and the neutral species, coupled for finite headspaces only; wateq4f
+    /// defines no S(IV) and keeps refusing (`gas-phase-unavailable`).
     #[test]
-    fn sulfur_dioxide_is_routed_on_minteq_only_and_finite_only() {
+    fn sulfur_dioxide_is_routed_with_sulfite_and_finite_only() {
         for (route, database, routed) in [
             ("wateq4f", crate::databases::wateq4f(), false),
             ("minteq.v4", crate::databases::minteq_v4(), true),
-            ("pitzer", crate::databases::pitzer(), false),
+            ("pitzer", crate::databases::pitzer(), true),
         ] {
             let index = crate::dbindex::DbIndex::parse(database);
             assert_eq!(index.has_phase("SO2(g)"), routed, "{route}");
@@ -174,7 +174,7 @@ mod tests {
         }
         let rows = crate::gas_phases::coverage();
         for row in rows.iter().filter(|row| row.gas == "SO2(g)") {
-            let expected = if row.route == "minteq.v4" {
+            let expected = if row.route != "wateq4f" {
                 crate::gas_phases::GasStatus::Native
             } else {
                 crate::gas_phases::GasStatus::Refused

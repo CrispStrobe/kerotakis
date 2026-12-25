@@ -2828,6 +2828,7 @@ solvent-relation-only = "keine dargestellte Säure, Base, kein Salz, keine Oberf
 mix-by-fraction = "MIX: zwei gelöste Lösungen anteilig gemischt"
 extended-chemistry = "gewählt, weil das Problem Chemie braucht, die dem voreingestellten Datensatz fehlt (organische Liganden, das entliehene Hypochlorit-Paar oder freie Phosphorsäure)"
 concentrated-ion-interaction = "gewählt, weil die Lösung konzentriert ist (~{molality} mol/kgw); dort ist das Ionenwechselwirkungsmodell das gültige"
+concentrated-with-unmeasured-trace = "gewählt, weil die Lösung konzentriert ist (~{molality} mol/kgw); dort ist das Ionenwechselwirkungsmodell das gültige. Für einen kleinen Teil des Gelösten gibt es keine gemessenen Wechselwirkungswerte, seine eigene Säurestärke ist hier daher nur ungefähr"
 specific-ion-interaction = "gewählt, weil {metal}-{ligand} bei einer geschätzten Ionenstärke von ~{ionic_strength} mol/kgw (aus den Eingabemengen, kein gemessener Wert) die Komplexe und das Aktivitätsmodell der spezifischen Ionenwechselwirkung braucht, die {dataset} definiert"
 default-inorganic = "der voreingestellte anorganische wässrige Datensatz"
 activity-model-fallback = "{routing}; die Eingabe trägt eine möglicherweise konzentrierte Gelöststofffracht (~{molality} mol/kgw, keine gemessene Ionenstärke), aber die Pitzer-Route kann nicht die gesamte angeforderte Chemie darstellen. Dieser Rückgriff auf ein anderes Aktivitätsmodell ist keine validierte Vorhersage für konzentrierte Mischungen"
