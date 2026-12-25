@@ -1721,7 +1721,8 @@ pub enum Event {
         water: Moles,
         at: Kelvin,
     },
-    /// A hydrate warmed past its limit left a drier crystal and liquid water.
+    /// A hydrate warmed past its limit left a drier crystal and liquid water,
+    /// or a solution, and then `remaining` is the water.
     MeltedInOwnWater {
         vessel: VesselId,
         hydrate: SpeciesId,

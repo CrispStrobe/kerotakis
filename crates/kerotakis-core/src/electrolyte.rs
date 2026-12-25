@@ -564,6 +564,14 @@ pub fn heat_was_measured(cation: &str, anion: &str) -> bool {
     find(&tables().heat, cation, anion).is_some()
 }
 
+/// Whether that heat was measured in a solution as strong as `waters` moles of
+/// water to a mole of the salt.
+pub(crate) fn heat_reaches(cation: &str, anion: &str, waters: f64) -> bool {
+    let strength = equivalents_per_formula(cation, anion) / (waters * WATER_MOLAR_MASS_KG_PER_MOL);
+    find(&tables().heat, cation, anion)
+        .is_some_and(|pair| pair.points[pair.points.len() - 1].0 >= strength * (1.0 - 1e-6))
+}
+
 /// The two ions a dissolved strong electrolyte comes apart into, when the
 /// data names it.
 pub fn ions_of(formula: &str) -> Option<(&'static str, &'static str)> {

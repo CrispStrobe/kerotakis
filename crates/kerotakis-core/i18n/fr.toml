@@ -1254,6 +1254,7 @@ calcium = "calcium"
 "dehydrated.lv2" = "{vessel} : {hydrate} → {anhydrous} + eau, chassée à {at} °C — {water_g} g d'eau ont quitté le creuset"
 "dehydrated.lv3" = "{vessel} : déshydratation à {at} K — {units} mol {hydrate} → {units} mol {anhydrous} + {water} mol H2O ({water_g} g). En une seule étape jusqu'au sel anhydre : les hydrates intermédiaires existent réellement, mais ne sont pas modélisés ici"
 "hydrated.lv2" = "{vessel} : {anhydrous} + eau → {hydrate} ; {water} mol d'eau sont retournées dans le réseau cristallin"
+"melted-in-own-water.whole" = "{vessel} : {hydrate} fond dans son eau de cristallisation à {at} °C : {units} mol forment maintenant une solution dans {water} mol d'eau liquide"
 "melted-in-own-water.lv2" = "{vessel} : {hydrate} fond dans son eau de cristallisation à {at} °C : {units} mol laissent {remaining} et {water} mol d'eau liquide"
 "hydrated.lv3" = "{vessel} : réhydratation — {units} mol {anhydrous} + {water} mol H2O → {units} mol {hydrate}. Il n'y a pas plus d'eau ici que les cristaux n'en peuvent lier : à l'équilibre, il ne reste donc pas de solution ; avec plus d'eau, le sel se dissoudrait jusqu'à saturation"
 

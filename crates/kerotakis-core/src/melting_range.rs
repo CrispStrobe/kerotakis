@@ -532,6 +532,7 @@ pub fn unpaid_melts(vessel: &Vessel) -> Vec<UnpaidMelt> {
         // ice belongs to the solvent model (`solve::StateEquilibrator`).
         if key == "water"
             || crate::phase_route::melts_in_own_water(key)
+            || crate::own_water::melts(key)
             || crate::phase_route::fusion_enthalpy(key).is_some()
             || fusion_j_per_mol(key).is_some()
             || vessel
