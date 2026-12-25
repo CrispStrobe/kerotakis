@@ -181,6 +181,7 @@ COMPOSERS = [
     # here so those keys are COUNTED — the unreachable-literal report reads
     # `render.rs` alone, so the CLI's remaining English (every other command
     # it prints) is not reported from here and remains its own question.
+    ROOT / "crates/kerotakis-cli/src/explain.rs",
     ROOT / "crates/kerotakis-cli/src/main.rs",
 ]
 # `phrase.rs` asks the catalogue for the list grammar and the punctuation
