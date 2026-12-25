@@ -3397,11 +3397,10 @@ listed for one experiment.
 - [ ] **Heat of iron(II) ferrocyanide**: read its formation enthalpy in the
       original, then price its air oxidation. Iron(II) hydroxide is priced.
 
-- [ ] **Salts still without a decomposition.** Strontium carbonate and potassium
-      persulfate can use the strontium oxide and sulfur trioxide now in the registry,
-      nickel carbonate for a formation enthalpy, atacamite and brochantite for
-      a step-by-step path. All but nickel carbonate say so when heated. Done when
-      each leaves its oxide or simpler salt, or says why not.
+- [ ] **Salts still without a decomposition.** Sodium persulfate has no sourced
+      formation enthalpy as a solid and, heated, says nothing; ammonium persulfate,
+      atacamite and brochantite have no sourced path and say so. Done when each
+      leaves its simpler salt, or says why not.
 - [ ] **Barium and lead sulfite** have no solubility constants in the routed
       databases. Done when each has one from a source, or the bench says it has none.
 - [ ] **Fresh tin(IV) oxide.** Tin(IV) falls as crystalline SnO2, although a beaker

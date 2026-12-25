@@ -47,8 +47,13 @@ SOURCES = {
     "nist-chris-acetates": "Isopropyl acetate. Liquid heat capacity 196.6 J/(mol K) at 298.15 K (Fuchs 1979): NIST Chemistry WebBook, SRD 69, https://webbook.nist.gov/cgi/cbook.cgi?ID=C108214 . Specific gravity 0.874 at 20 C and boiling point 361.7 K: USCG CHRIS manual, sheet IAC, https://cameochemicals.noaa.gov/chris/IAC.pdf . Read as search excerpts, 2026-12-23. The WebBook's melting point (241.85 K) contradicts other handbooks and is not carried.",
     "dibromides": "Densities 1.79 and 1.74 g/cm3: supplier listings, https://www.chemicalbook.com/ChemicalProductProperty_EN_CB2277103.htm and https://chemicalbook.com/ChemicalProductProperty_EN_CB3232628.htm . Melting point of (1,2-dibromoethyl)benzene 346.2 K: NIST Chemistry WebBook, SRD 69, https://webbook.nist.gov/cgi/cbook.cgi?ID=C93527&Mask=4 . Read as search excerpts, 2026-12-24.",
     "icsc": "ILO/WHO International Chemical Safety Cards, density and transitions: potassium oxide 0769, phosphorus pentoxide 0545, sulfur trioxide 1202 (beta form), chromium(VI) oxide 1194, https://chemicalsafety.ilo.org/dyn/icsc/showcard.display?p_card_id=1194&p_version=2&p_lang=en , read 2026-12-25.",
+    "wikipedia-pyrosulfates": "Wikipedia, 'Potassium pyrosulfate' and 'Sodium pyrosulfate', infobox density, melting and decomposition points, read 2026-12-25; secondary quotation.",
+    "wallner-2002": "H. Wallner, W. Preis, H. Gamsjager, Solid-solute phase equilibria in aqueous solutions, Thermochim. Acta 382 (2002) 289-296, doi:10.1016/S0040-6031(01)00754-7: nickel carbonate -713.4 +- 1.6 kJ/mol. The abstract, read as a search excerpt, 2026-12-25.",
     "vogel-flame": "Characteristic flame colour of the cation: G. Svehla, Vogel's Qualitative Inorganic Analysis, 7th ed. (1996), flame tests.",
 }
+
+# Named sources that were read only as quoted by others.
+QUOTED = {"wallner-2002"}
 
 def parse_formula(f):
     """Element counts; handles (), [], and '·nX' adducts."""
@@ -180,6 +185,8 @@ def build():
             t["density"] = tier("secondary_quoted", "dibromides")
         elif dt == "W":
             t["density"] = tier("secondary_quoted", "wikipedia-pboh2")
+        elif dt == "P":
+            t["density"] = tier("secondary_quoted", "wikipedia-pyrosulfates")
         elif dt == "I":
             t["density"] = tier("secondary_quoted", "icsc")
         elif dt.startswith("E:"):
@@ -206,10 +213,10 @@ def build():
             sys.exit(f"{key}: unknown formation enthalpy source {source}")
         dhf = num(cell)
         if dhf is not None:
-            t["formation_enthalpy"] = tier("primary" if source else "secondary_quoted", source or "nbs-1982-via-crc")
+            t["formation_enthalpy"] = tier("primary" if source and source not in QUOTED else "secondary_quoted", source or "nbs-1982-via-crc")
         mp, bp, dec = num(r["mp"]), num(r["bp"]), num(r["dec"])
         if any(v is not None for v in (mp, bp, dec)):
-            t["transitions"] = tier("secondary_quoted", {"N": "nist-chris-acetates", "B": "dibromides", "I": "icsc"}.get(dt, "crc-97"))
+            t["transitions"] = tier("secondary_quoted", {"N": "nist-chris-acetates", "B": "dibromides", "I": "icsc", "P": "wikipedia-pyrosulfates"}.get(dt, "crc-97"))
         if r["flame"]:
             t["flame_colour"] = tier("secondary_quoted", "vogel-flame")
         # `5.9@seidell-1919` names a source other than the CRC default.

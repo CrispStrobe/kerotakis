@@ -256,22 +256,30 @@ fn nothing_decomposes_below_the_onset() {
 
 #[test]
 fn the_reaction_is_paid_from_the_heat_above_the_onset() {
-    // Half the reaction heat above the onset decomposes half the salt, and
-    // leaves the contents no hotter than the onset: the heat paid for the
-    // reaction is gone. (Slightly below it, because the nitrite left behind
-    // has a smaller heat capacity than the nitrate it replaced.)
+    // Half the reaction heat above the onset decomposes half the salt and
+    // leaves the contents at the onset. The reaction heat there is the one at
+    // 25 °C, plus what warms the products and less what warmed the nitrate
+    // (Kirchhoff's law).
     let n = 0.01;
     let d = decomposition("NaNO3").unwrap();
     let mut bench = Bench::new();
     let mut s = stack();
     add(&mut bench, &mut s, "NaNO3", n);
     let v = bench.vessel(V).unwrap();
-    let dose = v.energy_between(v.temperature.0, d.onset_k) + 0.5 * n * d.heat_j_per_mol;
+    let warmth = |key: &str, phase| {
+        let data = species::lookup_key(key).unwrap();
+        kerotakis_core::states::enthalpy_between(data, phase, 298.15, d.onset_k)
+    };
+    let at_onset = d.heat_j_per_mol
+        + warmth("NaNO2", species::Phase::Solid)
+        + 0.5 * warmth("O2", species::Phase::Gas)
+        - warmth("NaNO3", species::Phase::Solid);
+    let dose = v.energy_between(v.temperature.0, d.onset_k) + 0.5 * n * at_onset;
     let events = heat(&mut bench, &mut s, dose);
     let left = moles(&bench, "NaNO3");
     assert!((left - 0.5 * n).abs() < 1e-4 * n, "{left}: {events:#?}");
     let t = bench.vessel(V).unwrap().temperature.0;
-    assert!(t <= d.onset_k + 1e-6 && t > d.onset_k - 50.0, "{t}");
+    assert!((t - d.onset_k).abs() < 0.01, "{t}");
     assert_eq!(moles(&bench, "Na"), 0.0);
 }
 

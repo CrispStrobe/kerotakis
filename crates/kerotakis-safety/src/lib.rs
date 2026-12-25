@@ -230,6 +230,8 @@ pub fn groups(species_key: &str) -> &'static [ReactiveGroup] {
         // Potassium hydrogen sulfate is the potassium twin of NaHSO4: its
         // solution is a strong acid (ILO/WHO ICSC, potassium hydrogen sulfate).
         "KHSO4" => &[AcidStrong],
+        // Pyrosulfates turn back into the hydrogen sulfates in water.
+        "K2S2O7" | "Na2S2O7" => &[AcidStrong],
         // Pure nitric acid is both a strong acid and a strong oxidising
         // acid (NOAA reactive group "Acids, Strong Oxidizing"; ICSC 0183:
         // "strong oxidant, reacts violently with combustible and reducing

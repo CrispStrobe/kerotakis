@@ -2,7 +2,7 @@
 #   python3 tools/registry_bulk.py
 # to regenerate data/registry/bulk-reagents-v1.json and the generated locale blocks.
 # Columns (tab separated). Empty cell = not curated.
-#  density g/mL at ~20-25 C; dtier S = secondary-quoted (CRC), E:<method> = estimate with named method, W = secondary-quoted (Wikipedia citing primary), N = secondary-quoted (NIST WebBook and USCG CHRIS), B = secondary-quoted (the dibromides), I = secondary-quoted (ILO/WHO International Chemical Safety Cards)
+#  density g/mL at ~20-25 C; dtier S = secondary-quoted (CRC), E:<method> = estimate with named method, W, P = secondary-quoted (Wikipedia citing primary; P the pyrosulfates), N = secondary-quoted (NIST WebBook and USCG CHRIS), B = secondary-quoted (the dibromides), I = secondary-quoted (ILO/WHO International Chemical Safety Cards)
 #  cp J/(mol K) at 298.15 K and dhf kJ/mol: NBS/Wagman 1982 values as reproduced in the CRC Handbook (secondary-quoted),
 #     or value@nbs-1982 where the table itself was read.
 #     A solid with no cp is charged by Kopp's rule at runtime (estimated tier, learner note already shipped).
@@ -60,7 +60,9 @@ K3PO4	potassium phosphate	Kaliumphosphat	phosphate de potassium	K3PO4	s	2.56	S		
 KHP	potassium hydrogen phthalate	Kaliumhydrogenphthalat	hydrogénophtalate de potassium	KC8H5O4	s	1.64	S						lilac	white	8.0	
 K2C2O4·H2O	potassium oxalate monohydrate	Kaliumoxalat-Monohydrat	oxalate de potassium monohydraté	K2C2O4·H2O	s	2.13	S		-1644.7@nbs-1982				lilac	white		
 K2MnO4	potassium manganate	Kaliummanganat	manganate de potassium	K2MnO4	s	2.77	E:isostructural molar volume of K2CrO4 (2.73 g/mL, CRC) scaled by molar mass					463	lilac	dark green-black crystals		
-K2S2O8	potassium persulfate	Kaliumperoxodisulfat	persulfate de potassium	K2S2O8	s	2.48	S					373	lilac	white	5.2	
+K2S2O8	potassium persulfate	Kaliumperoxodisulfat	persulfate de potassium	K2S2O8	s	2.48	S	213.09@nbs-1982	-1916.1@nbs-1982			373	lilac	white	5.2	
+K2S2O7	potassium pyrosulfate	Kaliumdisulfat	pyrosulfate de potassium	K2S2O7	s	2.28	P		-1986.6@nbs-1982	598		873	lilac	white		
+Na2S2O7	sodium pyrosulfate	Natriumdisulfat	pyrosulfate de sodium	Na2S2O7	s	2.658	P		-1925.1@nbs-1982	674		733	bright yellow	white		
 KAl(SO4)2·12H2O	potassium alum	Kaliumalaun	alun de potassium	KAl(SO4)2·12H2O	s	1.725	S			366			lilac	colourless to white crystals	5.9@seidell-1919	AlumK
 KCr(SO4)2·12H2O	chrome alum	Chromalaun	alun de chrome	KCr(SO4)2·12H2O	s	1.83	S			362			lilac	dark purple crystals	12.51@seidell-1919		41.1@nbs-1982
 KNaC4H4O6·4H2O	potassium sodium tartrate (Rochelle salt)	Kaliumnatriumtartrat (Seignettesalz)	tartrate double de sodium et potassium (sel de Seignette)	KNaC4H4O6·4H2O	s	1.79	S			348			lilac	colourless to white crystals			51.64@ict-5-1929
@@ -73,7 +75,7 @@ NH4H2PO4	ammonium dihydrogen phosphate	Ammoniumdihydrogenphosphat	dihydrogénoph
 NH4Fe(SO4)2·12H2O	ammonium iron(III) sulfate dodecahydrate	Ammoniumeisen(III)-sulfat-Dodecahydrat	sulfate de fer(III) et d'ammonium dodécahydraté	NH4Fe(SO4)2·12H2O	s	1.71	S							pale violet	44.15@seidell-1919		69@ict-5-1929-salts
 NH4SCN	ammonium thiocyanate	Ammoniumthiocyanat	thiocyanate d'ammonium	NH4SCN	s	1.3	S		-78.7@nbs-1982	422				colourless to white crystals	128	
 NH4F	ammonium fluoride	Ammoniumfluorid	fluorure d'ammonium	NH4F	s	1.01	S		-464.0					white	83.5	
-(NH4)2S2O8	ammonium persulfate	Ammoniumperoxodisulfat	persulfate d'ammonium	(NH4)2S2O8	s	1.98	S					393		white	58.2	
+(NH4)2S2O8	ammonium persulfate	Ammoniumperoxodisulfat	persulfate d'ammonium	(NH4)2S2O8	s	1.98	S		-1648.1@nbs-1982			393		white	58.2	
 (NH4)6Mo7O24·4H2O	ammonium heptamolybdate tetrahydrate	Ammoniumheptamolybdat-Tetrahydrat	heptamolybdate d'ammonium tétrahydraté	(NH4)6Mo7O24·4H2O	s	2.498	S					363		white		
 Mg(NO3)2·6H2O	magnesium nitrate hexahydrate	Magnesiumnitrat-Hexahydrat	nitrate de magnésium hexahydraté	Mg(NO3)2·6H2O	s	1.46	S		-2613.28@nbs-1982	362				colourless to white crystals	73.4@seidell-1919	
 Mg(NO3)2	magnesium nitrate	Magnesiumnitrat	nitrate de magnésium	Mg(NO3)2	s	2.3	S	141.92	-790.65					white	71.2	
@@ -228,7 +230,7 @@ FeCO3	iron(II) carbonate	Eisen(II)-carbonat	carbonate de fer(II)	FeCO3	s	3.9	W		
 Fe3(PO4)2·8H2O	iron(II) phosphate octahydrate	Eisen(II)-phosphat-Octahydrat	phosphate de fer(II) octahydraté	Fe3(PO4)2·8H2O	s	2.68	W							pale blue		Vivianite
 FePO4·2H2O	iron(III) phosphate dihydrate	Eisen(III)-phosphat-Dihydrat	phosphate de fer(III) dihydraté	FePO4·2H2O	s	2.87	W		-1888.2@nbs-1982					yellowish white		Strengite
 MnS	manganese(II) sulfide	Mangan(II)-sulfid	sulfure de manganèse(II)	MnS	s	3.99	W		-213.8@nbs-1982					pink		MnS(pnk),MnS(grn),MnS(Green)
-NiCO3	nickel(II) carbonate	Nickel(II)-carbonat	carbonate de nickel(II)	NiCO3	s	4.39	W							light green		NiCO3
+NiCO3	nickel(II) carbonate	Nickel(II)-carbonat	carbonate de nickel(II)	NiCO3	s	4.39	W		-713.4@wallner-2002					light green		NiCO3
 NiS	nickel(II) sulfide	Nickel(II)-sulfid	sulfure de nickel(II)	NiS	s	5.87	W		-77.4@nbs-1982					black		NiS(alpha),Millerite
 CoS	cobalt(II) sulfide	Cobalt(II)-sulfid	sulfure de cobalt(II)	CoS	s	5.45	W		-82.8@nbs-1982					black		CoS(alpha)
 PbBr2	lead(II) bromide	Blei(II)-bromid	bromure de plomb(II)	PbBr2	s	6.66	W		-278.7@nbs-1982					white		PbBr2
