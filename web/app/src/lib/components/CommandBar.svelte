@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { i18n, t } from "../i18n.svelte";
+  import { speechLocale, t } from "../i18n.svelte";
   import {
     applyCompletion,
     completionsFor,
@@ -164,7 +164,7 @@
     }
     if (!RecognitionCtor) return;
     recognizer = new RecognitionCtor();
-    recognizer.lang = i18n.locale === "de" ? "de-DE" : "en-US";
+    recognizer.lang = speechLocale();
     recognizer.interimResults = false;
     recognizer.maxAlternatives = 1;
     recognizer.onresult = (e) => {

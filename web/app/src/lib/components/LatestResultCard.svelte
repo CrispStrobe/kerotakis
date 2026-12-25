@@ -19,7 +19,7 @@
    */
   import FigureFileMenu from "./FigureFileMenu.svelte";
   import { saveDocument, svgToPng } from "../documentExport";
-  import { i18n, t } from "../i18n.svelte";
+  import { formatLocale, t } from "../i18n.svelte";
   import { engineText } from "../engineText";
   import type { ResultSummary } from "../resultSummary";
   import { resultCardFilename, resultCardSvg } from "../resultCardImage";
@@ -112,7 +112,7 @@
   const resultTitle = $derived(t(partial ? "Partial result" : "latest computed result"));
 
   function format(value: number): string {
-    return new Intl.NumberFormat(i18n.locale === "de" ? "de-DE" : "en-GB", {
+    return new Intl.NumberFormat(formatLocale(), {
       maximumSignificantDigits: 4,
     }).format(value);
   }
