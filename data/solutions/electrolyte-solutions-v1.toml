@@ -1024,6 +1024,86 @@ waters = [2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 15.0, 20.0, 25.0, 50.0, 100.0, 200
 kcal = [-45.46, -45.22, -45.0, -44.78, -44.6, -44.32, -44.11, -43.78, -43.57, -43.425, -43.105, -42.925, -42.83, -42.78]
 
 [[heat]]
+formula = "CuCl2"
+cation = "Cu+2"
+anion = "Cl-"
+source = "nbs-500"
+page = "208"
+# Endless dilution is not printed, and the ions of the same work do not meet
+# this series (-64.66 against -61.4 at 2000 waters: its crystal and its copper
+# ion come from different work). It is the thinnest solution less 0.31 kcal,
+# what the chlorides of magnesium and calcium still give off from there.
+infinite_kcal = -61.71
+waters = [10.0, 20.0, 30.0, 50.0, 100.0, 200.0, 400.0, 1000.0, 2000.0]
+kcal = [-55.48, -57.48, -58.36, -59.18, -59.98, -60.52, -60.94, -61.24, -61.4]
+
+[[heat]]
+formula = "Mn(NO3)2"
+cation = "Mn+2"
+anion = "NO3-"
+source = "nbs-500"
+page = "278-279"
+# Endless dilution as for copper chloride: the ions give -151.04. It is the
+# thinnest solution less 0.23 kcal, the mean of the nitrates of magnesium and
+# calcium there.
+infinite_kcal = -151.88
+waters = [2.5, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 15.0, 25.0, 50.0, 100.0, 200.0, 400.0, 1000.0]
+kcal = [-142.58, -143.59, -145.16, -146.21, -146.99, -148.03, -148.69, -149.66, -150.47, -151.08, -151.41, -151.53, -151.59, -151.65]
+
+[[heat]]
+formula = "NH4CH3COO"
+cation = "NH4+"
+anion = "CH3COO-"
+source = "nbs-500"
+page = "143"
+# Endless dilution as for copper chloride: the ions give -148.58. It is the
+# thinnest solution less 0.18 kcal, as the acetates of sodium and potassium.
+infinite_kcal = -148.28
+waters = [5.0, 10.0, 15.0, 25.0, 50.0, 100.0, 200.0, 400.0]
+kcal = [-146.97, -147.32, -147.51, -147.70, -147.90, -148.00, -148.06, -148.1]
+
+[[heat]]
+formula = "Zn(CH3COO)2"
+cation = "Zn+2"
+anion = "CH3COO-"
+source = "nbs-500"
+page = "187"
+# Endless dilution as for copper chloride: the ions give -270.12. In the NBS
+# tables of 1982 (J. Phys. Chem. Ref. Data 11, Suppl. 2, p. 2-143) the ions lie
+# 6.44 kJ below the solution in 800 waters, which is where it is put here.
+infinite_kcal = -269.44
+waters = [50.0, 100.0, 200.0, 400.0, 800.0]
+kcal = [-264.30, -265.49, -266.55, -267.43, -267.9]
+
+[[heat]]
+formula = "(NH4)2SO4"
+cation = "NH4+"
+anion = "SO4-2"
+source = "nbs-500"
+page = "69"
+# Endless dilution is the sum of the ions in the same work. With 10 waters:
+# J. Thomsen, Thermochemistry (1908), p. 87; thinning that solution to 30
+# waters took up 253 cal.
+infinite_kcal = -280.38
+waters = [10.0, 20.0, 30.0, 40.0, 50.0, 100.0, 200.0, 300.0]
+kcal = [-280.65, -280.47, -280.40, -280.35, -280.31, -280.212, -280.150, -280.135]
+
+[[heat]]
+formula = "Pb(NO3)2"
+cation = "Pb+2"
+anion = "NO3-"
+source = "nbs-500"
+page = "162"
+# The solution in 400 waters is the circular's. The stronger ones are J.
+# Thomsen's, Thermochemistry (1908), p. 86: thinned from 40 waters to 100, 200
+# and 400 the solution took up 1227, 1984 and 2501 cal. Endless dilution is
+# 5.0 kJ above 400 waters by the NBS tables of 1982 (p. 2-120); the circular has
+# 7.3, with an older lead ion.
+infinite_kcal = -98.905
+waters = [40.0, 100.0, 200.0, 400.0]
+kcal = [-102.601, -101.374, -100.617, -100.10]
+
+[[heat]]
 # Only the melt of the crystal, 49.65 kJ/mol above it at its melting point.
 # Endless dilution is the sum of the ions in the NBS tables of 1982.
 formula = "Na2S2O3"
