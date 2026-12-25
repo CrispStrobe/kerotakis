@@ -54,15 +54,13 @@ pub fn charge(name: &str) -> i32 {
     }
 }
 
-/// Every ion the dataset has a measured pair for, and every ion it defines.
-fn ions(database: &[u8]) -> (BTreeSet<String>, BTreeSet<String>) {
+/// Every line of the dataset with content, under its section's name.
+fn lines(database: &[u8]) -> Vec<(&'static str, String)> {
     let text = String::from_utf8_lossy(database);
-    let (mut measured, mut defined) = (BTreeSet::new(), BTreeSet::new());
+    let mut found = Vec::new();
     let mut section = "";
-    let mut second_virial = false;
     for raw in text.lines() {
-        let line = raw.split('#').next().unwrap_or("").trim_end();
-        let word = line.trim();
+        let word = raw.split('#').next().unwrap_or("").trim();
         if word.is_empty() {
             continue;
         }
@@ -72,32 +70,53 @@ fn ions(database: &[u8]) -> (BTreeSet<String>, BTreeSet<String>) {
                 "PITZER" => "pitzer",
                 _ => "",
             };
-            second_virial = false;
-        } else if section == "species" {
-            if let Some((_, made)) = word.split_once(" = ") {
-                let name = made
-                    .split_whitespace()
-                    .next()
-                    .unwrap_or("")
-                    .trim_start_matches(|c: char| c.is_ascii_digit() || c == '.');
-                if name != "e-" && charge(name) != 0 {
-                    defined.insert(name.to_string());
-                }
-            }
-        } else if section == "pitzer" {
-            if word.starts_with('-') && !word.starts_with("-0") {
-                second_virial = word.eq_ignore_ascii_case("-B0");
-            } else if second_virial {
-                measured.extend(word.split_whitespace().take(2).map(str::to_string));
-            }
+        } else {
+            found.push((section, word.to_string()));
         }
     }
-    (measured, defined)
+    found
+}
+
+/// The pairs of ions with a second virial coefficient.
+pub(crate) fn measured_pairs(database: &[u8]) -> BTreeSet<(String, String)> {
+    let mut found = BTreeSet::new();
+    let mut second_virial = false;
+    for (section, line) in lines(database) {
+        if section != "pitzer" {
+            second_virial = false;
+        } else if line.starts_with('-') {
+            second_virial = line.eq_ignore_ascii_case("-B0");
+        } else if second_virial {
+            let mut words = line.split_whitespace().map(str::to_string);
+            found.extend(words.next().zip(words.next()));
+        }
+    }
+    found
+}
+
+/// Every ion the dataset defines.
+fn defined_ions(database: &[u8]) -> BTreeSet<String> {
+    lines(database)
+        .into_iter()
+        .filter(|(section, _)| *section == "species")
+        .filter_map(|(_, line)| {
+            let (_, made) = line.split_once(" = ")?;
+            let name = made
+                .split_whitespace()
+                .next()?
+                .trim_start_matches(|c: char| c.is_ascii_digit() || c == '.');
+            (name != "e-" && charge(name) != 0).then(|| name.to_string())
+        })
+        .collect()
 }
 
 /// Give every ion without coefficients those of its charge type.
 pub fn append_to(brine: &[u8]) -> Vec<u8> {
-    let (measured, defined) = ions(brine);
+    let measured: BTreeSet<String> = measured_pairs(brine)
+        .into_iter()
+        .flat_map(|(one, other)| [one, other])
+        .collect();
+    let defined = defined_ions(brine);
     let mut tables = [const { String::new() }; 3];
     for ion in defined.difference(&measured) {
         let own = charge(ion);

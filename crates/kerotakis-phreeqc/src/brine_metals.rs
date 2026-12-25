@@ -12,7 +12,7 @@
 //! estimated from the charge (`charge_analogs`), so species of a charge above
 //! two stay out, and `activity_range` admits a metal only as a trace.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use std::sync::OnceLock;
 
@@ -33,23 +33,53 @@ const METALS: &[(&str, &str)] = &[
     ("Zn", "Zn+2"),
 ];
 
+/// Metals `pitzer.dat` has, for the partners it says nothing about: it knows
+/// calcium beside chloride and carbonate, not beside phosphate or citrate, and
+/// iron(II) not even beside hydroxide.
+const OWN: &[(&str, &str)] = &[
+    ("Ba", "Ba+2"),
+    ("Ca", "Ca+2"),
+    ("Fe", "Fe+2"),
+    ("Mg", "Mg+2"),
+    ("Mn", "Mn+2"),
+    ("Sr", "Sr+2"),
+];
+
 /// The charge the ions above stand for, where a dataset knows others too.
-const STATES: &[&str] = &["Cu(+2)", "Co(2)"];
+const STATES: &[&str] = &["Cu(+2)", "Co(2)", "Fe(2)", "Mn(2)"];
 
 /// Every element this module gives the brine dataset.
 pub fn elements() -> impl Iterator<Item = &'static str> {
     METALS.iter().map(|(element, _)| *element)
 }
 
-static LEFT_OUT: OnceLock<BTreeSet<(String, String)>> = OnceLock::new();
+/// What the brine dataset was given, as pairs of elements, metal first.
+#[derive(Default)]
+struct Pairs {
+    given: BTreeSet<(String, String)>,
+    left_out: BTreeSet<(String, String)>,
+}
 
-/// Pairs of a metal and a ligand, as elements, of which a species was left out
-/// for its charge. Silver goes into thiosulfate as `Ag(S2O3)2-3`; without it
-/// the brine dataset has no say in that. What a brine itself is made of is not
-/// counted: chloride has the lower complexes too.
-pub fn left_out() -> &'static BTreeSet<(String, String)> {
+static PAIRS: OnceLock<Pairs> = OnceLock::new();
+
+fn pairs() -> &'static Pairs {
     crate::databases::pitzer();
-    LEFT_OUT.get_or_init(BTreeSet::new)
+    PAIRS.get_or_init(Pairs::default)
+}
+
+/// Pairs of a metal and a ligand of which a species was left out for its
+/// charge. Silver goes into thiosulfate as `Ag(S2O3)2-3`; without it the brine
+/// dataset has no say in that. What a brine itself is made of is not counted:
+/// chloride has the lower complexes too.
+pub fn left_out() -> &'static BTreeSet<(String, String)> {
+    &pairs().left_out
+}
+
+/// Whether the brine dataset was given complexes of this metal and ligand.
+pub fn binds(metal: &str, ligand: &str) -> bool {
+    pairs()
+        .given
+        .contains(&(metal.to_string(), ligand.to_string()))
 }
 
 #[derive(Default, Clone)]
@@ -127,13 +157,65 @@ fn sides(equation: &str) -> (Vec<String>, Vec<String>) {
     (terms(left), terms(right))
 }
 
+/// The ion each species is made of by adding or taking protons and water:
+/// `CO3-2` for `HCO3-`. Hydroxide stands for water itself.
+fn roots(species: &[Entry]) -> BTreeMap<String, String> {
+    let mut roots: BTreeMap<String, String> = [("H2O", "OH-"), ("OH-", "OH-")]
+        .map(|(a, b)| (a.into(), b.into()))
+        .into();
+    for entry in species {
+        let (from, to) = sides(&entry.equation);
+        let Some(made) = to.first() else { continue };
+        let mut others = from
+            .iter()
+            .filter(|term| !matches!(term.as_str(), "H+" | "H2O" | "OH-"));
+        if let (Some(one), None) = (others.next(), others.next()) {
+            let root = roots.get(one).cloned().unwrap_or_else(|| one.clone());
+            roots.entry(made.clone()).or_insert(root);
+        }
+    }
+    roots
+}
+
+/// Pairs of a cation and the root of an anion the dataset already describes,
+/// by an interaction coefficient or a complex of its own.
+fn described(database: &[u8], species: &[Entry]) -> BTreeSet<(String, String)> {
+    let roots = roots(species);
+    let root = |ion: &str| roots.get(ion).cloned().unwrap_or_else(|| ion.to_string());
+    let mut found: BTreeSet<(String, String)> = crate::charge_analogs::measured_pairs(database)
+        .into_iter()
+        .map(|(one, other)| {
+            let (cation, anion) = if charge(&one) > 0 {
+                (one, other)
+            } else {
+                (other, one)
+            };
+            (cation, root(&anion))
+        })
+        .collect();
+    for entry in species {
+        let (from, _) = sides(&entry.equation);
+        for metal in from.iter().filter(|term| charge(term) > 0 && *term != "H+") {
+            for ligand in from.iter().filter(|term| *term != metal && *term != "H+") {
+                // `B(OH)3 + H2O` binds the borate, not a hydroxide.
+                if ligand != "H2O" || from.len() == 2 {
+                    found.insert((metal.clone(), root(ligand)));
+                }
+            }
+        }
+    }
+    found
+}
+
 /// What `donor` says of `metals`, as far as `brine` can hold it and does not
-/// have it already.
+/// have it already: of a metal and a partner it describes in its own way,
+/// nothing is added, or their binding would count twice.
 fn taken_from(
     donor: &[u8],
     brine: &[u8],
     metals: &[(&str, &str)],
-    left_out: &mut BTreeSet<(String, String)>,
+    described: &BTreeSet<(String, String)>,
+    pairs: &mut Pairs,
 ) -> Vec<u8> {
     let (brine_masters, brine_species, brine_solids) = read(brine);
     let (masters, species, solids) = read(donor);
@@ -144,6 +226,30 @@ fn taken_from(
     // Datasets define the electron like an ion. With it copper(II) would turn
     // into copper(I) chloride and acid with nothing there to reduce it.
     known.remove("e-");
+    let roots = roots(&brine_species);
+    // The partners of a metal in a reaction, by their roots.
+    let partners = |from: &[String], to: &[String]| -> Vec<(String, String)> {
+        let metal_ions = metals.iter().map(|(_, ion)| *ion);
+        let present: Vec<&str> = metal_ions
+            .filter(|ion| from.iter().chain(to).any(|term| term == ion))
+            .collect();
+        let others: Vec<&String> = from
+            .iter()
+            .chain(to)
+            .filter(|term| roots.contains_key(*term) && *term != "H+" && *term != "H2O")
+            .filter(|term| !present.contains(&term.as_str()))
+            .collect();
+        let mut found = Vec::new();
+        for ion in present {
+            for term in &others {
+                found.push((ion.to_string(), roots[*term].clone()));
+            }
+            if others.is_empty() {
+                found.push((ion.to_string(), "OH-".to_string()));
+            }
+        }
+        found
+    };
     let named: BTreeSet<&str> = brine_solids
         .iter()
         .filter_map(|entry| entry.name.as_deref())
@@ -159,6 +265,11 @@ fn taken_from(
     for (element, ion) in metals {
         if brine_masters.iter().any(|(name, _)| name == element) {
             metal_species.insert(ion.to_string());
+            if let Some(state) = STATES.iter().find(|state| state.starts_with(element)) {
+                if !brine_masters.iter().any(|(name, _)| name == state) {
+                    out.push_str(&format!("    {state} {ion} 0 {element}\n"));
+                }
+            }
             continue;
         }
         let Some(line) = masters.iter().find(|(name, _)| name == element) else {
@@ -186,6 +297,7 @@ fn taken_from(
             out.push_str(&format!("    {option}\n"));
         }
     };
+    let mut given: BTreeSet<(String, String)> = BTreeSet::new();
     // A complex may be written on another one, so go on until none is added.
     let mut left: Vec<&Entry> = species.iter().collect();
     loop {
@@ -196,11 +308,15 @@ fn taken_from(
                 return true;
             };
             let closes = !known.contains(made)
+                && !partners(&from, &[])
+                    .iter()
+                    .any(|pair| described.contains(pair))
                 && charge(made).abs() <= LARGEST_CHARGE
                 && from.iter().any(|term| metal_species.contains(term))
                 && from.iter().chain(&to[1..]).all(|term| known.contains(term));
             if closes {
                 write(&mut out, entry);
+                given.extend(partners(&from, &[]));
                 known.insert(made.clone());
                 metal_species.insert(made.clone());
             }
@@ -230,7 +346,7 @@ fn taken_from(
             })
         });
         if let (Some((metal, _)), Some((ligand, _))) = (metal, ligand) {
-            left_out.insert((metal.to_string(), ligand.clone()));
+            pairs.left_out.insert((metal.to_string(), ligand.clone()));
         }
     }
     out.push_str("PHASES\n");
@@ -244,6 +360,9 @@ fn taken_from(
                 .first()
                 .is_none_or(|formula| !formulas.contains(formula))
             && to.iter().any(|term| metal_species.contains(term))
+            && !partners(&[], &to)
+                .iter()
+                .all(|pair| described.contains(pair))
             && from
                 .iter()
                 .skip(1)
@@ -253,18 +372,33 @@ fn taken_from(
             write(&mut out, entry);
         }
     }
+    let element_of = |ion: &str| {
+        brine_masters
+            .iter()
+            .filter(|(name, _)| name != "Alkalinity")
+            .find(|(_, line)| line.split_whitespace().nth(1) == Some(ion))
+            .map(|(name, _)| crate::ligand_routing::base(name).to_string())
+    };
+    for (ion, ligand) in given {
+        let metal = metals.iter().find(|(_, own)| *own == ion);
+        if let (Some((metal, _)), Some(ligand)) = (metal, element_of(&ligand)) {
+            pairs.given.insert((metal.to_string(), ligand));
+        }
+    }
     out.into_bytes()
 }
 
 /// `brine` with the metals of the two datasets for dilute water.
 pub fn append_to(brine: &[u8], wateq4f: &[u8], minteq: &[u8]) -> Vec<u8> {
     let mut out = brine.to_vec();
-    let mut left_out = BTreeSet::new();
+    let mut pairs = Pairs::default();
+    let described = described(brine, &read(brine).1);
+    let metals = [METALS, OWN].concat();
     for donor in [wateq4f, minteq] {
-        let block = taken_from(donor, &out, METALS, &mut left_out);
+        let block = taken_from(donor, &out, &metals, &described, &mut pairs);
         out = crate::complexation::insert_before_end(&out, &[&block]);
     }
-    let _ = LEFT_OUT.set(left_out);
+    let _ = PAIRS.set(pairs);
     let (masters, ..) = read(&out);
     for (element, _) in METALS {
         assert!(
@@ -287,7 +421,8 @@ mod tests {
             donor,
             brine,
             &[("Cu", "Cu+2")],
-            &mut BTreeSet::new(),
+            &BTreeSet::new(),
+            &mut Pairs::default(),
         ))
         .unwrap();
         for wanted in [
@@ -326,6 +461,41 @@ mod tests {
                     .all(|entry| !sides(&entry.equation).1.iter().any(|t| t == reduced)),
                 "{reduced}"
             );
+        }
+    }
+
+    /// What the dataset describes by its own coefficients gets no complex too.
+    #[test]
+    fn no_pair_is_counted_twice() {
+        crate::databases::pitzer();
+        let given = &pairs().given;
+        for (metal, ligand) in [
+            ("Ca", "P"),
+            ("Mg", "Citrate"),
+            ("Fe", "Acetate"),
+            ("Mn", "C"),
+        ] {
+            assert!(binds(metal, ligand), "{metal} {ligand} in {given:?}");
+        }
+        for (metal, ligand) in [
+            ("Ca", "C"),
+            ("Mg", "C"),
+            ("Ca", "S"),
+            ("Fe", "S"),
+            ("Mn", "Cl"),
+        ] {
+            assert!(!binds(metal, ligand), "{metal} {ligand} in {given:?}");
+        }
+        println!("{given:?}");
+        let (_, species, solids) = read(crate::databases::pitzer());
+        for entry in species.iter().chain(&solids) {
+            if OWN.iter().any(|(_, ion)| entry.equation.contains(ion)) {
+                println!(
+                    "{} | {}",
+                    entry.name.as_deref().unwrap_or(""),
+                    entry.equation
+                );
+            }
         }
     }
 }

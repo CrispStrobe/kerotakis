@@ -208,7 +208,12 @@ pub fn lacks_a_pair(totals: &[(String, f64)], kgw: f64) -> bool {
                 && table.ions.iter().any(|(cation, charge)| {
                     let beside = molality(cation);
                     let needed = if anion.binds && *charge > 1.0 {
-                        NONE_M
+                        // A little of a pair whose complexes it was given.
+                        if crate::brine_metals::binds(cation, &anion.element) {
+                            trace
+                        } else {
+                            NONE_M
+                        }
                     } else {
                         PAIR_MATTERS_M
                     };
@@ -545,7 +550,17 @@ mod tests {
             let with_iron = lacks(&[("Fe(2)", 1.0), (acid, 1.0)]);
             assert!(with_iron, "{acid} beside iron has no coefficients");
         }
-        assert!(lacks(&[("K", 5.0), ("Ca", 1e-4), ("P", 1.0)]), "bone");
+        assert!(!lacks(&[("K", 5.0), ("Ca", 1e-4), ("P", 1.0)]), "bone");
+        assert!(
+            lacks(&[("Ca", 1.0), ("Acetate", 2.0)]),
+            "eggshell in vinegar"
+        );
+        assert!(!lacks(&[
+            ("Na", 4.0),
+            ("Cl", 4.0),
+            ("Mg", 0.02),
+            ("Citrate", 0.05)
+        ]));
         assert!(!lacks(&[("K", 5.0), ("Fe(2)", 1e-4), ("N(5)", 1.0)]));
         assert!(!lacks(&[("N(-3)", 5.0), ("N(5)", 5.0)]), "ammonium nitrate");
         assert!(lacks(&[("N(-3)", 5.0), ("Citrate", 1.0)]));
