@@ -126,6 +126,16 @@ impl Liquid {
         on(&self.in_water, kelvin - ZERO_CELSIUS_K) / 100.0
     }
 
+    /// Grams of the liquid that a gram of water still takes up, beyond what
+    /// the ledger has as dissolved already.
+    fn taken_up_at(&self, kelvin: f64) -> f64 {
+        if self.dissolved_is_booked_apart {
+            return 0.0;
+        }
+        let fraction = self.in_water_at(kelvin);
+        fraction / (1.0 - fraction)
+    }
+
     /// Mass fraction of water in the liquid saturated with it.
     pub fn water_in_at(&self, kelvin: f64) -> f64 {
         on(&self.water_in, kelvin - ZERO_CELSIUS_K) / 100.0
@@ -289,7 +299,7 @@ pub fn organic_layer(liquids: &[(&str, f64)], kelvin: f64) -> Option<Vec<Organic
     // Does all of it fit into the water, or all of the water into it?
     let filled: f64 = organics
         .iter()
-        .map(|o| o.grams / (per_gram(o.row.in_water_at(kelvin)) * water_g))
+        .map(|o| o.grams / (o.row.taken_up_at(kelvin) * water_g))
         .sum();
     let water_taken: f64 = organics
         .iter()
@@ -319,7 +329,7 @@ pub fn organic_layer(liquids: &[(&str, f64)], kelvin: f64) -> Option<Vec<Organic
     let layer = organics
         .iter()
         .map(|o| {
-            let soluble_g = per_gram(o.row.in_water_at(kelvin)) * water_g;
+            let soluble_g = o.row.taken_up_at(kelvin) * water_g;
             let in_water = soluble_g / o.data.molar_mass * o.moles / organic_moles;
             Organic {
                 key: o.data.key,

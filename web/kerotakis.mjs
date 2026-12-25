@@ -38,7 +38,15 @@ const WARM = ["wateq4f", "minteq.v4", "pitzer"];
 /// must not touch the pristine instance, nor one that holds water's oxidation
 /// back the instance of the others. The native pool keeps the same three.
 const WATER_HOLD = "# water oxidation held";
+// A vessel with two liquids carries definitions of its own, and may be pinned
+// or held besides.
+const TWO_LAYERS = "# beside an organic layer";
 function variantOf(input) {
+    if (input.includes(TWO_LAYERS)) {
+        const held = input.includes(WATER_HOLD) ? "#held" : "";
+        const pinned = input.split("SOLUTION_SPECIES").length > 2 ? "#pinned" : "";
+        return `#layers${held}${pinned}`;
+    }
     if (input.includes(WATER_HOLD)) return "#held";
     return input.includes("SOLUTION_SPECIES") ? "#pinned" : "";
 }

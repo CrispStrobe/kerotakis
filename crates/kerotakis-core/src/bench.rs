@@ -5242,7 +5242,12 @@ impl Bench {
                                 return Ok(events);
                             }
                         }
-                        match crate::layers::share_between(&source, &pair, &p.species, p.moles.0) {
+                        match crate::layers::share_between(
+                            &source,
+                            &pair,
+                            &p.species,
+                            crate::layers::dissolved_moles(&source, &p.species.0).max(p.moles.0),
+                        ) {
                             Err(error) => {
                                 self.validate_numeric_state()?;
                                 events.push(Event::not_modeled(
@@ -5256,7 +5261,9 @@ impl Bench {
                             Ok(Some(share)) => {
                                 let f = share.fraction_lower(&pair);
                                 moved.push((p.species.clone(), Moles(p.moles.0 * f), p.phase));
-                                partitioned.push((p.species.clone(), f));
+                                if !partitioned.iter().any(|(s, _)| *s == p.species) {
+                                    partitioned.push((p.species.clone(), f));
+                                }
                             }
                             Ok(None) if pair.organic_on_top => {
                                 moved.push((p.species.clone(), p.moles, p.phase))
@@ -5616,7 +5623,27 @@ impl Bench {
                         });
                         continue;
                     }
-                    let (single, repeated) = if solid_moles > 0.0 {
+                    let forms = crate::layers::Undissociated::of(&source, &solute, &solvent.0);
+                    let (single, repeated) = if prediction.pairs_l_per_mol > 0.0 || !forms.is_all()
+                    {
+                        let saturated = (solid_moles > 0.0)
+                            .then(|| forms.concentration(aqueous_moles, water_volume_l));
+                        let shaken = |portion: f64, times: u32| {
+                            forms.shaken_out(
+                                moles,
+                                water_volume_l,
+                                portion,
+                                prediction.k_organic_over_aqueous,
+                                prediction.pairs_l_per_mol,
+                                saturated,
+                                times,
+                            )
+                        };
+                        (
+                            shaken(organic_volume_l, 1),
+                            shaken(organic_volume_l / f64::from(*stages), *stages),
+                        )
+                    } else if solid_moles > 0.0 {
                         let limit = solubility.expect("solid inventory was gated on solubility");
                         let single = crate::apparatus::extract_repeated_with_aqueous_solubility(
                             moles,
@@ -9684,6 +9711,8 @@ fn partition_input_refusal(error: kerotakis_thermo::unifac::UnifacError) -> Phra
 
 pub(crate) struct PartitionPrediction {
     pub k_organic_over_aqueous: f64,
+    /// See [`crate::apparatus::PartitionCoefficient::pairs_l_per_mol`].
+    pub pairs_l_per_mol: f64,
     pub model: &'static str,
     pub provenance: String,
 }
@@ -9759,8 +9788,13 @@ pub(crate) fn try_partition_k(
         temperature_k,
     ) {
         return Ok(Some(PartitionPrediction {
-            k_organic_over_aqueous: row.k_organic_over_aqueous,
-            model: "constant dilute-solution distribution coefficient",
+            k_organic_over_aqueous: row.k_at(temperature_k),
+            pairs_l_per_mol: row.pairs_at(temperature_k),
+            model: match (row.pairs_l_per_mol > 0.0, row.undissociated.is_some()) {
+                (true, _) => "distribution of the undissociated molecule, single and in pairs",
+                (false, true) => "constant distribution coefficient of the undissociated molecule",
+                (false, false) => "constant dilute-solution distribution coefficient",
+            },
             provenance: row.source.to_string(),
         }));
     }
@@ -9797,6 +9831,7 @@ pub(crate) fn try_partition_k(
     }
     Ok(Some(PartitionPrediction {
         k_organic_over_aqueous: k,
+        pairs_l_per_mol: 0.0,
         model: "UNIFAC infinite-dilution activity-coefficient ratio converted from mole-fraction to concentration basis with solvent molar volumes",
         provenance: "Fredenslund, Jones & Prausnitz, AIChE Journal 21(6), 1086-1099 (1975); curated solvent and solute group decompositions"
             .to_string(),

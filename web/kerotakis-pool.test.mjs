@@ -68,6 +68,21 @@ test("water held back from oxidising stays out of the other solves", async () =>
     assert.notEqual(ids[0], ids[1]);
 });
 
+test("a vessel with two liquids has engines of its own", async () => {
+    const native = nativeDouble();
+    const pool = await PhreeqcPool.create(
+        async () => native.module, undefined, (tag) => tag,
+    );
+    const pinned = "SOLUTION_SPECIES\n Fe+2 = Fe+3 + e-\nEND\n";
+    const layers = "SOLUTION_SPECIES # beside an organic layer\n H(Phenolate) = (Phenolate)H\n";
+    pool.solve("minteq.v4", "SOLUTION 1\nEND\n");
+    pool.solve("minteq.v4", pinned);
+    pool.solve("minteq.v4", `${layers}END\n`);
+    pool.solve("minteq.v4", layers + pinned);
+    const ids = native.runs.filter(([, input]) => !input.startsWith("DELETE")).map(([id]) => id);
+    assert.equal(new Set(ids).size, 4);
+});
+
 test("openLab obtains the namespace from the Rust host", async () => {
     const native = nativeDouble();
     class Lab {

@@ -192,6 +192,74 @@ fn beside_each_other(key: &str, kelvin: f64) -> (f64, f64) {
     }
 }
 
+/// `ln γ` at infinite dilution, taken as the same for both, of a liquid pair
+/// that the group table cannot spell: `ln γ₁ = A x₂²`.
+///
+/// From the share of aniline that water takes out of a thin solution, over
+/// what it takes up of aniline alone (3.55 g in 100 g at 25 °C): 0.0135 g in
+/// 100 cc beside 0.1312 in benzene (Farmer and Warth 1904), 0.21 beside 1.68 in
+/// toluene (Riedel 1906), 0.334 beside 5.40 in ether (Vaubel 1903), all in
+/// A. Seidell, Solubilities, 2nd ed. (1919), pp. 75-77.
+const MEASURED_PAIRS: &[(&str, &str, f64)] = &[
+    ("aniline", "benzene", 1.09),
+    ("aniline", "toluene", 1.09),
+    ("aniline", "diethyl_ether", 0.46),
+];
+
+/// Activity coefficients from [`MEASURED_PAIRS`]; a pair without a row counts
+/// as ideal. `None` where no pair here has one.
+fn by_measured_pairs(liquid: &[(&'static str, f64)]) -> Option<Vec<f64>> {
+    let total: f64 = liquid.iter().map(|(_, n)| n).sum();
+    let constant = |a: &str, b: &str| {
+        MEASURED_PAIRS
+            .iter()
+            .find(|(c, d, _)| (*c == a && *d == b) || (*c == b && *d == a))
+            .map(|(.., constant)| *constant)
+    };
+    let sum_with = |a: &str| -> f64 {
+        liquid
+            .iter()
+            .map(|(b, n)| constant(a, b).unwrap_or(0.0) * n / total)
+            .sum()
+    };
+    let all: f64 = liquid.iter().map(|(a, n)| sum_with(a) * n / total).sum();
+    (all > 0.0).then(|| {
+        liquid
+            .iter()
+            .map(|(a, _)| (sum_with(a) - 0.5 * all).exp())
+            .collect()
+    })
+}
+
+/// Activity of a liquid in the organic layer, next to that of the liquid
+/// alone beside water. What the ledger has of it as dissolved counts as
+/// belonging there: the layer would take it. One where nothing else is in it.
+pub fn activity_in_its_layer(vessel: &Vessel, key: &str) -> f64 {
+    let mut layer: Vec<(&'static str, f64)> = Vec::new();
+    for portion in &vessel.contents {
+        let Some(row) = crate::immiscible::row_for(&portion.species.0) else {
+            continue;
+        };
+        let counts = portion.phase == Phase::Liquid
+            || (portion.phase == Phase::Aqueous && row.dissolved_is_booked_apart);
+        if !counts || portion.moles.0 <= 0.0 {
+            continue;
+        }
+        match layer.iter_mut().find(|(k, _)| *k == row.key) {
+            Some((_, moles)) => *moles += portion.moles.0,
+            None => layer.push((row.key.as_str(), portion.moles.0)),
+        }
+    }
+    if layer.len() < 2 {
+        return 1.0;
+    }
+    in_one_solution(&layer, vessel.temperature.0)
+        .into_iter()
+        .zip(&layer)
+        .find(|(_, (k, _))| *k == key)
+        .map_or(1.0, |(activity, _)| activity.min(1.0))
+}
+
 /// Activities in one solution of these liquids.
 fn in_one_solution(liquid: &[(&'static str, f64)], kelvin: f64) -> Vec<f64> {
     let total: f64 = liquid.iter().map(|(_, n)| n).sum();
@@ -212,7 +280,9 @@ fn in_one_solution(liquid: &[(&'static str, f64)], kelvin: f64) -> Vec<f64> {
     }
     let ideal = || vec![1.0; liquid.len()];
     let gamma = if liquid.len() > 1 {
-        crate::flash_point::activity_coefficients(liquid, kelvin).unwrap_or_else(ideal)
+        crate::flash_point::activity_coefficients(liquid, kelvin)
+            .or_else(|| by_measured_pairs(liquid))
+            .unwrap_or_else(ideal)
     } else {
         ideal()
     };

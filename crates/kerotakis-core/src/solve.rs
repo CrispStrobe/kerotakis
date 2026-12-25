@@ -1265,7 +1265,7 @@ impl Equilibrator for MixingEquilibrator {
                 }),
             }
         }
-        events.extend(crate::layers::announce(vessel));
+        events.extend(crate::layers::announce(vessel, false));
         Ok(events)
     }
 
@@ -3999,7 +3999,9 @@ pub fn equilibrate_phase_coupled(
     let start = vessel.step_start.clone();
     let result = couple_phases(chemistry, vessel);
     vessel.step_start = start;
-    result
+    let mut events = result?;
+    events.extend(crate::layers::announce(vessel, true));
+    Ok(events)
 }
 
 /// Let water, and salt with it, change state before the chemistry is asked.

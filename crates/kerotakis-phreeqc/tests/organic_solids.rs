@@ -182,7 +182,8 @@ fn molecules_of_the_bulk_shelf_dissolve_as_far_as_measured() {
         );
         assert!(moles(&bench, data.key, Phase::Solid) > 0.0, "{}", data.key);
     }
-    assert!(seen >= 8, "{seen}");
+    // Phenol, naphthol, vanillin and paracetamol: `phenols_and_aniline.rs`.
+    assert!(seen >= 5, "{seen}");
 }
 
 /// The water warms or cools by what dissolving takes, and no salt takes or

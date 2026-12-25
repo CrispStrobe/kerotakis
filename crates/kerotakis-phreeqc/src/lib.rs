@@ -219,6 +219,60 @@ SOLUTION_SPECIES
         log_k 3.49
 ";
 
+    /// Phenols, which strong lye takes up, and aniline, which acid takes up.
+    /// No vendored database has any of them. All constants at 25 C and no
+    /// ionic strength.
+    ///
+    /// Phenol: 9.998 (Biggs and Robinson 1961, in R. A. Robinson, J. Res. Natl.
+    /// Bur. Stand. 71A (1967) 213, public domain). 2-Naphthol: 9.51 (PubChem,
+    /// CID 8663). Paracetamol: 9.5 (Kalantzi and others, J. Pharm. Sci. 95
+    /// (2006) 4). Vanillin: 7.38, and 7.27 at 37 C (Christensen and Hansen 1976,
+    /// as tabulated in PMC9968495). The anilinium ion:
+    /// 4.601 (Martell and Smith 1976, in D. Harvey, Analytical Chemistry 2.1,
+    /// appendix 11).
+    ///
+    /// The heats are calorimetric, of the last century but one: phenol and
+    /// vanillin in dilute soda lye give off 8.0 and 9.3 Cal and crystals of
+    /// 2-naphthol 2.2 (M. Berthelot, Thermochimie, vol. 2 (1897), pp. 485, 525
+    /// and 507), against 13.7 for hydrochloric acid; aniline in that acid gives
+    /// off 7.74 (J. Thomsen, Thermochemistry (1908), p. 121). For vanillin that
+    /// is 18.4 kJ/mol, near the 16 of its two constants. For paracetamol nothing
+    /// was found, and it is given the heat of phenol: an assumption.
+    const PHENOLS_AND_ANILINE: &[u8] = b"
+SOLUTION_MASTER_SPECIES
+    Phenolate   Phenolate-  1   93.105   93.105
+    Naphtholate   Naphtholate-  1   143.165   143.165
+    Vanillinate   Vanillinate-  1   151.141   151.141
+    Paracetamolate   Paracetamolate-  1   150.157   150.157
+    Aniline   Aniline  1   93.129   93.129
+SOLUTION_SPECIES
+    Phenolate- = Phenolate-
+        log_k 0
+    H+ + Phenolate- = H(Phenolate)
+        log_k 9.998
+        delta_h -23.8 kJ
+    Naphtholate- = Naphtholate-
+        log_k 0
+    H+ + Naphtholate- = H(Naphtholate)
+        log_k 9.51
+        delta_h -19.0 kJ
+    Vanillinate- = Vanillinate-
+        log_k 0
+    H+ + Vanillinate- = H(Vanillinate)
+        log_k 7.38
+        delta_h -18.4 kJ
+    Paracetamolate- = Paracetamolate-
+        log_k 0
+    H+ + Paracetamolate- = H(Paracetamolate)
+        log_k 9.5
+        delta_h -23.8 kJ
+    Aniline = Aniline
+        log_k 0
+    H+ + Aniline = H(Aniline)+
+        log_k 4.601
+        delta_h -32.4 kJ
+";
+
     /// One reviewed couple added to minteq.v4: hypochlorite / hypochlorous
     /// acid, which is what household bleach is.
     ///
@@ -547,6 +601,7 @@ SOLUTION_SPECIES
                     + LACTATE_EXTENSION.len()
                     + MALATE_EXTENSION.len()
                     + MEDICINE_ACIDS.len()
+                    + PHENOLS_AND_ANILINE.len()
                     + HYPOCHLORITE_EXTENSION.len()
                     + THIOSULFATE_EXTENSION.len()
                     + SULFITE_EXTENSION.len()
@@ -557,6 +612,7 @@ SOLUTION_SPECIES
             bytes.extend_from_slice(LACTATE_EXTENSION);
             bytes.extend_from_slice(MALATE_EXTENSION);
             bytes.extend_from_slice(MEDICINE_ACIDS);
+            bytes.extend_from_slice(PHENOLS_AND_ANILINE);
             bytes.extend_from_slice(HYPOCHLORITE_EXTENSION);
             bytes.extend_from_slice(THIOSULFATE_EXTENSION);
             bytes.extend_from_slice(SULFITE_EXTENSION);

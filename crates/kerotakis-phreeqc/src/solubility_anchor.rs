@@ -121,6 +121,13 @@ mod generator {
             let Some(data) = kerotakis_core::species::lookup_key(phase.species) else {
                 continue;
             };
+            // A molecule's constant was made from the measured curve itself.
+            if kerotakis_core::solubility::molecules()
+                .iter()
+                .any(|row| row.dissolves == data.key && row.held_by_the_engine)
+            {
+                continue;
+            }
             let points = measured(data);
             if !derived::index_for(tag).has_phase(&phase.name)
                 || points

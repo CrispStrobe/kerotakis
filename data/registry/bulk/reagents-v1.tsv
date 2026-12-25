@@ -158,12 +158,12 @@ salicylic_acid	salicylic acid	Salicylsäure	acide salicylique	C7H6O3	s	1.44	S		-
 phthalic_acid	phthalic acid	Phthalsäure	acide phtalique	C8H6O4	s	1.59	S							white	0.6	Phthalic_acid	20.38@ict-5-1929
 sulfamic_acid	sulfamic acid	Amidosulfonsäure	acide sulfamique	H3NSO3	s	2.15	S					478		white	14.7	
 glycine	glycine	Glycin	glycine	C2H5NO2	s	1.61	S	99.2	-528.5			506		white	25		14.98@ict-5-1929
-phenol	phenol	Phenol	phénol	C6H6O	s	1.07	S	127.4	-165.1	314.0	455.0			colourless to white crystals	8.3		10.9@ict-5-1929
+phenol	phenol	Phenol	phénol	C6H6O	s	1.07	S	127.4	-165.1	314.0	455.0			colourless to white crystals	8.3	Phenol(s)	10.9@ict-5-1929
 acetanilide	acetanilide	Acetanilid	acétanilide	C8H9NO	s	1.22	S			387.4	577			white	0.54	
 aspirin	acetylsalicylic acid (aspirin)	Acetylsalicylsäure (Aspirin)	acide acétylsalicylique (aspirine)	C9H8O4	s	1.4	S		-815.6	408				white	0.3	Aspirin	22.9@danil-de-namor-2022
-paracetamol	paracetamol	Paracetamol	paracétamol	C8H9NO2	s	1.26	S			442				white	1.4	
+paracetamol	paracetamol	Paracetamol	paracétamol	C8H9NO2	s	1.26	S			442				white	1.278@granberg-1999	Paracetamol(s)	23.2@granberg-1999
 caffeine	caffeine	Koffein	caféine	C8H10N4O2	s	1.23	S			511				white	2.2		11.47@ict-5-1929
-vanillin	vanillin	Vanillin	vanilline	C8H8O3	s	1.06	S			355				white	1.0		21.8@ict-5-1929
+vanillin	vanillin	Vanillin	vanilline	C8H8O3	s	1.06	S			355				white	1.0	Vanillin(s)	21.8@ict-5-1929
 menthol	menthol	Menthol	menthol	C10H20O	s	0.89	S			316				colourless to white crystals		
 camphor	camphor	Campher	camphre	C10H16O	s	0.99	S			452	480			white		
 stearic_acid	stearic acid	Stearinsäure	acide stéarique	C18H36O2	s	0.94	S							white		
@@ -172,7 +172,7 @@ cholesterol	cholesterol	Cholesterin	cholestérol	C27H46O	s	1.05	S			421				white
 lactose_monohydrate	lactose monohydrate	Lactose-Monohydrat	lactose monohydraté	C12H22O11·H2O	s	1.53	S					475		white			15.5@ict-5-1929
 sorbitol	D-sorbitol	D-Sorbit	D-sorbitol	C6H14O6	s	1.49	S			368				white		
 galactose	D-galactose	D-Galactose	D-galactose	C6H12O6	s	1.5	S			441				white	68.3@seidell-1919		17.14@goldberg-tewari-1989
-naphthol	2-naphthol	2-Naphthol	2-naphtol	C10H8O	s	1.28	S			396				white		
+naphthol	2-naphthol	2-Naphthol	2-naphtol	C10H8O	s	1.28	S			396				white	0.06@seidell-1919	2-Naphthol(s)	29.1@seidell-1919
 methyl_acetate	methyl acetate	Methylacetat	acétate de méthyle	C3H6O2	l	0.932	S	141.9	-445.9	175	330.0			colourless		
 isopropyl_acetate	isopropyl acetate	Isopropylacetat	acétate d'isopropyle	C5H10O2	l	0.874	N	196.6@nist-chris-acetates			361.7			colourless		
 propyl_acetate	propyl acetate	Propylacetat	acétate de propyle	C5H10O2	l	0.888	S	196.2	-502.7	178	374.7			colourless		
@@ -205,7 +205,7 @@ dichloromethane	dichloromethane	Dichlormethan	dichlorométhane	CH2Cl2	l	1.33	S	1
 chloroform	chloroform	Chloroform	chloroforme	CHCl3	l	1.48	S	114.2	-134.1	209.6	334.3			colourless		
 acetonitrile	acetonitrile	Acetonitril	acétonitrile	C2H3N	l	0.786	S	91.4	31.4	229.3	354.8			colourless		
 dmso	dimethyl sulfoxide	Dimethylsulfoxid	diméthylsulfoxyde	C2H6OS	l	1.1	S	153.0	-204.2	291.7	462			colourless		
-aniline	aniline	Anilin	aniline	C6H7N	l	1.02	S	191.9	31.6	267	457.3			colourless, oily		
+aniline	aniline	Anilin	aniline	C6H7N	l	1.02	S	191.9	31.6	267	457.3			colourless, oily		Aniline(l)	
 butanone	butanone	Butanon	butanone	C4H8O	l	0.805	S	158.7	-273.3	186.5	352.7			colourless		
 benzaldehyde	benzaldehyde	Benzaldehyd	benzaldéhyde	C7H6O	l	1.04	S	172.0	-87.0	247	452			colourless, oily		
 styrene	styrene	Styrol	styrène	C8H8	l	0.906	S	182.0	103.4	242.5	418.3			colourless		

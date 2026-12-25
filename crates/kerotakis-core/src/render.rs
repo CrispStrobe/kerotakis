@@ -3481,7 +3481,32 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
         } => {
             let data = species::lookup(sid);
             let name = species_name(locale, sid);
+            let is_a_liquid = data.is_some_and(|d| d.standard_phase == Phase::Liquid);
             match register.level() {
+                // Aniline set free by lye is an oil, not a precipitate.
+                1 if is_a_liquid && !*dry => locale.fill(
+                    "event.precipitated.lv1-liquid",
+                    "It went milky in {vessel}! Little drops of {name} come out of the water and run together to a layer of their own.",
+                    &[("vessel", &vessel.to_string()), ("name", name)],
+                ),
+                2 if is_a_liquid && !*dry => locale.fill(
+                    "event.precipitated.lv2-liquid",
+                    "{vessel}: {moles} {name} came out of the water as a liquid",
+                    &[
+                        ("vessel", &vessel.to_string()),
+                        ("moles", &moles_amount(locale, moles.0)),
+                        ("name", name),
+                    ],
+                ),
+                _ if is_a_liquid && !*dry => locale.fill(
+                    "event.precipitated.lv3-liquid",
+                    "{vessel}: {moles} mol {name} separated from the solution as a liquid of its own",
+                    &[
+                        ("vessel", &vessel.to_string()),
+                        ("moles", &locale.number(quantity(moles.0, 6))),
+                        ("name", name),
+                    ],
+                ),
                 // "Cloudy" and "precipitate" are wet-chemistry words and
                 // they are the two this sentence exists to teach, so they
                 // are not spent on a dry beaker. Magnesium burnt in an

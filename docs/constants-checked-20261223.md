@@ -350,3 +350,53 @@ Two papers of one laboratory (Yamamoto, Tabushi, Kitagawa and Shigematsu, [Bull.
 `sit.dat` has the constant of CoCl₄²⁻ but no interaction coefficient with a cation. The constant (log K −5.2, was −2.09) and the coefficient with H⁺ (0.04) are fitted to the last three rows, taking 600 for the complex itself; the first two were not used beyond the check that the band is absent. The three lower chloro complexes are drawn pink, since no other band exists where they are most of the cobalt. A strong cobalt chloride solution used to read black; it is red now, and purple in 6 mol/L acid.
 
 Nickel had no colour in water at all. Its bands are 394 nm (4.72), 650 nm (1.80) and 718 nm (2.06), the same in water, perchloric and sulfuric acid; the widths are read off figure 2. The ion pairs are drawn like the ion.
+
+## Phenol, 2-naphthol, vanillin, paracetamol and aniline (2026-12-25)
+
+These hardly dissolve in water, and dissolve whole in lye (aniline: in acid). Each is a conserved part on `minteq.v4.dat` with one constant for its proton, and a phase whose constant is the measured solubility times that.
+
+| substance | pKa at 25 °C | heat of ionisation, kJ/mol | source of the constant | source of the heat |
+| --- | --- | --- | --- | --- |
+| phenol | 9.998 | 23.8 | Robinson, NBS 1967 | phenol and soda lye, both dissolved, 8.0 Cal/mol: Berthelot, Thermochimie II (1897), p. 485 |
+| 2-naphthol | 9.51 | 19.0 | PubChem CID 8663 | the crystal in soda lye, 2.2 Cal/mol: Berthelot, p. 507, less the heat of solution |
+| vanillin | 7.38 | 18.4 | Christensen and Hansen 1976 | dissolved, 9.3 Cal/mol: Berthelot, p. 525. The constant's move to 7.27 at 37 °C gives 16 |
+| paracetamol | 9.5 | 23.8, taken from phenol | Kalantzi and others 2006 | none found; an assumption |
+| anilinium | 4.601 | 32.4 | Harvey, Analytical Chemistry 2.1 | dissolved aniline and hydrochloric acid, 7.74 Cal/mol: Thomsen, Thermochemistry (1908), p. 121 |
+
+Solubilities: Seidell, 2nd ed. (1919), and for paracetamol Granberg and Rasmuson 1999. The constants meet the readings within 9 % for phenol, 1 % for naphthol and 0.3 % for paracetamol. Vanillin has a single reading; away from 25 °C its solubility follows from the calorimetric heat of solution alone.
+
+Not used to make them, and met by them: aniline between toluene and water at 25 °C (Riedel 1906, in Seidell p. 76). Beside 41.5, 20.7, 8.62 and 3.87 g in 100 cc of toluene the water holds 2.14, 1.50, 0.86 and 0.45 g; the engine has 2.30, 1.65, 0.93 and 0.48, all 6 to 10 % high. One number describes the pair, taken from the thinnest solution of the same series, so this checks the shape and not the level.
+
+One limit. Phenol under water is really a liquid, already at 10 °C where Seidell's table starts, and holds 30 % of water at 30 °C (p. 480); above 68 °C the two mix in every proportion. The bench shows it as a solid up to 41 °C and as a pure liquid from there.
+
+## Acids between water and an organic liquid (2026-12-25)
+
+Only the uncharged molecule goes over, and carboxylic acids and phenols join in pairs there. With `a` for the molecule in the water, the organic liquid holds K a + P a² (mol/L). The aqueous engine gets both terms as further uncharged species, so ions, solid and organic layer are solved together, and salt, lye or acid in the water act on the split by themselves.
+
+| acid | organic liquid | K at 25 °C | P at 25 °C, L/mol | heats, kJ/mol | readings |
+| --- | --- | --- | --- | --- | --- |
+| benzoic | benzene | 1.76 | 1230 | 10.9, −18.2 | Hendrixon 1897, 10 and 40 °C |
+| benzoic | chloroform | 2.13 | 1530 | 4.6, −22.9 | the same |
+| salicylic | benzene | 2.89 | 238 | 2.8, −18.8 | the same |
+| salicylic | chloroform | 2.26 | 446 | 1.6, −26.3 | the same |
+| phenol | benzene, 20 °C | 2.18 | 0.82 | | Philip and Bramley 1915 |
+| phenol | toluene | 1.47 | 3.3 | | Herz and Fischer 1905, up to 0.53 mol/L in the water |
+| phenol | chloroform | 1.40 | 23.8 | | Herz and Rathmann 1913, within 13 % |
+| 2-naphthol | chloroform | 58 | | | Marden 1914 |
+| vanillin | ether | 7.9 | | | Marden 1914 |
+| phthalic | ether | 1.55 | | | Chandler 1908 |
+| acetanilide | benzene, chloroform, ether | 1.65, 7.75, 2.98 | | | Farmer and Warth 1904, Marden 1914 |
+
+All are in Seidell, 2nd ed. (1919), pp. 4, 137, 447, 482, 483, 491, 592 and 744. K and P are fitted to the readings after taking off what is ionised.
+
+Not used for the fits:
+
+| check | measured | engine |
+| --- | --- | --- |
+| benzoic acid, saturated in benzene, 25 °C, g/100 cc | 10.97 (Seidell 1910) | 10.93 |
+| salicylic acid, saturated in benzene | 0.762 (von Euler and Löwenhamn 1916) | 0.95 |
+| benzoic acid, saturated in chloroform | 18.0 and 22.0 | 13.5 |
+| salicylic acid, saturated in chloroform | 2.17 (Herz and Rathmann 1913) | 1.25 |
+| benzoic acid in water beside benzene at 20 °C, 0.0163, 0.0452, 0.0788, 0.150 g/100 cc (Nernst 1891) | | 0.0187, 0.0480, 0.0814, 0.1497 |
+
+So benzene is right to some 25 %, and a strong solution in chloroform comes out two fifths low. The readings of Farmer (1903) at 25 °C lie a fifth below what Hendrixon and Nernst agree on. Phenol above half a mole per litre of water goes into toluene far more than two terms can say. A pair without a row is named as unknown, and all of the solute is then counted in the water.

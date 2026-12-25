@@ -112,6 +112,11 @@ General models from measured tables; every number and its source is in
 - **Liquids** (`volumetrics.rs`): expansion with heat, and volume and heat of
   mixing for measured pairs. A millilitre holds what it does at its own
   temperature. Distillate arrives mixed and does not warm its flask.
+- **Phenols and aniline** (2026-12-25): phenol, 2-naphthol, vanillin and paracetamol dissolve up to their measured
+  limit, dissolve whole in lye and come back with acid; aniline does the reverse and comes back as a liquid. They have
+  a pH and a heat of neutralisation. Beside benzene, toluene, chloroform or ether the uncharged acid goes over, alone
+  and in pairs, in one equilibrium with its ions: soda keeps benzoic acid in the water and leaves phenol in the
+  benzene. Constants, sources and limits: `docs/constants-checked-20261223.md`.
 - **Distillation** (2026-12-25) uses the same mixtures model as boiling
   (`co_boiling.rs`): a column stops where vapour and liquid are alike, and steam
   carries over a liquid that does not mix with water, toluene at 84.8 °C. A

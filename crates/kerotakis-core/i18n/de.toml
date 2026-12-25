@@ -1261,6 +1261,9 @@ calcium = "Calcium"
 
 "consumed.lv2" = "{vessel}: {moles} {name} verbraucht"
 "dissolved.lv2" = "{vessel}: {moles} {name} gelöst"
+"precipitated.lv1-liquid" = "In {vessel} wird es milchig! Kleine Tropfen {name} kommen aus dem Wasser und laufen zu einer eigenen Schicht zusammen."
+"precipitated.lv2-liquid" = "{vessel}: {moles} {name} als Flüssigkeit aus dem Wasser abgeschieden"
+"precipitated.lv3-liquid" = "{vessel}: {moles} mol {name} als eigene Flüssigkeit aus der Lösung abgeschieden"
 "precipitated.lv2" = "{vessel}: {moles} {name} ausgefallen ↓"
 "precipitated.lv2-dry" = "{vessel}: {moles} {name} als Feststoff zurückgeblieben — keine Flüssigkeit im Gefäß, also kein Niederschlag"
 

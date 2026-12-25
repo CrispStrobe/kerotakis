@@ -12,10 +12,42 @@ yields less iodine to hexane than iodide-free water.
 | solute | pair | K_D | class | aqueous-only complex | complex source |
 |---|---|---|---|---|---|
 | I2 | hexane/water | 26.0 | free-solute | I3- (with I-, K = 698.0) | I2 + I- <=> I3-, K = 698 L/mol at 25 °C: Palmer, Ramette & Mesmer, J. Solution Chem. 13 (1984) 673, doi:10.1007/BF00650374; only free I2 partitions, I3- stays in water |
+| I2 | chloroform/water | 130.0 | free-solute | I3- (with I-, K = 698.0) | I2 + I- <=> I3-, K = 698 L/mol at 25 °C: Palmer, Ramette & Mesmer, J. Solution Chem. 13 (1984) 673, doi:10.1007/BF00650374; only free I2 partitions, I3- stays in water |
+| caffeine | chloroform/water | 21.1 | plain | — | — |
+| CH3COOH | diethyl_ether/water | 0.55 | plain | — | — |
+| benzoic_acid | benzene/water | 1.76 | plain | — | — |
+| benzoic_acid | chloroform/water | 2.13 | plain | — | — |
+| salicylic_acid | benzene/water | 2.89 | plain | — | — |
+| salicylic_acid | chloroform/water | 2.26 | plain | — | — |
+| phenol | benzene/water | 2.18 | plain | — | — |
+| phenol | toluene/water | 1.47 | plain | — | — |
+| phenol | chloroform/water | 1.4 | plain | — | — |
+| vanillin | diethyl_ether/water | 7.9 | plain | — | — |
+| naphthol | chloroform/water | 58.0 | plain | — | — |
+| phthalic_acid | diethyl_ether/water | 1.55 | plain | — | — |
+| acetanilide | benzene/water | 1.65 | plain | — | — |
+| acetanilide | chloroform/water | 7.75 | plain | — | — |
+| acetanilide | diethyl_ether/water | 2.98 | plain | — | — |
 
 K_D sources (unchanged by this lane):
 
 - I2 hexane/water: K = 26.0 (molar, [I2]hexane/[I2]water, 25 °C), DERIVED as the ratio of saturation concentrations, which equals the partition coefficient up to the negligible mutual solubility of hexane and water: I2 mole fraction 0.00456 in n-hexane (molar volume 131.6 cm3/mol) -> 0.0347 M, Hildebrand & Scott, The Solubility of Nonelectrolytes, 3rd ed. (1950), p. 274, Table 1 'Iodine Solutions, 25°C' (as read from archive.org solubilityofnone0000joel); aqueous solubility 0.3393 g/L (1.334e-3 M) at 25 °C: Hartley & Campbell, J. Chem. Soc. Trans. 93 (1908) 741-745, doi:10.1039/CT9089300741. The same ratio for CCl4 gives 88.5 against Jakowkin's measured 89.6 (Z. physik. Chem. 18 (1895) 585, as tabulated by Hildebrand & Scott p. 208), which checks the method; the earlier K = 85 cited an exam question and was the CCl4 value. Neither source gives a temperature model
+- I2 chloroform/water: K = 130 (molar, 25 °C), the mean of four pairs from 0.034 to 0.34 mol/L in the chloroform, 126 to 135: Herz & Kurzer (1910), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 333, https://archive.org/details/2ndsolubilitieso00seiduoft
+- caffeine chloroform/water: K = 21.1 (equal volumes, room temperature), the mean of three ratios of 0.0456 to 0.0492 in the water: Marden (1914), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 187, https://archive.org/details/2ndsolubilitieso00seiduoft
+- CH3COOH diethyl_ether/water: K = 0.55 (g per 100 mL, 18 °C, 0.37 g in the water; 0.57 at 13 °C, 0.51 at 27 °C, and 0.62 at twice the strength): de Kolossovsky (1911), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 13, https://archive.org/details/2ndsolubilitieso00seiduoft
+- benzoic_acid benzene/water: K and the pairs from 12 readings at 10 and 40 °C, met within 2 %: Hendrixon (1897), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 137, https://archive.org/details/2ndsolubilitieso00seiduoft. Nernst's at 20 °C lie within 6 %
+- benzoic_acid chloroform/water: K and the pairs from 8 readings at 10 and 40 °C, met within 2 %: Hendrixon (1897), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 137, https://archive.org/details/2ndsolubilitieso00seiduoft
+- salicylic_acid benzene/water: K and the pairs from 9 readings at 10 and 40 °C, met within 2 %: Hendrixon (1897), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 592, https://archive.org/details/2ndsolubilitieso00seiduoft
+- salicylic_acid chloroform/water: K and the pairs from 10 readings at 10 and 40 °C, met within 2 %: Hendrixon (1897), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 592, https://archive.org/details/2ndsolubilitieso00seiduoft
+- phenol benzene/water: K and the pairs from 5 readings up to 0.1 mol/L in the water at 20 °C, met within 1 %: Philip and Bramley (1915), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 482, https://archive.org/details/2ndsolubilitieso00seiduoft
+- phenol toluene/water: K and the pairs from 6 readings up to 0.53 mol/L in the water at 25 °C, met within 7 %: Herz and Fischer (1905), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 483, https://archive.org/details/2ndsolubilitieso00seiduoft. Stronger solutions pass far more into the toluene than this
+- phenol chloroform/water: K and the pairs from 5 readings up to 0.44 mol/L in the water at 25 °C, met within 13 %: Herz and Rathmann (1913), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 483, https://archive.org/details/2ndsolubilitieso00seiduoft
+- vanillin diethyl_ether/water: K = 7.9, the mean of three ratios of concentrations at 25 °C, 7.7 to 8.2: Marden (1914), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 744, https://archive.org/details/2ndsolubilitieso00seiduoft. Marden's own coefficients, printed beside them, make 9.3
+- naphthol chloroform/water: K = 58 at 25 °C: Marden (1914), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 447, https://archive.org/details/2ndsolubilitieso00seiduoft
+- phthalic_acid diethyl_ether/water: K = 1.55 for the acid that is not ionised, the mean of four between 1.50 and 1.57 at 25 °C: Chandler (1908), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 491, https://archive.org/details/2ndsolubilitieso00seiduoft
+- acetanilide benzene/water: K = 1.65 at 25 °C: Farmer and Warth (1904), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 4, https://archive.org/details/2ndsolubilitieso00seiduoft
+- acetanilide chloroform/water: K = 7.75 at 25 °C: Marden (1914), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 4, https://archive.org/details/2ndsolubilitieso00seiduoft
+- acetanilide diethyl_ether/water: K = 2.98 at 25 °C: Marden (1914), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 4, https://archive.org/details/2ndsolubilitieso00seiduoft
 
 Typed refusals (EN in code, DE/FR in crates/kerotakis-core/i18n): `not-modeled.aqueous-complex-temperature`, `not-modeled.aqueous-complex-with-solid`.
 
