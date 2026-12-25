@@ -6,12 +6,13 @@ on:
   pull_request:
 
 # A superseded revision of one pull request must not keep a runner busy while
-# its replacement waits behind it. Different PRs and branches keep independent
-# groups, and pushes to main are never cancelled: main's per-commit signal is
-# the record of what actually shipped.
+# its replacement waits behind it, and a closed one's run ends with it
+# (ci-close.yml joins its group). Pushes to main are never cancelled: a run that
+# has begun finishes and publishes the site, and of those waiting behind it only
+# the newest stays.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref_type != 'tag' && (github.event_name == 'push' || github.event_name == 'pull_request') }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   CARGO_TERM_COLOR: always
 
@@ -61,27 +62,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 tools/ci_validated_tree.py --output "$GITHUB_OUTPUT"
-
-  preflight-gate:
-    # Keep the required context reporting even when heavy jobs are skipped.
-    name: Full preflight gate
-    needs: [changes, preflight-build]
-    if: ${{ always() }}
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Require classifier and the appropriate preflight outcome
-        env:
-          CHANGES_RESULT: ${{ needs.changes.result }}
-          CHANGE_MODE: ${{ needs.changes.outputs.mode }}
-          BUILD_RESULT: ${{ needs.preflight-build.result }}
-        run: |
-          test "$CHANGES_RESULT" = success
-          case "$CHANGE_MODE:$BUILD_RESULT" in
-            docs:skipped) echo "Reviewed documentation only; full preflight explicitly skipped." ;;
-            none:skipped) echo "::error::ci:none label set: heavy CI skipped, so this revision is NOT validated. Remove the label and push or re-run."; exit 1 ;;
-            full:success) echo "Full preflight passed." ;;
-            *) echo "Classifier/preflight failed, was cancelled, or returned an unknown result."; exit 1 ;;
-          esac
 
   light-checks:
     # Eight former jobs of about a minute each, nearly all of it queueing.
@@ -246,24 +226,51 @@ jobs:
           fi
           echo "no shipping build passes --without-codex"
 
-  preflight-build:
-    name: Full preflight execution
+  preflight-gate:
+    # The required context. It always reports, so it is a job of its own that no
+    # `if` skips; the preflight runs inside it, because a second job for the
+    # verdict waited for a second runner, up to an hour when they are scarce.
+    name: Full preflight gate
     needs: changes
-    if: needs.changes.outputs.mode == 'full'
+    # Not `always()`: that ignores a cancelled run, whose jobs then hold the
+    # queue and the newer run waiting for it.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
+    env:
+      # Nothing built here ships, so it need not be linked as if it did.
+      CARGO_PROFILE_RELEASE_LTO: "off"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
     steps:
+      - name: Require the classifier's answer
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          CHANGE_MODE: ${{ needs.changes.outputs.mode }}
+        run: |
+          test "$CHANGES_RESULT" = success
+          case "$CHANGE_MODE" in
+            docs) echo "Reviewed documentation only; full preflight explicitly skipped." ;;
+            none) echo "::error::ci:none label set: heavy CI skipped, so this revision is NOT validated. Remove the label and push or re-run."; exit 1 ;;
+            full) echo "Full preflight follows." ;;
+            *) echo "Classifier failed, was cancelled, or returned an unknown result."; exit 1 ;;
+          esac
       - uses: actions/checkout@v6
+        if: ${{ needs.changes.outputs.mode == 'full' }}
         with:
           submodules: recursive
       - uses: dtolnay/rust-toolchain@stable
+        if: ${{ needs.changes.outputs.mode == 'full' }}
         with:
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
+        if: ${{ needs.changes.outputs.mode == 'full' }}
       - name: Fetch SUNDIALS (not vendored; pinned by checksum)
+        if: ${{ needs.changes.outputs.mode == 'full' }}
         uses: ./.github/actions/sundials-source
       - name: Install cargo-deny
+        if: ${{ needs.changes.outputs.mode == 'full' }}
         run: cargo install cargo-deny --locked
       - name: librsvg and Pillow, so the icon check actually runs
+        if: ${{ needs.changes.outputs.mode == 'full' }}
         # Both, because the gate needs both and had been silent about
         # each of them: installing librsvg let it run for the first time
         # and it got as far as `No module named 'PIL'`.
@@ -279,6 +286,7 @@ jobs:
           }
           python3 -m pip install --quiet --upgrade Pillow
       - name: Run tools/preflight.sh
+        if: ${{ needs.changes.outputs.mode == 'full' }}
         # --no-clippy: the `Test (native)` matrix above already runs the
         # identical clippy command on ubuntu and macOS, so this would be
         # a third full workspace lint for no extra coverage.
@@ -287,7 +295,9 @@ jobs:
 
   test:
     needs: changes
-    if: ${{ always() }}
+    # Not `always()`, which outlives a cancelled run; a failed classifier still
+    # runs everything.
+    if: ${{ !cancelled() }}
     name: Test (native)
     runs-on: ${{ matrix.os == 'ubuntu-latest' && 'ubuntu-24.04' || matrix.os }}
     strategy:
@@ -296,6 +306,10 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
+    env:
+      # The solvers take four times as long unoptimised: 84 minutes of tests.
+      # Overflow checks and debug assertions stay on.
+      CARGO_PROFILE_DEV_OPT_LEVEL: "1"
     steps:
       - uses: actions/checkout@v6
         if: ${{ needs.changes.result != 'success' || (needs.changes.outputs.mode != 'docs' && needs.changes.outputs.mode != 'none') }}

@@ -115,22 +115,52 @@ class ChangesTest(unittest.TestCase):
             stream.write(b'data')
         self.assertEqual(self.result(self.commit()), 'full')
 
+    def workflow(self):
+        path=pathlib.Path(__file__).resolve().parents[1]/'.github/workflows/ci.yml'
+        return path.read_text(encoding='utf-8')
+
     def test_actual_required_gate_rejects_classifier_and_build_failures(self):
-        workflow=pathlib.Path(__file__).resolve().parents[1]/'.github/workflows/ci.yml'
-        text=workflow.read_text(encoding='utf-8')
-        script=re.search(r'          test "\$CHANGES_RESULT" = success\n(?:          .*\n)+?          esac', text).group()
-        for classification in ['success','failure','cancelled','skipped']:
-            for mode in ['docs','full','', 'unknown']:
-                for build in ['success','failure','cancelled','skipped']:
-                    env=dict(os.environ,CHANGES_RESULT=classification,CHANGE_MODE=mode,BUILD_RESULT=build)
-                    result=subprocess.run(['bash','-e','-c',script],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-                    expected=classification=='success' and (mode,build) in [('docs','skipped'),('full','success')]
-                    self.assertEqual(result.returncode==0,expected,(classification,mode,build))
+        gate=self.workflow().split('  preflight-gate:\n',1)[1].split('\n  test:\n',1)[0]
+        self.assertIn('    name: Full preflight gate\n',gate)
+        script=re.search(r'          test "\$CHANGES_RESULT" = success\n(?:          .*\n)+?          esac', gate).group()
+        for classification in ['success','failure','cancelled','skipped','']:
+            for mode in ['docs','full','none','','unknown']:
+                env=dict(os.environ,CHANGES_RESULT=classification,CHANGE_MODE=mode)
+                result=subprocess.run(['bash','-e','-c',script],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                expected=classification=='success' and mode in ('docs','full')
+                self.assertEqual(result.returncode==0,expected,(classification,mode))
+        # In full mode every step of the preflight runs, and none may fail
+        # quietly: the job, which is the required check, fails with it.
+        first,*heavy=re.split(r'(?=^      - )',gate.split('    steps:\n',1)[1],flags=re.M)[1:]
+        self.assertIn(script,first)
+        self.assertNotIn(' if:',first)
+        self.assertGreater(len(heavy),5)
+        for step in heavy:
+            self.assertEqual(re.findall(r'^        if: (.*)$',step,re.M),["${{ needs.changes.outputs.mode == 'full' }}"],step)
+        self.assertIn('run: bash tools/preflight.sh --no-clippy --no-tests',heavy[-1])
+        self.assertNotIn('continue-on-error',gate)
+
+    def test_a_cancelled_run_leaves_no_job_behind(self):
+        # `always()` on a job ignores the cancelling: its jobs stayed queued for
+        # hours, and the newest run of main behind them.
+        text=self.workflow()
+        self.assertEqual(re.findall(r'^    if: .*always\(\).*$',text,re.M),[])
+        for job in ['  preflight-gate:\n','  test:\n']:
+            self.assertIn('    if: ${{ !cancelled() }}\n',text.split(job,1)[1].split('    steps:\n',1)[0])
+
+    def test_a_closed_pull_request_ends_its_run_and_main_is_never_cancelled(self):
+        text=self.workflow()
+        self.assertIn("  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}\n",text)
+        self.assertIn("  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n",text)
+        self.assertTrue(text.startswith('name: CI\n'))
+        close=(pathlib.Path(__file__).resolve().parents[1]/'.github/workflows/ci-close.yml').read_text(encoding='utf-8')
+        self.assertIn('  group: CI-${{ github.event.pull_request.number }}\n  cancel-in-progress: true\n',close)
+        self.assertIn('    types: [closed]\n',close)
 
     def test_native_matrix_preserves_protected_names_and_guards_every_heavy_step(self):
         workflow=pathlib.Path(__file__).resolve().parents[1]/'.github/workflows/ci.yml'
         native=workflow.read_text(encoding='utf-8').split('  test:\n',1)[1].split('  engine-msvc:',1)[0]
-        self.assertIn('    if: ${{ always() }}',native)
+        self.assertIn('    if: ${{ !cancelled() }}',native)
         self.assertIn('    name: Test (native)',native)
         self.assertIn('os: [ubuntu-latest, macos-latest]',native)
         steps=re.split(r'(?=^      - )',native,flags=re.M)[1:]

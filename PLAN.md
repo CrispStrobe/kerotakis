@@ -3298,19 +3298,26 @@ are not repeated here. These four are not started.
 Two sessions work on the engine, and both solved some gaps twice. Until this section
 is removed, each stays out of the other's area and merges small and often.
 
-- **`claude/inspiring-galileo-t50eyw`:** strong solutions, boiling (with sugar syrup),
-  heat capacity of solutions, solubility, volumes, melts, slaking of quicklime, pH of
-  strong lye, the bicarbonate case. Until it lands, other work leaves `hmix.rs`,
-  `melting_range.rs`, the saturation code in `solve.rs`, and the thermal loop and ion
-  readback in `aqueous.rs` alone.
-- **Everything else:** metals in acid, open air and gases, missing species. Each item
+- **`claude/hydrates-*`:** boiling, heat capacity and heats of solutions, solubility and
+  crystallising, volumes, melts and freezing. Next there, in this order:
+  1. [ ] **One solubility rule.** The curves of `crystallisation.rs` feed the common
+        table since 2026-12-25, but `cool` still has a path of its own for them
+        (`cool_with_crystallisation`), which refuses mixtures and stops at the ends of a
+        curve. Done: that path is gone, cooling by hand and standing in the cold leave
+        the same crystals at the same temperature, and saltpetre comes out beside table
+        salt.
+  2. [ ] **Heats of dilution for more salts**, below (Thomsen's table).
+  3. [ ] **The hydrates that still do not melt**, below ("The strong melts of hydrates").
+  4. [ ] **The dihydrate of table salt and the lowest point of a mixture**, below
+        ("Lowest freezing points, third part").
+- **Everything else:** strong mixtures and traces in them (`feat/strong-*`), metals in
+  acid, open air and gases, missing species. Each item
   is a general model in its own pull request, branched from main:
   - [ ] **The oxide skin of aluminium, second part.** Which oxidants get through is done
         (`oxide_skin.rs`). Left: the delay until acid is through, how pits spread over
         the surface, the hydrogen beside the copper, and the pitting potentials in
         nitrate and perchlorate. In alkali: zinc has no rate, and the room does not cool
         the liquid while the metal dissolves. Done for each when it has a source.
-  - [ ] **Borax** is on `claude/inspiring-galileo-t50eyw`; nothing to do here.
   - [ ] **Iron(II) and tin(II) with nitrous acid.** The step is named, not taken: no rate
         in acid was found, and the brown nitrosyl complex is not in the registry. Done
         when both react at a sourced rate.
@@ -3416,6 +3423,12 @@ listed for one experiment.
       manganese(II) rate's dependence on hydroxide is an assumption between pH 1 and 7. In
       acid, thiosulfate gives sulfate and tetrathionate in unknown shares, so it is named
       and not taken. Done when each has a source.
+- [ ] **Faster checks, second part.** Since 2026-12-25 the tests run at optimisation level
+      1 on CI and in the gate, cancelled runs no longer hold the queue, and the preflight
+      and its verdict are one job. Left: every run waits twice for a runner, once for the
+      classifier and once for the work (17 to 58 minutes each on 2026-12-25). Done: the
+      work starts without waiting for the classifier, and a documentation change still
+      builds nothing.
 - [ ] **The browser snapshot is not in the Kaggle gate.** #1012 moved one last digit in
       `tools/golden/gui003-dom-five.json` and main went red. Done when the gate compares it,
       or a merge checks the lesson golden for changes first.
@@ -3440,16 +3453,16 @@ listed for one experiment.
 - [ ] **Mixed liquids, second part.** Measured expansion, contraction and heat of
       mixing are in (`volumetrics.rs`). Left: a pair without a row is still added
       up silently. Done: such a pair says so.
-- [ ] **The strong melts of hydrates.** Hydrates with ten waters melt in their
-      own water and hold 32 °C. With eight waters or fewer (iron(III), calcium
-      nitrate, cobalt, thiosulfate, barium hydroxide) the melt is above 6 mol/kg,
-      where no activity model here holds: the crystal stays and says that its
-      melting is not modelled, and iron(III) chloride or calcium nitrate with a
-      few drops of water stops with "solver failed" at that temperature. Barium
-      chloride with less than twice its crystal water does so too: it warms to
-      90 °C, where its solubility is not tabulated. Needed: an activity model for
-      melts with a permitted source. Done: thiosulfate melts at 48 °C and stays
-      there until it is liquid.
+- [ ] **The strong melts of hydrates.** Nine salts melt in their own water, thiosulfate
+      at 48 C and the salt of heat packs at 58 C among them (`own_water.rs`): how much is
+      crystal follows from the solubility, the warmth from the heats of solution and
+      dilution. Left: the alums, iron(III) chloride and nitrate, barium hydroxide and
+      Rochelle salt, for want of the heat of a solution as strong as their crystal; a melt
+      with a second salt in it, or with a few drops of water where no heat of dilution
+      reaches, goes to the aqueous engine, which has no activity model above 6 mol/kg and
+      may stop with "solver failed" (calcium chloride with iron(III) nitrate). Done: the
+      five named salts melt where they are measured to, and a melt with a tenth of a
+      second salt gives an answer.
 
 ## Open decisions
 

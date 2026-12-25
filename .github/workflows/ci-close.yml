@@ -1,0 +1,20 @@
+name: CI of a closed pull request
+
+# Joining the CI run's group cancels it: main tests the merged tree itself, and
+# nobody waits for a pull request that was dropped. The one job is skipped, so
+# no runner is used.
+on:
+  pull_request:
+    types: [closed]
+
+concurrency:
+  group: CI-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  end:
+    name: End the run of a closed pull request
+    if: ${{ false }}
+    runs-on: ubuntu-24.04
+    steps:
+      - run: "true"
