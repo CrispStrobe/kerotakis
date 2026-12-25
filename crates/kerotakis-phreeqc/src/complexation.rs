@@ -718,7 +718,8 @@ pub fn append_pitzer(database: &[u8]) -> Vec<u8> {
 ///
 /// Salts: May et al. 2011 as tabulated in pyEQL, see [`ADDED_ANIONS_PITZER`].
 /// Protonations and heats are minteq.v4's (chromate, nitrite) and those of
-/// `shipped-complex-borrows-minteq.dat` (hexacyanoferrates); its ion pairs
+/// `shipped-complex-borrows-minteq.dat` (hexacyanoferrates) and
+/// `shipped-complex-borrows.dat` (nitrous acid); their ion pairs
 /// with sodium and potassium stay out, being part of the coefficients.
 const OXIDANTS_PITZER: &[u8] = b"
 SOLUTION_MASTER_SPECIES
@@ -748,6 +749,9 @@ CrO4-2 + SO4-2 + 2 H+ = CrO3SO4-2 + H2O
 NH4+ + 2 H2O = NO2- + 8 H+ + 6 e-
         log_k -90.507
         delta_h 143.295 kcal
+NO2- + H+ = HNO2
+        log_k 3.2206
+        delta_h -14.782 kJ
 Ferrocyanide-4 = Ferrocyanide-4
         log_k 0
 H+ + Ferrocyanide-4 = H(Ferrocyanide)-3

@@ -2638,3 +2638,75 @@ add v1 H2C2O4 0.004mol
 add v1 CaCl2 0.002mol
 """
 ph = { min = 0.7, max = 1.5 }
+
+[[case]]
+id = "little-chromate-in-strong-potash"
+status = "holds"
+why = "Chromate takes no proton at this pH (pK 6.5), so 0.002 mol leaves potash of 5 mol/kg where it was, near 12.6 and as warm as it makes itself."
+script = """
+add v1 water 100mL
+add v1 K2CO3 0.5mol
+add v1 K2CrO4 0.002mol
+"""
+celsius = { min = 50.0, max = 70.0 }
+ph = { min = 12.2, max = 12.9 }
+
+[[case]]
+id = "little-dichromate-in-strong-potash"
+status = "holds"
+why = "Dichromate becomes chromate and takes two hydroxides, 0.004 mol in all, from 0.5 mol of carbonate: some tenths of a pH unit at most. Ten times that acid takes it to 11.4."
+script = """
+add v1 water 100mL
+add v1 K2CO3 0.5mol
+add v1 K2Cr2O7 0.002mol
+"""
+celsius = { min = 50.0, max = 70.0 }
+ph = { min = 11.9, max = 12.8 }
+
+[[case]]
+id = "little-ferrocyanide-in-strong-potash"
+status = "holds"
+why = "Ferrocyanide takes a proton only near pH 4, so it leaves strong potash where it was."
+script = """
+add v1 water 100mL
+add v1 K2CO3 0.5mol
+add v1 K4Fe(CN)6 0.002mol
+"""
+celsius = { min = 50.0, max = 70.0 }
+ph = { min = 12.2, max = 12.9 }
+
+[[case]]
+id = "little-nitrite-in-strong-potash"
+status = "holds"
+why = "Nitrite is a very weak base (pK of the acid 3.2) and leaves strong potash where it was."
+script = """
+add v1 water 100mL
+add v1 K2CO3 0.5mol
+add v1 NaNO2 0.002mol
+"""
+celsius = { min = 50.0, max = 70.0 }
+ph = { min = 12.2, max = 12.9 }
+
+[[case]]
+id = "lead-chromate-comes-down-from-strong-brine"
+status = "holds"
+why = "Ksp 10^-12.6 against at most a few powers of ten that chloride complexes give back: with 0.001 mol of chromate over, all but a trace of 0.003 mol of lead is yellow solid."
+script = """
+add v1 water 100mL
+add v1 NaCl 0.4mol
+add v1 K2CrO4 0.004mol
+add v1 Pb(NO3)2 0.003mol
+"""
+amount = [{ species = "PbCrO4", min = 0.0028, max = 0.003001 }]
+
+[[case]]
+id = "half-the-acid-of-nitrite-in-strong-brine"
+status = "holds"
+why = "0.02 mol of nitrous acid beside 0.02 mol of nitrite: near its pK of 3.2, some tenths lower in 4 mol/kg of salt; a little is lost as nitrogen monoxide, which takes acid with it more slowly than nitrite."
+script = """
+add v1 water 100mL
+add v1 NaCl 0.4mol
+add v1 NaNO2 0.04mol
+add v1 HCl 0.02mol
+"""
+ph = { min = 2.4, max = 3.6 }

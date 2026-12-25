@@ -134,7 +134,7 @@ fn a_dataset_that_cannot_express_the_question_says_so() {
     let mut bench = Bench::new();
     let v = VesselId(0);
     add(&mut bench, &mut eq, v, "water", 55.51);
-    add(&mut bench, &mut eq, v, "CrCl3", 0.01);
+    add(&mut bench, &mut eq, v, "Cr+3", 0.01);
 
     let vessel = bench.vessel(v).unwrap().clone();
     let paths = eq.compare_paths(&vessel);

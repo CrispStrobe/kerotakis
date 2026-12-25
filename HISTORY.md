@@ -17,6 +17,16 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-25
 
+**Chromate, nitrite, ferrocyanide and ferricyanide stay in the strong model.** Their
+potassium salts, and sodium's with the first two, have measured coefficients (May et al.
+2011, as tabulated in pyEQL), so whole solutions of them are covered and not just traces;
+lead, barium and silver chromate came along by the rule for metals. A pinch of chromate
+took strong potash to pH 14.7 and 38 degrees too cold; it now leaves it at 12.7. What it
+taught: an anion needs its acids too. Nitrite without nitrous acid, which the dilute
+datasets have from a file of their own, gave pH 0.9 for 3.3, and a test now asks this of
+every anion. Plain `Cr` is chromium(III) in the ledger and chromate in the dataset, so a
+price is refused where a dataset lacks the oxidation state.
+
 **The rule covers calcium, magnesium, strontium, barium, manganese and iron(II) too.** The
 brine dataset has these metals, but says nothing of calcium beside phosphate or of iron(II)
 beside hydroxide. It now takes a reaction where it has neither a coefficient nor a complex

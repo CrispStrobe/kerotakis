@@ -431,6 +431,39 @@ mod tests {
         }
     }
 
+    /// An anion of the brines has every acid it has in the dilute datasets:
+    /// nitrite without nitrous acid left all acid free, pH 0.9 for 3.3.
+    #[test]
+    fn every_anion_of_the_brines_has_its_acids() {
+        let (_, species, _) = read(crate::databases::pitzer());
+        let made: BTreeSet<String> = species
+            .iter()
+            .flat_map(|entry| sides(&entry.equation).1)
+            .collect();
+        let mut missing = BTreeSet::new();
+        for donor in [crate::databases::wateq4f(), crate::databases::minteq_v4()] {
+            for entry in read(donor).1 {
+                let (from, to) = sides(&entry.equation);
+                let anion = from.iter().find(|term| charge(term) < 0);
+                let (Some(anion), true, Some(acid)) =
+                    (anion, from.iter().any(|t| t == "H+"), to.first())
+                else {
+                    continue;
+                };
+                let only = from.iter().all(|t| t == "H+" || t == "H2O" || t == anion);
+                if only && made.contains(anion) && !made.contains(acid) {
+                    missing.insert(format!("{anion}: {acid}"));
+                }
+            }
+        }
+        // Known otherwise: carbonic acid is CO2 here, the electron is no
+        // anion, and fluoride follows wateq4f, which joins no two HF.
+        for other in ["CO3-2: H2CO3", "e-: H2", "F-: H2F2"] {
+            missing.remove(other);
+        }
+        assert!(missing.is_empty(), "{missing:?}");
+    }
+
     /// What the dataset describes by its own coefficients gets no complex too.
     #[test]
     fn no_pair_is_counted_twice() {

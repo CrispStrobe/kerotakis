@@ -14,7 +14,7 @@ and the bench says so. Composition rule (stoichiometric molality per
 cation-anion pair, strong H+/OH- excess net of weak-acid capacity) is documented in
 `crates/kerotakis-phreeqc/src/activity_range.rs`.
 
-Counts: 57 ranged, 4 no stated range, 0 absent from the dataset.
+Counts: 64 ranged, 4 no stated range, 0 absent from the dataset.
 
 | Electrolyte | Class | Max molality at 25 C (mol/kg) | Source | Valid to saturation |
 |---|---|---|---|---|
@@ -70,6 +70,13 @@ Counts: 57 ranged, 4 no stated range, 0 absent from the dataset.
 | CaBr2 | ranged | 2.0 | PM73 |  |
 | NH4Br | ranged | 7.5 | MRHK11 |  |
 | MgBr2 | ranged | 5.0 | PM73 |  |
+| Na2CrO4 | ranged | 4.363 | MRHK11 |  |
+| K2CrO4 | ranged | 3.5 | MRHK11 |  |
+| LiNO2 | ranged | 9.0 | MRHK11 |  |
+| NaNO2 | ranged | 8.0 | MRHK11 |  |
+| KNO2 | ranged | 5.0 | MRHK11 |  |
+| K4Fe(CN)6 | ranged | 0.9 | MRHK11 |  |
+| K3Fe(CN)6 | ranged | 1.4 | MRHK11 |  |
 | Li2SO4 | ranged | 3.0 | PM73 |  |
 | Na2SO4 | ranged | 4.0 | PM73 |  |
 | K2SO4 | ranged | 0.7 | PM73 |  |

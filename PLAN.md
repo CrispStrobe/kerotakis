@@ -3386,16 +3386,17 @@ listed for one experiment.
       no script can fill to the rim without knowing its volume, and the other pieces are
       estimates. Done when a verb fills to the rim and domes use it.
 - [ ] **Strong mixtures, third part: what still moves a brine.** Anions with measured
-      coefficients (`ADDED_ANIONS_PITZER`), up to 0.1 mol/kg of eleven acids without
+      coefficients (`ADDED_ANIONS_PITZER`, `OXIDANTS_PITZER`), up to 0.1 mol/kg of eleven acids without
       (`TRACE_ACIDS_PITZER`) and a little of nine metals (`brine_metals`: Ag, Al, Cd, Co,
       Cu, Ni, Pb, Sn, Zn) keep a strong solution on `pitzer.dat`, as does a little of its own
       Ca, Mg, Sr, Ba, Mn and Fe(II) beside partners it says nothing about. Still left: a pinch of
-      iron(III), manganese, chromate, sulfide, nitrite, ferrocyanide or tin(IV) moves the
-      whole solution to a dataset for dilute water, whose activity model is far off there
+      iron(III), manganese(III), (VI) and (VII), copper(I), chromium(III), sulfide or tin(IV),
+      and in part cobalt(II), moves the whole solution to a dataset for dilute water, whose activity model is far off there
       (potash from pH 12.6 to 11.4, or to 14.7 and 40 degrees colder).
       Also left: ammonium beside phosphate, acetate and citrate; more than 0.1 mol/kg of
       the eleven acids; complexes of charge three and more, for which two salts are too
-      few to estimate from (`charge_analogs`). Copper in strong potash is about 0.4 of a
+      few to estimate from (`charge_analogs`); ferrocyanide and ferricyanide, measured with
+      potassium only, take its values with sodium. Copper in strong potash is about 0.4 of a
       pH unit low, since `Cu(OH)4-2` has an approximate constant. No added coefficient
       changes with temperature.
       Silver chloride rises with salt as measured (Schierholz 1890 in Seidell, 15 C: 0.19,
