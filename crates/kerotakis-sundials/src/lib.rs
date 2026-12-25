@@ -44,6 +44,8 @@ pub fn advance_network_cvode<'a>(
             room_seconds: 0.0,
             room_joules: 0.0,
             steam: None,
+            elapsed: 0.0,
+            stopped: false,
         });
     }
 
@@ -186,6 +188,8 @@ pub fn advance_network_cvode<'a>(
         room_seconds: 0.0,
         room_joules: 0.0,
         steam: None,
+        elapsed,
+        stopped: false,
     })
 }
 

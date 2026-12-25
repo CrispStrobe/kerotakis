@@ -31,6 +31,14 @@ the search climbed above the potential water allows although the balance was met
 accepted balance misses was judged by a second, tighter limit; and a potential that ends
 with its couple was an error instead of another round.
 
+**What boils or breaks during a wait does so at its moment.** A wait whose contents
+passed a boiling or melting point was solved to its end first and paid the latent heat
+afterwards; the glass was judged only then. A closed bottle of peroxide held 3.6 bar after
+one wait of ten minutes and burst in four shorter ones. The rate solver now hands the
+vessel back after each small change of temperature, or when the glass reaches its rating;
+the phase engines settle it, and the solve goes on. Mixtures with ethanol and closed
+vessels agree over any cut.
+
 **Heat for roasting comes from one balance.** Dry salts and nitrates that come apart
 were charged the reaction heat on the light residue alone: lead nitrate, aluminium
 hydroxide and nickel carbonate ended at -273 °C. `roasting.rs` now finds extent and

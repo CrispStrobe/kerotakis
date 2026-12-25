@@ -35,10 +35,11 @@ mod spill;
 mod titrate;
 mod transfer;
 
+use crate::gas_boundary::vent_headspace;
 use coalesce::{coalesce_external_gas_crossings, coalesce_heat_passes, net_dissolving};
 use helpers::{
     electrolysed_run, impact_threshold_ns, is_ionic, material_amount_to_moles, op_touches,
-    require_electrolysis_water, stir_bar_tip_speed_m_s, trap_boundary_gas, vent_headspace,
+    require_electrolysis_water, stir_bar_tip_speed_m_s, trap_boundary_gas,
 };
 use prepared::{
     advance_vessel_time, brown_dry_lemon_mark, freezing_boundary_binds, precipitate_declared_soap,
@@ -2111,44 +2112,9 @@ impl Bench {
         taken
     }
 
-    /// CAP-25: sealed glass has a limit, and exceeding it is an event, not
-    /// a scripted animation. The seal fails, the gases vent, and the ledger
-    /// stays exact through the bang.
     fn vent_if_burst(&mut self, id: VesselId, events: &mut Vec<Event>) -> bool {
-        let Ok(vessel) = self.vessel_mut(id) else {
-            return false;
-        };
-        if !vessel.is_sealed() || vessel.pressure.0 <= crate::senses::GLASS_BURST_PA {
-            return false;
-        }
-        // Whether a closed flame's burst is certain, the flame itself says
-        // (`combustion::closed_flame_notes`).
-        let at = vessel.pressure.0;
-        let gases = vent_headspace(vessel);
-        vessel.headspace = Headspace::Open;
-        vessel.refresh_pressure();
-        events.push(Event::Burst {
-            vessel: id,
-            at_pa: at,
-            rating_pa: crate::senses::GLASS_BURST_PA,
-        });
-        events.push(Event::HazardWarning {
-            severity: crate::solve::Severity::Danger,
-            rule: "sealed-vessel-burst".to_string(),
-            hazard: "sealed vessel over-pressurised and burst".to_string(),
-            real_world: "flying glass and a pressure wave — a sealed \
-                         vessel that makes gas or warms up is how real \
-                         labs get hurt"
-                .to_string(),
-        });
-        for (species, moles) in gases {
-            events.push(Event::GasEvolved {
-                vessel: id,
-                species,
-                moles,
-            });
-        }
-        true
+        self.vessel_mut(id)
+            .is_ok_and(|vessel| crate::gas_boundary::vent_if_burst(vessel, events))
     }
 
     fn apply(

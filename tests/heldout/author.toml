@@ -2481,3 +2481,32 @@ heat v1 2kJ
 species = "NiO"
 min = 0.0095
 max = 0.0100001
+
+[[case]]
+id = "little-water-boils-off-with-peroxide"
+status = "holds"
+why = "0.1 mol of peroxide gives 9.8 kJ. With 0.17 mol of ethanol (3 kJ to warm and about 39 kJ/mol to boil) beside 5 mL of water, several grams must boil away; before, two did."
+script = """
+add v1 water 5mL
+add v1 ethanol 10mL
+add v1 H2O2 0.1mol
+add v1 MnO2 0.001mol
+wait 10min
+"""
+[[case.amount]]
+species = "ethanol"
+min = 0.0
+max = 0.11
+
+[[case]]
+id = "closed-bottle-of-strong-peroxide-bursts-in-one-wait"
+status = "holds"
+why = "0.05 mol of oxygen and 0.02 mol of air in half a litre press 4.3 bar at the boiling point of water, before any steam. Glass rated for 4 bar does not hold it, however long one waits in one go."
+script = """
+add v1 H2O2 0.1mol
+add v1 water 2mL
+add v1 MnO2 0.001mol
+seal v1 500mL
+wait 10min
+"""
+text = ["BURST"]
