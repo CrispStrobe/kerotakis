@@ -27,6 +27,9 @@ const SCRIPTS = {
     "wateq4f: lime water": "add v1 water 100mL\nadd v1 Ca(OH)2 1g",
     "corrosion reads this step's solution": "add v1 water 100mL\nadd v1 Cu(NO3)2 0.05mol\nelectrolyse v1 0.5A 193s",
     "ice melts before anything boils": "add v1 water 50mL\nadd v1 KNO3 5g\ncool v1 26kJ\nheat v1 26kJ",
+    "a heat pack melts, waits and is seeded":
+        "add v1 NaCH3COO·3H2O 50g\nheat v1 18kJ\nwait 2h\nadd v1 NaCH3COO·3H2O 0.1g\nwait 20min",
+    "hot saltpetre left to stand": "add v1 water 100mL\nadd v1 KNO3 60g\nheat v1 35kJ\nwait 5h",
     "zinc in acid": "add v1 water 100mL\nadd v1 HCl 0.05mol\nadd v1 Zn 1g\nwait 10min",
     "permanganate, then iron again":
         "add v1 water 100mL\nadd v1 H2SO4 0.02mol\nadd v1 KMnO4 0.001mol\nadd v1 FeSO4 0.004mol\nadd v1 FeSO4 0.004mol",
