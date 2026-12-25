@@ -6,7 +6,7 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
-
+autotests = false
 [dependencies]
 contour = "0.13"
 serde = { workspace = true }
@@ -16,3 +16,7 @@ thiserror = { workspace = true }
 # The oracle fixtures are JSON, and a golden file only checks anything if
 # the test can read it.
 serde_json = { workspace = true }
+
+[[test]]
+name = "suite"
+path = "tests/suite.rs"

@@ -225,11 +225,13 @@ describe("the About dialog's third-party list", () => {
     }
   });
 
-  it("keeps both privacy documents honest about the macOS entitlement", () => {
+  it("keeps all shipped privacy documents honest about the macOS entitlement", () => {
     const en = readFileSync(join(ROOT, "web/privacy.html"), "utf8");
     const de = readFileSync(join(ROOT, "web/privacy.de.html"), "utf8");
+    const fr = readFileSync(join(ROOT, "web/privacy.fr.html"), "utf8");
     expect(en).toContain("com.apple.security.network.client");
     expect(de).toContain("com.apple.security.network.client");
+    expect(fr).toContain("com.apple.security.network.client");
     expect(de).not.toContain("besitzt nicht einmal eine Netzwerkberechtigung");
   });
 
