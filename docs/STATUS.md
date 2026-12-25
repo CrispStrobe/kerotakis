@@ -37,6 +37,9 @@ counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-
   longer by one the vessel never had ("25 °C → 257 °C" for a melt at 58 °C).
 - **Potassium alum, iron(III) chloride and nitrate, and barium hydroxide** melt
   too, at 93, 37, 47 and 78 °C. They used to get up to 450 °C hot as crystals.
+- The heat adds up however it is dosed. Baryta melt cooled in fifteen steps used
+  to end 22 °C warmer than in one, and one of the steps warmed it. Any salt that
+  takes up heat as it crystallises used to do so for nothing.
 - Rochelle salt, chrome alum and some more still say that their melting is not
   modelled. A melt with a second salt in it goes to the aqueous engine as before.
   No pH is given for a melt. Values: `docs/constants-checked-20261223.md`.

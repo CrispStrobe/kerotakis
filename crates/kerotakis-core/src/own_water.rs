@@ -18,7 +18,7 @@
 
 use crate::ops::Event;
 use crate::solubility::{self, Row};
-use crate::species::{Phase, SpeciesId};
+use crate::species::{Phase, SpeciesId, BASE_EQUIVALENTS};
 use crate::units::{Kelvin, Moles};
 use crate::vessel::{Portion, ThermalMode, Vessel};
 
@@ -43,6 +43,25 @@ fn moles(vessel: &Vessel, key: &str, phase: Phase) -> f64 {
         .sum()
 }
 
+/// Whether an entry of the inventory is this ion: hydroxide has a second name.
+fn is_ion(key: &str, ion: &str) -> bool {
+    key == ion || (ion == "OH-" && key == BASE_EQUIVALENTS)
+}
+
+/// Moles of the salt in a solution of nothing else. The table's own count takes
+/// hydroxide by what a solver last measured, and a melt has no such reading.
+fn dissolved(row: &Row, vessel: &Vessel) -> f64 {
+    if !row.ions.iter().any(|(ion, _)| ion == "OH-") {
+        return row.dissolved_moles(vessel);
+    }
+    let ions = row.ions.iter().map(|(ion, count)| {
+        let ours = |p: &&Portion| p.phase == Phase::Aqueous && is_ion(&p.species.0, ion);
+        let there: f64 = vessel.contents.iter().filter(ours).map(|p| p.moles.0).sum();
+        there / count
+    });
+    ions.fold(f64::INFINITY, f64::min)
+}
+
 /// One salt with its water: the row it is read from, and what there is of it.
 struct Melt {
     row: &'static Row,
@@ -50,9 +69,39 @@ struct Melt {
     water: f64,
     /// A crystal is there for more to grow on, or none is needed.
     seeded: bool,
+    /// Whether the dry salt lies beside a melt as weak as the crystal. Its
+    /// curve can belong to a drier hydrate that is not on the shelf.
+    dry_beside: bool,
 }
 
 impl Melt {
+    /// The same, with what it takes heat to find out.
+    fn to_settle(vessel: &Vessel) -> Option<Self> {
+        let melt = Self::of(vessel)?;
+        let dry_beside = melt.dry_salt_fits();
+        Some(Self { dry_beside, ..melt })
+    }
+
+    /// A substance at rest holds more heat the warmer it is. Where dry salt
+    /// that dissolves as the melt warms would give out more than the warming
+    /// takes, the curve is not this salt's. (Where the crystal's own water is
+    /// short for the salt, that salt still goes in by the curve.)
+    fn dry_salt_fits(&self) -> bool {
+        let row = self.row;
+        if solubility::crystal_water(&row.dissolves) > 0.0 {
+            return true;
+        }
+        let mut vessel = Vessel::new(crate::VesselId(0), "crucible");
+        vessel.deposit(SpeciesId::new(&row.crystal), Moles(1.0), Phase::Solid);
+        let holds = |kelvin: f64| -> Option<f64> {
+            let melt = Self::of(&vessel)?;
+            melt.enthalpy_j(&melt.vessel_at(&vessel, kelvin)?)
+        };
+        let warmer = [0.0, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0].map(|by| row.crystal_melts_at() + by);
+        let held: Option<Vec<f64>> = warmer.into_iter().map(holds).collect();
+        held.is_none_or(|held| held.windows(2).all(|pair| pair[1] > pair[0]))
+    }
+
     fn of(vessel: &Vessel) -> Option<Self> {
         let row = solubility::rows()
             .iter()
@@ -61,7 +110,7 @@ impl Melt {
                 solubility::rows()
                     .iter()
                     .filter(|row| solubility::crystal_water(&row.crystal) > 0.0)
-                    .find(|row| row.dissolved_moles(vessel) > TRACE)
+                    .find(|row| dissolved(row, vessel) > TRACE)
             })?;
         if !heat_is_known(row) {
             return None;
@@ -71,7 +120,7 @@ impl Melt {
         let own = |p: &Portion| match p.phase {
             Phase::Liquid => p.species.0 == "water",
             Phase::Solid => p.species.0 == row.crystal || p.species.0 == row.dissolves,
-            Phase::Aqueous => row.ions.iter().any(|(ion, _)| *ion == p.species.0),
+            Phase::Aqueous => row.ions.iter().any(|(ion, _)| is_ion(&p.species.0, ion)),
             Phase::Gas => true,
         };
         let dry = if row.dissolves == row.crystal {
@@ -79,7 +128,7 @@ impl Melt {
         } else {
             moles(vessel, &row.dissolves, Phase::Solid)
         };
-        let salt = crystals + dry + row.dissolved_moles(vessel);
+        let salt = crystals + dry + dissolved(row, vessel);
         let foreign: f64 = vessel
             .contents
             .iter()
@@ -92,6 +141,7 @@ impl Melt {
             salt,
             water,
             seeded: !row.waits_for_a_seed || crystals > TRACE,
+            dry_beside: true,
         })
     }
 
@@ -142,9 +192,13 @@ impl Melt {
         if solubility::crystal_water(&row.dissolves) <= 0.0 {
             let left = (self.water - crystal * waters).max(0.0);
             let beside_the_crystal = self.salt - crystal - holds(kelvin.min(melts)) * left;
-            let beside_the_melt = self.salt - holds(kelvin.max(melts)) * self.water;
+            let melt_holds = |kelvin: f64| {
+                let least = if self.dry_beside { 0.0 } else { 1.0 / waters };
+                holds(kelvin).max(least) * self.water
+            };
+            let beside_the_melt = self.salt - melt_holds(kelvin.max(melts));
             dry = if kelvin >= melts || !self.seeded {
-                self.salt - holds(kelvin) * self.water
+                self.salt - melt_holds(kelvin)
             } else {
                 out * beside_the_crystal + (1.0 - out) * beside_the_melt.max(0.0)
             };
@@ -184,7 +238,11 @@ impl Melt {
             && shift(&row.dissolves, Phase::Solid, more_dry)
             && shift("water", Phase::Liquid, -more_crystal * waters);
         for (ion, count) in &row.ions {
-            possible &= shift(ion, Phase::Aqueous, -(more_crystal + more_dry) * count);
+            // Under the name it goes by here.
+            let base = is_ion(BASE_EQUIVALENTS, ion)
+                && moles(start, BASE_EQUIVALENTS, Phase::Aqueous) > TRACE;
+            let key = if base { BASE_EQUIVALENTS } else { ion };
+            possible &= shift(key, Phase::Aqueous, -(more_crystal + more_dry) * count);
         }
         if !possible {
             return None;
@@ -246,7 +304,7 @@ pub fn particles_per_kg(vessel: &Vessel) -> Option<f64> {
     let melt = Melt::of(vessel).filter(|_| owns(vessel) && water > TRACE)?;
     let ions: f64 = melt.row.ions.iter().map(|(_, count)| count).sum();
     let kg = water * crate::constants::WATER_MOLAR_MASS_KG_PER_MOL;
-    Some(melt.row.dissolved_moles(vessel) * ions / kg)
+    Some(dissolved(melt.row, vessel) * ions / kg)
 }
 
 fn begins_to_melt(row: &Row, kelvin: f64) -> bool {
@@ -284,16 +342,30 @@ pub fn heat_of_melting(key: &str) -> Option<(f64, f64)> {
     let mut vessel = Vessel::new(crate::VesselId(0), "crucible");
     vessel.deposit(SpeciesId::new(key), Moles(1.0), Phase::Solid);
     vessel.temperature = Kelvin(melts);
-    let melt = Melt::of(&vessel)?;
+    let melt = Melt::to_settle(&vessel)?;
     let melted = melt.vessel_at(&vessel, melts)?;
     Some((melts, melt.enthalpy_j(&melted)? - melt.enthalpy_j(&vessel)?))
+}
+
+/// The heat, J, in a mole of this crystal with `water` more moles of water, at
+/// rest at each of these temperatures.
+pub fn heat_held(key: &str, water: f64, kelvins: &[f64]) -> Option<Vec<f64>> {
+    let mut vessel = Vessel::new(crate::VesselId(0), "crucible");
+    for (key, moles, phase) in [(key, 1.0, Phase::Solid), ("water", water, Phase::Liquid)] {
+        if moles > 0.0 {
+            vessel.deposit(SpeciesId::new(key), Moles(moles), phase);
+        }
+    }
+    let melt = Melt::to_settle(&vessel)?;
+    let held = |kelvin: &f64| melt.enthalpy_j(&melt.vessel_at(&vessel, *kelvin)?);
+    kelvins.iter().map(held).collect()
 }
 
 /// Bring a salt and the little water it has to the state that belongs to
 /// their heat: melt what is too warm to stay a crystal, let crystallise what
 /// is too cold to stay dissolved. Whether anything changed.
 pub fn settle(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
-    let Some(melt) = Melt::of(vessel) else {
+    let Some(melt) = Melt::to_settle(vessel) else {
         return false;
     };
     let from = vessel.temperature;
@@ -345,6 +417,8 @@ pub fn settle(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
         return false;
     }
     settled.invalidate_aqueous_diagnostics();
+    // All of the base there is belongs to the salt.
+    settled.free_hydroxide = moles(&settled, BASE_EQUIVALENTS, Phase::Aqueous);
     if let Some(start) = settled.step_start.as_mut() {
         start.rebase(&vessel.contents, &settled.contents);
     }

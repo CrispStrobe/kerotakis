@@ -3499,6 +3499,11 @@ listed for one experiment.
         lead acetate and the hydroxide of strontium stay crystals at any heat. Done for
         each when it has a solubility up to its melting point and that heat.
 
+- [ ] **A metal is attacked at one temperature for the whole wait** (`metal_attack.rs`,
+      `expose`). What the reaction warms speeds up the next wait only, so one wait of 70
+      minutes etches 0.2 % more or less than two of 35. Done: the rate follows the warming
+      inside a wait, and `one_wait_equals_two` needs no allowance without a bath.
+
 ## Open decisions
 
 ### Waiting on the owner, 2026-09-17

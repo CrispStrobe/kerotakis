@@ -65,6 +65,35 @@ fn melting_takes_up_the_heat_that_was_measured() {
     }
 }
 
+/// As anything at rest does. Two temperatures for one content of heat let
+/// baryta get warmer as it was cooled. With the crystal's own water and with
+/// some to spare. Not with less: the dry salt that is over then dissolves by a
+/// curve that belongs to a drier hydrate, which the bench does not have.
+#[test]
+fn a_melt_holds_more_heat_the_warmer_it_is() {
+    PhreeqcEquilibrator::new().expect("engine");
+    let mut tried = 0;
+    let mut cooler = Vec::new();
+    for row in kerotakis_core::solubility::rows() {
+        let key = &row.crystal;
+        if !kerotakis_core::own_water::melts(key) {
+            continue;
+        }
+        let from = row.crystal_melts_at() - 20.0;
+        let kelvins: Vec<f64> = (0..200).map(|step| from + 0.25 * f64::from(step)).collect();
+        for water in [0.0, 0.1, 0.4, 1.5] {
+            let held = kerotakis_core::own_water::heat_held(key, water, &kelvins)
+                .unwrap_or_else(|| panic!("{key} +{water}"));
+            tried += 1;
+            if let Some(at) = held.windows(2).position(|w| w[1] <= w[0]) {
+                cooler.push(format!("{key} +{water} at {} K", kelvins[at]));
+            }
+        }
+    }
+    assert!(tried > 50, "{tried}");
+    assert!(cooler.is_empty(), "{cooler:#?}");
+}
+
 /// Four crystals that got as hot as a stone without melting: iron(III)
 /// chloride at 37 °C, iron(III) nitrate at 47, barium hydroxide at 78 and
 /// potassium alum at 93.
@@ -81,6 +110,26 @@ fn these_crystals_melt_where_they_were_measured_to() {
         let units = 50.0 / species::lookup_key(key).unwrap().molar_mass;
         let left = solid(&bench, key) / units;
         assert!((0.05..0.95).contains(&left), "{key}: {left}");
+    }
+}
+
+/// Baryta from the dry salt and water is the same melt as baryta crystals, and
+/// heat taken out in small doses is worth as much as in one. Dry salt used to
+/// come out for nothing: fifteen doses ended 22 degrees above a single one, and
+/// one of them warmed the vessel.
+#[test]
+fn small_doses_of_cold_are_worth_as_much_as_a_large_one() {
+    let start = "add v1 water 100mL\nadd v1 Ba(OH)2 90g\nheat v1 60kJ\n";
+    let end = |doses: usize| {
+        let cool = format!("cool v1 {}kJ\n", 60 / doses);
+        let (_, read, _) = run(&format!("{start}{}", cool.repeat(doses)));
+        let cooling = &read[2..];
+        assert!(cooling.windows(2).all(|w| w[1] <= w[0] + 0.01), "{read:?}");
+        cooling[doses]
+    };
+    let one = end(1);
+    for doses in [4, 15] {
+        near(end(doses), one, 0.2, &format!("{doses} doses"));
     }
 }
 

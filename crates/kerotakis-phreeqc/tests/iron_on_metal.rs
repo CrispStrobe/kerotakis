@@ -71,15 +71,49 @@ fn a_copper_sheet_takes_hours() {
     assert!((day.moles("Fe+2") / copper - 2.0).abs() < 0.05);
 }
 
-/// Splitting the time does not change how far it gets.
+/// The copper left after these waits, in a bath from the metal on or in none.
+fn copper_after(waits: &[u32], celsius: Option<f64>) -> f64 {
+    let mut run = Run::new(&format!("{ETCH}\ngrind v1 Cu 1500um"));
+    let engine = Box::new(PhreeqcEquilibrator::new().expect("engine"));
+    let tail: Vec<Box<dyn Equilibrator>> =
+        vec![Box::new(DisplacementEquilibrator::wrapping(engine))];
+    let mut stack = SolverStack::new(kerotakis_stack::standard_solvers(tail));
+    if let Some(celsius) = celsius {
+        let bath = kerotakis_core::units::Kelvin(273.15 + celsius);
+        let vessel = &mut run.bench.vessels[0];
+        vessel.temperature = bath;
+        vessel.thermal_mode = kerotakis_core::vessel::ThermalMode::Thermostatted(bath);
+    }
+    for minutes in waits {
+        let op = kerotakis_core::script::parse_op(&format!("wait {minutes}min"));
+        run.bench
+            .step_with(
+                op.expect("parse").expect("a known verb"),
+                &mut stack,
+                &PermissiveScreen,
+            )
+            .expect("step");
+    }
+    run.moles("Cu")
+}
+
+/// Splitting the time does not change how far it gets. Without a bath a wait
+/// takes the attack at the temperature it begins with, so what the reaction
+/// warms in it speeds up the next wait only. That is worth less than a quarter
+/// of a degree. (Until 2026-12-25 this was one limit of 2e-5 mol without a
+/// bath; the heat of iron(III) chloride in 100 to 200 waters, since read from
+/// Berthelot, warms the vessel more and made it 2.02e-5.)
 #[test]
 fn one_wait_equals_two() {
-    let one = Run::new(&format!("{ETCH}\ngrind v1 Cu 1500um\nwait 70min"));
-    let two = Run::new(&format!(
-        "{ETCH}\ngrind v1 Cu 1500um\nwait 35min\nwait 35min"
-    ));
-    let (one, two) = (one.moles("Cu"), two.moles("Cu"));
-    assert!((one - two).abs() < 2e-5, "{one} {two}");
+    let split = |bath| {
+        let (one, two) = (copper_after(&[70], bath), copper_after(&[35, 35], bath));
+        (one, (one - two).abs())
+    };
+    let ((warm, in_warm), (cold, in_cold)) = (split(Some(25.0)), split(Some(24.0)));
+    assert!(in_warm.max(in_cold) < 4e-6, "{in_warm} {in_cold}");
+    let a_degree = cold - warm;
+    let (_, free) = split(None);
+    assert!(free < 0.25 * a_degree, "{free}, a degree {a_degree}");
 }
 
 /// 2 FeCl3 + Cu -> 2 FeCl2 + CuCl2 by the solutions in the NBS tables of 1982
