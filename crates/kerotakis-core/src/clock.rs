@@ -1205,7 +1205,7 @@ fn crosses_transition(vessel: &Vessel, from: f64, room: f64, count_steam: bool) 
 /// is the point of doing it here rather than there — the stack runs ONCE
 /// per operator, and a block of dry ice needs the heat delivered and spent
 /// over and over across half an hour, not once at the end of it.
-fn settle_phases(vessel: &mut Vessel, events: &mut Vec<Event>) {
+pub(crate) fn settle_phases(vessel: &mut Vessel, events: &mut Vec<Event>) {
     let id = vessel.id;
     // The solvent model is asked only where there IS solvent: it is the
     // engine that owns ice and steam, and running it over a beaker of dry
@@ -1305,7 +1305,7 @@ fn ambient_substeps(seconds: f64, thermal_mass: f64, conductance: f64) -> usize 
 /// clock announces the temperature the vessel ENDS the wait at, once, and
 /// `bench.rs` reconciles even that against whatever the solver stack does
 /// afterwards.
-fn coalesce_substep_events(scratch: Vec<Event>, events: &mut Vec<Event>) {
+pub(crate) fn coalesce_substep_events(scratch: Vec<Event>, events: &mut Vec<Event>) {
     let mut out: Vec<Event> = Vec::new();
     for event in scratch {
         match &event {
@@ -1366,6 +1366,25 @@ fn coalesce_substep_events(scratch: Vec<Event>, events: &mut Vec<Event>) {
                         (Some(a), Some(b)) => Some(crate::units::Moles(a.0 + b.0)),
                         (a, b) => a.or(b),
                     };
+                    continue;
+                }
+            }
+            // The boiling point climbs with the pressure; the highest is told.
+            Event::BoilingPointRouted {
+                vessel,
+                species,
+                boiling,
+                route,
+                ..
+            } => {
+                let (id, key, now, by) = (*vessel, species.clone(), *boiling, *route);
+                if let Some(told) = out.iter_mut().find(|candidate| {
+                    matches!(candidate, Event::BoilingPointRouted { vessel: v, species: s, route: r, .. }
+                        if *v == id && *s == key && *r == by)
+                }) {
+                    if matches!(told, Event::BoilingPointRouted { boiling: old, .. } if old.0 < now.0) {
+                        *told = event;
+                    }
                     continue;
                 }
             }

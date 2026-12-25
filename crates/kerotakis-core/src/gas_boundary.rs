@@ -266,6 +266,57 @@ pub fn chlorine_film_outflux(vessel: &mut Vessel, seconds: f64, events: &mut Vec
     got
 }
 
+/// Take every gas out of the vessel.
+pub(crate) fn vent_headspace(vessel: &mut Vessel) -> Vec<(SpeciesId, Moles)> {
+    let gases = vessel
+        .contents
+        .iter()
+        .filter(|portion| portion.phase == Phase::Gas)
+        .map(|portion| (portion.species.clone(), portion.moles))
+        .collect();
+    vessel
+        .contents
+        .retain(|portion| portion.phase != Phase::Gas);
+    gases
+}
+
+/// CAP-25: sealed glass has a limit, and exceeding it is an event, not a
+/// scripted animation. The seal fails, the gases vent, and the ledger stays
+/// exact through the bang. Whether a closed flame's burst is certain, the flame
+/// itself says (`combustion::closed_flame_notes`).
+pub(crate) fn vent_if_burst(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
+    if !vessel.is_sealed() || vessel.pressure.0 <= crate::senses::GLASS_BURST_PA {
+        return false;
+    }
+    let id = vessel.id;
+    let at = vessel.pressure.0;
+    let gases = vent_headspace(vessel);
+    vessel.headspace = crate::vessel::Headspace::Open;
+    vessel.refresh_pressure();
+    events.push(Event::Burst {
+        vessel: id,
+        at_pa: at,
+        rating_pa: crate::senses::GLASS_BURST_PA,
+    });
+    events.push(Event::HazardWarning {
+        severity: crate::solve::Severity::Danger,
+        rule: "sealed-vessel-burst".to_string(),
+        hazard: "sealed vessel over-pressurised and burst".to_string(),
+        real_world: "flying glass and a pressure wave — a sealed \
+                     vessel that makes gas or warms up is how real \
+                     labs get hurt"
+            .to_string(),
+    });
+    for (species, moles) in gases {
+        events.push(Event::GasEvolved {
+            vessel: id,
+            species,
+            moles,
+        });
+    }
+    true
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

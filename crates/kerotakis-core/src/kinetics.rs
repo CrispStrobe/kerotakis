@@ -53,7 +53,7 @@ pub mod packs;
 pub use integrator::{
     advance_network_with_context_and_options, advance_network_with_options, amount_at_extents,
     commit_extents, consumable_keys, extent_rhs, IntegrationError, IntegrationOptions,
-    IntegrationReport, IntegrationStatistics,
+    IntegrationReport, IntegrationStatistics, StopAt,
 };
 
 /// Arrhenius parameters behind a mass-action rate expression.
@@ -4356,6 +4356,8 @@ pub struct ThermalIntegrationOptions {
     pub room_w_per_k: f64,
     /// Let open water boil on the way instead of warming past its boiling point.
     pub water_boils: bool,
+    /// Hand the vessel back early, for a caller that settles it in between.
+    pub stop: StopAt,
 }
 
 /// What each curated reaction advanced by.
@@ -4384,6 +4386,10 @@ pub struct ThermalIntegrationReport<'a> {
     pub room_seconds: f64,
     /// Heat the room took in those seconds, J.
     pub room_joules: f64,
+    /// Seconds solved; the rest had no reaction left, unless it stopped.
+    pub elapsed: f64,
+    /// It handed back at one of the [`StopAt`] marks.
+    pub stopped: bool,
 }
 
 /// Integrate a reaction network whose own heat changes the temperature its
@@ -4428,14 +4434,44 @@ pub fn advance_network_thermally_coupled<'a>(
         enthalpies,
         options.room_w_per_k,
         options.water_boils,
+        options.stop,
     )?;
-    // A beaker that warmed and cooled again within the interval says both.
-    let (low, high) = report.temperature_range_k;
+    tell_temperature(
+        vessel,
+        started_at,
+        report.temperature_range_k,
+        report.room_seconds > 0.0,
+        events,
+    );
+    if let Some((moles, boiling_k)) = report.steam {
+        let raised = boiling_k - crate::states::WATER_BOILING_K;
+        crate::solve::book_open_steam(vessel, Moles(moles), boiling_k, raised, events);
+    }
+    Ok(ThermalIntegrationReport {
+        extents: report.extents,
+        statistics: report.statistics,
+        final_temperature_k: vessel.temperature.0,
+        temperature_range_k: report.temperature_range_k,
+        room_seconds: report.room_seconds,
+        room_joules: report.room_joules,
+        elapsed: report.elapsed,
+        stopped: report.stopped,
+    })
+}
+
+/// A beaker that warmed and cooled again within the interval says both.
+fn tell_temperature(
+    vessel: &Vessel,
+    started_at: crate::units::Kelvin,
+    (low, high): (f64, f64),
+    with_room: bool,
+    events: &mut Vec<crate::ops::Event>,
+) {
     let ends = (started_at.0, vessel.temperature.0);
     // The solver's temperature uses a mean heat capacity, the committed one the
     // exact integral; a smaller excursion than this may be that difference.
     const TURN_K: f64 = 0.1;
-    let turn = if report.room_seconds == 0.0 {
+    let turn = if !with_room {
         None
     } else if high > ends.0.max(ends.1) + TURN_K {
         Some(high)
@@ -4459,18 +4495,6 @@ pub fn advance_network_thermally_coupled<'a>(
         }
         from = to;
     }
-    if let Some((moles, boiling_k)) = report.steam {
-        let raised = boiling_k - crate::states::WATER_BOILING_K;
-        crate::solve::book_open_steam(vessel, Moles(moles), boiling_k, raised, events);
-    }
-    Ok(ThermalIntegrationReport {
-        extents: report.extents,
-        statistics: report.statistics,
-        final_temperature_k: vessel.temperature.0,
-        temperature_range_k: report.temperature_range_k,
-        room_seconds: report.room_seconds,
-        room_joules: report.room_joules,
-    })
 }
 
 /// Thermally coupled variant of `advance_with_context_excluding`, used by
@@ -4480,10 +4504,12 @@ pub fn advance_network_thermally_coupled<'a>(
 /// reports an unpriced heat boundary where applicable.
 ///
 /// The room takes heat inside the same solve, and open water boils in it. If
-/// the vessel passes any other melting or boiling point on the way, that latent
-/// heat is the ambient clock's to pay: the interval is then solved again from
-/// the same start without the room and without boiling. The second value returned is what the room has already
-/// taken, if it took part.
+/// the vessel passes any other melting or boiling point on the way, or could
+/// break its glass, the interval is solved again in pieces, with the phases
+/// settled after each ([`walk_through_transitions`]). A cold vessel that the room
+/// itself brings to a transition (melting ice, dry ice) is the ambient clock's:
+/// then the solve runs without the room. The second value returned is what the
+/// room has already taken, if it took part.
 pub fn advance_with_context_thermally_coupled_excluding(
     vessel: &mut Vessel,
     seconds: f64,
@@ -4521,10 +4547,9 @@ pub fn advance_with_context_thermally_coupled_excluding(
         .collect();
     let room = crate::clock::ROOM_TEMPERATURE.0;
     let start = vessel.temperature.0;
-    let room_w_per_k = if adiabatic
-        && vessel.heat_capacity() > 0.0
-        && !crate::clock::crosses_another_transition(vessel, start, room)
-    {
+    let passes = crate::clock::crosses_another_transition(vessel, start, room);
+    let cold = start < room && passes;
+    let room_w_per_k = if adiabatic && vessel.heat_capacity() > 0.0 && !cold {
         crate::clock::ambient_conductance_w_per_k(&vessel.label)
     } else {
         0.0
@@ -4535,15 +4560,21 @@ pub fn advance_with_context_thermally_coupled_excluding(
         integration: IntegrationOptions::default(),
         room_w_per_k,
         water_boils: adiabatic,
+        stop: StopAt::default(),
     };
     let mut trial = vessel.clone();
     let mut told = Vec::new();
     let mut report =
         advance_network_thermally_coupled(&mut trial, seconds, &network, &options, &mut told)?;
     let (low, high) = report.temperature_range_k;
-    if crate::clock::crosses_another_transition(vessel, low, high)
-        || crate::clock::crosses_another_transition(&trial, low, high)
-    {
+    let passed = crate::clock::crosses_another_transition(vessel, low, high)
+        || crate::clock::crosses_another_transition(&trial, low, high);
+    let over_pressure = trial.is_sealed()
+        && trial.sealed_pressure_at(high).max(trial.pressure.0) > crate::senses::GLASS_BURST_PA;
+    if adiabatic && !cold && (passes || passed || over_pressure) {
+        return walk_through_transitions(vessel, seconds, &network, options, events);
+    }
+    if passed {
         options.room_w_per_k = 0.0;
         options.water_boils = false;
         trial = vessel.clone();
@@ -4568,6 +4599,87 @@ pub fn advance_with_context_thermally_coupled_excluding(
             )
         })
         .collect();
+    Ok((extents, booked))
+}
+
+/// The contents change by this much between two settlings of their phases, K, or
+/// by [`PIECE_SHARE`] of their distance from the room where that is more.
+const PIECE_K: f64 = 4.0;
+const PIECE_SHARE: f64 = 0.02;
+const MAX_PIECES: usize = 20_000;
+
+/// Solve an interval in which the contents boil, melt or strain their glass.
+///
+/// The rate solver knows no latent heat but that of open water. It hands the
+/// vessel back after each small change of temperature; the phase engines take
+/// what boils, melts or condenses, the glass breaks if the pressure is over its
+/// rating, and the solve goes on from there. Heat, steam and pressure are then
+/// those of the moment, not of the end of the wait.
+fn walk_through_transitions(
+    vessel: &mut Vessel,
+    seconds: f64,
+    network: &ReactionNetwork<'_>,
+    mut options: ThermalIntegrationOptions,
+    events: &mut Vec<crate::ops::Event>,
+) -> Result<(CuratedExtents, Option<RoomHeat>), IntegrationError> {
+    let room = crate::clock::ROOM_TEMPERATURE.0;
+    let started_at = vessel.temperature;
+    let mut range = (started_at.0, started_at.0);
+    let mut totals = vec![0.0; network.reactions.len()];
+    let mut told = Vec::new();
+    let mut left = seconds;
+    let mut joules = 0.0;
+    for _ in 0..MAX_PIECES {
+        options.stop = StopAt {
+            change_k: Some(PIECE_K.max(PIECE_SHARE * (vessel.temperature.0 - room).abs())),
+            pressure_pa: vessel.is_sealed().then_some(crate::senses::GLASS_BURST_PA),
+        };
+        let report = advance_network_thermally_coupled(vessel, left, network, &options, &mut told)?;
+        for (reaction, extent) in &report.extents {
+            if let Some(index) = network
+                .reactions
+                .iter()
+                .position(|own| std::ptr::eq(own, *reaction))
+            {
+                totals[index] += extent.0;
+            }
+        }
+        left -= report.elapsed;
+        joules += report.room_joules;
+        vessel.refresh_pressure();
+        crate::clock::settle_phases(vessel, &mut told);
+        vessel.refresh_pressure();
+        range = (
+            range.0.min(vessel.temperature.0),
+            range.1.max(vessel.temperature.0),
+        );
+        if crate::gas_boundary::vent_if_burst(vessel, &mut told) {
+            told.extend(crate::solve::flash_after_burst(vessel));
+            vessel.refresh_pressure();
+        }
+        if !report.stopped || left <= seconds * f64::EPSILON {
+            break;
+        }
+    }
+    tell_temperature(vessel, started_at, range, true, events);
+    crate::clock::coalesce_substep_events(told, events);
+    let extents = network
+        .reactions
+        .iter()
+        .zip(totals)
+        .filter(|(_, extent)| extent.abs() > 0.0)
+        .map(|(reaction, extent)| {
+            (
+                lookup(reaction.id).expect("kinetic reaction resolved against registry"),
+                Moles(extent),
+            )
+        })
+        .collect();
+    let booked = (options.room_w_per_k > 0.0 && left < seconds).then_some(RoomHeat {
+        seconds: seconds - left,
+        joules,
+        left_at_k: vessel.temperature.0,
+    });
     Ok((extents, booked))
 }
 

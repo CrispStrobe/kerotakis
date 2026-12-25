@@ -173,19 +173,6 @@ pub(super) fn material_amount_to_moles(
     }
 }
 
-pub(super) fn vent_headspace(vessel: &mut Vessel) -> Vec<(SpeciesId, Moles)> {
-    let gases = vessel
-        .contents
-        .iter()
-        .filter(|portion| portion.phase == Phase::Gas)
-        .map(|portion| (portion.species.clone(), portion.moles))
-        .collect();
-    vessel
-        .contents
-        .retain(|portion| portion.phase != Phase::Gas);
-    gases
-}
-
 /// Fill a newly material-closed boundary from the environment it replaced.
 /// An open room contributes dry air; an inert sweep contributes nitrogen.
 /// Reconfiguring an already closed boundary preserves its existing inventory.
