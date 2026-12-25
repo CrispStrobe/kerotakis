@@ -4029,6 +4029,19 @@ pub fn equilibrate_phase_coupled(
     Ok(events)
 }
 
+/// Ice leaves a stronger mixture, which holds another heat of mixing. That of
+/// ions alone is settled by the chemistry of the next pass.
+fn remix_beside_ice(vessel: &mut Vessel, passed: &[Event]) -> Vec<Event> {
+    let froze = passed
+        .iter()
+        .any(|event| matches!(event, Event::StateChanged { species, .. } if species.0 == SOLVENT));
+    if froze && !crate::hmix::is_only_ions(vessel) {
+        crate::hmix::settle(vessel)
+    } else {
+        Vec::new()
+    }
+}
+
 /// Let water, and salt with it, change state before the chemistry is asked.
 /// The change has paid its own heat, so the step's heat balance starts with it
 /// already made.
@@ -4037,7 +4050,8 @@ fn settle_states_first(
     vessel: &mut Vessel,
 ) -> Result<Vec<Event>, SolveError> {
     let before = vessel.contents.clone();
-    let events = states.equilibrate(vessel)?;
+    let mut events = states.equilibrate(vessel)?;
+    events.extend(remix_beside_ice(vessel, &events));
     if let Some(start) = vessel.step_start.as_mut() {
         let mut contents = start.contents.clone();
         contents.extend(vessel.contents.iter().cloned());
@@ -4185,6 +4199,16 @@ fn fold_passes(events: Vec<Event>) -> Vec<Event> {
                 true
             }
             (
+                Event::HeatOfMixing {
+                    vessel: v,
+                    joules: sum,
+                },
+                Event::HeatOfMixing { vessel, joules },
+            ) if v == vessel => {
+                *sum += joules;
+                true
+            }
+            (
                 Event::Dissolved {
                     vessel: v,
                     species: s,
@@ -4326,6 +4350,16 @@ fn couple_phases_in_passes(
     // again when the vessel warms.
     if crate::freezing_curve::beyond_its_end(vessel) {
         vessel.invalidate_aqueous_diagnostics();
+        // The heat of mixing can still move the ice.
+        for _ in 0..MAX_PASSES {
+            events.extend(crate::hmix::settle(vessel));
+            let moved = states.equilibrate(vessel)?;
+            let froze = |e: &Event| matches!(e, Event::StateChanged { .. });
+            if !moved.iter().any(froze) {
+                break;
+            }
+            events.extend(moved);
+        }
         return Ok(events);
     }
 
@@ -4393,6 +4427,7 @@ fn couple_phases_in_passes(
             .map(|portion| portion.moles.0)
             .sum();
         let mut phase_events = states.equilibrate(vessel)?;
+        phase_events.extend(remix_beside_ice(vessel, &phase_events));
         let liquid_after: f64 = vessel
             .contents
             .iter()

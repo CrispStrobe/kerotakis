@@ -164,6 +164,50 @@ const ANNOUNCED_K: f64 = 0.01;
 const OBSERVABLE_J: f64 = 0.05;
 const OBSERVABLE_J_PER_K: f64 = 0.001;
 
+/// Whether nothing but ions is mixed with the water in here.
+pub(crate) fn is_only_ions(vessel: &Vessel) -> bool {
+    total_excess_j(vessel) == 0.0
+        && crate::electrolyte::Solutes::of(vessel).is_some_and(|s| s.has_ions())
+}
+
+/// Book the heat the solution now holds, and let the difference to what it held
+/// before warm or cool the vessel.
+pub(crate) fn settle(vessel: &mut Vessel) -> Vec<Event> {
+    let mut events = Vec::new();
+    let Some(now) = settled_heat(vessel) else {
+        return events;
+    };
+    let from = vessel.temperature;
+    let held = vessel.solution_heat();
+    // Forming a more negative Hᴱ releases heat: q = −ΔHᴱ.
+    let q = held.at(from.0) - now.at(from.0);
+    vessel.set_solution_heat(now);
+    if matches!(vessel.thermal_mode, crate::vessel::ThermalMode::Adiabatic)
+        && vessel.heat_capacity() > 0.0
+    {
+        let to = crate::units::Kelvin(vessel.temperature_after(q));
+        vessel.temperature = to;
+        // A salt solution gains or loses a little of this in almost every
+        // step; what no thermometer shows is booked without a sentence.
+        if (to.0 - from.0).abs() < ANNOUNCED_K && total_excess_j(vessel) == 0.0 {
+            return events;
+        }
+        events.push(Event::TemperatureChanged {
+            vessel: vessel.id,
+            from,
+            to,
+        });
+    }
+    if q.abs() <= OBSERVABLE_J {
+        return events;
+    }
+    events.push(Event::HeatOfMixing {
+        vessel: vessel.id,
+        joules: q,
+    });
+    events
+}
+
 /// Applies the heat of mixing incrementally as composition changes.
 /// Runs in every stack between the mixing pass and the honesty pass.
 pub struct MixingEnthalpyEquilibrator;
@@ -177,10 +221,8 @@ impl Equilibrator for MixingEnthalpyEquilibrator {
         // Characterising a solution at a fixed temperature owns no heat.
         // Nor does this pass where nothing but ions is mixed with the water:
         // the aqueous engine comes next and settles their heat with the rest.
-        let only_ions = total_excess_j(vessel) == 0.0
-            && crate::electrolyte::Solutes::of(vessel).is_some_and(|s| s.has_ions());
         crate::aqueous_continuation::whole_step_heat_available(vessel)
-            && !only_ions
+            && !is_only_ions(vessel)
             && settled_heat(vessel).is_some_and(|now| {
                 let held = vessel.solution_heat();
                 let t = vessel.temperature.0;
@@ -190,38 +232,6 @@ impl Equilibrator for MixingEnthalpyEquilibrator {
     }
 
     fn equilibrate(&mut self, vessel: &mut Vessel) -> Result<Vec<Event>, SolveError> {
-        let mut events = Vec::new();
-        let Some(now) = settled_heat(vessel) else {
-            return Ok(events);
-        };
-        let from = vessel.temperature;
-        let held = vessel.solution_heat();
-        // Forming a more negative Hᴱ releases heat: q = −ΔHᴱ.
-        let q = held.at(from.0) - now.at(from.0);
-        vessel.set_solution_heat(now);
-        if matches!(vessel.thermal_mode, crate::vessel::ThermalMode::Adiabatic)
-            && vessel.heat_capacity() > 0.0
-        {
-            let to = crate::units::Kelvin(vessel.temperature_after(q));
-            vessel.temperature = to;
-            // A salt solution gains or loses a little of this in almost every
-            // step; what no thermometer shows is booked without a sentence.
-            if (to.0 - from.0).abs() < ANNOUNCED_K && total_excess_j(vessel) == 0.0 {
-                return Ok(events);
-            }
-            events.push(Event::TemperatureChanged {
-                vessel: vessel.id,
-                from,
-                to,
-            });
-        }
-        if q.abs() <= OBSERVABLE_J {
-            return Ok(events);
-        }
-        events.push(Event::HeatOfMixing {
-            vessel: vessel.id,
-            joules: q,
-        });
-        Ok(events)
+        Ok(settle(vessel))
     }
 }

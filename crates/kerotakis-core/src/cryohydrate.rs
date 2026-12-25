@@ -236,8 +236,8 @@ pub fn guide(
         let mingled = crate::freezing_curve::mingled(vessel);
         // Dissolved, but no speciation has counted it: each ion is one.
         let uncounted = lowest.as_ref().filter(|_| particles <= 0.0);
-        let more = uncounted.map_or(0.0, |(_, solute)| {
-            solute.units * solute.ions.iter().map(|(_, n)| n).sum::<f64>() / liquid
+        let more = uncounted.map_or(0.0, |(row, solute)| {
+            solute.units * ions_of(row).iter().map(|(_, n)| n).sum::<f64>() / liquid
         }) + mingled;
         (activity.with_unspeciated(particles, more), particles + more)
     };
@@ -414,7 +414,7 @@ pub fn settle(vessel: &mut Vessel, freezes_at: impl Fn(f64) -> f64) -> Option<Se
     let crystal = heat_of_crystal(row, &solute.ions)?;
     // Heats at 25 C, the zero of what warming a vessel takes.
     let standard = Kelvin::STANDARD.0;
-    let warmed = |v: &Vessel| v.energy_between(standard, v.temperature.0);
+    let warmed = |v: &Vessel| v.energy_between(standard, v.temperature.0) + v.excess_enthalpy_j;
     let warming = |phase| {
         crate::species::lookup_key("water").map_or(0.0, |data| {
             crate::states::enthalpy_between(data, phase, row.kelvin, standard)
@@ -436,6 +436,10 @@ pub fn settle(vessel: &mut Vessel, freezes_at: impl Fn(f64) -> f64) -> Option<Se
         let mut trial = vessel.clone();
         let gathered = crystallise(&mut trial, row, &solute, &extent, [melting, dissolving]);
         trial.temperature = Kelvin(row.kelvin);
+        // What a strong solution holds back goes off with the salt.
+        if let Some(heat) = crate::hmix::settled_heat(&trial) {
+            trial.set_solution_heat(heat);
+        }
         let released = extent.ice * melting + extent.salt * dissolving + gathered;
         let too_much = before + released - warmed(&trial);
         let used_up = extent.used_up;

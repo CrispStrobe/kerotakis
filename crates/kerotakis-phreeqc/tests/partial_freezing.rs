@@ -389,7 +389,7 @@ fn concentrated_cooling_protocols_settle_without_report_activity_quantization_cy
             );
         }
         let before = settled.clone();
-        if beyond_cap {
+        if frozen_solid {
             let serialized = serde_json::to_string(&before).unwrap();
             *bench
                 .vessels
@@ -413,21 +413,9 @@ fn concentrated_cooling_protocols_settle_without_report_activity_quantization_cy
             )),
             "{salt}: repeat must not cycle: {repeat:?}"
         );
-        if beyond_cap {
-            assert!(
-                repeat.iter().any(|event| matches!(
-                    event,
-                    Event::NotYetModeled {
-                        cause: kerotakis_core::ops::NotModelledCause::ModelBoundary,
-                        ..
-                    }
-                )),
-                "{salt}: repeat must retain a named boundary"
-            );
-        }
         let after = bench.vessel(VesselId(0)).unwrap();
-        if beyond_cap {
-            // The cap survives a snapshot round trip without moving inventory.
+        if frozen_solid {
+            // The solid survives a snapshot round trip without moving inventory.
             let (a, b) = (inventory(after), inventory(&before));
             assert_eq!(a.len(), b.len());
             for (x, y) in a.iter().zip(&b) {
@@ -435,7 +423,12 @@ fn concentrated_cooling_protocols_settle_without_report_activity_quantization_cy
                 assert!((x.moles.0 - y.moles.0).abs() < 1e-12, "{x:?} / {y:?}");
             }
         }
-        assert!((after.temperature.0 - before.temperature.0).abs() < 1e-8);
+        assert!(
+            (after.temperature.0 - before.temperature.0).abs() < 1e-8,
+            "{salt}: {} K, then {} K, {repeat:?}",
+            before.temperature.0,
+            after.temperature.0
+        );
         assert!(
             (water_moles(after, Phase::Liquid) - water_moles(&before, Phase::Liquid)).abs() < 1e-10
         );
@@ -443,7 +436,7 @@ fn concentrated_cooling_protocols_settle_without_report_activity_quantization_cy
             (water_moles(after, Phase::Solid) - water_moles(&before, Phase::Solid)).abs() < 1e-10
         );
         assert_eq!(after.excess_enthalpy_j, before.excess_enthalpy_j);
-        if beyond_cap {
+        if frozen_solid {
             let mut warmed = after.clone();
             warmed.temperature = Kelvin(275.0);
             let thaw = solvers.equilibrate(&mut warmed).unwrap();
@@ -456,7 +449,7 @@ fn concentrated_cooling_protocols_settle_without_report_activity_quantization_cy
                         ..
                     }
                 )),
-                "{salt}: warming above the cap must reopen melting: {thaw:?}"
+                "{salt}: warming above the lowest point must reopen melting: {thaw:?}"
             );
         }
     }

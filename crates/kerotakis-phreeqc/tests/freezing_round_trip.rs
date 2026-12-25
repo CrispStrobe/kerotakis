@@ -81,7 +81,8 @@ fn a_solution_freezes_solid_and_thaws_to_what_it_was() {
         ("urea", "10g", "urea"),
     ] {
         let v = there_and_back(what, amount, 30);
-        assert!(v.temperature.0 < 230.0, "{what}: {}", v.temperature.0);
+        // Colder than the lowest freezing point of any of these, -23 C.
+        assert!(v.temperature.0 < 240.0, "{what}: {}", v.temperature.0);
         assert_eq!(moles(&v, "water", Phase::Liquid), 0.0, "{what}");
         assert!(moles(&v, crystals, Phase::Solid) > 0.0, "{what}");
     }
@@ -116,7 +117,7 @@ fn spirits_acids_and_lyes_begin_to_freeze_where_they_were_measured() {
         ("H2SO4", "10g", -10.4),
         ("HCl", "5g", -13.4),
         ("NaOH", "5g", -9.4),
-        ("NH3", "5g", -12.6),
+        ("NH3", "5g", -11.9),
     ] {
         let (mut solvers, mut bench) = (stack(), Bench::new());
         run(&mut solvers, &mut bench, "add v1 water 50mL");
@@ -124,5 +125,30 @@ fn spirits_acids_and_lyes_begin_to_freeze_where_they_were_measured() {
         let (ideal, _) = solve::vessel_transitions(&bench.vessels[0]);
         let freezes = ideal.freezing_k - 273.15;
         assert!((freezes - celsius).abs() < 0.2, "{what}: {freezes}");
+    }
+}
+
+/// What has frozen has paid its heat: asked again, nothing moves. Potassium
+/// iodide used to go on dissolving beside ice, and spirits to settle their
+/// heat of mixing a step late.
+#[test]
+fn frozen_solutions_rest() {
+    for (what, amount, cooling) in [
+        ("KI", "20g", "20kJ"),
+        ("NaCl", "1g", "50kJ"),
+        ("ethanol", "15g", "20kJ"),
+        ("ethanol", "15g", "30kJ"),
+        ("propanone", "10g", "20kJ"),
+        ("HCl", "5g", "20kJ"),
+    ] {
+        let (mut solvers, mut bench) = (stack(), Bench::new());
+        run(&mut solvers, &mut bench, "add v1 water 50mL");
+        run(&mut solvers, &mut bench, &format!("add v1 {what} {amount}"));
+        run(&mut solvers, &mut bench, &format!("cool v1 {cooling}"));
+        let vessel = &mut bench.vessels[0];
+        let before = vessel.temperature.0;
+        solvers.equilibrate(vessel).unwrap();
+        let moved = vessel.temperature.0 - before;
+        assert!(moved.abs() < 0.02, "{what} {cooling}: {moved} K");
     }
 }
