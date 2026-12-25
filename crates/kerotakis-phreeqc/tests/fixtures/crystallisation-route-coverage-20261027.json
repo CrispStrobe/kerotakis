@@ -100,9 +100,9 @@
   {
     "solid": "Ag2CrO4",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Ag2CrO4",
+    "reason": "PHREEQC phase saturation, delta_h 62.000 kJ/mol; solid priced"
   },
   {
     "solid": "Ag2O",
@@ -415,9 +415,9 @@
   {
     "solid": "BaCrO4",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "BaCrO4",
+    "reason": "PHREEQC phase saturation, delta_h 33.000 kJ/mol; solid priced"
   },
   {
     "solid": "BaSO4",
@@ -772,9 +772,9 @@
   {
     "solid": "Cu2Fe(CN)6",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "solubility-only",
+    "phase": "Cu_hexacyanoferrate_II",
+    "reason": "the phase states no dissolution enthalpy: its log K does not move with temperature, so crystallisation on cooling is not temperature-resolved"
   },
   {
     "solid": "Cu2O",
@@ -877,9 +877,9 @@
   {
     "solid": "CuS",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Covellite",
+    "reason": "PHREEQC phase saturation, delta_h 100.458 kJ/mol; solid priced"
   },
   {
     "solid": "CuSO4",
@@ -961,9 +961,9 @@
   {
     "solid": "Fe(OH)3",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "solubility-only",
+    "phase": "Fe(OH)3(a)",
+    "reason": "the phase states no dissolution enthalpy: its log K does not move with temperature, so crystallisation on cooling is not temperature-resolved"
   },
   {
     "solid": "Fe2O3",
@@ -983,8 +983,8 @@
     "solid": "Fe2O3",
     "route": "pitzer",
     "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "phase": "Hematite",
+    "reason": "the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model"
   },
   {
     "solid": "Fe3O4",
@@ -1004,8 +1004,8 @@
     "solid": "Fe3O4",
     "route": "pitzer",
     "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "phase": "Magnetite",
+    "reason": "the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model"
   },
   {
     "solid": "FeCl3",
@@ -1045,9 +1045,9 @@
   {
     "solid": "FeS",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "solubility-only",
+    "phase": "Mackinawite",
+    "reason": "the phase states no dissolution enthalpy: its log K does not move with temperature, so crystallisation on cooling is not temperature-resolved"
   },
   {
     "solid": "FeSO4",
@@ -2242,9 +2242,9 @@
   {
     "solid": "PbCrO4",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "PbCrO4",
+    "reason": "PHREEQC phase saturation, delta_h 44.180 kJ/mol; solid priced"
   },
   {
     "solid": "PbI2",
@@ -2305,9 +2305,9 @@
   {
     "solid": "PbS",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Galena",
+    "reason": "PHREEQC phase saturation, delta_h 81.170 kJ/mol; solid priced"
   },
   {
     "solid": "PbSO4",
@@ -2347,9 +2347,9 @@
   {
     "solid": "Prussian_blue",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "solubility-only",
+    "phase": "Prussian_blue",
+    "reason": "the phase states no dissolution enthalpy: its log K does not move with temperature, so crystallisation on cooling is not temperature-resolved"
   },
   {
     "solid": "S",
@@ -2452,9 +2452,9 @@
   {
     "solid": "Zn2Fe(CN)6",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "solubility-only",
+    "phase": "Zn_hexacyanoferrate_II",
+    "reason": "the phase states no dissolution enthalpy: its log K does not move with temperature, so crystallisation on cooling is not temperature-resolved"
   },
   {
     "solid": "ZnCO3",
@@ -2515,9 +2515,9 @@
   {
     "solid": "ZnS",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "ZnS(a)",
+    "reason": "PHREEQC phase saturation, delta_h 15.355 kJ/mol; solid priced"
   },
   {
     "solid": "ZnSO4",

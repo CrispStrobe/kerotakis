@@ -718,7 +718,7 @@ the same question, asked of every dataset:
 A dataset that *cannot* express the question (pitzer.dat has no chromium)
 says so and names what it lacks, rather than being skipped or answering
 wrongly. The comparison should also say how much the datasets even
-share: only 122 of 719 mineral phases exist in all three, so three
+share: only 140 of 719 mineral phases exist in all three, so three
 answers are partly answers about *different admissible solids*, not
 three opinions about one activity model — a sentence the `explain`
 rendering now carries, fed by `derived::phase_coverage()`, whose numbers
@@ -1548,7 +1548,7 @@ aarch64-apple-darwin from one source.
   `GetSelectedOutputValue` from the work list; carrying moles forward,
   worth 2.8e-10). The real chain: dissolution enthalpy rode on the
   Dissolved event, no event was recorded for a phase the routed database
-  cannot name — and that is not a corner: **597 of 719 mineral phases
+  cannot name — and that is not a corner: **579 of 719 mineral phases
   exist in only some of the three databases** (Sylvite is pitzer-only;
   the figures were themselves corrected once, when the word "mineral"
   in the rendered sentence exposed 24 gas phases hiding in the count) —
@@ -3424,16 +3424,18 @@ listed for one experiment.
       no script can fill to the rim without knowing its volume, and the other pieces are
       estimates. Done when a verb fills to the rim and domes use it.
 - [ ] **Strong mixtures, third part: what still moves a brine.** Anions with measured
-      coefficients (`ADDED_ANIONS_PITZER`), up to 0.1 mol/kg of eleven acids without
+      coefficients (`ADDED_ANIONS_PITZER`, `OXIDANTS_PITZER`), up to 0.1 mol/kg of eleven acids without
       (`TRACE_ACIDS_PITZER`) and a little of nine metals (`brine_metals`: Ag, Al, Cd, Co,
       Cu, Ni, Pb, Sn, Zn) keep a strong solution on `pitzer.dat`, as does a little of its own
-      Ca, Mg, Sr, Ba, Mn and Fe(II) beside partners it says nothing about. Still left: a pinch of
-      iron(III), manganese, chromate, sulfide, nitrite, ferrocyanide or tin(IV) moves the
-      whole solution to a dataset for dilute water, whose activity model is far off there
+      Ca, Mg, Sr, Ba, Mn and Fe(II) beside partners it says nothing about, a little sulfide, and
+      a little iron(III), chromium(III), manganese(III), (VI) and (VII), each a component of its
+      own. Still left: tin(IV), whose bare ion of charge four has no measured salt to estimate
+      from; copper(I); states of a metal that can react with each other. They move the whole solution to a dataset for dilute water, whose activity model is far off there
       (potash from pH 12.6 to 11.4, or to 14.7 and 40 degrees colder).
       Also left: ammonium beside phosphate, acetate and citrate; more than 0.1 mol/kg of
       the eleven acids; complexes of charge three and more, for which two salts are too
-      few to estimate from (`charge_analogs`). Copper in strong potash is about 0.4 of a
+      few to estimate from (`charge_analogs`); ferrocyanide and ferricyanide, measured with
+      potassium only, take its values with sodium. Copper in strong potash is about 0.4 of a
       pH unit low, since `Cu(OH)4-2` has an approximate constant. No added coefficient
       changes with temperature.
       Silver chloride rises with salt as measured (Schierholz 1890 in Seidell, 15 C: 0.19,
@@ -3442,6 +3444,11 @@ listed for one experiment.
       coefficients fitted to such curves, and so may the other chloride complexes.
       Done: 2 mmol of each registry substance in 5 mol/kg potash and in brine makes no
       jump of pH or warmth that the substance itself does not cause.
+- [ ] **Acid on sulfide has a step.** Below an ionic strength of 1 all the hydrogen sulfide
+      that forms leaves at once (`carbonate_endpoint`); above it only what is over
+      saturation, and 0.1 mol/kg stay. Nothing in nature changes there: what is dissolved
+      leaves through the surface in minutes to hours. Needs a sourced transfer rate, as
+      carbon dioxide has. Done when 0.4 and 1.1 mol/kg behave alike.
 - [ ] **Prussian blue or iron(III) hydroxide.** Iron(II) ferrocyanide left standing
       in air turns blue; here its iron ends as hydroxide at pH 3.8, because the two
       solids lie within a few powers of ten of each other and the blue's constant

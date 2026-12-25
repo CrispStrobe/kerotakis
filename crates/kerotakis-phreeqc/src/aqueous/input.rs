@@ -528,13 +528,19 @@ pub(super) fn can_exchange_electrons(totals: &[(String, f64)], db_tag: &str) -> 
     any(|other, held| other > held) && any(|other, held| other < held)
 }
 
-/// Oxidation-state inventory used for admission and pinning, not solution input.
-/// Supplied solids remain in EQUILIBRIUM_PHASES; adding them to SOLUTION would
-/// count their matter twice. Zero-amount precipitation candidates add no stock.
+/// Whether the database, as the engine gets it, has no reaction between the
+/// states of this element (`native_namespace`): nothing to pin or to find.
+pub(super) fn states_are_components(base: &str, db_tag: &str) -> bool {
+    db_tag == "pitzer" && crate::brine_metals::SEPARATE.contains(&base)
+}
+
 pub(super) fn redox_base(key: &str) -> &str {
     key.split('(').next().unwrap_or(key)
 }
 
+/// Oxidation-state inventory used for admission and pinning, not solution input.
+/// Supplied solids remain in EQUILIBRIUM_PHASES; adding them to SOLUTION would
+/// count their matter twice. Zero-amount precipitation candidates add no stock.
 pub(super) fn phase_inclusive_totals(problem: &Problem) -> Vec<(String, f64)> {
     let mut totals = problem.totals.clone();
     for (name, moles, _) in &problem.phases {
@@ -1108,6 +1114,7 @@ pub(super) fn fast_redox_pin_block(totals: &[(String, f64)], db_tag: &str) -> St
         let base = el.split('(').next().unwrap_or(el);
         if !FAST_REDOX.contains(&base)
             || !idx.redox_elements.contains(base)
+            || states_are_components(base, db_tag)
             || pinned.contains(&base)
         {
             continue;

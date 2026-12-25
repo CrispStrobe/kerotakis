@@ -36,6 +36,28 @@ What it taught: at −60 °C the model's energy is not convex for very strong br
 Newton step judged by its slope alone went round in circles. Each step has to lower the
 energy itself.
 
+**Sulfide and the higher states of iron, chromium and manganese stay in the strong model.**
+A pinch of iron(III) hydroxide or permanganate took strong potash from pH 12.6 to 11.5. The
+brine dataset now holds each state as a component of its own, as all datasets do with
+nitrogen and sulfur (`redox_isolation`, now by a list), so nothing turns into another by
+itself; a mixture whose states could exchange electrons goes to the dilute datasets, which
+have the reaction. Metal sulfides came along by the rule for metals. What it taught: all
+unit tests passed while no such solution could be solved, because the hold on a state
+rewrites a reaction that is no longer there; and a scan that compares numbers must say
+where there is none.
+
+**Chromate, nitrite, ferrocyanide and ferricyanide stay in the strong model.** Their
+potassium salts, and sodium's with the first two, have measured coefficients (May et al.
+2011, as tabulated in pyEQL), so whole solutions of them are covered and not just traces;
+lead, barium and silver chromate came along by the rule for metals. A pinch of chromate
+took strong potash to pH 14.7 and 38 degrees too cold; it now leaves it at 12.7. What it
+taught: an anion needs its acids too. Nitrite without nitrous acid, which the dilute
+datasets have from a file of their own, gave pH 0.9 for 3.3, and a test now asks this of
+every anion. Plain `Cr` is chromium(III) in the ledger and chromate in the dataset, so a
+price is refused where a dataset lacks the oxidation state.
+Water that is strong by ammonia and not by ions keeps a metal on the dilute dataset, since
+the brine dataset has no word on that metal beside ammonia.
+
 **The rule covers calcium, magnesium, strontium, barium, manganese and iron(II) too.** The
 brine dataset has these metals, but says nothing of calcium beside phosphate or of iron(II)
 beside hydroxide. It now takes a reaction where it has neither a coefficient nor a complex

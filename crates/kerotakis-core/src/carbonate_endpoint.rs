@@ -283,11 +283,15 @@ impl Dose {
             }
             EndpointGas::H2s => true,
         };
+        // In strong sulfide the solve lets out what is above saturation, and
+        // the saturated rest (0.1 mol/kgw) does not go at once: this endpoint
+        // is for the little that dilute sulfide gives.
         if info.scope != SolutionScope::Complete
             || !self.gas.medium(solved)
             || !within_its_model(solved, info)
             || !no_parcel(solved)
             || !above_room
+            || (self.gas == EndpointGas::H2s && info.ionic_strength > 1.0)
             || events.iter().any(|e| blocking(self.gas, e))
         {
             return None;

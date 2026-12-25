@@ -53,13 +53,25 @@ fn coverage_table_is_not_stale() {
     for (now, was) in rows.iter().zip(&pinned) {
         assert!(same(now, was), "stale row:\n now {now:?}\n was {was:?}");
     }
-    let doc = std::fs::read_to_string(DOC).unwrap();
+    let table = gas_phases::markdown_table(&rows);
+    let coupling = gas_phases::coupling_table(&rows);
+    let mut doc = std::fs::read_to_string(DOC).unwrap();
+    if std::env::var_os("KEROTAKIS_BLESS_GAS_COVERAGE").is_some() {
+        for table in [&table, &coupling] {
+            let head = table.lines().next().unwrap();
+            let start = doc.find(head).expect("the doc has the table");
+            let length: usize = doc[start..]
+                .split_inclusive('\n')
+                .take_while(|line| line.starts_with('|'))
+                .map(str::len)
+                .sum();
+            doc.replace_range(start..start + length, table);
+        }
+        std::fs::write(DOC, &doc).unwrap();
+    }
+    assert!(doc.contains(&table), "coverage table in the doc is stale");
     assert!(
-        doc.contains(&gas_phases::markdown_table(&rows)),
-        "coverage table in the doc is stale"
-    );
-    assert!(
-        doc.contains(&gas_phases::coupling_table(&rows)),
+        doc.contains(&coupling),
         "coupling table in the doc is stale"
     );
 }

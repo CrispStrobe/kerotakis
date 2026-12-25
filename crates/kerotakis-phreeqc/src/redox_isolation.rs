@@ -15,7 +15,12 @@ pub struct IsolatedDatabase {
     pub database: Vec<u8>,
     pub totals: BTreeMap<String, String>,
     pub species: BTreeMap<String, String>,
+    /// The elements whose oxidation states are components of their own.
+    pub separate: Vec<String>,
 }
+
+/// Nitrogen and sulfur change their state too slowly for any solution here.
+const SLOW: [&str; 2] = ["N", "S"];
 
 type Counts = BTreeMap<String, f64>;
 
@@ -76,7 +81,7 @@ fn add(into: &mut Counts, from: &Counts, scale: f64) {
     }
 }
 
-fn composition(name: &str) -> Option<Counts> {
+pub(crate) fn composition(name: &str) -> Option<Counts> {
     if let Some((base, hydrate)) = name.split_once(':') {
         let mut result = composition(base)?;
         let end = hydrate
@@ -98,10 +103,10 @@ fn composition(name: &str) -> Option<Counts> {
     .map(|f| f.counts)
 }
 
-fn slow_count(name: &str) -> f64 {
+fn slow_count(name: &str, separate: &[&str]) -> f64 {
     element_tokens(name)
         .iter()
-        .filter(|e| matches!(e.as_str(), "N" | "S"))
+        .filter(|e| separate.contains(&e.as_str()))
         .count() as f64
 }
 
@@ -140,19 +145,26 @@ fn inferred(reaction: &Reaction, known: &BTreeMap<String, Counts>) -> Option<Cou
     (result.values().all(|n| *n >= 0.0)).then_some(result)
 }
 
-pub(crate) fn rename_formula(name: &str, states: &Counts) -> Result<String, String> {
+pub(crate) fn rename_formula(
+    name: &str,
+    states: &Counts,
+    separate: &[&str],
+) -> Result<String, String> {
     if states.is_empty() {
         return Ok(name.to_string());
     }
     let elements = element_tokens(name);
     let mut replacements = BTreeMap::new();
-    for element in ["N", "S"] {
+    for element in separate.iter().copied() {
         if !elements.iter().any(|e| e == element) {
             continue;
         }
         let components: Vec<_> = states
             .iter()
-            .filter(|(key, _)| key.starts_with(element))
+            .filter(|(key, _)| {
+                key.strip_prefix(element)
+                    .is_some_and(|rest| rest.starts_with("ox") || rest.starts_with("red"))
+            })
             .collect();
         if components.len() != 1 {
             return Err(format!(
@@ -244,7 +256,13 @@ fn inline_parameters(line: &str) -> String {
 /// Transform the selected database, including reviewed appended extensions.
 /// Unsupported unresolved state-bearing reactions are errors, not a fallback
 /// to the original redox-equilibrating database.
-pub fn transform(bytes: &[u8]) -> Result<IsolatedDatabase, String> {
+/// Besides nitrogen and sulfur, the states of `more` elements are kept apart.
+pub fn transform_with(bytes: &[u8], more: &[&str]) -> Result<IsolatedDatabase, String> {
+    let separate: Vec<&str> = SLOW.iter().chain(more).copied().collect();
+    let is_component = |key: &str, element: &str| {
+        key.strip_prefix(element)
+            .is_some_and(|rest| rest.starts_with("ox") || rest.starts_with("red"))
+    };
     // PHREEQC databases are byte-oriented, with Latin-1 in comments.
     let text: String = bytes.iter().map(|b| char::from(*b)).collect();
     let lines: Vec<_> = text.lines().collect();
@@ -278,7 +296,8 @@ pub fn transform(bytes: &[u8]) -> Result<IsolatedDatabase, String> {
         }
         if section == "SOLUTION_MASTER_SPECIES" {
             let fields: Vec<_> = content.split_whitespace().collect();
-            if fields.len() >= 4 && matches!(fields[0].split('(').next(), Some("N" | "S")) {
+            let element = fields[0].split('(').next().unwrap_or("");
+            if fields.len() >= 4 && separate.contains(&element) {
                 if !fields[0].contains('(') && fields.len() >= 5 {
                     masses.insert(fields[0].to_string(), fields[4].to_string());
                 }
@@ -364,7 +383,7 @@ pub fn transform(bytes: &[u8]) -> Result<IsolatedDatabase, String> {
     }
     for reaction in &reactions {
         for (name, _) in reaction.lhs.iter().chain(&reaction.rhs) {
-            if slow_count(name) == 0.0 {
+            if slow_count(name, &separate) == 0.0 {
                 known.entry(name.clone()).or_default();
             }
         }
@@ -384,10 +403,10 @@ pub fn transform(bytes: &[u8]) -> Result<IsolatedDatabase, String> {
                 // Membership follows the reaction; multiplicity follows the
                 // species formula, not a fictitious one-sulfur molecule.
                 if let Some(counts) = composition(name) {
-                    for element in ["N", "S"] {
+                    for element in separate.iter().copied() {
                         let components: Vec<_> = states
                             .keys()
-                            .filter(|k| k.starts_with(element))
+                            .filter(|k| is_component(k, element))
                             .cloned()
                             .collect();
                         if components.len() == 1 {
@@ -409,7 +428,7 @@ pub fn transform(bytes: &[u8]) -> Result<IsolatedDatabase, String> {
     for reaction in &reactions {
         for (name, _) in reaction.lhs.iter().chain(&reaction.rhs) {
             if let Some(states) = known.get(name) {
-                let renamed = rename_formula(name, states)?;
+                let renamed = rename_formula(name, states, &separate)?;
                 if renamed != *name {
                     species.insert(name.clone(), renamed);
                 }
@@ -430,7 +449,7 @@ pub fn transform(bytes: &[u8]) -> Result<IsolatedDatabase, String> {
         let Some((formula, coefficient)) = reaction.lhs.first() else {
             continue;
         };
-        if slow_count(formula) == 0.0 {
+        if slow_count(formula, &separate) == 0.0 {
             continue;
         }
         let mut states = Counts::new();
@@ -461,8 +480,9 @@ pub fn transform(bytes: &[u8]) -> Result<IsolatedDatabase, String> {
         // Serialize physical non-N/S counts and the separately conserved pools.
         let mut formula_counts =
             composition(formula).ok_or_else(|| format!("phase formula {formula}"))?;
-        formula_counts.remove("N");
-        formula_counts.remove("S");
+        for element in &separate {
+            formula_counts.remove(*element);
+        }
         add(&mut formula_counts, &states, 1.0);
         let renamed = formula_counts
             .iter()
@@ -559,6 +579,7 @@ pub fn transform(bytes: &[u8]) -> Result<IsolatedDatabase, String> {
         database: output.chars().map(|c| c as u8).collect(),
         totals,
         species,
+        separate: separate.iter().map(|e| e.to_string()).collect(),
     })
 }
 
@@ -601,7 +622,11 @@ mod tests {
         );
     }
 
-    use super::{render_terms, terms, transform};
+    use super::{render_terms, terms, transform_with, IsolatedDatabase};
+
+    fn transform(bytes: &[u8]) -> Result<IsolatedDatabase, String> {
+        transform_with(bytes, &[])
+    }
     use std::collections::BTreeMap;
 
     #[test]

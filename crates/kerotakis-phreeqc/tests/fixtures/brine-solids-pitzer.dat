@@ -27,8 +27,6 @@ Kaolinite
     Al2Si2O5(OH)4 + 6 H+ = 2 Al+3 + 2 H4SiO4 + H2O
 Halloysite
     Al2Si2O5(OH)4 + 6 H+ = 2 Al+3 + 2 H4SiO4 + H2O
-Beidellite
-    (NaKMg0.5)0.11Al2.33Si3.67O10(OH)2 + 12 H2O = 0.11 Na+ + 0.11 K+ + 0.055 Mg+2 + 2.33 Al(OH)4- + 3.67 H4SiO4 + 2 H+
 Chlorite14A
     Mg5Al2Si3O10(OH)8 + 16 H+ = 5 Mg+2 + 2 Al+3 + 3 H4SiO4 + 6 H2O
 Alunite
@@ -41,6 +39,8 @@ Fluorite
     CaF2 = Ca+2 + 2 F-
 Montmorillonite-Ca
     Ca0.165Al2.33Si3.67O10(OH)2 + 12 H2O = 0.165 Ca+2 + 2.33 Al(OH)4- + 3.67 H4SiO4 + 2 H+
+Mackinawite
+    FeS + H+ = Fe+2 + HS-
 Siderite
     FeCO3 = Fe+2 + CO3-2
 Hydroxyapatite
@@ -49,32 +49,60 @@ Fluorapatite
     Ca5(PO4)3F + 3 H+ = 5 Ca+2 + 3 HPO4-2 + F-
 Vivianite
     Fe3(PO4)2:8H2O = 3 Fe+2 + 2 PO4-3 + 8 H2O
+Magnetite
+    Fe3O4 + 8 H+ = 2 Fe+3 + Fe+2 + 4 H2O
+Hematite
+    Fe2O3 + 6 H+ = 2 Fe+3 + 3 H2O
+Maghemite
+    Fe2O3 + 6 H+ = 2 Fe+3 + 3 H2O
+Goethite
+    FeOOH + 3 H+ = Fe+3 + 2 H2O
 Greenalite
     Fe3Si2O5(OH)4 + 6 H+ = 3 Fe+2 + 2 H4SiO4 + H2O
+Fe(OH)3(a)
+    Fe(OH)3 + 3 H+ = Fe+3 + 3 H2O
 Annite
     KFe3AlSi3O10(OH)2 + 10 H2O = K+ + 3 Fe+2 + Al(OH)4- + 3 H4SiO4 + 6 OH-
+Greigite
+    Fe3S4 + 4 H+ = 2 Fe+3 + Fe+2 + 4 HS-
+FeS(ppt)
+    FeS + H+ = Fe+2 + HS-
 Chlorite7A
     Mg5Al2Si3O10(OH)8 + 16 H+ = 5 Mg+2 + 2 Al+3 + 3 H4SiO4 + 6 H2O
 Laumontite
     CaAl2Si4O12:4H2O + 8 H2O = Ca+2 + 2 Al(OH)4- + 4 H4SiO4
+Jarosite(ss)
+    (K0.77Na0.03H0.2)Fe3(SO4)2(OH)6 + 5.8 H+ = 0.77 K+ + 0.03 Na+ + 3 Fe+3 + 2 SO4-2 + 6 H2O
+Mn2(SO4)3
+    Mn2(SO4)3 = 2 Mn+3 + 3 SO4-2
 Al(OH)3(a)
     Al(OH)3 + 3 H+ = Al+3 + 3 H2O
 Prehnite
     Ca2Al2Si3O10(OH)2 + 8 H2O + 2 H+ = 2 Ca+2 + 2 Al(OH)4- + 3 H4SiO4
 Witherite
     BaCO3 = Ba+2 + CO3-2
+Strengite
+    FePO4:2H2O = Fe+3 + PO4-3 + 2 H2O
 Diaspore
     AlOOH + 3 H+ = Al+3 + 2 H2O
 Wairakite
     CaAl2Si4O12:2H2O + 10 H2O = Ca+2 + 2 Al(OH)4- + 4 H4SiO4
+Bixbyite
+    Mn2O3 + 6 H+ = 2 Mn+3 + 3 H2O
 Pyrochroite
     Mn(OH)2 + 2 H+ = Mn+2 + 2 H2O
 Rhodochrosite(d)
     MnCO3 = Mn+2 + CO3-2
+MnS(Green)
+    MnS + H+ = Mn+2 + HS-
 Mn3(PO4)2
     Mn3(PO4)2 = 3 Mn+2 + 2 PO4-3
 MnHPO4
     MnHPO4 = Mn+2 + HPO4-2
+Jarosite-Na
+    NaFe3(SO4)2(OH)6 + 6 H+ = Na+ + 3 Fe+3 + 2 SO4-2 + 6 H2O
+Jarosite-K
+    KFe3(SO4)2(OH)6 + 6 H+ = K+ + 3 Fe+3 + 2 SO4-2 + 6 H2O
 Melanothallite
     CuCl2 = Cu+2 + 2 Cl-
 CuCO3
@@ -107,10 +135,16 @@ Cu3(PO4)2
     Cu3(PO4)2 = 3 Cu+2 + 2 PO4-3
 Cu3(PO4)2:3H2O
     Cu3(PO4)2:3H2O = 3 Cu+2 + 2 PO4-3 + 3 H2O
+Covellite
+    CuS + H+ = Cu+2 + HS-
 CuSO4
     CuSO4 = Cu+2 + SO4-2
 Chalcanthite
     CuSO4:5H2O = Cu+2 + SO4-2 + 5 H2O
+CupricFerrite
+    CuFe2O4 + 8 H+ = Cu+2 + 2 Fe+3 + 4 H2O
+Chalcopyrite
+    CuFeS2 + 2 H+ = Cu+2 + Fe+2 + 2 HS-
 ZnCl2
     ZnCl2 = Zn+2 + 2 Cl-
 Smithsonite
@@ -147,6 +181,12 @@ Zn3O(SO4)2
     ZnO:2ZnSO4 + 2 H+ = 3 Zn+2 + 2 SO4-2 + H2O
 Zn3(PO4)2:4w
     Zn3(PO4)2:4H2O = 3 Zn+2 + 2 PO4-3 + 4 H2O
+ZnS(a)
+    ZnS + H+ = Zn+2 + HS-
+Sphalerite
+    ZnS + H+ = Zn+2 + HS-
+Wurtzite
+    ZnS + H+ = Zn+2 + HS-
 ZnSiO3
     ZnSiO3 + 2 H+ + H2O = Zn+2 + H4SiO4
 Willemite
@@ -193,6 +233,10 @@ CdSO4:H2O
     CdSO4:H2O = Cd+2 + SO4-2 + H2O
 CdSO4:2.7H2O
     CdSO4:2.67H2O = Cd+2 + SO4-2 + 2.67 H2O
+Greenockite
+    CdS + H+ = Cd+2 + HS-
+JarositeH
+    (H3O)Fe3(SO4)2(OH)6 + 5 H+ = 3 Fe+3 + 2 SO4-2 + 7 H2O
 AlumK
     KAl(SO4)2:12H2O = K+ + Al+3 + 2 SO4-2 + 12 H2O
 Cotunnite
@@ -241,6 +285,8 @@ Pb2SiO4
     Pb2SiO4 + 4 H+ = 2 Pb+2 + H4SiO4
 Anglesite
     PbSO4 = Pb+2 + SO4-2
+Galena
+    PbS + H+ = Pb+2 + HS-
 Pb(OH)2
     Pb(OH)2 + 2 H+ = Pb+2 + 2 H2O
 Laurionite
@@ -253,8 +299,6 @@ Pb2O(OH)2
     PbO:Pb(OH)2 + 4 H+ = 2 Pb+2 + 3 H2O
 Pb4(OH)6SO4
     Pb4(OH)6SO4 + 6 H+ = 4 Pb+2 + SO4-2 + 6 H2O
-FCO3Apatite
-    Ca9.316Na0.36Mg0.144(PO4)4.8(CO3)1.2F2.48 = 9.316 Ca+2 + 0.36 Na+ + 0.144 Mg+2 + 4.8 PO4-3 + 1.2 CO3-2 + 2.48 F-
 BaF2
     BaF2 = Ba+2 + 2 F-
 SrF2
@@ -269,12 +313,16 @@ Bunsenite
     NiO + 2 H+ = Ni+2 + H2O
 Ni3(PO4)2
     Ni3(PO4)2 = 3 Ni+2 + 2 PO4-3
+Millerite
+    NiS + H+ = Ni+2 + HS-
 Retgersite
     NiSO4:6H2O = Ni+2 + SO4-2 + 6 H2O
 Morenosite
     NiSO4:7H2O = Ni+2 + SO4-2 + 7 H2O
 Ni2SiO4
     Ni2SiO4 + 4 H+ = 2 Ni+2 + H4SiO4
+Fe3(OH)8
+    Fe3(OH)8 + 8 H+ = 2 Fe+3 + Fe+2 + 8 H2O
 Dioptase
     CuSiO3:H2O + 2 H+ = Cu+2 + H4SiO4
 Bromyrite
@@ -291,6 +339,8 @@ Ag2O
     Ag2O + 2 H+ = 2 Ag+ + H2O
 Ag3PO4
     Ag3PO4 = 3 Ag+ + PO4-3
+Acanthite
+    Ag2S + H+ = 2 Ag+ + HS-
 Ag2SO4
     Ag2SO4 = 2 Ag+ + SO4-2
 ZnBr2:2H2O
@@ -317,6 +367,14 @@ FeCO3(fresh)
     FeCO3 = Fe+2 + CO3-2
 Cu(OH)2(fresh)
     Cu(OH)2 + 2 H+ = Cu+2 + 2 H2O
+SnS
+    SnS + 2 H2O = Sn(OH)2 + H+ + HS-
+CoS(alpha)
+    CoS + H+ = Co+2 + HS-
+CoS(beta)
+    CoS + H+ = Co+2 + HS-
+BaS
+    BaS + H+ = Ba+2 + HS-
 SnO
     SnO + H2O = Sn(OH)2
 Sn(OH)2
@@ -327,14 +385,30 @@ Co(OH)2
     Co(OH)2 + 2 H+ = Co+2 + 2 H2O
 Fe(OH)2
     Fe(OH)2 + 2 H+ = Fe+2 + 2 H2O
+Cr(OH)3(am)
+    Cr(OH)3 + H+ = Cr(OH)2+ + H2O
+Cr(OH)3
+    Cr(OH)3 + H+ = Cr(OH)2+ + H2O
 Al2O3
     Al2O3 + 6 H+ = 2 Al+3 + 3 H2O
+CoFe2O4
+    CoFe2O4 + 8 H+ = Co+2 + 2 Fe+3 + 4 H2O
 Hercynite
     FeAl2O4 + 8 H+ = Fe+2 + 2 Al+3 + 4 H2O
+Cr2O3
+    Cr2O3 + H2O + 2 H+ = 2 Cr(OH)2+
 Spinel
     MgAl2O4 + 8 H+ = Mg+2 + 2 Al+3 + 4 H2O
+Magnesioferrite
+    Fe2MgO4 + 8 H+ = Mg+2 + 2 Fe+3 + 4 H2O
+FeCr2O4
+    FeCr2O4 + 4 H+ = 2 Cr(OH)2+ + Fe+2
+MgCr2O4
+    MgCr2O4 + 4 H+ = 2 Cr(OH)2+ + Mg+2
 CoF2
     CoF2 = Co+2 + 2 F-
+CrF3
+    CrF3 + 2 H2O = Cr(OH)2+ + 3 F- + 2 H+
 MgF2
     MgF2 = Mg+2 + 2 F-
 Cryolite
@@ -345,10 +419,16 @@ CoCl2
     CoCl2 = Co+2 + 2 Cl-
 CoCl2:6H2O
     CoCl2:6H2O = Co+2 + 2 Cl- + 6 H2O
+CrCl3
+    CrCl3 + 2 H2O = Cr(OH)2+ + 3 Cl- + 2 H+
 SnBr2
     SnBr2 + 2 H2O = Sn(OH)2 + 2 H+ + 2 Br-
 Cu2(OH)3Br
     Cu2(OH)3Br + 3 H+ = 2 Cu+2 + 3 H2O + Br-
+CrBr3
+    CrBr3 + 2 H2O = Cr(OH)2+ + 3 Br- + 2 H+
+CrI3
+    CrI3 + 2 H2O = Cr(OH)2+ + 3 I- + 2 H+
 Pb10(OH)6O(CO3)6
     Pb10(OH)6O(CO3)6 + 8 H+ = 10 Pb+2 + 6 CO3-2 + 7 H2O
 CoCO3
@@ -359,6 +439,22 @@ CoSO4
     CoSO4 = Co+2 + SO4-2
 CoSO4:6H2O
     CoSO4:6H2O = Co+2 + SO4-2 + 6 H2O
+Fe2(SO4)3
+    Fe2(SO4)3 = 2 Fe+3 + 3 SO4-2
+PbCrO4
+    PbCrO4 = Pb+2 + CrO4-2
+CuCrO4
+    CuCrO4 = Cu+2 + CrO4-2
+Ag2CrO4
+    Ag2CrO4 = 2 Ag+ + CrO4-2
+MgCrO4
+    MgCrO4 = CrO4-2 + Mg+2
+CaCrO4
+    CaCrO4 = Ca+2 + CrO4-2
+SrCrO4
+    SrCrO4 = Sr+2 + CrO4-2
+BaCrO4
+    BaCrO4 = Ba+2 + CrO4-2
 CoHPO4
     CoHPO4 = Co+2 + PO4-3 + H+
 Co3(PO4)2
@@ -381,6 +477,20 @@ BaHPO4
     BaHPO4 = Ba+2 + H+ + PO4-3
 AgIO3
     Ag(Iodate) = Ag+ + Iodate-
+Prussian_blue
+    Fe4(Ferrocyanide)3 = 4 Fe+3 + 3 Ferrocyanide-4
+Cu_hexacyanoferrate_II
+    Cu2(Ferrocyanide) = 2 Cu+2 + Ferrocyanide-4
+Zn_hexacyanoferrate_II
+    Zn2(Ferrocyanide) = 2 Zn+2 + Ferrocyanide-4
+Pb_hexacyanoferrate_II
+    Pb2(Ferrocyanide) = 2 Pb+2 + Ferrocyanide-4
+Cd_hexacyanoferrate_II
+    Cd2(Ferrocyanide) = 2 Cd+2 + Ferrocyanide-4
+Ag_hexacyanoferrate_II
+    Ag4(Ferrocyanide) = 4 Ag+ + Ferrocyanide-4
+Ag_hexacyanoferrate_III
+    Ag3(Ferricyanide) = 3 Ag+ + Ferricyanide-3
 Whewellite
     Ca(Oxalate):H2O = Ca+2 + Oxalate-2 + H2O
 Copper_oxalate
