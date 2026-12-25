@@ -40,7 +40,7 @@ fn iodide_holds_the_iodine_in_the_water() {
         "add v1 I2 0.0002mol",
         "add v1 hexane 20mL",
     ]);
-    let up = |bench: &Bench| layers::upper_moles(&bench.vessels[0], "I2");
+    let up = |bench: &Bench| layers::organic_moles(&bench.vessels[0], "I2");
     // K_D 26 over 20 mL against 50 mL of water: 91 % goes up. The 0.1 mol/L of
     // iodide holds about 70 times what stays free, and most of it stays.
     assert!((up(&plain) / 2e-4 - 0.912).abs() < 0.01, "{}", up(&plain));

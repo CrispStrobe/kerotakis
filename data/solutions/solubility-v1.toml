@@ -664,9 +664,8 @@ moles_per_kg = [[0, 5.8], [15, 6.5]]
 source = "ict-1928-4"
 
 [[salt]]
-# The crystals hold 18 H2O; on the shelf there is only the dry salt.
 dissolves = "Al2(SO4)3"
-crystal = "Al2(SO4)3"
+crystal = "Al2(SO4)3·18H2O"
 ions = [["Al+3", 2], ["SO4-2", 3]]
 moles_per_kg = [[0, 0.92], [10, 0.98], [20, 1.06], [30, 1.18], [40, 1.34], [50, 1.52], [60, 1.73], [100, 2.60]]
 source = "ict-1928-4"

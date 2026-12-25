@@ -7,6 +7,30 @@
 Older checkpoints (2026-10-27/28 delivery, release acceptance, snapshot cleanup, earlier coverage
 counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-moved-2026-11-12).
 
+## Two liquids in one beaker, and the end of dissolving (2026-12-25)
+
+- **Layers**: any of 32 liquids that do not mix with water makes a layer of its
+  own, where only hexane did. Three measured facts decide: how much of it water
+  takes up, how much water it takes up, and how much ethanol makes one liquid
+  of both. The denser one lies below, so chloroform, dichloromethane and
+  bromine come out of the stopcock first, and aniline sinks in water and floats
+  on brine. Little ether dissolves; more of it makes a layer.
+- **Solutes between them** go by measured coefficients: iodine (violet below)
+  and caffeine into chloroform, acetic acid into ether, and what the group
+  model can spell into the other alkanes, cyclohexane and benzene. Where
+  nothing is on file the beaker says so and counts it as dissolved in water.
+- Two layers becoming one is an event of its own (`layers_united`).
+- **Boiling together**: two or more volatile liquids in an open vessel boil at
+  one temperature, below that of either where they do not mix (toluene and water
+  at 85 °C), and it climbs as the more volatile one leaves. Checked against
+  eleven of Lecat's mixtures with water that the model had not seen: 1.1 K off
+  on average, 2.6 K at worst.
+- Hartshorn in hot water dissolves and loses its gases from the solution. Only
+  dry it goes straight to gas.
+- **An end to dissolving** for 14 more salts, and for all bulk reagents at other
+  temperatures than 20 °C, carried there by their heat of dissolving.
+- Values, sources and limits: `docs/constants-checked-20261223.md`.
+
 ## The 1.0.1 app and the open branches taken in (2026-12-24)
 
 - The app of the 1.0.1 release is merged: campus, periodic table, journal,
@@ -35,7 +59,7 @@ counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-
   having seen them (`bulk_solubility.rs`).
 - The acceptance corpus runs on a local binary:
   `python3 tools/acceptance_corpus.py local --binary B --out DIR`. 128 of its
-  145 cases hold. Its expectations are unchanged; some that fail give less heat
+  145 cases held on 2026-12-24, 129 a day later. Its expectations are unchanged; some that fail give less heat
   than a real crucible needs, and others mark open gaps.
 
 ## Simulated foam, gas and flame on the bench (2026-12-23)

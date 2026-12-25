@@ -4502,7 +4502,8 @@ pub fn advance_network_thermally_coupled<'a>(
         from = to;
     }
     if let Some((moles, boiling_k)) = report.steam {
-        crate::solve::book_open_steam(vessel, Moles(moles), boiling_k, events);
+        let raised = boiling_k - crate::states::WATER_BOILING_K;
+        crate::solve::book_open_steam(vessel, Moles(moles), boiling_k, raised, events);
     }
     Ok(ThermalIntegrationReport {
         extents: report.extents,

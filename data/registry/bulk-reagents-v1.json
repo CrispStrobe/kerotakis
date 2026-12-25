@@ -3851,6 +3851,50 @@
    "database_phases": []
   },
   {
+   "key": "Al2(SO4)3·18H2O",
+   "name": "aluminium sulfate octadecahydrate",
+   "name_de": "Aluminiumsulfat-Octadecahydrat",
+   "name_fr": "sulfate d'aluminium octadécahydraté",
+   "formula": "Al2(SO4)3·18H2O",
+   "phase": "solid",
+   "molar_mass": 666.402,
+   "density": 1.69,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -8878.9,
+   "melting_k": 359.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   },
+   "database_phases": []
+  },
+  {
    "key": "Al(NO3)3·9H2O",
    "name": "aluminium nitrate nonahydrate",
    "name_de": "Aluminiumnitrat-Nonahydrat",

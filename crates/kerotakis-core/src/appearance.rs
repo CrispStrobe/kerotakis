@@ -796,7 +796,10 @@ pub(crate) fn colour_word(c: &Colour, solid: bool) -> &'static str {
         // of every textbook: from its measured spectrum it stands at 187
         // however thin it is, and moves on towards 210 as it deepens.
         h if h < if solid { 190.0 } else { 185.0 } => "blue-green",
-        h if h < 250.0 => "blue",
+        // Past 240 there is more red than green in it. In a strong solution
+        // little else than the ends of the spectrum comes through, and that
+        // much red already looks violet: iodine in hexane.
+        h if h < if dark && !solid { 242.0 } else { 250.0 } => "blue",
         _ if saturation < 0.7 => "pink",
         _ if dark => "deep purple",
         _ => "purple",
@@ -1113,23 +1116,32 @@ fn describe(
                 ("clarity".to_string(), Slot::phrase(clarity)),
             ],
         ));
-        // The sentence above is about the water. A layer on it that took a
-        // coloured solute has a colour of its own.
-        if let (Some(pair), Some(above)) = (
+        // The sentence above is about the water. The other layer, where it
+        // took a coloured solute, has a colour of its own.
+        if let (Some(pair), Some(colour)) = (
             crate::layers::layers(vessel),
-            crate::layers::upper_colour(vessel),
+            crate::layers::organic_colour(vessel),
         ) {
-            parts.push(Phrase::new(
-                "look.upper-layer",
-                "the {solvent} layer on top is {colour}",
-                vec![
-                    ("solvent".to_string(), Slot::term("species", pair.upper)),
-                    (
-                        "colour".to_string(),
-                        Slot::term("appearance", colour_word(&above, false)),
-                    ),
-                ],
-            ));
+            let slots = vec![
+                ("solvent".to_string(), Slot::term("species", pair.organic)),
+                (
+                    "colour".to_string(),
+                    Slot::term("appearance", colour_word(&colour, false)),
+                ),
+            ];
+            parts.push(if pair.organic_on_top {
+                Phrase::new(
+                    "look.upper-layer",
+                    "the {solvent} layer on top is {colour}",
+                    slots,
+                )
+            } else {
+                Phrase::new(
+                    "look.lower-layer",
+                    "the {solvent} layer below is {colour}",
+                    slots,
+                )
+            });
         }
     }
     let copper_hexacyanoferrate = vessel.contents.iter().any(|p| {

@@ -60,6 +60,7 @@ const DRAWN_FROM_THE_SCENE: Readonly<Record<string, string>> = {
   browning_changed: "lemon_paper_mark",
   chemiluminescence_observed: "chemiluminescence",
   layers_formed: "layers",
+  layers_united: "layers",
   liquid_colour_changed: "liquid",
   lemon_paper_browned: "lemon_paper_mark",
   lemon_paper_dried: "lemon_paper_mark",

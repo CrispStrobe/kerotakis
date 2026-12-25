@@ -165,24 +165,25 @@ fn acetic_acid_moves_only_as_its_neutral_form_so_ph_decides_the_share() {
 }
 
 #[test]
-fn ethyl_acetate_beyond_its_dissolved_bound_stays_a_named_liquid_owner() {
-    // 0.2 mol (17.6 g) in 100 mL is above the 7 g/100 g bound: a separate
-    // ester layer may exist, so it is named, not silently moved.
+fn ethyl_acetate_beyond_what_water_holds_is_a_layer_to_drain_first() {
+    // 0.2 mol (17.6 g) in 100 mL of water, which holds 8 to 9 g of it: the
+    // ester lies on the water, and nothing is moved before that is drained.
     let mut b = setup(&["add v1 water 100mL", "add v1 ethanol 0.001mol", "new"]);
     b.vessels[0].deposit(SpeciesId::new("ethyl_acetate"), Moles(0.2), Phase::Liquid);
     let events = step(&mut b, "extract v1 v2 hexane 20mL");
     assert!(split(&events, "ethyl_acetate").is_none());
-    assert!(split(&events, "ethanol").is_some());
-    let named = refusal(&events, "not-modeled.extraction-without-coefficient");
-    assert!(named.render(i18n::Locale::EN).contains("ethyl_acetate"));
-    assert_localised(named);
-    assert_eq!(
-        b.vessel(VesselId(1))
+    assert!(split(&events, "ethanol").is_none());
+    assert_localised(refusal(
+        &events,
+        "not-modeled.staged-extraction-needs-fresh-aqueous",
+    ));
+    for key in ["ethyl_acetate", "ethanol", "hexane"] {
+        let moved = b
+            .vessel(VesselId(1))
             .unwrap()
-            .moles_of(&SpeciesId::new("ethyl_acetate"))
-            .0,
-        0.0
-    );
+            .moles_of(&SpeciesId::new(key));
+        assert_eq!(moved.0, 0.0, "{key}");
+    }
 }
 
 #[test]

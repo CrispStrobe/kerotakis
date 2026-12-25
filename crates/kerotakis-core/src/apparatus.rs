@@ -352,6 +352,30 @@ pub const PARTITION_COEFFICIENTS: &[PartitionCoefficient] = &[PartitionCoefficie
     // K by 4 % over 15 K.
     temperature_tolerance_k: 15.0,
     source: "K = 26.0 (molar, [I2]hexane/[I2]water, 25 °C), DERIVED as the ratio of saturation concentrations, which equals the partition coefficient up to the negligible mutual solubility of hexane and water: I2 mole fraction 0.00456 in n-hexane (molar volume 131.6 cm3/mol) -> 0.0347 M, Hildebrand & Scott, The Solubility of Nonelectrolytes, 3rd ed. (1950), p. 274, Table 1 'Iodine Solutions, 25°C' (as read from archive.org solubilityofnone0000joel); aqueous solubility 0.3393 g/L (1.334e-3 M) at 25 °C: Hartley & Campbell, J. Chem. Soc. Trans. 93 (1908) 741-745, doi:10.1039/CT9089300741. The same ratio for CCl4 gives 88.5 against Jakowkin's measured 89.6 (Z. physik. Chem. 18 (1895) 585, as tabulated by Hildebrand & Scott p. 208), which checks the method; the earlier K = 85 cited an exam question and was the CCl4 value. Neither source gives a temperature model",
+}, PartitionCoefficient {
+    solute: "I2",
+    organic_solvent: "chloroform",
+    aqueous_solvent: "water",
+    k_organic_over_aqueous: 130.0,
+    reference_temperature_k: 298.15,
+    temperature_tolerance_k: 10.0,
+    source: "K = 130 (molar, 25 °C), the mean of four pairs from 0.034 to 0.34 mol/L in the chloroform, 126 to 135: Herz & Kurzer (1910), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 333, https://archive.org/details/2ndsolubilitieso00seiduoft",
+}, PartitionCoefficient {
+    solute: "caffeine",
+    organic_solvent: "chloroform",
+    aqueous_solvent: "water",
+    k_organic_over_aqueous: 21.1,
+    reference_temperature_k: 293.15,
+    temperature_tolerance_k: 10.0,
+    source: "K = 21.1 (equal volumes, room temperature), the mean of three ratios of 0.0456 to 0.0492 in the water: Marden (1914), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 187, https://archive.org/details/2ndsolubilitieso00seiduoft",
+}, PartitionCoefficient {
+    solute: "CH3COOH",
+    organic_solvent: "diethyl_ether",
+    aqueous_solvent: "water",
+    k_organic_over_aqueous: 0.55,
+    reference_temperature_k: 291.15,
+    temperature_tolerance_k: 10.0,
+    source: "K = 0.55 (g per 100 mL, 18 °C, 0.37 g in the water; 0.57 at 13 °C, 0.51 at 27 °C, and 0.62 at twice the strength): de Kolossovsky (1911), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 13, https://archive.org/details/2ndsolubilitieso00seiduoft",
 }];
 
 /// A partitioning solute that also forms a 1:1 complex `S + L ⇌ SL` that

@@ -652,10 +652,17 @@ fn standing_partition(vessel: &Vessel) -> Vec<ScenePartition> {
     let Some(pair) = crate::layers::layers(vessel) else {
         return Vec::new();
     };
+    let on_top = |organic: f64, aqueous: f64| {
+        if pair.organic_on_top {
+            (organic, aqueous)
+        } else {
+            (aqueous, organic)
+        }
+    };
     let mut solutes = std::collections::BTreeMap::<String, f64>::new();
     for portion in &vessel.contents {
-        if portion.species.0 == pair.lower
-            || portion.species.0 == pair.upper
+        if portion.species.0 == "water"
+            || pair.is_organic(&portion.species.0)
             || !matches!(portion.phase, Phase::Aqueous | Phase::Liquid)
         {
             continue;
@@ -673,14 +680,15 @@ fn standing_partition(vessel: &Vessel) -> Vec<ScenePartition> {
             )
             .ok()
             .flatten()?;
+            let (upper_moles, lower_moles) = on_top(share.organic_moles, share.aqueous_moles);
             Some(ScenePartition {
                 species,
-                lower_solvent: pair.lower.to_string(),
-                upper_solvent: pair.upper.to_string(),
+                lower_solvent: pair.lower().to_string(),
+                upper_solvent: pair.upper().to_string(),
                 total_moles,
-                lower_moles: share.lower_moles,
-                upper_moles: share.upper_moles,
-                fraction_lower: share.fraction_lower(),
+                lower_moles,
+                upper_moles,
+                fraction_lower: share.fraction_lower(&pair),
                 boundary: format!("instant equal-activity equilibrium at the current temperature and layer volumes; neutral dilute solutes only, with no mass-transfer rate, emulsion, interface geometry, ion partition, or concentration-dependent solute interaction; {}", share.prediction.model),
                 provenance: share.prediction.provenance,
             })
@@ -875,45 +883,42 @@ pub fn scene_vessel(v: &Vessel) -> SceneVessel {
     }
 
     // Layers (GUI-058): the engine's computed phase split, made drawable.
-    let mut layers = match (&liquid, crate::solve::layered_pair(v)) {
-        (Some(l), Some((upper_key, lower_key))) => {
-            let upper_data = species::lookup(&crate::SpeciesId::new(upper_key));
-            let upper_vol: f64 = v
-                .contents
-                .iter()
-                .filter(|p| p.phase == Phase::Liquid && p.species.0 == upper_key)
-                .filter_map(|p| upper_data.map(|d| d.liters_from_moles(p.moles).0))
-                .sum();
-            let upper_colour = crate::layers::upper_colour(v)
-                .or_else(|| upper_data.and_then(|d| d.colour))
+    let mut layers = match (&liquid, crate::layers::layers(v)) {
+        (Some(l), Some(pair)) => {
+            let name = |key: &str| {
+                species::lookup_key(key).map_or_else(|| key.to_string(), |d| d.name.to_string())
+            };
+            let colour = crate::layers::organic_colour(v)
+                .or_else(|| species::lookup_key(pair.organic).and_then(|d| d.colour))
                 .unwrap_or(Colour {
                     r: 235,
                     g: 238,
                     b: 240,
                     strength: 0.0,
                 });
-            vec![
-                // Bottom: the aqueous layer wears the solution's own
-                // observed colour; its volume is what the organic left.
+            // The aqueous layer wears the solution's own observed colour; its
+            // volume is what the organic one left.
+            let mut both = vec![
                 SceneLayer {
-                    species: lower_key.to_string(),
-                    name: species::lookup(&crate::SpeciesId::new(lower_key))
-                        .map(|d| d.name.to_string())
-                        .unwrap_or_else(|| lower_key.to_string()),
-                    volume_l: resolved_volume_l - upper_vol,
+                    species: "water".to_string(),
+                    name: name("water"),
+                    volume_l: resolved_volume_l - pair.organic_l,
                     srgb: l.srgb,
                     colour_word: l.colour_word.clone(),
                 },
                 SceneLayer {
-                    species: upper_key.to_string(),
-                    name: upper_data
-                        .map(|d| d.name.to_string())
-                        .unwrap_or_else(|| upper_key.to_string()),
-                    volume_l: upper_vol,
-                    srgb: [upper_colour.r, upper_colour.g, upper_colour.b],
-                    colour_word: colour_word(&upper_colour, false).to_string(),
+                    species: pair.organic.to_string(),
+                    name: name(pair.organic),
+                    volume_l: pair.organic_l,
+                    srgb: [colour.r, colour.g, colour.b],
+                    colour_word: colour_word(&colour, false).to_string(),
                 },
-            ]
+            ];
+            // From the bottom up.
+            if !pair.organic_on_top {
+                both.reverse();
+            }
+            both
         }
         (Some(l), None) if resolved_volume_l > 0.0 => vec![SceneLayer {
             species: "solution".to_string(),

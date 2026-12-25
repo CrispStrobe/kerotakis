@@ -2589,7 +2589,7 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
             ),
             _ => locale.fill(
                 "event.partitioned.lv3",
-                "{vessel}: {species} partitioned at K from UNIFAC γ∞ ratio; fraction in lower layer {fraction_lower} (equal-activity split over the layer sizes)",
+                "{vessel}: {species} partitioned by its distribution coefficient; fraction in lower layer {fraction_lower} (equal-activity split over the layer sizes)",
                 &[("vessel", &vessel.to_string()), ("species", &species.0.to_string()), ("fraction_lower", &locale.number(format!("{:.4}", fraction_lower)))],
             ),
         },
@@ -3223,12 +3223,29 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
             ),
             2 => locale.fill(
                 "event.layers-formed.lv2",
-                "{vessel}: two layers — {species} floating on {species2}; mixing them would raise the Gibbs energy, so they split",
+                "{vessel}: two layers — {species} floating on {species2}; neither takes up more than a little of the other",
                 &[("vessel", &vessel.to_string()), ("species", species_name(locale, upper)), ("species2", species_name(locale, lower))],
             ),
             _ => locale.fill(
                 "event.layers-formed.lv3",
-                "{vessel}: liquid–liquid split (UNIFAC LLE, common-tangent construction). The split and the layer order are robust; the trace mutual solubilities are upper bounds — VLE-fitted UNIFAC parameters underestimate alkane–water γ∞ — and are deliberately not reported",
+                "{vessel}: liquid–liquid split. There is more of each liquid than the other takes up by their measured mutual solubilities, and too little of a third one, such as ethanol, to bring them together. The denser layer lies below",
+                &[("vessel", &vessel.to_string())],
+            ),
+        },
+        Event::LayersUnited { vessel, upper, lower } => match register.level() {
+            1 => locale.fill(
+                "event.layers-united.lv1",
+                "The two layers in {vessel} become one liquid.",
+                &[("vessel", &vessel.to_string())],
+            ),
+            2 => locale.fill(
+                "event.layers-united.lv2",
+                "{vessel}: the two layers become one — {species} and {species2} are now one solution",
+                &[("vessel", &vessel.to_string()), ("species", species_name(locale, upper)), ("species2", species_name(locale, lower))],
+            ),
+            _ => locale.fill(
+                "event.layers-united.lv3",
+                "{vessel}: one liquid phase — either one liquid now takes up all of the other, or there is enough of a third one that mixes with both",
                 &[("vessel", &vessel.to_string())],
             ),
         },

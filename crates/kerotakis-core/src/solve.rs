@@ -1065,31 +1065,7 @@ pub fn layered_pair(vessel: &Vessel) -> Option<(&'static str, &'static str)> {
 pub fn try_layered_pair(
     vessel: &Vessel,
 ) -> Result<Option<(&'static str, &'static str)>, kerotakis_thermo::unifac::UnifacError> {
-    const LLE_PAIRS: &[(&str, &str)] = &[
-        // (upper by density, lower)
-        ("hexane", "water"),
-    ];
-    for (upper, lower) in LLE_PAIRS {
-        let moles_of = |key: &str| -> f64 {
-            vessel
-                .contents
-                .iter()
-                .filter(|p| p.species.0 == key && p.phase == Phase::Liquid)
-                .map(|p| p.moles.0)
-                .sum()
-        };
-        let a = moles_of(upper);
-        let b = moles_of(lower);
-        if a > crate::OBSERVABLE_MOLES && b > crate::OBSERVABLE_MOLES {
-            let z = a / (a + b);
-            if let kerotakis_thermo::lle::LleResult::TwoPhase { .. } =
-                kerotakis_thermo::lle::try_water_hexane_lle(z, vessel.temperature.0)?
-            {
-                return Ok(Some((upper, lower)));
-            }
-        }
-    }
-    Ok(None)
+    Ok(crate::layers::try_layers(vessel)?.map(|pair| (pair.upper(), pair.lower())))
 }
 
 impl Equilibrator for MixingEquilibrator {
@@ -1130,7 +1106,24 @@ impl Equilibrator for MixingEquilibrator {
                 return Ok(events);
             }
         };
-        if let Some((upper, lower)) = pair {
+        let told = std::mem::replace(&mut vessel.layers_said, pair);
+        let still_there = |key: &str| {
+            vessel
+                .contents
+                .iter()
+                .any(|p| p.phase == Phase::Liquid && p.species.0 == key && p.moles.0 > 1e-6)
+        };
+        if let (Some((upper, lower)), None) = (told, pair) {
+            // A layer that was drained or boiled off has not mixed.
+            if still_there(upper) && still_there(lower) {
+                events.push(Event::LayersUnited {
+                    vessel: vessel.id,
+                    upper: SpeciesId::new(upper),
+                    lower: SpeciesId::new(lower),
+                });
+            }
+        }
+        if let Some((upper, lower)) = pair.filter(|_| told != pair) {
             events.push(Event::LayersFormed {
                 vessel: vessel.id,
                 upper: SpeciesId::new(upper),
@@ -2519,11 +2512,13 @@ pub(crate) fn open_water_boils_at(vessel: &Vessel) -> Option<f64> {
     (t.within_model_range() && t.boiling_k.is_finite()).then_some(t.boiling_k)
 }
 
-/// Say that `moles` of water have boiled out of an open vessel. The water and its latent heat are already booked.
+/// Say that `moles` of water have boiled out of an open vessel, `raised` K above the boiling point of pure water for
+/// what is dissolved in it. The water and its latent heat are already booked.
 pub(crate) fn book_open_steam(
     vessel: &mut Vessel,
     moles: Moles,
     boiling_k: f64,
+    raised: f64,
     events: &mut Vec<Event>,
 ) {
     if moles.0 <= crate::OBSERVABLE_MOLES {
@@ -2541,7 +2536,7 @@ pub(crate) fn book_open_steam(
         Phase::Liquid,
         Phase::Gas,
         Kelvin(boiling_k),
-        boiling_k - crate::states::WATER_BOILING_K,
+        raised,
         moles,
     ));
     if let Some(ph) = vessel.solution.as_ref().map(|s| s.ph) {

@@ -1954,6 +1954,9 @@ pub struct Vessel {
     /// its neighbours above; the share itself is computed ([`crate::layers`]).
     #[serde(skip)]
     pub layer_shares_said: Vec<(SpeciesId, Option<f64>)>,
+    /// The two layers as last told, upper and lower. Narration as well.
+    #[serde(skip)]
+    pub layers_said: Option<(&'static str, &'static str)>,
     /// The activity model's stated range, when the last aqueous
     /// characterisation lay outside it (a binary electrolyte past the
     /// molality its Pitzer parameters were fitted to).
@@ -2018,6 +2021,7 @@ impl Vessel {
             aqueous_routing_said: None,
             honesty_said: Vec::new(),
             layer_shares_said: Vec::new(),
+            layers_said: None,
             activity_range_refusal: None,
             amylase_inactive_moles: None,
             starch_gelatinised_moles: None,

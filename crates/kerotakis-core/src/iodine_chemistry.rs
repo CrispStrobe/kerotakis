@@ -211,19 +211,19 @@ fn settled(vessel: &Vessel, iodine: f64, iodide: f64) -> TriiodideSplit {
     }
 }
 
-/// The volume the triiodide equilibrium settles in: the solvents without a
-/// layer floating on the water.
+/// The volume the triiodide equilibrium settles in: the solvents without the
+/// organic layer.
 fn water_litres(vessel: &Vessel) -> f64 {
     let all = vessel.solvent_volume().0;
-    let floating = crate::layers::layers(vessel).map_or(0.0, |pair| pair.upper_l);
-    (all - floating).max(1e-9)
+    let organic = crate::layers::layers(vessel).map_or(0.0, |pair| pair.organic_l);
+    (all - organic).max(1e-9)
 }
 
 /// Dissolved-iodine capacity (mol) in iodide solution, from the pure-water
 /// capacity `pure` (mol) in `water_litres`: at saturation free I2 is at its
 /// pure-water solubility S0, and I3⁻ adds K·S0·[I⁻]free with
 /// [I⁻]free = I_total / (1 + K·S0). Without iodide this is `pure` exactly. A
-/// liquid layer on the water adds what it holds beside saturated water.
+/// organic layer adds what it holds beside saturated water.
 pub fn enhanced_capacity(vessel: &Vessel, pure: f64, water_litres: f64) -> f64 {
     if water_litres.is_nan() || water_litres <= 0.0 || pure.is_nan() || pure <= 0.0 {
         return pure;
@@ -851,12 +851,12 @@ pub fn iodine_inventory(vessel: &Vessel) -> IodineInventory {
     // the ledger), so the closure below is a real check.
     // Iodine in a liquid layer on the water: molecules, as in a receiver.
     let solvent = if has_water {
-        crate::layers::layers(vessel).map(|pair| SpeciesId::new(pair.upper))
+        crate::layers::layers(vessel).map(|pair| SpeciesId::new(pair.organic))
     } else {
         solvent
     };
     if has_water {
-        nonaqueous_i2 = crate::layers::upper_moles(vessel, IODINE);
+        nonaqueous_i2 = crate::layers::organic_moles(vessel, IODINE);
     }
     let split_pooled = 2.0 * parts.iodine + 3.0 * parts.triiodide + parts.iodide + 3.0 * complex;
     let other_atoms: f64 = other.iter().map(|o| o.iodine_atoms_mol).sum();
