@@ -47,6 +47,8 @@ fn element_total(bench: &Bench, element: &str) -> f64 {
     let contribution: &[(&str, &[(&str, f64)])] = &[
         ("NaCl", &[("Na", 1.0), ("Cl", 1.0)]),
         ("AgNO3", &[("Ag", 1.0), ("N", 1.0)]),
+        // Comes out past its solubility, 10.7 mol/kg at 25 C.
+        ("NaNO3", &[("Na", 1.0), ("N", 1.0)]),
         ("AgCl", &[("Ag", 1.0), ("Cl", 1.0)]),
         // Sweep D (2026-12-02): silver oxide is a registry solid now, so
         // a bare silver cation can be booked as Ag2O.

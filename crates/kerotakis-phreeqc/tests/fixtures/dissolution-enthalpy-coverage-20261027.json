@@ -16,7 +16,7 @@
   },
   "Ag2CO3": {
     "minteq.v4": "routed",
-    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "pitzer": "routed",
     "wateq4f": "routed"
   },
   "Ag2CrO4": {
@@ -26,7 +26,7 @@
   },
   "Ag2O": {
     "minteq.v4": "reference:minteq.v4:Ag2O",
-    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "pitzer": "reference:pitzer:Ag2O",
     "wateq4f": "reference:wateq4f:Ag2O"
   },
   "Ag3PO4": {
@@ -36,27 +36,27 @@
   },
   "AgBr": {
     "minteq.v4": "routed",
-    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "pitzer": "routed",
     "wateq4f": "routed"
   },
   "AgCl": {
     "minteq.v4": "curated",
-    "pitzer": "refused: a dissociation product the routed database does not define",
+    "pitzer": "curated",
     "wateq4f": "curated"
   },
   "AgI": {
     "minteq.v4": "routed",
-    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "pitzer": "routed",
     "wateq4f": "routed"
   },
   "AgIO3": {
     "minteq.v4": "curated",
-    "pitzer": "refused: a dissociation product the routed database does not define",
+    "pitzer": "curated",
     "wateq4f": "refused: a dissociation product the routed database does not define"
   },
   "AgNO3": {
     "minteq.v4": "curated",
-    "pitzer": "refused: a dissociation product the routed database does not define",
+    "pitzer": "curated",
     "wateq4f": "curated"
   },
   "Al": {
@@ -66,17 +66,17 @@
   },
   "Al(OH)3": {
     "minteq.v4": "reference:minteq.v4:Gibbsite",
-    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "pitzer": "reference:pitzer:Gibbsite",
     "wateq4f": "reference:wateq4f:Gibbsite"
   },
   "Al2(SO4)3": {
     "minteq.v4": "curated",
-    "pitzer": "refused: a dissociation product the routed database does not define",
+    "pitzer": "curated",
     "wateq4f": "curated"
   },
   "Al2O3": {
     "minteq.v4": "hydration:minteq.v4:Al(OH)3",
-    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "pitzer": "hydration:minteq.v4:Al(OH)3",
     "wateq4f": "hydration:minteq.v4:Al(OH)3"
   },
   "Ba(OH)2": {
@@ -86,7 +86,7 @@
   },
   "BaCO3": {
     "minteq.v4": "routed",
-    "pitzer": "reference:wateq4f:Witherite",
+    "pitzer": "routed",
     "wateq4f": "routed"
   },
   "BaCl2": {
@@ -131,7 +131,7 @@
   },
   "Ca3(PO4)2": {
     "minteq.v4": "routed",
-    "pitzer": "reference:minteq.v4:Ca3(PO4)2(beta)",
+    "pitzer": "routed",
     "wateq4f": "reference:minteq.v4:Ca3(PO4)2(beta)"
   },
   "CaCO3": {
@@ -151,12 +151,12 @@
   },
   "Co(NO3)2": {
     "minteq.v4": "curated",
-    "pitzer": "refused: a dissociation product the routed database does not define",
+    "pitzer": "curated",
     "wateq4f": "refused: a dissociation product the routed database does not define"
   },
   "CoCl2": {
     "minteq.v4": "curated",
-    "pitzer": "refused: a dissociation product the routed database does not define",
+    "pitzer": "curated",
     "wateq4f": "refused: a dissociation product the routed database does not define"
   },
   "Cu": {
@@ -166,17 +166,17 @@
   },
   "Cu(NO3)2": {
     "minteq.v4": "formation",
-    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "pitzer": "formation",
     "wateq4f": "formation"
   },
   "Cu(OH)2": {
     "minteq.v4": "reference:minteq.v4:Cu(OH)2",
-    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "pitzer": "reference:pitzer:Cu(OH)2",
     "wateq4f": "reference:wateq4f:Cu(OH)2"
   },
   "Cu2(OH)2CO3": {
     "minteq.v4": "reference:minteq.v4:Malachite",
-    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "pitzer": "reference:pitzer:Malachite",
     "wateq4f": "reference:wateq4f:Malachite"
   },
   "Cu2Fe(CN)6": {
@@ -196,12 +196,12 @@
   },
   "CuCl2": {
     "minteq.v4": "curated",
-    "pitzer": "refused: a dissociation product the routed database does not define",
+    "pitzer": "curated",
     "wateq4f": "curated"
   },
   "CuO": {
     "minteq.v4": "hydration:wateq4f:Cu(OH)2",
-    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "pitzer": "hydration:wateq4f:Cu(OH)2",
     "wateq4f": "hydration:wateq4f:Cu(OH)2"
   },
   "CuS": {
@@ -211,7 +211,7 @@
   },
   "CuSO4": {
     "minteq.v4": "curated",
-    "pitzer": "refused: a dissociation product the routed database does not define",
+    "pitzer": "curated",
     "wateq4f": "curated"
   },
   "Fe": {
@@ -481,7 +481,7 @@
   },
   "Ni(OH)2": {
     "minteq.v4": "reference:minteq.v4:Ni(OH)2",
-    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "pitzer": "reference:pitzer:Ni(OH)2",
     "wateq4f": "reference:wateq4f:Ni(OH)2"
   },
   "PE": {
@@ -516,12 +516,12 @@
   },
   "Pb(NO3)2": {
     "minteq.v4": "curated",
-    "pitzer": "refused: a dissociation product the routed database does not define",
+    "pitzer": "curated",
     "wateq4f": "curated"
   },
   "PbCO3": {
     "minteq.v4": "routed",
-    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "pitzer": "routed",
     "wateq4f": "routed"
   },
   "PbCrO4": {
@@ -531,12 +531,12 @@
   },
   "PbI2": {
     "minteq.v4": "routed",
-    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "pitzer": "routed",
     "wateq4f": "routed"
   },
   "PbO": {
     "minteq.v4": "reference:minteq.v4:Litharge",
-    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "pitzer": "reference:pitzer:Litharge",
     "wateq4f": "reference:wateq4f:Litharge"
   },
   "PbS": {
@@ -546,7 +546,7 @@
   },
   "PbSO4": {
     "minteq.v4": "routed",
-    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "pitzer": "routed",
     "wateq4f": "routed"
   },
   "Prussian_blue": {
@@ -571,7 +571,7 @@
   },
   "Zn(OH)2": {
     "minteq.v4": "reference:minteq.v4:Zn(OH)2(epsilon)",
-    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "pitzer": "reference:pitzer:Zn(OH)2-e",
     "wateq4f": "reference:wateq4f:Zn(OH)2-e"
   },
   "Zn2Fe(CN)6": {
@@ -581,12 +581,12 @@
   },
   "ZnCO3": {
     "minteq.v4": "routed",
-    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "pitzer": "routed",
     "wateq4f": "routed"
   },
   "ZnO": {
     "minteq.v4": "hydration:wateq4f:Zn(OH)2",
-    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "pitzer": "hydration:wateq4f:Zn(OH)2",
     "wateq4f": "hydration:wateq4f:Zn(OH)2"
   },
   "ZnS": {
@@ -596,7 +596,7 @@
   },
   "ZnSO4": {
     "minteq.v4": "curated",
-    "pitzer": "refused: a dissociation product the routed database does not define",
+    "pitzer": "curated",
     "wateq4f": "curated"
   },
   "activated_charcoal": {
@@ -616,7 +616,7 @@
   },
   "atacamite": {
     "minteq.v4": "reference:minteq.v4:Atacamite",
-    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "pitzer": "reference:pitzer:Atacamite",
     "wateq4f": "reference:wateq4f:Atacamite"
   },
   "bischofite": {
@@ -626,7 +626,7 @@
   },
   "brochantite": {
     "minteq.v4": "reference:minteq.v4:Brochantite",
-    "pitzer": "refused: the reviewed phase states no 25 C dissolution enthalpy",
+    "pitzer": "reference:minteq.v4:Brochantite",
     "wateq4f": "reference:minteq.v4:Brochantite"
   },
   "casein": {
@@ -641,7 +641,7 @@
   },
   "chalcanthite": {
     "minteq.v4": "reference:minteq.v4:Chalcanthite",
-    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "pitzer": "reference:pitzer:Chalcanthite",
     "wateq4f": "reference:wateq4f:Chalcanthite"
   },
   "chlorophyll": {
@@ -656,7 +656,7 @@
   },
   "cobalt_nitrate_hexahydrate": {
     "minteq.v4": "formation",
-    "pitzer": "refused: no vendored USGS database writes a dissolution reaction for this solid",
+    "pitzer": "formation",
     "wateq4f": "refused: no vendored USGS database writes a dissolution reaction for this solid"
   },
   "dehydroascorbic_acid": {
@@ -711,7 +711,7 @@
   },
   "hydroxylapatite": {
     "minteq.v4": "reference:wateq4f:Hydroxyapatite",
-    "pitzer": "reference:wateq4f:Hydroxyapatite",
+    "pitzer": "reference:pitzer:Hydroxyapatite",
     "wateq4f": "reference:wateq4f:Hydroxyapatite"
   },
   "lactose": {
@@ -721,7 +721,7 @@
   },
   "langite": {
     "minteq.v4": "reference:minteq.v4:Langite",
-    "pitzer": "refused: a reaction species is not defined on the routed database",
+    "pitzer": "reference:pitzer:Langite",
     "wateq4f": "reference:wateq4f:Langite"
   },
   "luminol": {

@@ -1375,6 +1375,7 @@ pub(crate) fn coalesce_substep_events(scratch: Vec<Event>, events: &mut Vec<Even
             // A melt that sets while it stands lets crystals out all along.
             Event::Precipitated { .. }
             | Event::Dissolved { .. }
+            | Event::Hydrated { .. }
             | Event::MeltedInOwnWater { .. } => {
                 if out.iter_mut().any(|told| adds_up(told, &event)) {
                     continue;
@@ -1461,6 +1462,25 @@ pub(crate) fn adds_up(told: &mut Event, more: &Event) -> bool {
         ) if vessel == there && hydrate == same && remaining == left => {
             formula_units.0 += by.0;
             water.0 += freed.0;
+        }
+        (
+            Event::Hydrated {
+                vessel,
+                anhydrous,
+                hydrate,
+                formula_units,
+                water,
+            },
+            Event::Hydrated {
+                vessel: there,
+                anhydrous: dry,
+                hydrate: same,
+                formula_units: units,
+                water: by,
+            },
+        ) if vessel == there && anhydrous == dry && hydrate == same => {
+            formula_units.0 += units.0;
+            water.0 += by.0;
         }
         _ => return false,
     }

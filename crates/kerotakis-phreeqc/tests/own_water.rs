@@ -173,3 +173,17 @@ fn a_heated_hydrate_is_told_without_the_heat_it_never_had() {
         assert_eq!(said.iter().filter(melted).count(), 1, "{key}");
     }
 }
+
+/// It sets over hours and takes its water back all along: one line, not one
+/// for every few minutes of the wait.
+#[test]
+fn glaubers_salt_that_sets_as_it_stands_says_so_once() {
+    let (_, temperatures, said) = run("add v1 Na2SO4·10H2O 60g
+        heat v1 30kJ
+        wait 3h");
+    let taken_back =
+        |e: &&Event| matches!(e, Event::Hydrated { hydrate, .. } if hydrate.0 == "Na2SO4·10H2O");
+    assert_eq!(said.iter().filter(taken_back).count(), 1, "{said:?}");
+    // Still setting: it holds its melting point for as long as that takes.
+    near(*temperatures.last().unwrap(), 32.0, 0.5, "setting");
+}

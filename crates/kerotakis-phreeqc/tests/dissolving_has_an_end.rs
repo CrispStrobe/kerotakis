@@ -43,9 +43,14 @@ fn fullness(v: &Vessel, salt: &str) -> f64 {
         .map(|p| p.moles.0)
         .sum::<f64>()
         * constants::WATER_MOLAR_MASS_G_PER_MOL;
-    let room = curve
-        .capacity_mol(water_g, v.temperature.0.max(coldest))
-        .unwrap();
+    // Below the curve the salt runs on to its lowest freezing point: silver
+    // nitrate comes to rest at -1.7 C, where water holds less than at 0 C.
+    let room = match solubility::row_for(salt) {
+        Some(row) => row.grams_per_kg_at(v.temperature.0) * water_g / 1000.0 / row.dry_g_per_mol(),
+        None => curve
+            .capacity_mol(water_g, v.temperature.0.max(coldest))
+            .unwrap(),
+    };
     crystallisation::dissolved_moles(v, curve) / room
 }
 

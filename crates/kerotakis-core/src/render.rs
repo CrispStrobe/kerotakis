@@ -247,11 +247,27 @@ pub fn phase_change_verb(from: Phase, to: Phase) -> &'static str {
 ///
 /// `None` is a species the registry does not describe; "new" is the word
 /// English used for it, and it is looked up like any other.
+///
+/// The English sentences bring a noun of their own, so "white crystals" lends
+/// them its "white" only.
 fn appearance_word(appearance: Option<&'static str>, locale: Locale) -> &'static str {
     let english = appearance.unwrap_or("new");
     locale
         .lookup(&format!("appearance.{english}"))
-        .unwrap_or(english)
+        .unwrap_or_else(|| {
+            [" crystals", " powder", " solid", " grains"]
+                .iter()
+                .find_map(|noun| english.strip_suffix(noun))
+                .unwrap_or(english)
+        })
+}
+
+/// "An orange solid", "A white solid". Only the English sentences ask for it.
+fn article(word: &str) -> &'static str {
+    match word.chars().next() {
+        Some('a' | 'e' | 'i' | 'o' | 'u') => "An",
+        _ => "A",
+    }
 }
 
 /// An organic equation with its word-like registry keys (`ethyl_acetate`)
@@ -3543,16 +3559,16 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
                     let colour = appearance_word(data.and_then(|d| d.appearance), locale);
                     locale.fill(
                         "event.precipitated.lv1-dry",
-                        "A {colour} powder is left behind in {vessel} — that's the {name}.",
-                        &[("colour", colour), ("vessel", &vessel.to_string()), ("name", name)],
+                        "{a} {colour} powder is left behind in {vessel} — that's the {name}.",
+                        &[("a", article(colour)), ("colour", colour), ("vessel", &vessel.to_string()), ("name", name)],
                     )
                 }
                 1 => {
                     let colour = appearance_word(data.and_then(|d| d.appearance), locale);
                     locale.fill(
                         "event.precipitated.lv1",
-                        "It went cloudy in {vessel}! A {colour} solid appears at the bottom — that's called a precipitate.",
-                        &[("vessel", &vessel.to_string()), ("colour", colour)],
+                        "It went cloudy in {vessel}! {a} {colour} solid appears at the bottom — that's called a precipitate.",
+                        &[("vessel", &vessel.to_string()), ("a", article(colour)), ("colour", colour)],
                     )
                 }
                 2 if *dry => locale.fill(
@@ -3638,8 +3654,8 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
                     let colour = appearance_word(data.and_then(|d| d.appearance), locale);
                     locale.fill(
                         "event.plated.lv1",
-                        "A {colour} coating of {name} grows on the {host} in {vessel} — the {name} came out of the water onto it.",
-                        &[("colour", colour), ("name", name), ("host", host), ("vessel", &vessel.to_string())],
+                        "{a} {colour} coating of {name} grows on the {host} in {vessel} — the {name} came out of the water onto it.",
+                        &[("a", article(colour)), ("colour", colour), ("name", name), ("host", host), ("vessel", &vessel.to_string())],
                     )
                 }
                 2 => locale.fill(

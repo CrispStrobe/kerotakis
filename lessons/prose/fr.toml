@@ -278,8 +278,9 @@ intro.2 = "Voici la même chose dans un bécher. Le clic, c'est un seul cristal 
 part.1 = "Prépare la solution comme le sachet est préparé : beaucoup de sel dans de l'eau chaude."
 part.2 = "Laisse-la maintenant sur la paillasse jusqu'à ce qu'elle soit aussi fraîche que la pièce, bien au-delà du point où elle aurait dû cristalliser. Dans un vrai sachet, c'est l'état que tu trimballes dans ton manteau tout l'hiver : liquide, froid, et chargé. La paillasse dit de combien la solution a dépassé sa limite, et qu'elle attend."
 part.3 = "Laisse tomber un petit cristal d'acétate de sodium trihydraté, un dixième de gramme. C'est ce que la solution voudrait devenir, et elle a maintenant quelque chose pour commencer. Regarde le thermomètre."
-part.4 = "La plupart des chaufferettes vont plus loin que celle-ci, jusqu'à 58 °C environ, parce qu'elles contiennent moins d'eau à réchauffer avec les cristaux. À 58 °C, cela s'arrête : les cristaux y fondent dans leur propre eau, et c'est aussi comme cela qu'on recharge le sachet, dans une casserole d'eau chaude."
-part.5 = "Compare cela au borax, une leçon plus loin : même idée, une solution qui dépasse sa limite en refroidissant, mais le borax n'attend pas. Ses cristaux démarrent tout seuls."
+part.4 = "Ce bécher est devenu tiède, une chaufferette devient très chaude. Elle contient beaucoup moins d'eau : elle est remplie des cristaux eux-mêmes. Mets-en 50 g dans un deuxième bécher et recharge-le comme une chaufferette dans une casserole d'eau chaude. À 58 °C, les cristaux fondent dans l'eau dont ils sont faits. Laisse ensuite refroidir jusqu'à la température de la pièce."
+part.5 = "Encore un petit cristal. Cette fois le thermomètre monte à 58 °C, et vingt minutes plus tard il y est toujours : tant qu'une partie est liquide, les cristaux qui se forment remplacent la chaleur que la pièce emporte."
+part.6 = "Compare cela au borax, une leçon plus loin : même idée, une solution qui dépasse sa limite en refroidissant, mais le borax n'attend pas. Ses cristaux démarrent tout seuls."
 boundary = "Ce que ceci ne modélise pas : le clic lui-même. Comment un disque métallique plié déclenche le premier cristal, et à quelle vitesse les cristaux traversent le sachet, n'est pas calculé. Ils sont simplement là à la fin de l'étape."
 
 ["hard-water-soap-boundary"]

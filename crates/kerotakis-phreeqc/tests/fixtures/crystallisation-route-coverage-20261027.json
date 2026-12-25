@@ -79,9 +79,9 @@
   {
     "solid": "Ag2CO3",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Ag2CO3",
+    "reason": "PHREEQC phase saturation, delta_h 39.874 kJ/mol; solid priced"
   },
   {
     "solid": "Ag2CrO4",
@@ -121,9 +121,9 @@
   {
     "solid": "Ag2O",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Ag2O",
+    "reason": "PHREEQC phase saturation, delta_h -43.639 kJ/mol; solid priced"
   },
   {
     "solid": "Ag3PO4",
@@ -142,9 +142,9 @@
   {
     "solid": "Ag3PO4",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "solubility-only",
+    "phase": "Ag3PO4",
+    "reason": "the phase states no dissolution enthalpy: its log K does not move with temperature, so crystallisation on cooling is not temperature-resolved"
   },
   {
     "solid": "AgBr",
@@ -163,9 +163,9 @@
   {
     "solid": "AgBr",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Bromyrite",
+    "reason": "PHREEQC phase saturation, delta_h 84.391 kJ/mol; solid priced"
   },
   {
     "solid": "AgCl",
@@ -184,9 +184,9 @@
   {
     "solid": "AgCl",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Cerargyrite",
+    "reason": "PHREEQC phase saturation, delta_h 65.488 kJ/mol; solid priced"
   },
   {
     "solid": "AgI",
@@ -205,9 +205,9 @@
   {
     "solid": "AgI",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Iodyrite",
+    "reason": "PHREEQC phase saturation, delta_h 112.215 kJ/mol; solid priced"
   },
   {
     "solid": "AgIO3",
@@ -226,9 +226,9 @@
   {
     "solid": "AgIO3",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "AgIO3",
+    "reason": "PHREEQC phase saturation, delta_h 55.200 kJ/mol; solid priced"
   },
   {
     "solid": "AgNO3",
@@ -289,9 +289,9 @@
   {
     "solid": "Al(OH)3",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Al(OH)3(a)",
+    "reason": "PHREEQC phase saturation, delta_h -110.876 kJ/mol; solid priced"
   },
   {
     "solid": "Al2(SO4)3",
@@ -332,8 +332,8 @@
     "solid": "Al2O3",
     "route": "pitzer",
     "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "phase": "Al2O3",
+    "reason": "the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model"
   },
   {
     "solid": "Ba(OH)2",
@@ -373,9 +373,9 @@
   {
     "solid": "BaCO3",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Witherite",
+    "reason": "PHREEQC phase saturation, delta_h 2.941 kJ/mol; solid priced"
   },
   {
     "solid": "BaCl2",
@@ -562,9 +562,9 @@
   {
     "solid": "Ca3(PO4)2",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Ca3(PO4)2(beta)",
+    "reason": "PHREEQC phase saturation, delta_h 54.000 kJ/mol; solid priced"
   },
   {
     "solid": "CaCO3",
@@ -667,9 +667,9 @@
   {
     "solid": "CoCl2",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "CoCl2",
+    "reason": "PHREEQC phase saturation, delta_h -79.815 kJ/mol; solid priced"
   },
   {
     "solid": "Cu",
@@ -730,9 +730,9 @@
   {
     "solid": "Cu(OH)2",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Cu(OH)2(fresh)",
+    "reason": "PHREEQC phase saturation, delta_h -63.800 kJ/mol; solid priced"
   },
   {
     "solid": "Cu2(OH)2CO3",
@@ -751,9 +751,9 @@
   {
     "solid": "Cu2(OH)2CO3",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Malachite",
+    "reason": "PHREEQC phase saturation, delta_h -82.676 kJ/mol; solid priced"
   },
   {
     "solid": "Cu2Fe(CN)6",
@@ -835,9 +835,9 @@
   {
     "solid": "CuCl2",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Melanothallite",
+    "reason": "PHREEQC phase saturation, delta_h -51.547 kJ/mol; solid priced"
   },
   {
     "solid": "CuO",
@@ -856,9 +856,9 @@
   {
     "solid": "CuO",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Tenorite",
+    "reason": "PHREEQC phase saturation, delta_h -63.764 kJ/mol; solid priced"
   },
   {
     "solid": "CuS",
@@ -898,9 +898,9 @@
   {
     "solid": "CuSO4",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "CuSO4",
+    "reason": "PHREEQC phase saturation, delta_h -75.898 kJ/mol; solid priced"
   },
   {
     "solid": "Fe",
@@ -940,9 +940,9 @@
   {
     "solid": "Fe(OH)2",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Fe(OH)2",
+    "reason": "PHREEQC phase saturation, delta_h -0.000 kJ/mol; solid priced"
   },
   {
     "solid": "Fe(OH)3",
@@ -2032,9 +2032,9 @@
   {
     "solid": "Ni(OH)2",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Ni(OH)2",
+    "reason": "PHREEQC phase saturation, delta_h -95.960 kJ/mol; solid priced"
   },
   {
     "solid": "PE",
@@ -2221,9 +2221,9 @@
   {
     "solid": "PbCO3",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Cerussite",
+    "reason": "PHREEQC phase saturation, delta_h 20.334 kJ/mol; solid priced"
   },
   {
     "solid": "PbCrO4",
@@ -2263,9 +2263,9 @@
   {
     "solid": "PbI2",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "PbI2",
+    "reason": "PHREEQC phase saturation, delta_h 63.429 kJ/mol; solid priced"
   },
   {
     "solid": "PbO",
@@ -2284,9 +2284,9 @@
   {
     "solid": "PbO",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Litharge",
+    "reason": "PHREEQC phase saturation, delta_h -68.534 kJ/mol; solid priced"
   },
   {
     "solid": "PbS",
@@ -2326,9 +2326,9 @@
   {
     "solid": "PbSO4",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Anglesite",
+    "reason": "PHREEQC phase saturation, delta_h 8.996 kJ/mol; solid priced"
   },
   {
     "solid": "Prussian_blue",
@@ -2431,9 +2431,9 @@
   {
     "solid": "Zn(OH)2",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Zn(OH)2-a",
+    "reason": "PHREEQC phase saturation, delta_h -80.600 kJ/mol; solid priced"
   },
   {
     "solid": "Zn2Fe(CN)6",
@@ -2473,9 +2473,9 @@
   {
     "solid": "ZnCO3",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Smithsonite",
+    "reason": "PHREEQC phase saturation, delta_h -18.242 kJ/mol; solid priced"
   },
   {
     "solid": "ZnO",
@@ -2494,9 +2494,9 @@
   {
     "solid": "ZnO",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Zincite(c)",
+    "reason": "PHREEQC phase saturation, delta_h -91.462 kJ/mol; solid priced"
   },
   {
     "solid": "ZnS",
@@ -2536,9 +2536,9 @@
   {
     "solid": "ZnSO4",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Zincosite",
+    "reason": "PHREEQC phase saturation, delta_h -80.333 kJ/mol; solid priced"
   },
   {
     "solid": "activated_charcoal",
@@ -2578,9 +2578,9 @@
   {
     "solid": "antlerite",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "solubility-only",
+    "phase": "Antlerite",
+    "reason": "the phase states no dissolution enthalpy: its log K does not move with temperature, so crystallisation on cooling is not temperature-resolved"
   },
   {
     "solid": "ascorbic_acid",
@@ -2620,9 +2620,9 @@
   {
     "solid": "atacamite",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Atacamite",
+    "reason": "PHREEQC phase saturation, delta_h -78.199 kJ/mol; solid priced"
   },
   {
     "solid": "bassanite",
@@ -2683,9 +2683,9 @@
   {
     "solid": "brochantite",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "solubility-only",
+    "phase": "Brochantite",
+    "reason": "the phase states no dissolution enthalpy: its log K does not move with temperature, so crystallisation on cooling is not temperature-resolved"
   },
   {
     "solid": "casein",
@@ -2746,9 +2746,9 @@
   {
     "solid": "chalcanthite",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Chalcanthite",
+    "reason": "PHREEQC phase saturation, delta_h 6.025 kJ/mol; solid priced"
   },
   {
     "solid": "chlorophyll",
@@ -3040,9 +3040,9 @@
   {
     "solid": "hydroxylapatite",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Hydroxyapatite",
+    "reason": "PHREEQC phase saturation, delta_h -151.273 kJ/mol; solid priced"
   },
   {
     "solid": "iron_ii_ferrocyanide",
@@ -3103,9 +3103,9 @@
   {
     "solid": "langite",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "crystallises-with-priced-heat",
+    "phase": "Langite",
+    "reason": "PHREEQC phase saturation, delta_h -165.728 kJ/mol; solid priced"
   },
   {
     "solid": "luminol",
@@ -3229,9 +3229,9 @@
   {
     "solid": "octacalcium_phosphate",
     "route": "pitzer",
-    "class": "refused",
-    "phase": null,
-    "reason": "the routed database defines no phase for this solid"
+    "class": "solubility-only",
+    "phase": "Ca4H(PO4)3:3H2O",
+    "reason": "PHREEQC phase saturation, but the solid is unpriced (octacalcium_phosphate: the reviewed phase states an exact-zero enthalpy placeholder)"
   },
   {
     "solid": "overburned_anhydrite",

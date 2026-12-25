@@ -141,6 +141,16 @@ mod generator {
             let mut at = |kelvin: f64, grams: f64| {
                 index_at(&mut engine, phase, kelvin, grams * 10.0 / anhydrous)
             };
+            // The brine dataset has these metals as traces only: at saturation
+            // a constant would have to make up for the whole activity model.
+            if tag == "pitzer"
+                && phase.elements.iter().any(|(e, _)| {
+                    crate::brine_metals::elements()
+                        .any(|metal| metal == crate::ligand_routing::base(e))
+                })
+            {
+                continue;
+            }
             let Some((shift, tabled)) = at(COLD_K, points[0].1) else {
                 eprintln!("{tag} {}: no index", phase.name);
                 continue;

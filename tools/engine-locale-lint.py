@@ -100,6 +100,7 @@ COMPOSERS = [
     ROOT / "crates/kerotakis-core/src/bench.rs",
     ROOT / "crates/kerotakis-core/src/bench/cool.rs",
     ROOT / "crates/kerotakis-core/src/bench/electrolyse.rs",
+    ROOT / "crates/kerotakis-core/src/bench/gas.rs",
     ROOT / "crates/kerotakis-core/src/bench/separation.rs",
     ROOT / "crates/kerotakis-core/src/bench/titrate.rs",
     # I18N-12. `corrosion.rs` composes four verdicts and three clauses;
@@ -120,7 +121,10 @@ COMPOSERS = [
     ROOT / "crates/kerotakis-core/src/states.rs",
     ROOT / "crates/kerotakis-core/src/volatility.rs",
     ROOT / "crates/kerotakis-phreeqc/src/aqueous.rs",
+    ROOT / "crates/kerotakis-phreeqc/src/aqueous/closure.rs",
+    ROOT / "crates/kerotakis-phreeqc/src/aqueous/crystal.rs",
     ROOT / "crates/kerotakis-phreeqc/src/aqueous/input.rs",
+    ROOT / "crates/kerotakis-phreeqc/src/aqueous/partition.rs",
     ROOT / "crates/kerotakis-phreeqc/src/aqueous/projection.rs",
     ROOT / "crates/kerotakis-phreeqc/src/activity_range.rs",
     ROOT / "crates/kerotakis-phreeqc/src/inventory.rs",
