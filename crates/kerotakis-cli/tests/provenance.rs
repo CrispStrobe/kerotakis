@@ -49,8 +49,9 @@ fn repository_source_manifest_passes_the_live_gate() {
     // densities of spirits: 21, 18.
     // The spirits then moved into the table of mixed liquids, whose rows carry
     // their source and licence themselves, and silver iodate joined: 21, 18.
-    assert!(stdout.contains("21 sources valid"), "{stdout}");
-    assert!(stdout.contains("18 distributed"), "{stdout}");
+    // The zinc ammines came from the NBS tables: 22, 19.
+    assert!(stdout.contains("22 sources valid"), "{stdout}");
+    assert!(stdout.contains("19 distributed"), "{stdout}");
 }
 
 #[test]
