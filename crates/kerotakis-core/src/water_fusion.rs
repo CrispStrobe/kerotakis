@@ -12,7 +12,14 @@ use crate::states::{
 
 /// Liquid-minus-ice enthalpy, J/mol, on the admitted coexistence interval.
 pub fn enthalpy_at(t: f64) -> Option<f64> {
-    if !t.is_finite() || !(BRINE_MODEL_MIN_K..=WATER_FREEZING_K).contains(&t) {
+    enthalpy_down_to(t, BRINE_MODEL_MIN_K)
+}
+
+/// The same relation as [`enthalpy_at`], down to `coldest`: where a salt's
+/// lowest freezing point is measured below 252 K, ice and solution are known
+/// to coexist as far as there.
+pub fn enthalpy_down_to(t: f64, coldest: f64) -> Option<f64> {
+    if !t.is_finite() || !(coldest..=WATER_FREEZING_K).contains(&t) {
         return None;
     }
     let water = species::lookup(&SpeciesId::new("water"))?;
@@ -25,7 +32,12 @@ pub fn enthalpy_at(t: f64) -> Option<f64> {
 /// H0(1/Tm−1/T) + ΔS − ΔH/T, divided by R. ΔS and ΔH use identical
 /// phase curves and endpoint policies; no second fitted freezing law exists.
 pub fn ln_activity_at(t: f64) -> Option<f64> {
-    enthalpy_at(t)?;
+    ln_activity_down_to(t, BRINE_MODEL_MIN_K)
+}
+
+/// [`ln_activity_at`], down to a measured lowest freezing point.
+pub fn ln_activity_down_to(t: f64, coldest: f64) -> Option<f64> {
+    enthalpy_down_to(t, coldest)?;
     let water = species::lookup(&SpeciesId::new("water"))?;
     let delta_h = enthalpy_between(water, Phase::Liquid, WATER_FREEZING_K, t)
         - enthalpy_between(water, Phase::Solid, WATER_FREEZING_K, t);
@@ -39,26 +51,31 @@ pub fn ln_activity_at(t: f64) -> Option<f64> {
 /// Bounded inverse. Invalid activity and roots below the admitted interval
 /// return None; they are never replaced by pure water or clamped into range.
 pub fn temperature_at(activity: f64) -> Option<f64> {
+    temperature_down_to(activity, BRINE_MODEL_MIN_K)
+}
+
+/// [`temperature_at`], down to a measured lowest freezing point.
+pub fn temperature_down_to(activity: f64, coldest: f64) -> Option<f64> {
     if !activity.is_finite() || activity <= 0.0 || activity > 1.0 {
         return None;
     }
     if activity == 1.0 {
         return Some(WATER_FREEZING_K);
     }
-    let cap = ln_activity_at(BRINE_MODEL_MIN_K)?;
+    let cap = ln_activity_down_to(coldest, coldest)?;
     // Compare in activity space so a round trip through exp at the exact
     // boundary has no artificial log/exp rounding refusal.
     if activity < cap.exp() {
         return None;
     }
     let target = activity.ln();
-    let (mut lo, mut hi) = (BRINE_MODEL_MIN_K, WATER_FREEZING_K);
+    let (mut lo, mut hi) = (coldest, WATER_FREEZING_K);
     for _ in 0..64 {
         let mid = lo + (hi - lo) / 2.0;
         if mid == lo || mid == hi {
             return Some(mid);
         }
-        if ln_activity_at(mid)? < target {
+        if ln_activity_down_to(mid, coldest)? < target {
             lo = mid;
         } else {
             hi = mid;
@@ -69,7 +86,12 @@ pub fn temperature_at(activity: f64) -> Option<f64> {
 
 /// Local liquidus sensitivity, K per unit ln(a_w), for cap roundoff.
 pub fn temperature_sensitivity_at(t: f64) -> Option<f64> {
-    Some(R * t * t / enthalpy_at(t)?)
+    temperature_sensitivity_down_to(t, BRINE_MODEL_MIN_K)
+}
+
+/// [`temperature_sensitivity_at`], down to a measured freezing point.
+pub fn temperature_sensitivity_down_to(t: f64, coldest: f64) -> Option<f64> {
+    Some(R * t * t / enthalpy_down_to(t, coldest)?)
 }
 
 // Integration by parts, shared by the real curves and analytic limit controls.

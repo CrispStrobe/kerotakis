@@ -718,7 +718,7 @@ the same question, asked of every dataset:
 A dataset that *cannot* express the question (pitzer.dat has no silver)
 says so and names what it lacks, rather than being skipped or answering
 wrongly. The comparison should also say how much the datasets even
-share: only 25 of 714 mineral phases exist in all three, so three
+share: only 25 of 719 mineral phases exist in all three, so three
 answers are partly answers about *different admissible solids*, not
 three opinions about one activity model — a sentence the `explain`
 rendering now carries, fed by `derived::phase_coverage()`, whose numbers
@@ -1548,7 +1548,7 @@ aarch64-apple-darwin from one source.
   `GetSelectedOutputValue` from the work list; carrying moles forward,
   worth 2.8e-10). The real chain: dissolution enthalpy rode on the
   Dissolved event, no event was recorded for a phase the routed database
-  cannot name — and that is not a corner: **689 of 714 mineral phases
+  cannot name — and that is not a corner: **694 of 719 mineral phases
   exist in only some of the three databases** (Sylvite is pitzer-only;
   the figures were themselves corrected once, when the word "mineral"
   in the rendered sentence exposed 24 gas phases hiding in the count) —
@@ -3328,13 +3328,32 @@ Ordered by how many graded scripts each would settle. "Closes" names cases in
 those hold without an edit to them, the other cases still hold, and no reaction is
 listed for one experiment.
 
-- [ ] **Lowest freezing points, second part.** Six salts stop where ice and salt
-      crystallise together (`cryohydrate.rs`); the rest keep the general limit of
-      -21.1 C. Sodium chloride needs its dihydrate in the registry, because that
-      is what forms at -21.1 C: until then a cooled brine stops there and takes up
-      less cold than asked. Potassium chloride's point (-11 C, Seidell 1919) is
-      read to the degree. Mixtures of salts have no row. Done: the dihydrate
-      forms, and 20 more salts have a point from a source, or say they have none.
+- [ ] **Lowest freezing points, third part.** 59 salts and molecules stop where
+      ice and crystals come out together (`cryohydrate.rs`), and 23 solutes follow
+      a whole measured course (`freezing_curve.rs`), International Critical Tables
+      IV. A brine takes up all the cold it is given. Open: sodium chloride,
+      bromide and iodide crystallise dry in place of their dihydrates, and some
+      nitrates with six waters in place of nine; mixtures of salts have no lowest
+      point of their own and keep the general limit of -21.1 C. Done: the
+      dihydrate of salt forms below 0.1 C, and one mixture (sodium and potassium
+      chloride) stops where it was measured to.
+- [ ] **Heats of dilution for more salts.** Thomsen (1908), Table 10, pp. 86-88,
+      has 35 of them up to very strong solutions. About 14 are not in
+      `electrolyte-solutions-v1.toml`: potassium and sodium carbonate, the
+      chlorides of nickel and copper, the acetates of potassium, ammonium and
+      zinc, ammonium sulfate, the nitrates of manganese, zinc, copper, strontium
+      and lead, the sulfates of manganese and copper. Done: they are in, joined to
+      a value at endless dilution, and one heat of solution not used for it agrees.
+- [ ] **Hydrates that melt in their own water.** Glauber's salt and washing soda
+      do (`phase_route.rs`); the rest stay solid: sodium acetate trihydrate, the
+      salt of heat packs, is solid at 309 C and says that melting is not
+      modelled. The registry has the melting points of about 20 more (thiosulfate,
+      the hexahydrates of calcium chloride and of the nitrates of magnesium, zinc
+      and nickel, the alums). Missing: their heats of melting from an open source,
+      and a rule that needs no dry form on the shelf. Done: they melt to the
+      solution of their own water and come back, a heat pack stays liquid until
+      it is seeded and then warms to its melting point, and the solid that is
+      drier takes over where it is the stable one.
 - [ ] **Nitrate on the brine database.** Marion et al. 2012 have the coefficients
       of ammonium nitrate from 256 to 283 K; the E-AIM list has nitrate with H,
       Na, K, Ca and Mg at 25 C. Done: ammonium nitrate saturates within 5 % of

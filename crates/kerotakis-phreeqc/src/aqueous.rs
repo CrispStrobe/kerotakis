@@ -4513,6 +4513,11 @@ fn held_moles(vessel: &Vessel, p: &Portion) -> f64 {
         .min(p.moles.0)
 }
 
+/// Whether a liquid portion of this lies beside the solution rather than in it.
+fn is_undissolved(vessel: &Vessel, key: &str) -> bool {
+    derived::undissolved_phase(key, vessel.temperature.0) == Phase::Liquid
+}
+
 /// A solid the databases know as a mineral, handed to them as dissolved: its
 /// limit is the measured solubility, or the solution does not offer it.
 fn mineral_enters_totals(vessel: &Vessel, species: &str, elements: &[(String, f64)]) -> bool {
@@ -4749,7 +4754,9 @@ fn partition(vessel: &Vessel) -> Option<Problem> {
                 for (el, _) in els {
                     note_element(el);
                 }
-                if p.phase == Phase::Solid {
+                if p.phase == Phase::Solid
+                    || (p.phase == Phase::Liquid && is_undissolved(vessel, &p.species.0))
+                {
                     if mineral_enters_totals(vessel, &p.species.0, els) {
                         // The solution conditions do not offer this solid;
                         // let its conserved elements re-equilibrate into
@@ -5034,6 +5041,17 @@ fn partition(vessel: &Vessel) -> Option<Problem> {
                     kind: ExternalGasKind::Reservoir,
                 });
             }
+        }
+    }
+    // A liquid that shares its layer with others goes on dissolving to its
+    // activity there only.
+    for (name, _, target_si) in &mut phases {
+        let Some(phase) = derived::phase_by_name(name) else {
+            continue;
+        };
+        if kerotakis_core::immiscible::row_for(phase.species).is_some() {
+            let activity = kerotakis_core::co_boiling::activity_in_its_layer(vessel, phase.species);
+            *target_si += activity.max(1e-9).log10();
         }
     }
     totals.sort_by(|a, b| a.0.cmp(&b.0));
@@ -5569,8 +5587,9 @@ const STRONG: f64 = 6.0;
 
 /// A salt goes on dissolving where the equations have ended: iron(III)
 /// chloride at 80 C, five times the mass of the water. How much is measured, and
-/// so is what comes out again;
-/// what is in the solution and the heat of it are not known here, and said so.
+/// so is what comes out again. Its heat is that of the salt and of diluting
+/// the solution, where both were measured. What is in the solution is not known
+/// here, and said so.
 fn dissolve_past_the_equations(vessel: &mut Vessel) -> Option<Vec<Event>> {
     let mut trial = vessel.clone();
     let (species, moles, particles) = kerotakis_core::solubility::dissolve_by_table(&mut trial)?;
@@ -5598,11 +5617,6 @@ fn dissolve_past_the_equations(vessel: &mut Vessel) -> Option<Vec<Event>> {
             ),
         ],
     );
-    let reason = if particles < NO_WATER_LEFT {
-        no_answer
-    } else {
-        no_water
-    };
     let mut events = Vec::new();
     if moles.0 > 1e-9 {
         events.push(Event::Dissolved {
@@ -5614,6 +5628,27 @@ fn dissolve_past_the_equations(vessel: &mut Vessel) -> Option<Vec<Event>> {
     // Cooled, it lets go by the same table, often with all of its water.
     for out in kerotakis_core::solubility::crystallise(&mut trial) {
         events.push(out.event(vessel.id));
+    }
+    let reason = if kerotakis_core::hmix::settle_dissolved_by_table(vessel, &mut trial) {
+        Phrase::new(
+            "not-modeled.strong-solution-by-table",
+            "what is in this solution: it holds {particles} mol of dissolved particles per kilogram of water, more than the model's equations answer for. How much dissolves and the heat of it are measured; the pH and the activities are not reported",
+            vec![(
+                "particles".to_string(),
+                Slot::number(format!("{particles:.0}")),
+            )],
+        )
+    } else if particles < NO_WATER_LEFT {
+        no_answer
+    } else {
+        no_water
+    };
+    if (trial.temperature.0 - vessel.temperature.0).abs() > 0.01 {
+        events.push(Event::TemperatureChanged {
+            vessel: vessel.id,
+            from: vessel.temperature,
+            to: trial.temperature,
+        });
     }
     if vessel.activity_range_refusal.as_ref() != Some(&reason) {
         events.push(Event::not_modeled(
@@ -12559,6 +12594,17 @@ impl PhreeqcEquilibrator {
             if weights.len() != split.len() {
                 continue;
             }
+            // What an organic layer holds is the molecule.
+            for (form, (species, _)) in weights.iter_mut().zip(split) {
+                let Some((single, pair)) = derived::in_an_organic_layer(species) else {
+                    continue;
+                };
+                for (name, molecules) in [(single, 1.0), (pair, 2.0)] {
+                    if let Some(m) = value(&format!("m_{name}")) {
+                        form.1 += molecules * checked_component_readback(&name, m)?;
+                    }
+                }
+            }
             // What sits in ion pairs belongs to the form it was made from,
             // not to whichever form has most of itself left free.
             for pair in ion_pairs::holding(db_tag, el) {
@@ -13069,11 +13115,19 @@ impl PhreeqcEquilibrator {
                     .map(|(_, m, _)| *m)
                     .unwrap_or(0.0);
                 if *moles > TRACE {
-                    contents.push(Portion {
+                    let formed = Portion {
                         species: SpeciesId::new(species),
                         moles: Moles(*moles),
-                        phase: Phase::Solid,
-                    });
+                        phase: derived::undissolved_phase(species, vessel.temperature.0),
+                    };
+                    // Some of it can have stood by while the rest was solved.
+                    match contents
+                        .iter_mut()
+                        .find(|p| p.species == formed.species && p.phase == formed.phase)
+                    {
+                        Some(there) => there.moles.0 += formed.moles.0,
+                        None => contents.push(formed),
+                    }
                 }
                 // Bookkeeping keeps every trace; observation does not.
                 let delta = moles - before;
@@ -17364,6 +17418,47 @@ fn held_split_key(el: &str, split: &HeldRedoxSplit) -> String {
     el.to_string()
 }
 
+/// Marks an input whose solution stands beside an organic layer. The browser's
+/// pool of engines reads it too.
+pub(crate) const BETWEEN_LAYERS: &str = "# beside an organic layer";
+
+/// What an organic layer holds of each acid here, as further uncharged species:
+/// `K V_organic / V_aqueous` of the molecule, and its pairs. So the ions, the
+/// solid and the layer come to rest together. An acid without a coefficient is
+/// put out of reach, since a definition stays in the engine.
+fn organic_layer_block(vessel: &Vessel, problem: &Problem, db_tag: &str) -> String {
+    use std::fmt::Write;
+    let mut block = String::new();
+    if db_tag != "minteq.v4" || kerotakis_core::layers::layers(vessel).is_none() {
+        return block;
+    }
+    for (element, split) in derived::PROTONATION_SPLITS {
+        if !problem.elements.iter().any(|e| e == element) {
+            continue;
+        }
+        let Some((molecule, key, (single, pair))) = split.iter().find_map(|(name, key)| {
+            derived::in_an_organic_layer(name).map(|names| (name, key, names))
+        }) else {
+            continue;
+        };
+        let (alone, paired) =
+            kerotakis_core::layers::taken_per_kg_of_water(vessel, key).unwrap_or_default();
+        let log = |amount: f64| if amount > 0.0 { amount.log10() } else { -99.0 };
+        writeln!(
+            block,
+            "{molecule} = {single}\n    log_k {:.6}\n    -gamma 0 0\n\
+             2 {molecule} = {pair}\n    log_k {:.6}\n    -gamma 0 0",
+            log(alone),
+            log(paired / 2.0),
+        )
+        .unwrap();
+    }
+    if !block.is_empty() {
+        block.insert_str(0, &format!("SOLUTION_SPECIES {BETWEEN_LAYERS}\n"));
+    }
+    block
+}
+
 /// The input, optionally with the fast-redox elements coupled at a trial pe.
 ///
 /// Coupling is done by *removing* the valence tag: `Mn(7) 5e-4` pins
@@ -17380,6 +17475,8 @@ fn build_input_at(
     let mut input = String::new();
     // A reviewed foreign phase is defined before anything references it.
     input.push_str(&foreign_phase_definitions(&problem.phases, db_tag));
+    let beside_a_layer = organic_layer_block(vessel, problem, db_tag);
+    input.push_str(&beside_a_layer);
     // An uncoupled element keeps the oxidation state it was added in; a
     // coupled solve is bisecting pe and must not have its own answer pinned
     // out from under it. See `fast_redox_pin_block`.
@@ -17660,6 +17757,7 @@ fn build_input_at(
     // combined list is right under either reading.
     // Heat and catalyst gates need numerical output, not the rounded text
     // report used for human-readable speciation.
+    let mut in_the_layer: Vec<String> = Vec::new();
     let mut molalities: Vec<&str> = vec!["H+", "OH-"];
     if !problem.surfaces.is_empty() {
         molalities.extend(["Hfo_sOZn+", "Hfo_wOZn+", "Hfo_wSO4-", "Hfo_wOHSO4-2"]);
@@ -17682,12 +17780,20 @@ fn build_input_at(
                 }
             }
         }
+        if !beside_a_layer.is_empty() {
+            for (species, _) in derived::protonation_split(total).unwrap_or(&[]) {
+                if let Some((single, pair)) = derived::in_an_organic_layer(species) {
+                    in_the_layer.extend([single, pair]);
+                }
+            }
+        }
         for pair in ion_pairs::holding(db_tag, total) {
             if pair.can_form(&problem.elements) && !molalities.contains(&pair.name.as_str()) {
                 molalities.push(&pair.name);
             }
         }
     }
+    molalities.extend(in_the_layer.iter().map(String::as_str));
     if !molalities.is_empty() {
         writeln!(input, "    -molalities {}", molalities.join(" ")).unwrap();
     }
@@ -17695,6 +17801,13 @@ fn build_input_at(
         writeln!(input, "    -solid_solutions Aragonite Strontianite").unwrap();
     }
     append_particle_census(&mut input);
+    if !beside_a_layer.is_empty() {
+        // What the layer holds is not dissolved in the water.
+        input = input.replace(
+            "20 PUNCH particles",
+            "12 FOR i = 1 TO count\n14 IF MID$(names$(i), 1, 1) = \"(\" THEN particles = particles - amounts(i)\n16 NEXT i\n20 PUNCH particles",
+        );
+    }
     writeln!(input, "END").unwrap();
     input
 }
@@ -17954,6 +18067,10 @@ pub(crate) fn parse_species_distribution(output: &str) -> Vec<SpeciesDetail> {
         } else {
             1e-9
         };
+        // The share of an organic layer is not in the water.
+        if tokens[0].starts_with('(') {
+            continue;
+        }
         if molality > floor && !result.iter().any(|r| r.name == tokens[0]) {
             result.push(SpeciesDetail {
                 name: tokens[0].to_string(),

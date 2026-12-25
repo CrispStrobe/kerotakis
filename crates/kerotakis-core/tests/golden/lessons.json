@@ -5143,8 +5143,8 @@
       "v1: -70.9 °C → -70.9 °C",
       "v1: 0.32 pmol reacted in 30 s  —  2 H₂O₂ → 2 H₂O + O₂↑",
       "v1: 0.32 pmol oxygen ↑ (gas escapes the open vessel)",
-      "v1: water froze at 0.0 °C",
-      "v1: -70.9 °C → 0.0 °C"
+      "v1: water froze at -1.7 °C — 1.7 °C lower than pure water, because of what is dissolved in it",
+      "v1: -70.9 °C → -4.0 °C"
     ],
     "lesson": "luminol-temperature.lab",
     "vessels": [
@@ -5156,19 +5156,19 @@
             "species": "H2O2"
           },
           {
-            "moles": 0.10551687,
+            "moles": 0.11562742,
             "phase": "Liquid",
             "species": "water"
           },
           {
-            "moles": 0.16370322,
+            "moles": 0.15359268,
             "phase": "Solid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 273.15
+        "temperature_k": 269.1017
       },
       {
         "contents": [

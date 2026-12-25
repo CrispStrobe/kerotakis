@@ -1,5 +1,9 @@
 //! Frozen direct phase-energy controls. Preparation only: not executed.
 //! Stage as crates/kerotakis-core/tests/brine_phase_energy.rs after prerequisites.
+//!
+//! The salt is lithium chloride: its lowest freezing point is not on record, so
+//! the general model of partial freezing answers.
+
 use kerotakis_core::{Equilibrator, Kelvin, Moles, Phase, SpeciesId, Vessel, VesselId};
 use serde_json::Value;
 
@@ -124,7 +128,7 @@ fn ice(vessel: &Vessel) -> f64 {
 fn check(salt_moles: f64, temperature: f64, freezing: bool) {
     // The energy oracle omits ions only under this pinned registry contract.
     // A future nonzero ion model must change the oracle explicitly.
-    for key in ["Na+", "Cl-"] {
+    for key in ["Li+", "Cl-"] {
         let row = registry_record(key);
         assert_eq!(row["heat_capacity"].as_f64(), Some(0.0));
         assert!(row["heat_capacity_polys"].as_array().unwrap().is_empty());
@@ -134,7 +138,7 @@ fn check(salt_moles: f64, temperature: f64, freezing: bool) {
     vessel.deposit(SpeciesId::new("water"), Moles(1.0), Phase::Solid);
     vessel.deposit(SpeciesId::new("water"), Moles(1.0), Phase::Liquid);
     if salt_moles > 0.0 {
-        vessel.deposit(SpeciesId::new("Na+"), Moles(salt_moles), Phase::Aqueous);
+        vessel.deposit(SpeciesId::new("Li+"), Moles(salt_moles), Phase::Aqueous);
         vessel.deposit(SpeciesId::new("Cl-"), Moles(salt_moles), Phase::Aqueous);
     }
     // This is a declared synthetic phase-input distribution, not a
@@ -151,7 +155,7 @@ fn check(salt_moles: f64, temperature: f64, freezing: bool) {
             redox: Vec::new(),
             ph: 7.0, // unused placeholder; no acid/base prediction is tested
             ionic_strength: molality,
-            species: ["Na+", "Cl-"]
+            species: ["Li+", "Cl-"]
                 .into_iter()
                 .map(|name| kerotakis_core::vessel::SpeciesDetail {
                     name: name.into(),
@@ -186,7 +190,7 @@ fn check(salt_moles: f64, temperature: f64, freezing: bool) {
     assert!(vessel.temperature.0.is_finite() && vessel.temperature.0 > 0.0);
     assert!(ice(&vessel) > 0.0 && ice(&vessel) < 2.0);
     assert!((vessel.moles_of(&SpeciesId::new("water")).0 - 2.0).abs() < 1e-12);
-    for reagent in ["Na+", "Cl-"] {
+    for reagent in ["Li+", "Cl-"] {
         assert!((vessel.moles_of(&SpeciesId::new(reagent)).0 - salt_moles).abs() < 1e-12);
     }
     if freezing {

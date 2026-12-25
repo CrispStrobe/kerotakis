@@ -109,7 +109,9 @@ def split_hydrate(f: str):
 # written over one is matched by the real atoms it holds.
 PSEUDO_ELEMENTS = {"Ferrocyanide": "Fe(CN)6", "Ferricyanide": "Fe(CN)6", "Oxalate": "C2O4", "Iodate": "IO3",
                    "Sulfite": "SO3", "Acetylsalicylate": "C9H7O4", "Benzoate": "C7H5O2", "Salicylate": "C7H4O3",
-                   "Phthalate": "C8H4O4"}
+                   "Phthalate": "C8H4O4",
+                   "Phenolate": "C6H5O", "Naphtholate": "C10H7O", "Vanillinate": "C8H7O3", "Paracetamolate": "C8H8NO2",
+                   "Aniline": "C6H7N"}
 
 # Phase blocks the runtime appends to a routed database before it runs.
 EXTENSIONS = {"minteq.v4": [ROOT / "data/thermo/shipped-complex-borrows-minteq.dat",
@@ -119,7 +121,7 @@ EXTENSIONS = {"minteq.v4": [ROOT / "data/thermo/shipped-complex-borrows-minteq.d
 INLINE_SOURCE = ROOT / "crates/kerotakis-phreeqc/src/complexation.rs"
 INLINE = {"wateq4f": ["BORIC_ACID", "IRON_CARBONATE", "COPPER_HYDROXIDE", "AMMONIUM_HYDROGENCARBONATE", "SILICA_GEL"],
           "minteq.v4": ["BORIC_ACID", "IRON_CARBONATE", "COPPER_HYDROXIDE", "AMMONIUM_HYDROGENCARBONATE", "SILICA_GEL", "OXALATE_CITED",
-                        "AROMATIC_ACIDS", "SULFITE_SOLIDS"],
+                        "AROMATIC_ACIDS", "PHENOLS_AND_ANILINE", "SULFITE_SOLIDS"],
           "pitzer": ["BORIC_ACID_PITZER", "SODA_HYDRATES_PITZER", "AMMONIUM_PITZER", "SILICA_GEL"]}
 
 
@@ -184,11 +186,11 @@ def main():
             solids.append((c["species_id"], comp, waters))
         if charge.get(c["species_id"]) and comp is not None:
             bookable |= set(comp)
-    # Bulk reagent solids (WS-A) take part exactly when their row declares a
+    # Bulk reagent solids (WS-A), and aniline, a liquid, take part exactly when their row declares a
     # database phase (`dbphase` column), as derived::registry_solid_matching.
     bulk = json.loads((ROOT / "data/registry/bulk-reagents-v1.json").read_text(encoding="utf-8"))
     for s in bulk["species"]:
-        if s["phase"] == "solid" and s.get("database_phases"):
+        if s["phase"] in ("solid", "liquid") and s.get("database_phases"):
             comp, waters = composition(s["formula"].replace("·", ":"))
             if comp is not None:
                 solids.append((s["key"], comp, waters))

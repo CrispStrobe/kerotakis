@@ -228,7 +228,7 @@ impl Equilibrator for MixingEquilibrator {
                 }),
             }
         }
-        events.extend(crate::layers::announce(vessel));
+        events.extend(crate::layers::announce(vessel, false));
         Ok(events)
     }
 

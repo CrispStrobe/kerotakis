@@ -29,7 +29,7 @@ licence = "public domain in the United States (published 1920)"
 
 [[source]]
 id = "seidell-1919"
-citation = "Atherton Seidell, Solubilities of Inorganic and Organic Compounds, 2nd edition, D. Van Nostrand Company (1919), solubility in water, pp. 67, 113, 133, 187, 207, 259, 325, 337, 341, 367, 370, 377, 401, 403, 468, 528-529, 531-533, 566, 588, 681, 696, 710, 754. Page images read 2026-12-23. Grams in 100 g of solution are converted to grams in 1000 g of water."
+citation = "Atherton Seidell, Solubilities of Inorganic and Organic Compounds, 2nd edition, D. Van Nostrand Company (1919), solubility in water, pp. 67, 113, 133, 187, 196, 207, 259, 325, 337, 341, 367, 370, 377, 401, 403, 447, 468, 479, 528-529, 531-533, 566, 588, 681, 696, 710, 744, 754. Page images read 2026-12-23. Grams in 100 g of solution are converted to grams in 1000 g of water."
 url = "https://archive.org/details/2ndsolubilitieso00seiduoft"
 licence = "public domain in the United States (published 1919)"
 
@@ -74,6 +74,12 @@ id = "thermoml-fluid-2013-05-014"
 citation = "NIST ThermoML deposit for doi:10.1016/j.fluid.2013.05.014, Solubility of citric acid in water, ethanol, n-propanol and in mixtures of ethanol + water, Fluid Phase Equilibria (2013), dry citric acid, mole fraction, 313.4-333.1 K"
 url = "https://trc.nist.gov/ThermoML/10.1016/j.fluid.2013.05.014.html"
 licence = "NIST open data; measured values only"
+
+[[source]]
+id = "granberg-1999"
+citation = "R. A. Granberg and A. C. Rasmuson, Solubility of Paracetamol in Pure Solvents, J. Chem. Eng. Data 44 (1999) 1391-1395, table 2, water, 0 to 30 C, g/kg of solvent"
+url = "https://doi.org/10.1021/je990124v"
+licence = "single measured values from a published table"
 
 [[source]]
 id = "us-borax-2024"
@@ -134,9 +140,8 @@ grams_per_kg = [[0, 156], [10, 208], [20, 264], [30, 330], [40, 402], [50, 486],
 source = "smithsonian-1920-165"
 
 [[salt]]
-# The crystals hold 1.5 H2O; on the shelf there is only the dry salt.
 dissolves = "K2CO3"
-crystal = "K2CO3"
+crystal = "K2CO3·1.5H2O"
 ions = [["K+", 2], ["CO3-2", 1]]
 grams_per_kg = [[0, 1050], [30, 1140], [40, 1170], [50, 1210], [60, 1270], [70, 1330], [80, 1400], [90, 1470], [100, 1560]]
 source = "smithsonian-1920-165"
@@ -308,6 +313,15 @@ dissolves = "Li2SO4"
 crystal = "Li2SO4"
 ions = [["Li+", 2], ["SO4-2", 1]]
 grams_per_kg = [[0, 353], [10, 350], [20, 342], [30, 335], [40, 328], [50, 325], [60, 319], [80, 307], [100, 299]]
+source = "seidell-1919"
+
+[[salt]]
+# Above 30.2 C crystals with four, then two molecules of water, which are not
+# on the shelf.
+dissolves = "CaCl2"
+crystal = "CaCl2·6H2O"
+ions = [["Ca+2", 1], ["Cl-", 2]]
+grams_per_kg = [[-25, 500], [0, 595], [10, 650], [20, 745], [29.8, 1006], [40, 1153], [45.3, 1302], [60, 1368], [70, 1417], [80, 1470], [90, 1527], [100, 1590]]
 source = "seidell-1919"
 
 [[salt]]
@@ -785,6 +799,33 @@ dissolves = "phthalic_acid"
 held_by_the_engine = true
 grams_per_kg = [[25, 7.064], [45, 14.67], [65, 33.55], [85, 83.27]]
 source = "ict-1928-4"
+
+[[molecule]]
+# Grams in 100 g of the water layer beside the liquid that phenol and water make.
+dissolves = "phenol"
+held_by_the_engine = true
+grams_per_kg = [[10, 81.1], [20, 90.5], [30, 96.5], [40, 106.2], [50, 136.4], [55, 164.1], [60, 200.5], [65, 280.4]]
+source = "seidell-1919"
+
+[[molecule]]
+# Grams in 100 cc of solution, by Kuriloff and, at 25.1 C, by Kuester.
+dissolves = "naphthol"
+held_by_the_engine = true
+grams_per_kg = [[12.5, 0.44], [25.1, 0.74], [29.5, 0.88]]
+source = "seidell-1919"
+
+[[molecule]]
+# One gram in 100 g of water at 20 to 25 C.
+dissolves = "vanillin"
+held_by_the_engine = true
+grams_per_kg = [[25, 10.0]]
+source = "seidell-1919"
+
+[[molecule]]
+dissolves = "paracetamol"
+held_by_the_engine = true
+grams_per_kg = [[0, 7.21], [5, 8.21], [10, 9.44], [15, 10.97], [20, 12.78], [25, 14.90], [30, 17.39]]
+source = "granberg-1999"
 
 [[molecule]]
 # Printed as dry sugar in 100 g of solution. The crystal's water is part of the

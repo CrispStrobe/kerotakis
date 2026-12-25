@@ -438,6 +438,11 @@ const BOOKING_OVERRIDES: &[(&str, &str)] = &[
     ("Benzoate", "benzoic_acid"),
     ("Salicylate", "salicylic_acid"),
     ("Phthalate", "phthalic_acid"),
+    ("Phenolate", "phenol"),
+    ("Naphtholate", "naphthol"),
+    ("Vanillinate", "vanillin"),
+    ("Paracetamolate", "paracetamol"),
+    ("Aniline", "aniline"),
     // minteq.v4's citrate master species is `Citrate-3`, which is not a
     // registry key; the registry books the fully deprotonated ion under
     // its formula, exactly as acetate books as CH3COO-. Without this the
@@ -977,6 +982,29 @@ pub const PROTONATION_SPLITS: &[(&str, &[(&str, &str)])] = &[
             ("Phthalate-2", "phthalic_acid"),
         ],
     ),
+    (
+        "Phenolate",
+        &[("H(Phenolate)", "phenol"), ("Phenolate-", "phenol")],
+    ),
+    (
+        "Naphtholate",
+        &[("H(Naphtholate)", "naphthol"), ("Naphtholate-", "naphthol")],
+    ),
+    (
+        "Vanillinate",
+        &[("H(Vanillinate)", "vanillin"), ("Vanillinate-", "vanillin")],
+    ),
+    (
+        "Paracetamolate",
+        &[
+            ("H(Paracetamolate)", "paracetamol"),
+            ("Paracetamolate-", "paracetamol"),
+        ],
+    ),
+    (
+        "Aniline",
+        &[("Aniline", "aniline"), ("H(Aniline)+", "aniline")],
+    ),
     // Hypochlorite, and here the split is not a convenience: pKa 7.57 sits
     // in the middle of the range a bench works in, so which member the
     // beaker holds is a real question at every step rather than a formality
@@ -1095,6 +1123,21 @@ pub fn native_spellings(species: &'static str) -> impl Iterator<Item = &'static 
             .filter(move |(name, _)| *name == species)
             .map(|(_, other)| *other),
     )
+}
+
+/// The names under which the share of an organic layer stands beside the
+/// uncharged `H2(Phthalate)`: the molecule alone, and two of them joined.
+pub fn in_an_organic_layer(species: &str) -> Option<(String, String)> {
+    let (hydrogen, rest) = species.split_once('(')?;
+    let stem = rest.strip_suffix(')')?;
+    let protons: u32 = match hydrogen.strip_prefix('H')? {
+        "" => 1,
+        digits => digits.parse().ok()?,
+    };
+    Some((
+        format!("({stem}){hydrogen}"),
+        format!("({stem})2H{}", 2 * protons),
+    ))
 }
 
 /// The protonation split for an element state, if it has one.
@@ -1258,7 +1301,7 @@ pub fn mineral_crosswalk() -> Vec<CrosswalkRow> {
 /// is true and nowhere else, and this is the size of "nowhere else".
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SolubilityGap {
-    /// Solid species in the shipped registry.
+    /// Solid species in the shipped registry, and liquids with a phase.
     pub registry_solids: usize,
     /// Of those, how many are a phase in at least one shipped database.
     pub database_phases: usize,
@@ -1309,7 +1352,12 @@ pub fn solubility_gap() -> SolubilityGap {
                 }),
         )
         .filter(|s| s.standard_phase == Phase::Solid)
-        .count();
+        .count()
+        + rows
+            .iter()
+            .filter_map(|row| species::lookup_key(row.species))
+            .filter(|s| s.standard_phase == Phase::Liquid)
+            .count();
     let with = rows.iter().filter(|r| r.reviewed_solubility).count();
     SolubilityGap {
         registry_solids,
@@ -1528,7 +1576,7 @@ impl Derived {
                 continue;
             }
             // Mineral: a candidate phase books as this species.
-            if s.standard_phase == Phase::Solid {
+            if can_be_a_phase(s) {
                 if let Some(p) = phases.iter().find(|p| p.species == s.key) {
                     roles.insert(
                         s.key,
@@ -1695,6 +1743,14 @@ pub const PSEUDO_ELEMENT_ATOMS: &[(&str, &[(&str, f64)])] = &[
     ("Benzoate", &[("C", 7.0), ("H", 5.0), ("O", 2.0)]),
     ("Salicylate", &[("C", 7.0), ("H", 4.0), ("O", 3.0)]),
     ("Phthalate", &[("C", 8.0), ("H", 4.0), ("O", 4.0)]),
+    ("Phenolate", &[("C", 6.0), ("H", 5.0), ("O", 1.0)]),
+    ("Naphtholate", &[("C", 10.0), ("H", 7.0), ("O", 1.0)]),
+    ("Vanillinate", &[("C", 8.0), ("H", 7.0), ("O", 3.0)]),
+    (
+        "Paracetamolate",
+        &[("C", 8.0), ("H", 8.0), ("N", 1.0), ("O", 2.0)],
+    ),
+    ("Aniline", &[("C", 6.0), ("H", 7.0), ("N", 1.0)]),
     ("Iodate", &[("I", 1.0), ("O", 3.0)]),
     ("Sulfite", &[("S", 1.0), ("O", 3.0)]),
     (crate::tin::TIN_FOUR, &[("Sn", 1.0)]),
@@ -1765,6 +1821,35 @@ fn extract_hexacyanoferrate(
     Some(Some(result))
 }
 
+/// What a substance that a database phase stands for is beside its solution:
+/// aniline is a liquid at any time, phenol is one above 41 C.
+pub fn undissolved_phase(key: &str, kelvin: f64) -> Phase {
+    let Some(data) = species::lookup_key(key) else {
+        return Phase::Solid;
+    };
+    let molten = kerotakis_core::precision::is_bulk(key)
+        && kerotakis_core::solubility::held_by_the_engine(key)
+        && data
+            .transitions
+            .and_then(|t| t.melting_k)
+            .is_some_and(|melts| kelvin > melts);
+    if data.standard_phase == Phase::Liquid || molten {
+        Phase::Liquid
+    } else {
+        Phase::Solid
+    }
+}
+
+/// Whether a substance is one that a database phase can stand for: a solid,
+/// or a liquid whose row declares the phase.
+fn can_be_a_phase(data: &species::SpeciesData) -> bool {
+    data.standard_phase == Phase::Solid
+        || (data.standard_phase == Phase::Liquid
+            && kerotakis_core::precision::bulk_database_phases(data.key)
+                .next()
+                .is_some())
+}
+
 /// A solid registry species whose formula matches this composition and
 /// hydrate count exactly.
 /// The registry solid a database phase's composition IS, if any — the one
@@ -1816,7 +1901,7 @@ pub(crate) fn registry_solid_matching(
                                 .is_some()
                         }),
                 )
-                .filter(|s| s.standard_phase == Phase::Solid)
+                .filter(|s| can_be_a_phase(s))
                 .filter_map(|s| {
                     let (base, waters) = split_hydrate(s.formula);
                     Some(SolidIdentity {
@@ -3505,15 +3590,16 @@ mod tests {
     /// hydrogencarbonate on the other two, 707 with calcium sulfite without water, 710 with the
     /// crystals of benzoic, salicylic and phthalic acid, 712 with aspirin and
     /// silica gel, which is in all three, 713 with fresh
-    /// copper(II) hydroxide, 714 with silver iodate.
+    /// copper(II) hydroxide, 714 with silver iodate, 719 with phenol,
+    /// 2-naphthol, vanillin, paracetamol and liquid aniline.
     #[test]
     fn phase_coverage_reports_how_little_the_datasets_share() {
         let c = phase_coverage();
-        assert_eq!(c.total, 714, "distinct minerals across all three datasets");
+        assert_eq!(c.total, 719, "distinct minerals across all three datasets");
         assert_eq!(c.shared, 25, "minerals every dataset defines");
         assert_eq!(
             c.per_database,
-            vec![("wateq4f", 301), ("minteq.v4", 576), ("pitzer", 70)]
+            vec![("wateq4f", 301), ("minteq.v4", 581), ("pitzer", 70)]
         );
         // Gases are excluded, and one of them would otherwise land in the
         // shared count: all three datasets define CO2(g). Counting phases
@@ -3534,8 +3620,8 @@ mod tests {
         // the two ammonium salts (729 -> 731), then the hydrogencarbonate (732)
         // and calcium sulfite without water (733), then three acids (736),
         // aspirin and silica gel (738), and fresh copper(II) hydroxide (739),
-        // and silver iodate (740).
-        assert_eq!(every.len(), 740, "phases, gases included");
+        // and silver iodate (740), and four phenols with aniline (745).
+        assert_eq!(every.len(), 745, "phases, gases included");
         assert_eq!(every.iter().filter(|n| n.ends_with("(g)")).count(), 26);
         assert!(
             idx.iter().all(|i| i.has_phase("CO2(g)")),

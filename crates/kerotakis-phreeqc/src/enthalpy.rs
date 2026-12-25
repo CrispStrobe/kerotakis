@@ -1093,6 +1093,11 @@ const BOUND_LIGANDS: &[(&str, &str)] = &[
     ("Benzoate", "Benzoate"),
     ("Salicylate", "Salicylate"),
     ("Phthalate", "Phthalate"),
+    ("Phenolate", "Phenolate"),
+    ("Naphtholate", "Naphtholate"),
+    ("Vanillinate", "Vanillinate"),
+    ("Paracetamolate", "Paracetamolate"),
+    ("Aniline", "Aniline"),
     ("Acetate", "Acetate"),
     ("Lactate", "Lactate"),
     ("Thiosulfate", "Thiosulfate"),
@@ -1591,7 +1596,18 @@ pub fn dissolution_enthalpy_kj(key: &str) -> Option<f64> {
                 .iter()
                 .map(|(ion, n)| Some(n * species_enthalpy(ion, Phase::Aqueous, tag).ok()?))
                 .sum::<Option<f64>>()?,
-            None => species_enthalpy(key, Phase::Aqueous, tag).ok()?,
+            // A hydrate, as the free ions it leaves; its water is the zero of
+            // the basis.
+            None => species_enthalpy(key, Phase::Aqueous, tag)
+                .ok()
+                .or_else(|| {
+                    kerotakis_core::cryohydrate::ions_of_salt(key)?
+                        .iter()
+                        .map(|(ion, n)| {
+                            Some(n * species_enthalpy(&ion.0, Phase::Aqueous, tag).ok()?)
+                        })
+                        .sum()
+                })?,
         };
         let dh = dissolved - solid;
         dh.is_finite().then_some(dh)
@@ -1774,7 +1790,11 @@ mod tests {
                     .expect("analytical relabelling cannot suppress known reaction heat");
                 assert!((combined - neutralisation).abs() < 1e-10);
             }
-            assert!(species_enthalpy("KSCN", Phase::Solid, db).is_err());
+            // The crystal has its own formation enthalpy since 2026-12-25:
+            // it takes 24.22 kJ/mol to dissolve (NBS 1982).
+            let crystal = species_enthalpy("KSCN", Phase::Solid, db).unwrap();
+            assert!((crystal + 24.22).abs() < 0.02, "{db}: {crystal}");
+            assert!(species_enthalpy("NaHSO3", Phase::Solid, db).is_err());
             for complex in [
                 "Fe(SCN)+2",
                 "Fe(SCN)2+",
@@ -1871,7 +1891,7 @@ mod tests {
             let second = heat_released_j(&intermediate, 0.0, &precipitated, 0.0, &[], db).unwrap();
             assert!((direct - first - second).abs() < 1e-9, "{db}: Hess cycle");
             assert!(species_enthalpy("unregistered_carbonate", Phase::Solid, db).is_err());
-            assert!(species_enthalpy("KSCN", Phase::Solid, db).is_err());
+            assert!(species_enthalpy("NaHSO3", Phase::Solid, db).is_err());
         }
     }
 
@@ -1928,7 +1948,7 @@ mod tests {
         );
         // Existing curated values and honest unknowns retain their paths.
         assert!((species_enthalpy("NaCl", Phase::Solid, DB).unwrap() + 3.88).abs() < 1e-9);
-        assert!(species_enthalpy("KSCN", Phase::Solid, DB).is_err());
+        assert!(species_enthalpy("NaHSO3", Phase::Solid, DB).is_err());
         assert!(species_enthalpy("CaCO3", Phase::Solid, "unknown-db").is_err());
     }
 

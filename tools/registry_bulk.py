@@ -40,6 +40,7 @@ SOURCES = {
     "ict-4-1928": "International Critical Tables, vol. IV (1928), J. N. Bronsted, Solubility of salts, p. 240: potassium phosphate 9.1 mol/kg of water at 25 C, public domain, https://archive.org/details/international-critical-tables_1928_4",
     "ict-5-1929": "International Critical Tables, vol. V (1929), Heats of solution of organic substances, Table 1, pp. 148-150, public domain, https://archive.org/details/international-critical-tables_1929_5",
     "ict-5-1929-salts": "F. R. Bichowsky, Thermochemistry, International Critical Tables, vol. V (1929), pp. 169-212, public domain, https://archive.org/details/international-critical-tables_1929_5 . Heats of solution of the hydrates near 18 C; the phosphate's 61 kJ/mol less 14 for its hydrolysis in that solution, from the NBS tables: docs/constants-checked-20261223.md.",
+    "granberg-1999": "R. A. Granberg and A. C. Rasmuson, Solubility of Paracetamol in Pure Solvents, J. Chem. Eng. Data 44 (1999) 1391-1395, doi:10.1021/je990124v: the slope of its solubility in water between 0 and 30 C",
     "seidell-1919": "A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (Van Nostrand, New York, 1919), public domain, https://archive.org/details/2ndsolubilitieso00seiduoft . Temperatures of the single values: docs/constants-checked-20261222.md.",
     "kopp-1865": "Estimate: Kopp's rule (Neumann-Kopp additivity of tabulated atomic heat capacities, H. Kopp, Ann. Chem. Pharm. Suppl. 3 (1864-65) 1, 289), applied at runtime by heat_capacity::kopp_solid_heat_capacity.",
     "chueh-swanson-1973": "Estimate: C. F. Chueh, A. C. Swanson, 'Estimation of liquid heat capacity', Can. J. Chem. Eng. 51 (1973) 596, group contributions CH3 36.82, CH2 30.38, CH 20.92, -COO- 60.67, ring CH2 25.94, ring CH 18.41, Br 37.66 J/(mol K).",
@@ -172,8 +173,8 @@ def build():
         if f in cform and not is_organic(f):
             sys.exit(f"bulk row {key}: formula {f} is already curated as {cform[f]}")
         seen.add(key)
-        if r.get("dbphase") and not r["dbphase"].startswith("declined:") and r["phase"] != "s":
-            sys.exit(f"{key}: only a solid can be declared a database phase")
+        if r.get("dbphase") and not r["dbphase"].startswith("declined:") and r["phase"] not in "sl":
+            sys.exit(f"{key}: only a solid or a liquid can be declared a database phase")
         phase = {"s": "solid", "l": "liquid", "g": "gas"}[r["phase"]]
         t = {"molar_mass": tier("primary", "iupac-ciaaw-2021", "computed from formula")}
         dt = r["dtier"]

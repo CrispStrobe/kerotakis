@@ -22,7 +22,7 @@ Chromates are absent from every class below for a different reason: the registry
 chromate ion, so a chromate solid could be neither fed nor read back. The `unbookable`
 class lists every such case.
 
-Counts: bookable-unclaimed 162, declined 3, registry-solid 156, unbookable 289.
+Counts: bookable-unclaimed 162, declined 3, registry-solid 161, unbookable 289.
 
 ## Matched registry solids
 
@@ -168,6 +168,7 @@ Counts: bookable-unclaimed 162, declined 3, registry-solid 156, unbookable 289.
 | `ZnS` | ZnS | minteq.v4:`Sphalerite`, minteq.v4:`Wurtzite`, minteq.v4:`ZnS(am)`, wateq4f:`Sphalerite`, wateq4f:`Wurtzite`, wateq4f:`ZnS(a)` |
 | `ZnSO4` | ZnSO4 | minteq.v4:`Zincosite`, wateq4f:`Zincosite` |
 | `ZnSO4·7H2O` | ZnSO4:7H2O | minteq.v4:`Goslarite`, wateq4f:`Goslarite` |
+| `aniline` | Aniline | minteq.v4:`Aniline(l)` |
 | `antlerite` | Cu3(OH)4SO4 | minteq.v4:`Antlerite`, wateq4f:`Antlerite` |
 | `aspirin` | H(Acetylsalicylate) | minteq.v4:`Aspirin` |
 | `atacamite` | Cu2(OH)3Cl | minteq.v4:`Atacamite`, wateq4f:`Atacamite` |
@@ -179,11 +180,15 @@ Counts: bookable-unclaimed 162, declined 3, registry-solid 156, unbookable 289.
 | `gypsum` | CaSO4:2H2O | minteq.v4:`Gypsum`, pitzer:`Gypsum`, wateq4f:`Gypsum` |
 | `hydroxylapatite` | Ca5(PO4)3OH | minteq.v4:`Hydroxylapatite`, wateq4f:`Hydroxyapatite` |
 | `langite` | Cu4(OH)6SO4:H2O | minteq.v4:`Langite`, wateq4f:`Langite` |
+| `naphthol` | H(Naphtholate) | minteq.v4:`2-Naphthol(s)` |
 | `octacalcium_phosphate` | Ca4H(PO4)3:3H2O | minteq.v4:`Ca4H(PO4)3:3H2O` |
 | `oxalic_acid_dihydrate` | H2(Oxalate):2H2O | minteq.v4:`Oxalic_acid_dihydrate` |
+| `paracetamol` | H(Paracetamolate) | minteq.v4:`Paracetamol(s)` |
+| `phenol` | H(Phenolate) | minteq.v4:`Phenol(s)` |
 | `phthalic_acid` | H2(Phthalate) | minteq.v4:`Phthalic_acid` |
 | `salicylic_acid` | H2(Salicylate) | minteq.v4:`Salicylic_acid` |
 | `silica_gel` | SiO2:2H2O | minteq.v4:`Silica_gel(fresh)`, pitzer:`Silica_gel(fresh)`, wateq4f:`Silica_gel(fresh)` |
+| `vanillin` | H(Vanillinate) | minteq.v4:`Vanillin(s)` |
 
 ## Common laboratory precipitates declined in this lane
 

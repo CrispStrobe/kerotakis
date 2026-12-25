@@ -348,10 +348,13 @@ impl Solution {
             .map(|p| p.moles.0 / water_kg)
             .sum();
         // Free acid is counted, and the pH of a strong one says more than
-        // there is. Without a solver's word the count is all there is.
+        // there is. Without a solver's word the count is all there is, and so
+        // it is where the solver's own model does not reach: strong calcium
+        // chloride is no acid, whatever the equations make of it.
         let read_at = vessel
             .solution
             .as_ref()
+            .filter(|_| vessel.activity_range_refusal.is_none())
             .map(|solution| solution.ph)
             .filter(|ph| ph.is_finite())
             .or_else(|| (hydrogen > COUNTED_ACID).then(|| -hydrogen.log10()));

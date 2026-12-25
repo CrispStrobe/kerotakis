@@ -698,8 +698,12 @@ anion = "Cl-"
 source = "nbs-500"
 page = "387"
 infinite_kcal = -209.82
-waters = [25.0, 50.0, 100.0, 200.0, 500.0, 1000.0, 5000.0]
-kcal = [-208.51, -208.86, -209.055, -209.2, -209.32, -209.41, -209.6]
+# With 10 and 20 waters: J. Thomsen, Thermochemistry (1908), p. 87, who diluted
+# the solution with 10 to 20, 50 and 100 and had 1639, 2225 and 2355 cal; the
+# last joins the two. His 3515 at 200 is not used: here the step is 145, there
+# 1160, and 2515 would be 160.
+waters = [10.0, 20.0, 25.0, 50.0, 100.0, 200.0, 500.0, 1000.0, 5000.0]
+kcal = [-206.70, -208.339, -208.51, -208.86, -209.055, -209.2, -209.32, -209.41, -209.6]
 
 [[heat]]
 formula = "Ca(NO3)2"

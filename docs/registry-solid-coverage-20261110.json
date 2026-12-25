@@ -8,7 +8,7 @@
   "counts": {
     "bookable-unclaimed": 162,
     "declined": 3,
-    "registry-solid": 156,
+    "registry-solid": 161,
     "unbookable": 289
   },
   "registry_solids_matched": [
@@ -151,6 +151,7 @@
     "ZnS",
     "ZnSO4",
     "ZnSO4·7H2O",
+    "aniline",
     "antlerite",
     "aspirin",
     "atacamite",
@@ -162,11 +163,15 @@
     "gypsum",
     "hydroxylapatite",
     "langite",
+    "naphthol",
     "octacalcium_phosphate",
     "oxalic_acid_dihydrate",
+    "paracetamol",
+    "phenol",
     "phthalic_acid",
     "salicylic_acid",
-    "silica_gel"
+    "silica_gel",
+    "vanillin"
   ],
   "formulas": [
     {
@@ -2474,6 +2479,18 @@
       "class": "registry-solid"
     },
     {
+      "formula": "Aniline",
+      "registry_species": "aniline",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Aniline(l)"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
       "formula": "Cu3(OH)4SO4",
       "registry_species": "antlerite",
       "reason": null,
@@ -2646,6 +2663,18 @@
       "class": "registry-solid"
     },
     {
+      "formula": "H(Naphtholate)",
+      "registry_species": "naphthol",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "2-Naphthol(s)"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
       "formula": "Ca4H(PO4)3:3H2O",
       "registry_species": "octacalcium_phosphate",
       "reason": null,
@@ -2665,6 +2694,30 @@
         {
           "database": "minteq.v4",
           "phase": "Oxalic_acid_dihydrate"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "H(Paracetamolate)",
+      "registry_species": "paracetamol",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Paracetamol(s)"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "H(Phenolate)",
+      "registry_species": "phenol",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Phenol(s)"
         }
       ],
       "class": "registry-solid"
@@ -2709,6 +2762,18 @@
         {
           "database": "wateq4f",
           "phase": "Silica_gel(fresh)"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "H(Vanillinate)",
+      "registry_species": "vanillin",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Vanillin(s)"
         }
       ],
       "class": "registry-solid"

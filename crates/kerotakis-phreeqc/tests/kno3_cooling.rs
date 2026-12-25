@@ -221,12 +221,18 @@ fn cooling_stands_where_ice_and_salt_crystallise_together() {
 }
 
 /// Every salt with a lowest freezing point has a heat of solution, so none of
-/// the rows is silently passed over.
+/// the rows is silently passed over. It can be negative, and is never so much
+/// so that crystals and ice together would take up heat.
 #[test]
 fn every_lowest_freezing_point_has_a_heat() {
     let _registered = stack();
     for row in kerotakis_core::cryohydrate::CRYOHYDRATES {
         let heat = crystallisation::dissolution_enthalpy_kj(row.salt);
-        assert!(heat.is_some_and(|h| h > 0.0), "{}: {heat:?}", row.salt);
+        let salt_per_ice = row.molality * constants::WATER_MOLAR_MASS_KG_PER_MOL;
+        assert!(
+            heat.is_some_and(|h| h * salt_per_ice > -5.0),
+            "{}: {heat:?}",
+            row.salt
+        );
     }
 }

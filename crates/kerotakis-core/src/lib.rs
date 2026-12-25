@@ -73,6 +73,7 @@ pub mod flash_point;
 pub mod foam;
 pub mod food;
 pub mod formation;
+pub mod freezing_curve;
 pub mod gas_boundary;
 pub mod gas_colour;
 pub mod gas_tests;

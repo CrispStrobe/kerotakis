@@ -507,3 +507,25 @@ fn every_salt_with_a_measured_curve_says_that_it_dissolves() {
     }
     assert!(silent.is_empty(), "{silent:#?}");
 }
+
+/// Two thirds more calcium chloride than water has room for in the equations:
+/// it heats its water to boiling, and nothing but steam leaves. It used to end
+/// in a failed solver, then to cool by 17 K a step late, and where it was
+/// heated to give off hydrogen chloride by a pH the engine itself refuses.
+#[test]
+fn much_calcium_chloride_heats_its_water_to_boiling() {
+    let (mut stack, mut bench) = (stack(), Bench::new());
+    go_on(
+        &mut bench,
+        &mut stack,
+        "add v1 water 100g\nadd v1 CaCl2 132g\nwait 1min\nheat v1 20kJ\nwait 1min",
+    );
+    let there = bench.vessels[0].temperature.to_celsius();
+    assert!((130.0..155.0).contains(&there), "{there}");
+    let salt = 132.0 / 110.98;
+    for (ion, count) in [("Ca+2", 1.0), ("Cl-", 2.0)] {
+        let kept = moles(&bench, ion, Phase::Aqueous);
+        assert!((kept - count * salt).abs() < 1e-3, "{ion}: {kept}");
+    }
+    assert!(moles(&bench, "water", Phase::Liquid) < 5.0);
+}

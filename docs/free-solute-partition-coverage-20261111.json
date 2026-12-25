@@ -35,6 +35,150 @@
       "complex": null,
       "complex_source": null,
       "k_d_source": "K = 0.55 (g per 100 mL, 18 °C, 0.37 g in the water; 0.57 at 13 °C, 0.51 at 27 °C, and 0.62 at twice the strength): de Kolossovsky (1911), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 13, https://archive.org/details/2ndsolubilitieso00seiduoft"
+    },
+    {
+      "solute": "benzoic_acid",
+      "pair": "benzene/water",
+      "k_d": "1.76",
+      "class": "plain",
+      "complex": null,
+      "complex_source": null,
+      "k_d_source": "K and the pairs from 12 readings at 10 and 40 °C, met within 2 %: Hendrixon (1897), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 137, https://archive.org/details/2ndsolubilitieso00seiduoft. Nernst's at 20 °C lie within 6 %"
+    },
+    {
+      "solute": "benzoic_acid",
+      "pair": "chloroform/water",
+      "k_d": "2.13",
+      "class": "plain",
+      "complex": null,
+      "complex_source": null,
+      "k_d_source": "K and the pairs from 8 readings at 10 and 40 °C, met within 2 %: Hendrixon (1897), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 137, https://archive.org/details/2ndsolubilitieso00seiduoft"
+    },
+    {
+      "solute": "salicylic_acid",
+      "pair": "benzene/water",
+      "k_d": "2.89",
+      "class": "plain",
+      "complex": null,
+      "complex_source": null,
+      "k_d_source": "K and the pairs from 9 readings at 10 and 40 °C, met within 2 %: Hendrixon (1897), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 592, https://archive.org/details/2ndsolubilitieso00seiduoft"
+    },
+    {
+      "solute": "salicylic_acid",
+      "pair": "chloroform/water",
+      "k_d": "2.26",
+      "class": "plain",
+      "complex": null,
+      "complex_source": null,
+      "k_d_source": "K and the pairs from 10 readings at 10 and 40 °C, met within 2 %: Hendrixon (1897), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 592, https://archive.org/details/2ndsolubilitieso00seiduoft"
+    },
+    {
+      "solute": "phenol",
+      "pair": "benzene/water",
+      "k_d": "2.18",
+      "class": "plain",
+      "complex": null,
+      "complex_source": null,
+      "k_d_source": "K and the pairs from 5 readings up to 0.1 mol/L in the water at 20 °C, met within 1 %: Philip and Bramley (1915), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 482, https://archive.org/details/2ndsolubilitieso00seiduoft"
+    },
+    {
+      "solute": "phenol",
+      "pair": "toluene/water",
+      "k_d": "1.47",
+      "class": "plain",
+      "complex": null,
+      "complex_source": null,
+      "k_d_source": "K and the pairs from 6 readings up to 0.53 mol/L in the water at 25 °C, met within 7 %: Herz and Fischer (1905), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 483, https://archive.org/details/2ndsolubilitieso00seiduoft. Stronger solutions pass far more into the toluene than this"
+    },
+    {
+      "solute": "phenol",
+      "pair": "chloroform/water",
+      "k_d": "1.4",
+      "class": "plain",
+      "complex": null,
+      "complex_source": null,
+      "k_d_source": "K and the pairs from 5 readings up to 0.44 mol/L in the water at 25 °C, met within 13 %: Herz and Rathmann (1913), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 483, https://archive.org/details/2ndsolubilitieso00seiduoft"
+    },
+    {
+      "solute": "vanillin",
+      "pair": "diethyl_ether/water",
+      "k_d": "7.9",
+      "class": "plain",
+      "complex": null,
+      "complex_source": null,
+      "k_d_source": "K = 7.9, the mean of three ratios of concentrations at 25 °C, 7.7 to 8.2: Marden (1914), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 744, https://archive.org/details/2ndsolubilitieso00seiduoft. Marden's own coefficients, printed beside them, make 9.3"
+    },
+    {
+      "solute": "naphthol",
+      "pair": "chloroform/water",
+      "k_d": "58.0",
+      "class": "plain",
+      "complex": null,
+      "complex_source": null,
+      "k_d_source": "K = 58 at 25 °C: Marden (1914), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 447, https://archive.org/details/2ndsolubilitieso00seiduoft"
+    },
+    {
+      "solute": "phthalic_acid",
+      "pair": "diethyl_ether/water",
+      "k_d": "1.55",
+      "class": "plain",
+      "complex": null,
+      "complex_source": null,
+      "k_d_source": "K = 1.55 for the acid that is not ionised, the mean of four between 1.50 and 1.57 at 25 °C: Chandler (1908), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 491, https://archive.org/details/2ndsolubilitieso00seiduoft"
+    },
+    {
+      "solute": "acetanilide",
+      "pair": "benzene/water",
+      "k_d": "1.65",
+      "class": "plain",
+      "complex": null,
+      "complex_source": null,
+      "k_d_source": "K = 1.65 at 25 °C: Farmer and Warth (1904), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 4, https://archive.org/details/2ndsolubilitieso00seiduoft"
+    },
+    {
+      "solute": "acetanilide",
+      "pair": "chloroform/water",
+      "k_d": "7.75",
+      "class": "plain",
+      "complex": null,
+      "complex_source": null,
+      "k_d_source": "K = 7.75 at 25 °C: Marden (1914), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 4, https://archive.org/details/2ndsolubilitieso00seiduoft"
+    },
+    {
+      "solute": "acetanilide",
+      "pair": "diethyl_ether/water",
+      "k_d": "2.98",
+      "class": "plain",
+      "complex": null,
+      "complex_source": null,
+      "k_d_source": "K = 2.98 at 25 °C: Marden (1914), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 4, https://archive.org/details/2ndsolubilitieso00seiduoft"
+    },
+    {
+      "solute": "CH3COOH",
+      "pair": "benzene/water",
+      "k_d": "0.014",
+      "class": "plain",
+      "complex": null,
+      "complex_source": null,
+      "k_d_source": "K and the pairs from 5 readings from 0.8 to 6.7 mol/L in the water at 25 °C, met within 10 %: Herz and Fischer (1905), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 6, https://archive.org/details/2ndsolubilitieso00seiduoft"
+    },
+    {
+      "solute": "formic_acid",
+      "pair": "benzene/water",
+      "k_d": "0.0242",
+      "class": "plain",
+      "complex": null,
+      "complex_source": null,
+      "k_d_source": "K = 0.0242 at room temperature: King and Narracott (1909), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 304, https://archive.org/details/2ndsolubilitieso00seiduoft"
+    },
+    {
+      "solute": "propanoic_acid",
+      "pair": "diethyl_ether/water",
+      "k_d": "1.97",
+      "class": "plain",
+      "complex": null,
+      "complex_source": null,
+      "k_d_source": "K = 1.97 (1.170 g in 100 cc of water, 2.305 in the ether) at 18 °C: de Kolossovsky (1911), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 570, https://archive.org/details/2ndsolubilitieso00seiduoft"
     }
   ],
   "refusal_keys": [
