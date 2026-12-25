@@ -35,7 +35,11 @@ const GROUPS: &[(&str, &[(u32, u32)])] = &[
     ("pentan_1_ol", &[(1, 1), (2, 4), (14, 1)]),
     ("propanone", &[(1, 1), (18, 1)]),
     ("ethyl_acetate", &[(1, 1), (2, 1), (21, 1)]),
+    ("pentane", &[(1, 2), (2, 3)]),
     ("hexane", &[(1, 2), (2, 4)]),
+    ("heptane", &[(1, 2), (2, 5)]),
+    ("octane", &[(1, 2), (2, 6)]),
+    ("benzene", &[(9, 6)]),
     ("cyclohexane", &[(2, 6)]),
     ("toluene", &[(1, 1), (9, 5), (10, 1)]),
     ("CH3COOH", &[(1, 1), (42, 1)]),
@@ -54,21 +58,30 @@ pub fn lower_limit(key: &str) -> Option<f64> {
         .map(|percent| percent / 100.0)
 }
 
-/// `Σ yᵢ / Lᵢ` over a liquid of these mole numbers at `t_kelvin`.
-fn share_of_limit(liquid: &[(String, f64)], t_kelvin: f64) -> f64 {
+/// UNIFAC activity coefficients in one solution of these mole numbers, or
+/// `None` when the group table cannot spell or judge one of its liquids.
+pub(crate) fn activity_coefficients<K: AsRef<str>>(
+    liquid: &[(K, f64)],
+    t_kelvin: f64,
+) -> Option<Vec<f64>> {
     let total: f64 = liquid.iter().map(|(_, n)| n).sum();
-    let groups: Option<Vec<(GroupDecomposition, f64)>> = liquid
+    let mix: Vec<(GroupDecomposition, f64)> = liquid
         .iter()
         .map(|(key, n)| {
-            let (_, groups) = GROUPS.iter().find(|(name, _)| name == key)?;
+            let (_, groups) = GROUPS.iter().find(|(name, _)| *name == key.as_ref())?;
             Some((
                 groups.iter().copied().collect::<BTreeMap<_, _>>(),
                 n / total,
             ))
         })
-        .collect();
-    let coefficients =
-        groups.and_then(|mix| try_activity_coefficients(&approved_table(), &mix, t_kelvin).ok());
+        .collect::<Option<_>>()?;
+    try_activity_coefficients(&approved_table(), &mix, t_kelvin).ok()
+}
+
+/// `Σ yᵢ / Lᵢ` over a liquid of these mole numbers at `t_kelvin`.
+fn share_of_limit(liquid: &[(String, f64)], t_kelvin: f64) -> f64 {
+    let total: f64 = liquid.iter().map(|(_, n)| n).sum();
+    let coefficients = activity_coefficients(liquid, t_kelvin);
     liquid
         .iter()
         .enumerate()

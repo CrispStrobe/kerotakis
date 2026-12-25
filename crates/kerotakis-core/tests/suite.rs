@@ -190,6 +190,8 @@ mod kitchen_biology;
 mod lab_reagent_bottles;
 #[path = "layer_admission.rs"]
 mod layer_admission;
+#[path = "layer_sharing.rs"]
+mod layer_sharing;
 #[path = "layers.rs"]
 mod layers;
 #[path = "lemon_paper_mark.rs"]
@@ -596,6 +598,7 @@ fn all_integration_test_files_are_wired() {
         "kitchen_biology",
         "lab_reagent_bottles",
         "layer_admission",
+        "layer_sharing",
         "layers",
         "lemon_paper_mark",
         "liquid_contact",

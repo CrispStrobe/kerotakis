@@ -64,11 +64,12 @@ pub const R_LITRE_ATM: f64 = 0.082_057_366;
 
 const CHRIS_STILL: &str = include_str!("../../../data/thermo/uscg-chris-still.tsv");
 
-/// Which reviewed property set, if any, lets `distil` carry `key` overhead:
-/// the ethanol/water UNIFAC binary still, or a USCG CHRIS boiling-point and
-/// latent-heat row for the ideal-liquid still. `None` is the typed
-/// `not-modeled.no-reviewed-still-properties` refusal for any condensed
-/// volatile owner. Runtime half of `docs/separation-coverage-20261109.json`.
+/// Which reviewed property set, if any, `distil` has for `key`: the
+/// ethanol/water UNIFAC binary still, or a USCG CHRIS boiling-point and
+/// latent-heat row. Without one, a liquid that [`crate::co_boiling`] knows
+/// goes over by the properties it boils by, and any other is the typed
+/// `not-modeled.no-reviewed-still-properties` refusal. Runtime half of
+/// `docs/separation-coverage-20261109.json`.
 pub fn still_property_basis(key: &str) -> Option<&'static str> {
     if key == "water" || key == "ethanol" {
         return Some("binary-unifac-still");
@@ -91,7 +92,7 @@ pub fn additional_solvent_cut(
     take: kerotakis_thermo::vle::StillTake,
     stages: u32,
 ) -> Result<Option<(Vec<SpeciesId>, kerotakis_thermo::batch::BatchCut)>, Phrase> {
-    use kerotakis_thermo::batch::{ideal_still_checked, ConstantLatent};
+    use kerotakis_thermo::batch::{still_checked, ConstantLatent};
     // Validate individual condensed owners before selecting/coalescing this
     // route. A malformed additional solvent must not disappear into binary
     // fallback, while zero inactive coordinates do not select an ideal cut.
@@ -178,7 +179,7 @@ pub fn additional_solvent_cut(
                     let mass: f64 = fields[3].parse().ok()?;
                     Some((boiling, latent * mass / 1_000_000.0))
                 })
-        }).ok_or_else(|| Phrase::new(
+        }).or_else(|| crate::co_boiling::still_properties(&key)).ok_or_else(|| Phrase::new(
             "not-modeled.no-reviewed-still-properties",
             "distillation needs reviewed vapour-pressure/latent-heat properties for {key}; no component was transferred",
             // A registry KEY, not a display name: it is what a reader
@@ -190,13 +191,35 @@ pub fn additional_solvent_cut(
         models.push(ConstantLatent {
             boiling_k: properties.0,
             latent_kj_mol: properties.1,
-            // An editorial local approximation domain, NOT an Antoine fit
-            // or a claim that constant latent heat is accurate to a set %.
-            valid_k: (properties.0 - 40.0, properties.0 + 40.0),
+            // An editorial approximation domain, NOT an Antoine fit or a
+            // claim that constant latent heat is accurate to a set %. Water
+            // beside ether boils 65 K below its own boiling point, and is
+            // one part in twenty of that vapour.
+            valid_k: (properties.0 - 80.0, properties.0 + 80.0),
         });
     }
-    let cut = ideal_still_checked(&amounts, &models, take, stages, vessel.pressure.0 / 1000.0)
-        .map_err(ideal_still_refusal_phrase)?;
+    let keys: Vec<&'static str> = ids
+        .iter()
+        .filter_map(|id| species::lookup(id).map(|data| data.key))
+        .collect();
+    let solutes = crate::co_boiling::water_by_solutes(vessel);
+    let activities = |amounts: &[f64], kelvin: f64| {
+        let liquids: Vec<crate::co_boiling::Volatile> = keys
+            .iter()
+            .zip(amounts)
+            .map(|(key, moles)| crate::co_boiling::Volatile { key, moles: *moles })
+            .collect();
+        crate::co_boiling::activities(&liquids, kelvin, solutes)
+    };
+    let cut = still_checked(
+        &amounts,
+        &models,
+        &activities,
+        take,
+        stages,
+        vessel.pressure.0 / 1000.0,
+    )
+    .map_err(ideal_still_refusal_phrase)?;
     Ok(Some((ids, cut)))
 }
 

@@ -1961,11 +1961,17 @@ pub enum Event {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         retained: Vec<RetainedSolute>,
     },
-    /// Two liquid layers formed: mixing these liquids raises the Gibbs
-    /// energy instead of lowering it, so they split — computed
-    /// liquid–liquid equilibrium, not a solubility table. `upper`
-    /// floats on `lower` by density.
+    /// Two liquid layers formed: there is more of each liquid than the other
+    /// takes up ([`crate::immiscible`]). `upper` floats on `lower` by
+    /// density.
     LayersFormed {
+        vessel: VesselId,
+        upper: SpeciesId,
+        lower: SpeciesId,
+    },
+    /// The two layers of this vessel have become one liquid: enough of a
+    /// liquid that mixes with both came in, or one now takes up the other.
+    LayersUnited {
         vessel: VesselId,
         upper: SpeciesId,
         lower: SpeciesId,

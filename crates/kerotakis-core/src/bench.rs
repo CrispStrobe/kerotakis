@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use crate::authority::SpillDestination;
 use crate::combustion;
 use crate::instrument::InstrumentContract;
-use crate::material::{self, MaterialBasis, MaterialRecipe, MaterialRole};
+use crate::material::{self, MaterialRole};
 use crate::ops::{
     CentrifugeSeparation, DiscardedPortion, ElutedPeak, Event, ExtractionSplit, Instrument,
     LogEntry, MaterialComponentAdded, Operator,
@@ -20,17 +20,27 @@ use crate::solve::{
 };
 use crate::species::{self, Phase, SpeciesId};
 use crate::spill::SpillCompartment;
-use crate::units::{Grams, Joules, Kelvin, Liters, Moles, Pascal};
+use crate::units::{Joules, Kelvin, Liters, Moles};
 use crate::vessel::{
-    Headspace, LemonPaperMarkState, MaterialLot, MaterialObject, MaterialObjectState,
-    ObjectComponent, ThermalMode, UnresolvedMaterialPortion, Vessel, VesselId,
+    Headspace, MaterialLot, MaterialObject, MaterialObjectState, ObjectComponent, ThermalMode,
+    UnresolvedMaterialPortion, Vessel, VesselId,
 };
 
 mod coalesce;
+mod helpers;
+mod prepared;
 mod spill;
 mod titrate;
 
 use coalesce::{coalesce_external_gas_crossings, coalesce_heat_passes, net_dissolving};
+use helpers::{
+    electrolysed_run, impact_threshold_ns, is_ionic, material_amount_to_moles, op_touches,
+    require_electrolysis_water, stir_bar_tip_speed_m_s, trap_boundary_gas, vent_headspace,
+};
+use prepared::{
+    advance_vessel_time, brown_dry_lemon_mark, freezing_boundary_binds, precipitate_declared_soap,
+    recognize_lemon_paper_mark,
+};
 use spill::SpillKind;
 use titrate::{liquid_colour_word_of, GEL_VISIBLY_FIRMER};
 /// Whether applying an operator permits subsequent physical-state mutation.
@@ -997,6 +1007,7 @@ impl Bench {
         if committed_gas_endpoint {
             coalesce_external_gas_crossings(&mut events);
         }
+        crate::combustion::tell_flame_once(&mut events);
 
         // A dose offered in passes is one act of heating, not eight. Fold
         // the repeats back into a single account of the step, then say how
@@ -4556,7 +4567,7 @@ impl Bench {
                         events.push(Event::Distilled {
                             from: *from, to: *to, water: amount_of(&water), ethanol: amount_of(&ethanol),
                             components,
-                            model: "Ideal-liquid Raoult/Rayleigh approximation with constant-latent Clausius-Clapeyron pressures, bounded within 40 K of every normal boiling point. USCG CHRIS June 1999 fields 9.2/9.3/9.12 for additional solvents; existing water/ethanol latent-reference data. Activity coefficients, azeotropes and dissolved-solute boiling shifts are not predicted. Dissolved solids without registered volatility are treated as nonvolatile. Stage enrichment uses a total-reflux composition cascade as a separation approximation, not a literal operating column. Reported energy counts only withdrawn condensate latent heat, excluding reflux/reboiler circulation and sensible heating. Sensible condensate mixing uses the source temperature.".to_string(),
+                            model: "Rayleigh batch cut. Activities from measured mutual solubilities (van Laar) for water and a liquid that does not mix with it, from the UNIFAC group model otherwise, and ideal where neither applies; azeotropes and two boiling layers follow from them. Vapour pressures by Clausius-Clapeyron with a constant latent heat within 80 K of every normal boiling point; USCG CHRIS June 1999 fields 9.2/9.3/9.12 for methanol and 2-propanol. Dissolved solids without registered volatility stay behind and lower the vapour pressure of the water. Stages are ideal, at total reflux: an upper bound for a column. Reported energy counts only withdrawn condensate latent heat, excluding reflux/reboiler circulation and sensible heating. Sensible condensate mixing uses the source temperature.".to_string(),
                             at: Kelvin(cut.t_start_k), ended: Kelvin(cut.t_end_k),
                             stages: *stages, energy_kj: cut.energy_kj, azeotropic: false,
                         });
@@ -4591,9 +4602,7 @@ impl Bench {
                         crate::ops::NotModelledCause::NotParameterised,
                         Phrase::bare(
                             "not-modeled.distil-without-water-or-ethanol",
-                            "distillation of a vessel with no liquid water or ethanol — \
-                               other volatile liquids need their Antoine constants curated \
-                               first",
+                            "distillation of a vessel in which no liquid can boil off",
                         ),
                     ));
                 } else {
@@ -4702,7 +4711,7 @@ impl Bench {
                 }
                 let source = self.vessel(*from)?.clone();
                 self.validate_numeric_state()?;
-                let pair = match crate::solve::try_layered_pair(&source) {
+                let pair = match crate::layers::try_layers(&source) {
                     Ok(pair) => pair,
                     Err(error) => {
                         events.push(Event::not_modeled(
@@ -4718,7 +4727,7 @@ impl Bench {
                         return Ok(events);
                     }
                 };
-                let Some((_upper, lower)) = pair else {
+                let Some(pair) = pair else {
                     *disposition = ApplyDisposition::Unchanged;
                     events.push(Event::not_modeled(
                         *from,
@@ -4731,69 +4740,59 @@ impl Bench {
                     ));
                     return Ok(events);
                 };
-                let lower_id = SpeciesId::new(lower);
-                let upper_id = SpeciesId::new(_upper);
+                let lower_id = SpeciesId::new(pair.lower());
+                let organic_id = SpeciesId::new(pair.organic);
+                let water_id = SpeciesId::new("water");
                 // The lower layer takes its solvent and everything dissolved
-                // in it — except that a neutral solute with a curated UNIFAC
-                // decomposition obeys its computed partition coefficient and
-                // leaves some of itself dissolved in the upper layer. Solids
+                // in it: ions and most solutes go where the water goes, an
+                // organic liquid divides by its solubility, and a neutral
+                // solute with a distribution coefficient by that. Solids
                 // stay behind: a stopcock passes liquid, and a solid sitting
                 // in the funnel is a filtration question, not a separation
                 // one.
-                let lower_solvent_moles: f64 = source
-                    .contents
-                    .iter()
-                    .filter(|p| p.species == lower_id && p.phase == Phase::Liquid)
-                    .map(|p| p.moles.0)
-                    .sum();
-                let upper_solvent_moles: f64 = source
-                    .contents
-                    .iter()
-                    .filter(|p| p.species == upper_id && p.phase == Phase::Liquid)
-                    .map(|p| p.moles.0)
-                    .sum();
-                let lower_volume_l = species::lookup(&lower_id)
-                    .and_then(|data| data.molar_volume_l_per_mol())
-                    .map(|volume| volume * lower_solvent_moles)
-                    .unwrap_or(0.0);
-                let upper_volume_l = species::lookup(&upper_id)
-                    .and_then(|data| data.molar_volume_l_per_mol())
-                    .map(|volume| volume * upper_solvent_moles)
-                    .unwrap_or(0.0);
+                let lower_of = |aqueous: f64| {
+                    if pair.organic_on_top {
+                        aqueous
+                    } else {
+                        1.0 - aqueous
+                    }
+                };
                 let t_k = source.temperature.0;
                 let mut partitioned: Vec<(SpeciesId, f64)> = Vec::new();
                 let mut moved: Vec<(SpeciesId, Moles, Phase)> = Vec::new();
                 for p in &source.contents {
-                    let is_lower_solvent = p.species == lower_id && p.phase == Phase::Liquid;
-                    let dissolved = p.phase == Phase::Aqueous
-                        || (p.phase == Phase::Liquid
-                            && p.species != lower_id
-                            && p.species != upper_id);
-                    if is_lower_solvent {
-                        moved.push((p.species.clone(), p.moles, p.phase));
+                    let is_solvent = p.phase == Phase::Liquid
+                        && (p.species == water_id || pair.is_organic(&p.species.0));
+                    let dissolved = matches!(p.phase, Phase::Aqueous | Phase::Liquid);
+                    if is_solvent {
+                        let f = lower_of(pair.aqueous_share_of_liquid(&p.species.0));
+                        if f > 0.0 {
+                            moved.push((p.species.clone(), Moles(p.moles.0 * f), p.phase));
+                        }
                     } else if dissolved {
                         if let Some(row) = crate::apparatus::partition_coefficient_row(
-                            &p.species, &upper_id, &lower_id,
+                            &p.species,
+                            &organic_id,
+                            &water_id,
                         ) {
                             if crate::apparatus::partition_coefficient(
-                                &p.species, &upper_id, &lower_id, t_k,
+                                &p.species,
+                                &organic_id,
+                                &water_id,
+                                t_k,
                             )
                             .is_none()
                             {
                                 events.push(Event::not_modeled(
-                                                *from,
-                                                crate::ops::NotModelledCause::ModelBoundary,
-                                                Phrase::new(
-                                                    "not-modeled.distribution-coefficient-temperature",
-                                                    "the {species} {upper}/{lower} distribution coefficient is only reviewed at {reviewed} K (tolerance +/- {tolerance} K); this vessel is at {actual} K",
-                                                    vec![("species".to_string(), Slot::text(p.species.0.clone())), ("upper".to_string(), Slot::text(upper_id.0.clone())), ("lower".to_string(), Slot::text(lower_id.0.clone())), ("reviewed".to_string(), Slot::number(format!("{:.2}", row.reference_temperature_k))), ("tolerance".to_string(), Slot::number(format!("{:.2}", row.temperature_tolerance_k))), ("actual".to_string(), Slot::number(format!("{:.2}", t_k)))],
-                                                ),
-                                            ));
+                                    *from,
+                                    crate::ops::NotModelledCause::ModelBoundary,
+                                    coefficient_temperature_refusal(row, t_k),
+                                ));
                                 *disposition = ApplyDisposition::Unchanged;
                                 return Ok(events);
                             }
                         }
-                        match try_partition_k(&p.species, &upper_id, &lower_id, t_k) {
+                        match crate::layers::share_between(&source, &pair, &p.species, p.moles.0) {
                             Err(error) => {
                                 self.validate_numeric_state()?;
                                 events.push(Event::not_modeled(
@@ -4804,23 +4803,15 @@ impl Bench {
                                 *disposition = ApplyDisposition::Unchanged;
                                 return Ok(events);
                             }
-                            Ok(Some(prediction))
-                                if lower_volume_l > 0.0 && upper_volume_l > 0.0 =>
-                            {
-                                let f = crate::apparatus::extract(
-                                    p.moles.0,
-                                    lower_volume_l,
-                                    upper_volume_l,
-                                    prediction.k_organic_over_aqueous,
-                                )
-                                .aqueous_moles
-                                    / p.moles.0;
+                            Ok(Some(share)) => {
+                                let f = share.fraction_lower(&pair);
                                 moved.push((p.species.clone(), Moles(p.moles.0 * f), p.phase));
                                 partitioned.push((p.species.clone(), f));
                             }
-                            Ok(Some(_)) | Ok(None) => {
+                            Ok(None) if pair.organic_on_top => {
                                 moved.push((p.species.clone(), p.moles, p.phase))
                             }
+                            Ok(None) => {}
                         }
                     }
                 }
@@ -5118,10 +5109,7 @@ impl Bench {
                         .map(|row| (row, (row.ligand_moles)(&source)))
                         .filter(|(_, ligand)| *ligand > 0.0);
                     if let Some((row, ligand)) = complexation {
-                        if !source.temperature.0.is_finite()
-                            || (source.temperature.0 - row.reference_temperature_k).abs()
-                                > row.temperature_tolerance_k
-                        {
+                        if !row.covers(source.temperature.0) {
                             events.push(Event::not_modeled(
                                 *from,
                                 crate::ops::NotModelledCause::ModelBoundary,
@@ -5151,7 +5139,7 @@ impl Bench {
                             water_volume_l,
                             organic_volume_l,
                             prediction.k_organic_over_aqueous,
-                            row.association_k_l_per_mol,
+                            row.association_k_at(source.temperature.0),
                             1,
                         );
                         let repeated = crate::apparatus::extract_free_solute(
@@ -5160,7 +5148,7 @@ impl Bench {
                             water_volume_l,
                             organic_volume_l / f64::from(*stages),
                             prediction.k_organic_over_aqueous,
-                            row.association_k_l_per_mol,
+                            row.association_k_at(source.temperature.0),
                             *stages as usize,
                         );
                         splits.push(ExtractionSplit {
@@ -5859,12 +5847,12 @@ impl Bench {
                             let iodine = crate::iodine_chemistry::optical_split(v).map(|s| {
                                 Phrase::new(
                                     "measured.iodine-triiodide-split",
-                                    "iodine read as {iodine} mol free I₂, {triiodide} mol I₃⁻ and {iodide} mol free I⁻ (I₂ + I⁻ ⇌ I₃⁻, K = {k} L/mol at 25 °C, ideal activities); oxidised iodine I₂ + I₃⁻ = {oxidised} mol",
+                                    "iodine read as {iodine} mol free I₂, {triiodide} mol I₃⁻ and {iodide} mol free I⁻ (I₂ + I⁻ ⇌ I₃⁻, K = {k} L/mol at this temperature, ideal activities); oxidised iodine I₂ + I₃⁻ = {oxidised} mol",
                                     vec![
                                         ("iodine".to_string(), Slot::number(format!("{:.4e}", s.iodine))),
                                         ("triiodide".to_string(), Slot::number(format!("{:.4e}", s.triiodide))),
                                         ("iodide".to_string(), Slot::number(format!("{:.4e}", s.iodide))),
-                                        ("k".to_string(), Slot::number(format!("{}", crate::iodine_chemistry::TRIIODIDE_K))),
+                                        ("k".to_string(), Slot::number(format!("{:.0}", crate::iodine_chemistry::triiodide_k(v.temperature.0)))),
                                         ("oxidised".to_string(), Slot::number(format!("{:.4e}", s.iodine + s.triiodide))),
                                     ],
                                 )
@@ -7622,328 +7610,6 @@ impl Bench {
     }
 }
 
-/// Advance the slow clocks for one vessel. `WAIT` calls this for the whole
-/// bench; timed apparatus calls it only for the vessel being operated.
-/// The clocks themselves, and their order, live in `clock.rs`.
-fn advance_prepared_objects(vessel: &mut Vessel, seconds: f64, events: &mut Vec<Event>) {
-    if seconds <= 0.0 {
-        return;
-    }
-    let volume_l = vessel.liquid_volume().0.max(1e-9);
-    let external_osmolarity = vessel
-        .contents
-        .iter()
-        .filter(|p| p.species.0 != "water" && matches!(p.phase, Phase::Aqueous | Phase::Liquid))
-        .map(|p| p.moles.0)
-        .sum::<f64>()
-        / volume_l;
-    let external_water = vessel
-        .contents
-        .iter()
-        .find(|p| p.species.0 == "water")
-        .map_or(0.0, |p| p.moles.0);
-    let ascorbate = vessel
-        .contents
-        .iter()
-        .filter(|p| p.species.0 == "ascorbic_acid")
-        .map(|p| p.moles.0)
-        .sum::<f64>();
-    let oxygen_fraction = if matches!(vessel.headspace, Headspace::Open) {
-        0.21
-    } else {
-        0.0
-    };
-    let mut water_delta = 0.0;
-    for object in &mut vessel.material_objects {
-        let Some(recipe) = material::lookup(&object.material, None) else {
-            continue;
-        };
-        object.state.elapsed_seconds += seconds;
-        if let Some(internal) = recipe.roles.iter().find_map(|role| match role {
-            MaterialRole::OsmoticMembrane {
-                internal_osmolarity_mol_per_litre,
-            } => Some(*internal_osmolarity_mol_per_litre),
-            _ => None,
-        }) {
-            if let Some(prediction) =
-                crate::kitchen_biology::egg_osmosis(internal, external_osmolarity, seconds)
-            {
-                if let Some(water) = object
-                    .components
-                    .iter_mut()
-                    .find(|c| c.species.0 == "water")
-                {
-                    let requested = water.moles.0 * prediction.water_fraction;
-                    let signed = match prediction.direction {
-                        crate::kitchen_biology::OsmosisDirection::IntoObject => {
-                            requested.min((external_water - water_delta).max(0.0))
-                        }
-                        crate::kitchen_biology::OsmosisDirection::OutOfObject => {
-                            -requested.min(water.moles.0)
-                        }
-                        crate::kitchen_biology::OsmosisDirection::Balanced => 0.0,
-                    };
-                    water.moles.0 += signed;
-                    water_delta += signed;
-                    // No fallback. This used to read
-                    // `.map_or(18.01528, |d| d.molar_mass)`, which is a
-                    // silent disagreement waiting to happen: the registry
-                    // record says 18.015, so the two branches of that
-                    // expression returned different numbers, and the branch
-                    // that could not be reached was the one that would have
-                    // been wrong. The constant IS the record, generated from
-                    // the pack at build time, so there is nothing left to
-                    // miss.
-                    let grams = signed * crate::constants::WATER_MOLAR_MASS_G_PER_MOL;
-                    object.mass_g += grams;
-                    object.state.exchanged_water_moles += signed;
-                    if signed.abs() > 1e-15 {
-                        events.push(Event::OsmosisChanged {
-                            vessel: vessel.id,
-                            material: object.material.clone(),
-                            water_moles: signed,
-                            mass_change_g: grams,
-                        });
-                    }
-                }
-            }
-        }
-        if recipe
-            .roles
-            .iter()
-            .any(|role| matches!(role, MaterialRole::BrowningSurface))
-        {
-            if let Some(fraction) = crate::kitchen_biology::apple_browning(
-                object.state.elapsed_seconds,
-                oxygen_fraction,
-                ascorbate / object.mass_g.max(1e-9),
-            ) {
-                if fraction > object.state.browned_fraction + 1e-9 {
-                    object.state.browned_fraction = fraction;
-                    events.push(Event::BrowningChanged {
-                        vessel: vessel.id,
-                        material: object.material.clone(),
-                        browned_fraction: fraction,
-                    });
-                }
-            }
-        }
-    }
-    if water_delta > 0.0 {
-        vessel.withdraw_phase(&SpeciesId::new("water"), Moles(water_delta), Phase::Liquid);
-    } else if water_delta < 0.0 {
-        vessel.deposit(SpeciesId::new("water"), Moles(-water_delta), Phase::Liquid);
-    }
-}
-
-fn material_total_g(vessel: &Vessel, recipe_id: &str) -> Option<f64> {
-    let recipe = material::all().into_iter().find(|r| r.id == recipe_id)?;
-    let unresolved_fraction = recipe.unresolved_fraction?.lower;
-    (unresolved_fraction > 0.0).then(|| {
-        vessel
-            .unresolved_materials
-            .iter()
-            .filter(|p| p.recipe_id == recipe_id)
-            .map(|p| p.amount / unresolved_fraction)
-            .sum()
-    })
-}
-
-fn recognize_lemon_paper_mark(vessel: &mut Vessel, events: &mut Vec<Event>) {
-    if vessel.lemon_paper_mark.is_some() {
-        return;
-    }
-    let Some(lemon_amount_g) = material_total_g(vessel, "household/lemon-juice-surrogate") else {
-        return;
-    };
-    let Some(paper_amount_g) = material_total_g(vessel, "household/paper-sheet") else {
-        return;
-    };
-    if lemon_amount_g <= 0.0 || paper_amount_g <= 0.0 {
-        return;
-    }
-    vessel.lemon_paper_mark = Some(LemonPaperMarkState {
-        lemon_amount_g,
-        paper_amount_g,
-        dry: false,
-        browned_fraction: 0.0,
-    });
-    events.push(Event::LemonPaperMarked {
-        vessel: vessel.id,
-        lemon_amount_g,
-        paper_amount_g,
-    });
-}
-
-/// Does sensible cooling of this vessel have to stop at the partial-freezing
-/// model boundary ([`crate::states::BRINE_MODEL_MIN_K`])?
-///
-/// Yes when it holds liquid water with something dissolved in it AND the
-/// state equilibrator cannot place that solution's freezing above the
-/// boundary: its liquidus is non-finite, outside the solvent model's stated
-/// range, or itself at or below the boundary. Below the boundary such a
-/// solution owes salt crystallisation and a eutectic phase diagram the bench
-/// does not model, and the equilibrator refuses there without moving the
-/// temperature, so nothing else would stop the thermometer.
-fn freezing_boundary_binds(v: &Vessel) -> bool {
-    let liquid_water = v
-        .contents
-        .iter()
-        .any(|p| p.species.0 == "water" && p.phase == Phase::Liquid && p.moles.0 > 0.0);
-    if !liquid_water || crate::cryohydrate::floor_k(v).is_some() {
-        return false;
-    }
-    let (mut t, _) = crate::solve::vessel_transitions(v);
-    if !(t.solute_molality.is_finite() && t.solute_molality > 0.0) {
-        // No particle census yet (nothing solved this vessel): count the
-        // dissolved stock as ideal particles, the same fallback the state
-        // equilibrator's solvent activity takes.
-        let water_kg: f64 = v
-            .contents
-            .iter()
-            .filter(|p| p.species.0 == "water" && p.phase == Phase::Liquid)
-            .map(|p| p.moles.0)
-            .sum::<f64>()
-            * crate::constants::WATER_MOLAR_MASS_KG_PER_MOL;
-        let dissolved: f64 = v
-            .contents
-            .iter()
-            .filter(|p| p.phase == Phase::Aqueous)
-            .map(|p| p.moles.0)
-            .sum();
-        if dissolved <= 0.0 || water_kg <= 0.0 {
-            return false;
-        }
-        t = crate::states::transitions_with(
-            crate::states::SolventActivity::ideal(),
-            dissolved / water_kg,
-            v.pressure.0 / 1000.0,
-        )
-        .0;
-    }
-    let owned_above = t.freezing_k.is_finite()
-        && t.within_model_range()
-        && t.freezing_k > crate::states::BRINE_MODEL_MIN_K;
-    !owned_above
-}
-
-fn brown_dry_lemon_mark(vessel: &mut Vessel, events: &mut Vec<Event>) {
-    let Some(mark) = vessel.lemon_paper_mark.as_mut() else {
-        return;
-    };
-    // A narrow classroom observable: a dry lemon mark becomes visibly brown
-    // across 350–450 K. This is not a molecular caramelisation/Maillard model.
-    if !mark.dry || vessel.temperature.0 < 350.0 {
-        return;
-    }
-    let fraction = ((vessel.temperature.0 - 350.0) / 100.0).clamp(0.0, 1.0);
-    if fraction <= mark.browned_fraction + 1e-9 {
-        return;
-    }
-    mark.browned_fraction = fraction;
-    events.push(Event::LemonPaperBrowned {
-        vessel: vessel.id,
-        browned_fraction: fraction,
-        temperature_k: vessel.temperature.0,
-    });
-}
-
-fn precipitate_declared_soap(
-    vessel: &mut Vessel,
-    recipe: &MaterialRecipe,
-    events: &mut Vec<Event>,
-) {
-    let Some(eq_per_g) = recipe.roles.iter().find_map(|role| match role {
-        MaterialRole::FattySoapEquivalent { moles_per_gram } => Some(*moles_per_gram),
-        _ => None,
-    }) else {
-        return;
-    };
-    let Some(index) = vessel
-        .unresolved_materials
-        .iter()
-        .rposition(|p| p.recipe_id == recipe.id)
-    else {
-        return;
-    };
-    let soap_g = vessel.unresolved_materials[index].amount;
-    // A visible soap-scum aggregate needs enough dissolved divalent
-    // hardness to balance the soap (not a nanomole trace left after a
-    // builder softened the water); editorial classroom visibility floor,
-    // not a measured scum threshold.
-    const SCUM_VISIBLE_MOL: f64 = 5.0e-6;
-    let ca = vessel
-        .contents
-        .iter()
-        .filter(|p| p.species.0 == "Ca+2")
-        .map(|p| p.moles.0)
-        .sum::<f64>();
-    let mg = vessel
-        .contents
-        .iter()
-        .filter(|p| p.species.0 == "Mg+2")
-        .map(|p| p.moles.0)
-        .sum::<f64>();
-    let Some(scum) = crate::kitchen_biology::soap_scum(ca + mg, soap_g * eq_per_g) else {
-        return;
-    };
-    if scum.divalent_ion_bound_moles < SCUM_VISIBLE_MOL {
-        return;
-    }
-    let ca_take = scum.divalent_ion_bound_moles.min(ca);
-    let mg_take = scum.divalent_ion_bound_moles - ca_take;
-    let soap_mass_g = scum.soap_bound_moles / eq_per_g;
-    let ion_mass_g = ca_take
-        * species::lookup(&SpeciesId::new("Ca+2")).map_or(40.078, |data| data.molar_mass)
-        + mg_take * species::lookup(&SpeciesId::new("Mg+2")).map_or(24.305, |data| data.molar_mass);
-    let sodium_mass_g = scum.soap_bound_moles
-        * species::lookup(&SpeciesId::new("Na+")).map_or(22.989_769, |data| data.molar_mass);
-    // The aggregate receives exactly the consumed sodium-soap mass plus the
-    // bound Ca/Mg mass, less the sodium returned to solution. This keeps the
-    // ledger exact for calcium, magnesium, and mixtures of the two.
-    let aggregate_mass_g = soap_mass_g + ion_mass_g - sodium_mass_g;
-    vessel.withdraw_phase(&SpeciesId::new("Ca+2"), Moles(ca_take), Phase::Aqueous);
-    vessel.withdraw_phase(&SpeciesId::new("Mg+2"), Moles(mg_take), Phase::Aqueous);
-    vessel.deposit(
-        SpeciesId::new("Na+"),
-        Moles(scum.soap_bound_moles),
-        Phase::Aqueous,
-    );
-    vessel.unresolved_materials[index].amount =
-        (soap_g - scum.soap_bound_moles / eq_per_g).max(0.0);
-    let state = vessel.soap_scum.get_or_insert_with(Default::default);
-    state.aggregate_mass_g += aggregate_mass_g;
-    state.divalent_ion_moles += scum.divalent_ion_bound_moles;
-    state.soap_equivalent_moles += scum.soap_bound_moles;
-    events.push(Event::SoapScumFormed {
-        vessel: vessel.id,
-        aggregate_mass_g,
-        divalent_ion_moles: scum.divalent_ion_bound_moles,
-    });
-}
-
-fn advance_vessel_time(
-    vessel: &mut Vessel,
-    seconds: f64,
-    settle_under_gravity: bool,
-    kinetic_context: crate::kinetics::KineticContext,
-    events: &mut Vec<Event>,
-) -> Result<(), BenchError> {
-    crate::clock::advance(
-        vessel,
-        seconds,
-        crate::clock::ClockContext {
-            settle_under_gravity,
-            kinetic: kinetic_context,
-            excluded_kinetic_reactions: Vec::new(),
-            ..Default::default()
-        },
-        events,
-    )?;
-    advance_prepared_objects(vessel, seconds.max(0.0), events);
-    Ok(())
-}
-
 /// KID-11: how much gas was made in this vessel this step, from whichever
 /// engine saw it.
 ///
@@ -8074,85 +7740,6 @@ fn stock_refusal_event(vessel: VesselId, key: &str, refusal: crate::stock::Stock
 
 const STIR_BAR_LENGTH_M: f64 = 0.025;
 
-fn stir_bar_tip_speed_m_s(rpm: f64) -> f64 {
-    std::f64::consts::PI * STIR_BAR_LENGTH_M * rpm / 60.0
-}
-
-/// How many times a heat dose may be offered before the bench gives up.
-///
-/// Each pass costs one solver call, and a dose that decomposes a solid
-/// completely needs a handful. The cap is not a physical statement; it is
-/// there so a solver that neither warms nor consumes cannot spin, and when
-/// it is reached the event says so rather than pretending the dose ran out.
-const HEAT_DELIVERY_PASSES: u32 = 32;
-
-/// Refuse the whole current dose before any electrode product is booked.
-/// The represented route is aqueous: exhausting the last observable solvent
-/// would require a different phase/voltage model, so that endpoint is declined.
-fn require_electrolysis_water(vessel: &Vessel, required: f64) -> Result<(), BenchError> {
-    let available: f64 = vessel
-        .contents
-        .iter()
-        .filter(|portion| portion.species.0 == "water" && portion.phase == Phase::Liquid)
-        .map(|portion| portion.moles.0)
-        .sum();
-    if !required.is_finite()
-        || required < 0.0
-        || !available.is_finite()
-        || available - required <= crate::OBSERVABLE_MOLES
-    {
-        return Err(BenchError::InvalidState(format!(
-            "electrolysis water budget: requested dose requires {required} mol liquid water, \
-             available {available} mol; an observable aqueous solvent remainder is required. \
-             No electrode products or partial current dose were applied"
-        )));
-    }
-    Ok(())
-}
-
-/// One `Electrolysed` for a solvent-electrolysis run, with BOTH electrodes
-/// named.
-///
-/// The top-level fields describe the CATHODE, because that is the product
-/// the register's Faraday chain walks; `anode_*` and `cathode_*` carry the
-/// two half-reactions the run actually resolved. Electrolysing water
-/// evolves twice as much hydrogen as oxygen — the whole point of the
-/// experiment — and a wire carrying one product's moles cannot say so.
-fn electrolysed_run(
-    vessel: VesselId,
-    amps: f64,
-    seconds: f64,
-    run: &crate::displacement::SolventElectrolysis,
-) -> Event {
-    let cathode_moles = Moles(run.cathode_moles);
-    let anode_evolves = run.anode_moles > crate::OBSERVABLE_MOLES;
-    Event::Electrolysed {
-        vessel,
-        species: run.cathode.clone(),
-        amps,
-        seconds,
-        coulombs: run.coulombs,
-        electrons: Moles(run.electrons),
-        moles: cathode_moles,
-        grams: crate::species::lookup(&run.cathode)
-            .map(|d| run.cathode_moles * d.molar_mass)
-            .unwrap_or(0.0),
-        // Electrons per unit of THIS product, which is the electrons that
-        // reached it and not every electron the cell passed. Those are the
-        // same number until the plating ion runs out; after that, dividing
-        // by the full charge would report copper as taking more than two
-        // electrons an atom, which is arithmetic reporting a shortage as a
-        // change in the chemistry.
-        per_ion: (run.electrons * run.current_efficiency)
-            / run.cathode_moles.max(f64::MIN_POSITIVE),
-        anode_species: anode_evolves.then(|| run.anode.clone()),
-        anode_moles: anode_evolves.then_some(Moles(run.anode_moles)),
-        cathode_species: Some(run.cathode.clone()),
-        cathode_moles: Some(cathode_moles),
-        current_efficiency: run.current_efficiency,
-    }
-}
-
 /// Preserve the existing numerical no-conversion threshold, while keeping a
 /// computed equilibrium root distinct from unavailable reactants or a refusal.
 fn curated_reaction_extent(
@@ -8230,161 +7817,15 @@ fn curated_reaction_extent(
     None
 }
 
-/// Which vessels an operator touches (for re-equilibration).
-fn op_touches(op: &Operator) -> Vec<VesselId> {
-    match op {
-        Operator::NewVessel { .. }
-        | Operator::RemoveVessel { .. }
-        // Stocking the shelf changes the cabinet, not a vessel.
-        | Operator::StockShelf { .. } => vec![],
-        Operator::Add { vessel, .. }
-        | Operator::AddSolution { vessel, .. }
-        | Operator::AddMaterial { vessel, .. }
-        | Operator::Heat { vessel, .. }
-        | Operator::Cool { vessel, .. }
-        | Operator::Stir { vessel, .. }
-        | Operator::Seal { vessel, .. }
-        | Operator::SetClosure { vessel, .. }
-        | Operator::Regulate { vessel, .. }
-        | Operator::Sweep { vessel, .. }
-        | Operator::Open { vessel } => vec![*vessel],
-        Operator::Evaporate { vessel, .. } | Operator::Ignite { vessel } => vec![*vessel],
-        // Electrolysis moves matter, so the vessel is re-settled after it.
-        Operator::Electrolyse { vessel, .. } => vec![*vessel],
-        Operator::Spill { from, .. } => vec![*from],
-        Operator::Discard { vessel } => vec![*vessel],
-        Operator::Impact { vessel, .. } => vec![*vessel],
-        Operator::RecoverSpill { to, .. } => vec![*to],
-        Operator::TransferGas { from, to, .. }
-        | Operator::Decant { from, to, .. }
-        | Operator::Filter { from, to }
-        | Operator::Magnet { from, to }
-        | Operator::Distil { from, to, .. }
-        | Operator::Drain { from, to }
-        | Operator::Extract { from, to, .. } => vec![*from, *to],
-        Operator::Mix { a, b, into, .. } => vec![*a, *b, *into],
-        Operator::Grind { vessel, .. }
-        | Operator::Centrifuge { vessel, .. }
-        | Operator::Irradiate { vessel, .. }
-        | Operator::Dilute { vessel, .. }
-        | Operator::React { vessel, .. }
-        | Operator::SpikeNuclide { vessel, .. }
-        | Operator::Smell { vessel }
-        | Operator::Taste { vessel }
-        | Operator::Feel { vessel }
-        | Operator::SkimFoam { vessel }
-        | Operator::BurnSpoon { vessel }
-        | Operator::Particles { vessel }
-        | Operator::TestGas { vessel, .. }
-        | Operator::Titrate { vessel, .. } => vec![*vessel],
-        Operator::WipeSurface { from, to, .. } | Operator::DipInWater { vessel: from, water: to } => {
-            vec![*from, *to]
-        }
-        Operator::Transport {
-            chain,
-            inlet,
-            receiver,
-            drain,
-            ..
-        } => {
-            let mut touched = chain.clone();
-            touched.push(*receiver);
-            // A finite feed is drained, so its solution state is stale too.
-            if *drain {
-                touched.push(*inlet);
-            }
-            touched
-        }
-        Operator::Measure { .. } | Operator::Cell { .. } | Operator::Voltmeter { .. } => vec![],
-        Operator::Wait { .. } => vec![],
-    }
-}
-
-/// Conservative deterministic break thresholds in N·s. Unknown glassware
-/// uses the beaker threshold; replay therefore never depends on scene timing.
-fn impact_threshold_ns(kind: &str) -> f64 {
-    match kind {
-        "tube" => 0.8,
-        "flask" => 1.2,
-        "cylinder" => 1.0,
-        "crucible" => 2.5,
-        _ => 1.5,
-    }
-}
-
-fn material_amount_to_moles(
-    recipe: &MaterialRecipe,
-    amount: f64,
-    data: &species::SpeciesData,
-) -> Moles {
-    match recipe.basis {
-        MaterialBasis::MassFraction => data.moles_from_grams(Grams(amount)),
-        MaterialBasis::MoleFraction => Moles(amount),
-        MaterialBasis::VolumeFraction => data.moles_from_liters(Liters(amount / 1000.0)),
-    }
-}
-
-fn vent_headspace(vessel: &mut Vessel) -> Vec<(SpeciesId, Moles)> {
-    let gases = vessel
-        .contents
-        .iter()
-        .filter(|portion| portion.phase == Phase::Gas)
-        .map(|portion| (portion.species.clone(), portion.moles))
-        .collect();
-    vessel
-        .contents
-        .retain(|portion| portion.phase != Phase::Gas);
-    gases
-}
-
-/// Fill a newly material-closed boundary from the environment it replaced.
-/// An open room contributes dry air; an inert sweep contributes nitrogen.
-/// Reconfiguring an already closed boundary preserves its existing inventory.
-fn trap_boundary_gas(
-    vessel: &mut Vessel,
-    previous: Headspace,
-    volume: Liters,
-    pressure: Pascal,
-) -> Moles {
-    if matches!(
-        previous,
-        Headspace::Sealed { .. } | Headspace::PressureControlled { .. }
-    ) {
-        return Moles(0.0);
-    }
-
-    const R_LITRE_PASCAL: f64 = 8_314.462_618;
-    const AIR_N2: f64 = 0.7901;
-    const AIR_O2: f64 = 0.2095;
-    const AIR_CO2: f64 = 0.0004;
-    let moles = pressure.0 * volume.0 / (R_LITRE_PASCAL * vessel.temperature.0);
-    if matches!(previous, Headspace::Swept { .. }) {
-        vessel.deposit(SpeciesId::new("N2"), Moles(moles), Phase::Gas);
-    } else {
-        vessel.deposit(SpeciesId::new("N2"), Moles(moles * AIR_N2), Phase::Gas);
-        vessel.deposit(SpeciesId::new("O2"), Moles(moles * AIR_O2), Phase::Gas);
-        vessel.deposit(SpeciesId::new("CO2"), Moles(moles * AIR_CO2), Phase::Gas);
-    }
-    Moles(moles)
-}
-
-/// UNIFAC group decompositions for the partitioning solutes and the two
-/// curated layer solvents. A solute earns partitioning by entering this
-/// table; everything else travels entirely with the water it is
-/// dissolved in, which is exactly right for ions.
-/// Whether a dissolved species carries a charge.
+/// Column/paper use the existing mole-fraction gamma ratio, while extraction
+/// converts that ratio to the concentration basis its balance consumes.
+/// How many times a heat dose may be offered before the bench gives up.
 ///
-/// The line between "outside the method" and "outside the model" for a
-/// partition column: a column separates by how a NEUTRAL solute divides
-/// between two phases, so an ion is genuinely outside the method however
-/// good the parameters get — it wants ion exchange. A neutral solute with
-/// no curated decomposition is merely unparameterised, and a real column
-/// would separate it.
-fn is_ionic(species: &SpeciesId) -> bool {
-    crate::stoich::parse_formula(&species.0)
-        .map(|f| f.charge != 0.0)
-        .unwrap_or(false)
-}
+/// Each pass costs one solver call, and a dose that decomposes a solid
+/// completely needs a handful. The cap is not a physical statement; it is
+/// there so a solver that neither warms nor consumes cannot spin, and when
+/// it is reached the event says so rather than pretending the dose ran out.
+const HEAT_DELIVERY_PASSES: u32 = 32;
 
 pub(crate) fn partition_groups(
     species: &SpeciesId,
@@ -8435,8 +7876,6 @@ pub(crate) fn partition_groups(
     Some(g)
 }
 
-/// Column/paper use the existing mole-fraction gamma ratio, while extraction
-/// converts that ratio to the concentration basis its balance consumes.
 fn column_partition_k(
     solute: &SpeciesId,
     temperature: f64,
@@ -8497,22 +7936,6 @@ pub(crate) struct PartitionPrediction {
     pub provenance: String,
 }
 
-/// A direction-safe coefficient shared by every liquid/liquid operation.
-/// Empirical rows win where molecular group decomposition would be fiction;
-/// otherwise UNIFAC computes the infinite-dilution coefficient from the
-/// curated structure groups.
-/// Read-only scene consumers omit a refused coefficient instead of inventing one.
-pub(crate) fn partition_k(
-    solute: &SpeciesId,
-    organic_solvent: &SpeciesId,
-    aqueous_solvent: &SpeciesId,
-    temperature_k: f64,
-) -> Option<PartitionPrediction> {
-    try_partition_k(solute, organic_solvent, aqueous_solvent, temperature_k)
-        .ok()
-        .flatten()
-}
-
 pub(crate) fn liquid_partition_refusal(
     solute: &SpeciesId,
     temperature: f64,
@@ -8525,6 +7948,25 @@ pub(crate) fn liquid_partition_refusal(
             ("species".into(), Slot::term("species", species::lookup(solute).map(|s| s.name).unwrap_or(solute.0.as_str()))),
             ("temperature".into(), Slot::number(format!("{temperature:.2}"))),
             ("why".into(), Slot::phrase(partition_input_refusal(error))),
+        ],
+    )
+}
+
+/// A reviewed coefficient that does not reach the vessel's temperature.
+pub(crate) fn coefficient_temperature_refusal(
+    row: &crate::apparatus::PartitionCoefficient,
+    temperature_k: f64,
+) -> Phrase {
+    Phrase::new(
+        "not-modeled.distribution-coefficient-temperature",
+        "the {species} {upper}/{lower} distribution coefficient is only reviewed at {reviewed} K (tolerance +/- {tolerance} K); this vessel is at {actual} K",
+        vec![
+            ("species".to_string(), Slot::text(row.solute)),
+            ("upper".to_string(), Slot::text(row.organic_solvent)),
+            ("lower".to_string(), Slot::text(row.aqueous_solvent)),
+            ("reviewed".to_string(), Slot::number(format!("{:.2}", row.reference_temperature_k))),
+            ("tolerance".to_string(), Slot::number(format!("{:.2}", row.temperature_tolerance_k))),
+            ("actual".to_string(), Slot::number(format!("{temperature_k:.2}"))),
         ],
     )
 }
@@ -8543,11 +7985,16 @@ pub fn extraction_partition_basis(
     if crate::apparatus::partition_coefficient_row(solute, organic_solvent, &water).is_some() {
         return Some("empirical");
     }
-    (organic_solvent.0 == "hexane" && partition_groups(solute).is_some())
+    (solvent_groups(organic_solvent).is_some() && partition_groups(solute).is_some())
         .then_some("unifac-group-model")
 }
 
-fn try_partition_k(
+/// A direction-safe coefficient shared by every liquid/liquid operation.
+/// Empirical rows win where molecular group decomposition would be fiction;
+/// otherwise UNIFAC computes the infinite-dilution coefficient from the
+/// curated structure groups.
+/// Every caller but `extract` reaches it through [`crate::layers`].
+pub(crate) fn try_partition_k(
     solute: &SpeciesId,
     organic_solvent: &SpeciesId,
     aqueous_solvent: &SpeciesId,
@@ -8565,21 +8012,19 @@ fn try_partition_k(
             provenance: row.source.to_string(),
         }));
     }
-    if organic_solvent.0 != "hexane" || aqueous_solvent.0 != "water" {
+    if aqueous_solvent.0 != "water" {
         return Ok(None);
     }
-    let Some(groups) = partition_groups(solute) else {
+    let (Some(groups), Some(organic)) = (partition_groups(solute), solvent_groups(organic_solvent))
+    else {
         return Ok(None);
     };
-    let mole_fraction_ratio = kerotakis_thermo::lle::try_infinite_dilution_gamma(
-        &groups,
-        &water_groups(),
-        temperature_k,
-    )? / kerotakis_thermo::lle::try_infinite_dilution_gamma(
-        &groups,
-        &hexane_groups(),
-        temperature_k,
-    )?;
+    let mole_fraction_ratio =
+        kerotakis_thermo::lle::try_infinite_dilution_gamma(
+            &groups,
+            &water_groups(),
+            temperature_k,
+        )? / kerotakis_thermo::lle::try_infinite_dilution_gamma(&groups, &organic, temperature_k)?;
     // UNIFAC gives an infinite-dilution mole-fraction ratio. The extraction
     // operator consumes a concentration ratio, so convert with the pure
     // solvent molar concentrations. This makes the volume formula exactly
@@ -8601,7 +8046,7 @@ fn try_partition_k(
     Ok(Some(PartitionPrediction {
         k_organic_over_aqueous: k,
         model: "UNIFAC infinite-dilution activity-coefficient ratio converted from mole-fraction to concentration basis with solvent molar volumes",
-        provenance: "Fredenslund, Jones & Prausnitz, AIChE Journal 21(6), 1086-1099 (1975); curated water/hexane and solute group decompositions"
+        provenance: "Fredenslund, Jones & Prausnitz, AIChE Journal 21(6), 1086-1099 (1975); curated solvent and solute group decompositions"
             .to_string(),
     }))
 }
@@ -8610,6 +8055,40 @@ pub(crate) fn water_groups() -> kerotakis_thermo::unifac::GroupDecomposition {
     let mut g = kerotakis_thermo::unifac::GroupDecomposition::new();
     g.insert(16, 1);
     g
+}
+
+/// Whether a solute is known to pass from water into some other liquid: the
+/// ones a missing coefficient says something about.
+pub(crate) fn known_to_cross(solute: &SpeciesId) -> bool {
+    partition_groups(solute).is_some()
+        || crate::apparatus::PARTITION_COEFFICIENTS
+            .iter()
+            .any(|row| row.solute == solute.0)
+}
+
+/// The groups of an organic solvent whose layer lies beside water, for the
+/// solvents the approved table can spell.
+fn solvent_groups(solvent: &SpeciesId) -> Option<kerotakis_thermo::unifac::GroupDecomposition> {
+    let mut g = kerotakis_thermo::unifac::GroupDecomposition::new();
+    let (methyl, methylene) = match solvent.0.as_str() {
+        "hexane" => return Some(hexane_groups()),
+        "pentane" => (2, 3),
+        "heptane" => (2, 5),
+        "octane" => (2, 6),
+        "dodecane" => (2, 10),
+        "hexadecane" => (2, 14),
+        "cyclohexane" => (0, 6),
+        "benzene" => {
+            g.insert(9, 6); // ACH
+            return Some(g);
+        }
+        _ => return None,
+    };
+    if methyl > 0 {
+        g.insert(1, methyl);
+    }
+    g.insert(2, methylene);
+    Some(g)
 }
 
 pub(crate) fn hexane_groups() -> kerotakis_thermo::unifac::GroupDecomposition {

@@ -343,11 +343,39 @@ pub const PARTITION_COEFFICIENTS: &[PartitionCoefficient] = &[PartitionCoefficie
     aqueous_solvent: "water",
     k_organic_over_aqueous: 26.0,
     reference_temperature_k: 298.15,
-    // The source states one equilibrium constant but no temperature curve.
-    // Admit only an ordinary room-temperature reading; a wider range would
-    // be an invented temperature model.
-    temperature_tolerance_k: 0.5,
+    // One constant for 10 to 40 C, because the two heats of solution nearly
+    // cancel. In hexane: 25 kJ/mol, the 15 kJ/mol of melting plus the
+    // 10.0 kJ/mol of mixing that x = 0.00456 against the ideal 0.258 states
+    // (regular solution, Hildebrand & Scott). In water: 23 kJ/mol, the slope of
+    // the measured solubilities from 18 to 35 C (Seidell 1919, in
+    // `data/solutions/solubility-v1.toml`). The 2 kJ/mol between them move
+    // K by 4 % over 15 K.
+    temperature_tolerance_k: 15.0,
     source: "K = 26.0 (molar, [I2]hexane/[I2]water, 25 °C), DERIVED as the ratio of saturation concentrations, which equals the partition coefficient up to the negligible mutual solubility of hexane and water: I2 mole fraction 0.00456 in n-hexane (molar volume 131.6 cm3/mol) -> 0.0347 M, Hildebrand & Scott, The Solubility of Nonelectrolytes, 3rd ed. (1950), p. 274, Table 1 'Iodine Solutions, 25°C' (as read from archive.org solubilityofnone0000joel); aqueous solubility 0.3393 g/L (1.334e-3 M) at 25 °C: Hartley & Campbell, J. Chem. Soc. Trans. 93 (1908) 741-745, doi:10.1039/CT9089300741. The same ratio for CCl4 gives 88.5 against Jakowkin's measured 89.6 (Z. physik. Chem. 18 (1895) 585, as tabulated by Hildebrand & Scott p. 208), which checks the method; the earlier K = 85 cited an exam question and was the CCl4 value. Neither source gives a temperature model",
+}, PartitionCoefficient {
+    solute: "I2",
+    organic_solvent: "chloroform",
+    aqueous_solvent: "water",
+    k_organic_over_aqueous: 130.0,
+    reference_temperature_k: 298.15,
+    temperature_tolerance_k: 10.0,
+    source: "K = 130 (molar, 25 °C), the mean of four pairs from 0.034 to 0.34 mol/L in the chloroform, 126 to 135: Herz & Kurzer (1910), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 333, https://archive.org/details/2ndsolubilitieso00seiduoft",
+}, PartitionCoefficient {
+    solute: "caffeine",
+    organic_solvent: "chloroform",
+    aqueous_solvent: "water",
+    k_organic_over_aqueous: 21.1,
+    reference_temperature_k: 293.15,
+    temperature_tolerance_k: 10.0,
+    source: "K = 21.1 (equal volumes, room temperature), the mean of three ratios of 0.0456 to 0.0492 in the water: Marden (1914), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 187, https://archive.org/details/2ndsolubilitieso00seiduoft",
+}, PartitionCoefficient {
+    solute: "CH3COOH",
+    organic_solvent: "diethyl_ether",
+    aqueous_solvent: "water",
+    k_organic_over_aqueous: 0.55,
+    reference_temperature_k: 291.15,
+    temperature_tolerance_k: 10.0,
+    source: "K = 0.55 (g per 100 mL, 18 °C, 0.37 g in the water; 0.57 at 13 °C, 0.51 at 27 °C, and 0.62 at twice the strength): de Kolossovsky (1911), in A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (1919), p. 13, https://archive.org/details/2ndsolubilitieso00seiduoft",
 }];
 
 /// A partitioning solute that also forms a 1:1 complex `S + L ⇌ SL` that
@@ -368,11 +396,35 @@ pub struct AqueousOnlyComplex {
     pub complex: &'static str,
     /// Association constant, L/mol (ideal activities = molarities).
     pub association_k_l_per_mol: f64,
+    /// Heat of the association, J/mol, that moves the constant with
+    /// temperature (van't Hoff).
+    pub association_heat_j_per_mol: f64,
     pub reference_temperature_k: f64,
     pub temperature_tolerance_k: f64,
     /// Moles of dissolved ligand (free + bound) in the vessel.
     pub ligand_moles: fn(&Vessel) -> f64,
+    /// Moles of the solute, and as many of the ligand, that something else in
+    /// the water holds (starch).
+    pub held_moles: fn(&Vessel) -> f64,
     pub source: &'static str,
+}
+
+impl AqueousOnlyComplex {
+    /// Whether the constant may be used at this temperature.
+    pub fn covers(&self, temperature_k: f64) -> bool {
+        temperature_k.is_finite()
+            && (temperature_k - self.reference_temperature_k).abs() <= self.temperature_tolerance_k
+    }
+
+    /// The association constant at a temperature, L/mol.
+    pub fn association_k_at(&self, temperature_k: f64) -> f64 {
+        self.association_k_l_per_mol
+            * crate::iodine_chemistry::vant_hoff(
+                self.association_heat_j_per_mol,
+                self.reference_temperature_k,
+                temperature_k,
+            )
+    }
 }
 
 /// Every reviewed aqueous-only complex of a partitioning solute.
@@ -384,10 +436,11 @@ pub const AQUEOUS_ONLY_COMPLEXES: &[AqueousOnlyComplex] = &[AqueousOnlyComplex {
     // doi:10.1007/BF00650374: K = 698 at 25 °C (the same constant
     // `iodine_chemistry::TRIIODIDE_K` uses for capacity and optics).
     association_k_l_per_mol: crate::iodine_chemistry::TRIIODIDE_K,
+    association_heat_j_per_mol: crate::iodine_chemistry::TRIIODIDE_HEAT_J_PER_MOL,
     reference_temperature_k: 298.15,
-    // One cited 25 °C value is used; no temperature curve is applied.
-    temperature_tolerance_k: 0.5,
+    temperature_tolerance_k: 15.0,
     ligand_moles: crate::iodine_chemistry::dissolved_iodide,
+    held_moles: crate::starch_iodine::complex_moles,
     source: "I2 + I- <=> I3-, K = 698 L/mol at 25 °C: Palmer, Ramette & Mesmer, J. Solution Chem. 13 (1984) 673, doi:10.1007/BF00650374; only free I2 partitions, I3- stays in water",
 }];
 

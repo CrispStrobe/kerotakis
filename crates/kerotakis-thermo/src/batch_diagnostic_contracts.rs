@@ -8,7 +8,7 @@ fn an_exhausted_integration_limit_is_distinct_from_phase_failure() {
         latent_kj_mol: 40.0,
         valid_k: (280.0, 430.0),
     }; 2];
-    let result = ideal_still_checked_with_limit(
+    let result = still_checked_with_limit(
         &[0.5, 1.5],
         &models,
         StillTake::Fraction(0.1),
@@ -16,6 +16,7 @@ fn an_exhausted_integration_limit_is_distinct_from_phase_failure() {
         101.325,
         bubble_checked,
         0,
+        0.0,
     );
     assert!(matches!(result, Err(StillError::IntegrationLimit)));
 }

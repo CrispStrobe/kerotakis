@@ -89,11 +89,17 @@ const BOIL_SETTLED_K: f64 = 0.02;
 /// A bracket this narrow around a hydrate's melting point holds no root: the
 /// heat balance jumps there because the hydrate stops being offered.
 const HYDRATE_LIMIT_BRACKET_K: f64 = 0.02;
+/// How far from its measured melting point the databases' constants can melt
+/// a hydrate, K: Glauber's salt at 32.4 C where the crystal goes at 31.9 C.
+const DATABASE_MELTING_SPREAD_K: f64 = 3.0;
 
 /// Once the bracket is closed to the fixed-point tolerance, what residual is
 /// left is the native solver's own repeatability at that temperature (up to
-/// 7e-4 K seen beside saturated sodium sulfate). Above this it is a real jump.
-const BRACKETED_RESIDUAL_K: f64 = 2e-3;
+/// 7e-4 K seen beside saturated sodium sulfate). Where two solids share an ion
+/// it has two answers a little apart: potassium hydrogen sulfate that leaves
+/// potassium sulfate behind ends 0.02 K higher or lower. No thermometer on the
+/// bench tells those apart. Above this it is a real jump.
+const BRACKETED_RESIDUAL_K: f64 = 2e-2;
 /// A physical aqueous/gas reentry must close before its thermal quote can
 /// become the accepted state. This is independent of the thermal ceiling.
 /// Twelve, not eight: in a few millilitres of concentrated brine beside a
@@ -6282,9 +6288,18 @@ impl PhreeqcEquilibrator {
                             && hydrate_melting_k(phase.species)
                                 .is_some_and(|limit| low < limit && limit <= high)
                     });
-                if narrow && !standing_hydrates(&start).is_empty() {
-                    // The jump sits where the databases' constants melt the
-                    // crystal; `beside_standing_hydrate` answers there.
+                // Beside a standing crystal the jump sits where the databases'
+                // constants melt it, near its melting point and seldom on it;
+                // `settle_beside_hydrates` answers there. Far from it there
+                // is no jump, only a steep slope, and halving gets there.
+                let melting_beside = narrow
+                    && standing_hydrates(&start).iter().any(|crystal| {
+                        hydrate_melting_k(&crystal.species.0).is_none_or(|limit| {
+                            low - DATABASE_MELTING_SPREAD_K < limit
+                                && limit < high + DATABASE_MELTING_SPREAD_K
+                        })
+                    });
+                if melting_beside {
                     break;
                 }
                 if high - low < THERMAL_FIXED_POINT_TOLERANCE_K
@@ -12060,15 +12075,20 @@ impl PhreeqcEquilibrator {
     /// where hardly any water is left free. Boiling point and heat of
     /// dilution are read off measurements elsewhere (`electrolyte.rs`), and
     /// `activity_range` withdraws the pH. Not for anything that may leave as
-    /// a solid or a gas: added water would keep it in solution.
+    /// a solid or a gas: added water would keep it in solution. A trace of a
+    /// gas from the air does not count where, as strong as it is, it would
+    /// still not come out.
     fn pose_from_within_reach(
         &mut self,
         vessel: &Vessel,
         problem: &Problem,
         db_tag: &str,
     ) -> Option<(SolveOutput, PeAuthority, f64)> {
+        let of_the_air = |(name, moles, _): &(String, f64, f64)| {
+            *moles <= 0.0 && problem.external_gases.iter().any(|gas| gas.phase == *name)
+        };
         if problem.kgw <= 0.0
-            || !problem.phases.is_empty()
+            || !problem.phases.iter().all(of_the_air)
             || !problem.gases.is_empty()
             || !problem.surfaces.is_empty()
             || !problem.exchanges.is_empty()
@@ -12088,6 +12108,18 @@ impl PhreeqcEquilibrator {
             let Ok(mut out) = self.run_raw(db_tag, &input) else {
                 continue;
             };
+            // What a gas is made of in solution may be two ions, and each is
+            // stronger by the factor.
+            let saturation = parse_saturation_indices(&out.report);
+            let stays = |(name, _, target): &(String, f64, f64)| {
+                saturation
+                    .iter()
+                    .find(|(phase, _)| phase == name)
+                    .is_none_or(|(_, index)| index + 2.0 * factor.log10() < *target)
+            };
+            if !weaker.phases.iter().all(stays) {
+                return None;
+            }
             strengthen(
                 &mut out.selected,
                 &problem.elements,

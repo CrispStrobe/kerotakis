@@ -23,7 +23,7 @@
         "basis": "empirical",
         "k": 26.0,
         "reference_temperature_k": 298.15,
-        "tolerance_k": 0.5
+        "tolerance_k": 15.0
       },
       "liquid_owner_admitted": false,
       "distil": null

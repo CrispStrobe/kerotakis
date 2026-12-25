@@ -478,7 +478,7 @@ fn efficiency_clause(locale: Locale, register: Register, efficiency: f64, name: 
         2 => locale.fill(
             "event.electrolysed.efficiency.lv2",
             " Current efficiency {percent}%: the ion ran out before the charge did, and the rest of it reduced water to hydrogen.",
-            &[("percent", &percent), ("name", name)],
+            &[("percent", &percent)],
         ),
         _ => locale.fill(
             "event.electrolysed.efficiency.lv3",
@@ -2581,11 +2581,15 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
             2 => locale.fill(
                 "event.partitioned.lv2",
                 "{vessel}: {species} split between the layers — {fraction_lower}% in the lower, the rest dissolved in the upper",
-                &[("vessel", &vessel.to_string()), ("species", species_name(locale, species)), ("fraction_lower", &locale.number(format!("{:.0}", fraction_lower * 100.0)))],
+                &[("vessel", &vessel.to_string()), ("species", species_name(locale, species)), ("fraction_lower", &locale.number(if *fraction_lower < 0.005 {
+                    format!("{:.2}", fraction_lower * 100.0)
+                } else {
+                    format!("{:.0}", fraction_lower * 100.0)
+                }))],
             ),
             _ => locale.fill(
                 "event.partitioned.lv3",
-                "{vessel}: {species} partitioned at K from UNIFAC γ∞ ratio; fraction in lower layer {fraction_lower} (equal-activity split over the layer sizes)",
+                "{vessel}: {species} partitioned by its distribution coefficient; fraction in lower layer {fraction_lower} (equal-activity split over the layer sizes)",
                 &[("vessel", &vessel.to_string()), ("species", &species.0.to_string()), ("fraction_lower", &locale.number(format!("{:.4}", fraction_lower)))],
             ),
         },
@@ -3219,12 +3223,29 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
             ),
             2 => locale.fill(
                 "event.layers-formed.lv2",
-                "{vessel}: two layers — {species} floating on {species2}; mixing them would raise the Gibbs energy, so they split",
+                "{vessel}: two layers — {species} floating on {species2}; neither takes up more than a little of the other",
                 &[("vessel", &vessel.to_string()), ("species", species_name(locale, upper)), ("species2", species_name(locale, lower))],
             ),
             _ => locale.fill(
                 "event.layers-formed.lv3",
-                "{vessel}: liquid–liquid split (UNIFAC LLE, common-tangent construction). The split and the layer order are robust; the trace mutual solubilities are upper bounds — VLE-fitted UNIFAC parameters underestimate alkane–water γ∞ — and are deliberately not reported",
+                "{vessel}: liquid–liquid split. There is more of each liquid than the other takes up by their measured mutual solubilities, and too little of a third one, such as ethanol, to bring them together. The denser layer lies below",
+                &[("vessel", &vessel.to_string())],
+            ),
+        },
+        Event::LayersUnited { vessel, upper, lower } => match register.level() {
+            1 => locale.fill(
+                "event.layers-united.lv1",
+                "The two layers in {vessel} become one liquid.",
+                &[("vessel", &vessel.to_string())],
+            ),
+            2 => locale.fill(
+                "event.layers-united.lv2",
+                "{vessel}: the two layers become one — {species} and {species2} are now one solution",
+                &[("vessel", &vessel.to_string()), ("species", species_name(locale, upper)), ("species2", species_name(locale, lower))],
+            ),
+            _ => locale.fill(
+                "event.layers-united.lv3",
+                "{vessel}: one liquid phase — either one liquid now takes up all of the other, or there is enough of a third one that mixes with both",
                 &[("vessel", &vessel.to_string())],
             ),
         },
@@ -3277,7 +3298,37 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
                 &[("vessel", &vessel.to_string()), ("moles", &locale.number(format!("{:.6}", moles.0)))],
             ),
         },
-        Event::Distilled { from, to, components, model, at, ended, stages, energy_kj, .. } if !model.is_empty() => {
+        Event::Distilled { from, to, components, model, at, ended, stages, .. } if !model.is_empty() && register.level() == 2 => {
+            let over = components.iter().filter(|(_, n)| n.0 > 0.0).map(|(id, n)| format!("{} mol {}", locale.number(format!("{:.3}", n.0)), species_name(locale, id))).collect::<Vec<_>>().join(" + ");
+            let column = if *stages > 1 {
+                locale.fill(
+                    "event.distilled.lv2",
+                    " through a {stages}-stage column",
+                    &[("stages", &stages.to_string())],
+                )
+            } else {
+                String::new()
+            };
+            let (t0, t1) = (at.to_celsius(), ended.to_celsius());
+            let (from, to) = (from.to_string(), to.to_string());
+            let first = locale.number(format!("{t0:.1}"));
+            let last = locale.number(format!("{t1:.1}"));
+            let slots = [("from", from.as_str()), ("to", to.as_str()), ("over", over.as_str()), ("column", column.as_str()), ("t0", first.as_str()), ("t1", last.as_str())];
+            if (t1 - t0).abs() > 0.05 {
+                locale.fill(
+                    "event.distilled.lv2-over-climbing",
+                    "{from} → {to}: {over} over{column}; the pot boiled at {t0} °C and climbed to {t1} °C as the more volatile part left",
+                    &slots,
+                )
+            } else {
+                locale.fill(
+                    "event.distilled.lv2-over-level",
+                    "{from} → {to}: {over} over{column}, boiling at {t0} °C",
+                    &slots[..5],
+                )
+            }
+        }
+        Event::Distilled { from, to, components, model, at, ended, stages, energy_kj, .. } if !model.is_empty() && register.level() > 2 => {
             let contents = components.iter().map(|(id, n)| format!("{} mol {}", locale.number(format!("{:.6}", n.0)), species_name(locale, id))).collect::<Vec<_>>().join(" + ");
             locale.fill(
                 "event.distilled.lv3-modelled",

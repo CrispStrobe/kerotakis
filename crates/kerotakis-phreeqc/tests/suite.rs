@@ -316,6 +316,8 @@ mod titration_refinement;
 mod transport_effluent_ownership;
 #[path = "transport_feed_triggers.rs"]
 mod transport_feed_triggers;
+#[path = "two_liquids.rs"]
+mod two_liquids;
 #[path = "unknown_water.rs"]
 mod unknown_water;
 #[path = "unsupported_ionic.rs"]
@@ -501,6 +503,7 @@ fn all_integration_test_files_are_wired() {
         "titration_refinement",
         "transport_effluent_ownership",
         "transport_feed_triggers",
+        "two_liquids",
         "unknown_water",
         "unsupported_ionic",
         "validity_ceiling",
@@ -519,5 +522,9 @@ fn all_integration_test_files_are_wired() {
             }
         }
     }
-    assert!(missing.is_empty(), "unwired integration test files in {}: {missing:?} — add them to tests/suite.rs or Cargo.toml [[test]]", dir.display());
+    assert!(
+        missing.is_empty(),
+        "unwired integration test files in {}: {missing:?} — add them to tests/suite.rs or Cargo.toml [[test]]",
+        dir.display()
+    );
 }
