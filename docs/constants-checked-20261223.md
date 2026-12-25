@@ -403,3 +403,33 @@ Not used for the fits:
 | benzoic acid in water beside benzene at 20 °C, 0.0163, 0.0452, 0.0788, 0.150 g/100 cc (Nernst 1891) | | 0.0187, 0.0480, 0.0814, 0.1497 |
 
 So benzene is right to some 25 %, and a strong solution in chloroform comes out two fifths low. The readings of Farmer (1903) at 25 °C lie a fifth below what Hendrixon and Nernst agree on. Phenol above half a mole per litre of water goes into toluene far more than two terms can say. A pair without a row is named as unknown, and all of the solute is then counted in the water.
+
+## Freezing of solutions (2026-12-25)
+
+Both tables are in International Critical Tables, vol. IV (1928), pp. 254-263, read from the page images. The values there are the lowering for each mol per kg of water; between two of them that number is interpolated and not the lowering.
+
+**Lowest points** (`cryohydrate.rs`). 59 salts and molecules have the strength and the temperature at which ice and crystals come out together. Below that no liquid is left. The six older rows are from Marion and others 2012 and from Seidell 1919. Urea's is the mixture sold for diesel exhausts, 32.5 % by weight, 12 °F. For sucrose, glucose, tartaric acid and the two hydrogen carbonates the printed course ends sooner; it is run on to where it meets the solubility, itself run on below 0 °C.
+
+**Whole courses** (`freezing_curve.rs`). For substances whose activity no database here gives, the measured lowering stands in up to the strongest solution that was measured: five alcohols and ketones, hydrogen peroxide, six organic acids, glycine, urea, three sugars, ammonia, hydrochloric, sulfuric and nitric acid, soda and potash lye.
+
+**Everything else** keeps the general model and its end at −21.1 °C, which is named when it is reached.
+
+What the engine does with 50 mL of water, checked by tests:
+
+| solution | begins to freeze, °C | from the table |
+| --- | --- | --- |
+| ethanol 15 g | −13.6 | 6.53 mol/kg |
+| glycerol 15 g | −6.6 | 3.27 mol/kg |
+| acetic acid 10 g | −5.6 | 3.34 mol/kg |
+| sulfuric acid 10 g | −10.4 | 2.05 mol/kg |
+| hydrogen chloride 5 g | −13.4 | 2.75 mol/kg |
+| sodium hydroxide 5 g | −9.4 | 2.51 mol/kg |
+| ammonia 5 g | −11.9 | 5.89 mol/kg |
+
+These meet the tables they are made from, so they check the reading and not the values.
+
+**Heat.** Ice and crystals form in the proportion that keeps the energy balance: the crystal gives back its heat of solution, with the heat capacities of both sides from the lowest point to 25 °C, and what a strong solution holds back goes off with it. 54 solutions, cooled by 8 to 30 kJ and warmed by as much, come back to the same mass, and to the same temperature within 0.02 °C, but for soda (0.20), potash (0.20) and potassium dichromate (0.04).
+
+**Crystals that stand in for others.** Where the real crystal is not on the shelf, the nearest one is taken: dry sodium chloride, bromide and iodide for their dihydrates, six waters for nine in the nitrates of cobalt, nickel, copper (three) and magnesium, bischofite and epsomite for the crystals with twelve waters, dry glucose for its hydrate. The temperature and the strength of the solution are the measured ones; how much ice is left at the end, and the heat, are a little off.
+
+**Not computed.** Crystals beside ice for acids, lyes and alcohols past the end of their courses; mixtures of two salts at their own common lowest point; iron(III) chloride, zinc chloride, sodium hydroxide and lithium hydroxide as crystals from the cold, for want of a heat or of the hydrate.

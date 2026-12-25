@@ -3331,13 +3331,15 @@ Ordered by how many graded scripts each would settle. "Closes" names cases in
 those hold without an edit to them, the other cases still hold, and no reaction is
 listed for one experiment.
 
-- [ ] **Lowest freezing points, second part.** Six salts stop where ice and salt
-      crystallise together (`cryohydrate.rs`); the rest keep the general limit of
-      -21.1 C. Sodium chloride needs its dihydrate in the registry, because that
-      is what forms at -21.1 C: until then a cooled brine stops there and takes up
-      less cold than asked. Potassium chloride's point (-11 C, Seidell 1919) is
-      read to the degree. Mixtures of salts have no row. Done: the dihydrate
-      forms, and 20 more salts have a point from a source, or say they have none.
+- [ ] **Lowest freezing points, third part.** 59 salts and molecules stop where
+      ice and crystals come out together (`cryohydrate.rs`), and 23 solutes follow
+      a whole measured course (`freezing_curve.rs`), International Critical Tables
+      IV. A brine takes up all the cold it is given. Open: sodium chloride,
+      bromide and iodide crystallise dry in place of their dihydrates, and some
+      nitrates with six waters in place of nine; mixtures of salts have no lowest
+      point of their own and keep the general limit of -21.1 C. Done: the
+      dihydrate of salt forms below 0.1 C, and one mixture (sodium and potassium
+      chloride) stops where it was measured to.
 - [ ] **Nitrate on the brine database.** Marion et al. 2012 have the coefficients
       of ammonium nitrate from 256 to 283 K; the E-AIM list has nitrate with H,
       Na, K, Ca and Mg at 25 C. Done: ammonium nitrate saturates within 5 % of

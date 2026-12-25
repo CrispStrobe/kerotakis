@@ -7,6 +7,25 @@
 Older checkpoints (2026-10-27/28 delivery, release acceptance, snapshot cleanup, earlier coverage
 counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-moved-2026-11-12).
 
+## Solutions in the cold (2026-12-25)
+
+- **Every common salt has its own lowest temperature.** 59 salts and molecules
+  stop where ice and crystals were measured to come out together (salt −21.1 °C,
+  calcium chloride −51.0 °C, potassium nitrate −2.8 °C), and freeze solid below.
+  Six did before.
+- **Spirits, antifreeze, acids, lyes, ammonia, sugar and peroxide** begin to
+  freeze where that was measured. Vinegar and 3 % peroxide used to freeze at 0 °C.
+- **Freezing and thawing give back what they took**: mass exactly, temperature
+  within 0.02 °C for all but three of 54 solutions. Crystal water is no longer
+  counted twice on thawing, and the heat of mixing is settled in the same step.
+- **Phenol, naphthol, vanillin, paracetamol and aniline** dissolve in lye or acid
+  by their own constants; twelve more solutes have a measured share between water
+  and an organic liquid.
+- Mixtures of salts, and salts without a measurement, keep the general end of
+  the model at −21.1 °C, which is named.
+- Values, sources, stand-in crystals and limits:
+  `docs/constants-checked-20261223.md`.
+
 ## Two liquids in one beaker, and the end of dissolving (2026-12-25)
 
 - **Layers**: any of 32 liquids that do not mix with water makes a layer of its
