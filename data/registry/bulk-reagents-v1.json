@@ -8,6 +8,7 @@
   "nbs-1982": "D. D. Wagman et al., The NBS tables of chemical thermodynamic properties, J. Phys. Chem. Ref. Data 11, Suppl. 2 (1982), doi:10.18434/M32124 (298.15 K, 1 bar). Single values read from the scanned pages: docs/constants-checked-20261222.md.",
   "goldberg-tewari-1989": "R. N. Goldberg and Y. B. Tewari, J. Phys. Chem. Ref. Data 18 (1989) 809, Table 11 (single values), https://srd.nist.gov/jpcrdreprint/1.555831.pdf",
   "danil-de-namor-2022": "A. F. Danil de Namor and others, Int. J. Mol. Sci. 23 (2022) 11750, CC BY 4.0, https://pmc.ncbi.nlm.nih.gov/articles/PMC9569790/ . Solubility 0.0220 mol/L at 25 C; the heat of solution is the value the paper quotes from Apelblat and others' solubilities.",
+  "ict-4-1928": "International Critical Tables, vol. IV (1928), J. N. Bronsted, Solubility of salts, p. 240: potassium phosphate 9.1 mol/kg of water at 25 C, public domain, https://archive.org/details/international-critical-tables_1928_4",
   "ict-5-1929": "International Critical Tables, vol. V (1929), Heats of solution of organic substances, Table 1, pp. 148-150, public domain, https://archive.org/details/international-critical-tables_1929_5",
   "ict-5-1929-salts": "F. R. Bichowsky, Thermochemistry, International Critical Tables, vol. V (1929), pp. 169-212, public domain, https://archive.org/details/international-critical-tables_1929_5 . Heats of solution of the hydrates near 18 C; the phosphate's 61 kJ/mol less 14 for its hydrolysis in that solution, from the NBS tables: docs/constants-checked-20261223.md.",
   "seidell-1919": "A. Seidell, Solubilities of Inorganic and Organic Compounds, 2nd ed. (Van Nostrand, New York, 1919), public domain, https://archive.org/details/2ndsolubilitieso00seiduoft . Temperatures of the single values: docs/constants-checked-20261222.md.",
@@ -1508,7 +1509,7 @@
    "decomposition_k": null,
    "flame_colour": "bright yellow",
    "appearance": "white",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 53.3,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -1528,6 +1529,10 @@
     "flame_colour": {
      "tier": "secondary_quoted",
      "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     }
    },
    "database_phases": []
@@ -1943,7 +1948,7 @@
    "decomposition_k": null,
    "flame_colour": "lilac",
    "appearance": "white",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 193.2,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -1971,6 +1976,10 @@
     "flame_colour": {
      "tier": "secondary_quoted",
      "source": "vogel-flame"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "ict-4-1928"
     }
    },
    "database_phases": []
@@ -3813,7 +3822,7 @@
    "decomposition_k": null,
    "flame_colour": null,
    "appearance": "colourless to white crystals",
-   "solubility_g_per_100g_20c": 69.9,
+   "solubility_g_per_100g_20c": 45.8,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -3836,7 +3845,7 @@
     },
     "solubility_20c": {
      "tier": "secondary_quoted",
-     "source": "seidell-1919"
+     "source": "crc-97"
     }
    },
    "database_phases": []
@@ -5770,7 +5779,7 @@
    "decomposition_k": null,
    "flame_colour": null,
    "appearance": "dark green-black crystals",
-   "solubility_g_per_100g_20c": null,
+   "solubility_g_per_100g_20c": 68.8,
    "medium": null,
    "tiers": {
     "molar_mass": {
@@ -5790,6 +5799,10 @@
     "transitions": {
      "tier": "secondary_quoted",
      "source": "crc-97"
+    },
+    "solubility_20c": {
+     "tier": "secondary_quoted",
+     "source": "seidell-1919"
     },
     "dissolution_enthalpy": {
      "tier": "secondary_quoted",

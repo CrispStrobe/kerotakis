@@ -46,7 +46,7 @@ Na2CO3·H2O	sodium carbonate monohydrate	Natriumcarbonat-Monohydrat	carbonate de
 Na2CO3·10H2O	sodium carbonate decahydrate	Natriumcarbonat-Decahydrat	carbonate de sodium décahydraté	Na2CO3·10H2O	s	1.46	S		-4081.32@nbs-1982	305.17			bright yellow	colourless to white crystals		Natron
 Na2SO4·10H2O	sodium sulfate decahydrate (Glauber's salt)	Natriumsulfat-Decahydrat (Glaubersalz)	sulfate de sodium décahydraté (sel de Glauber)	Na2SO4·10H2O	s	1.46	S		-4327.26@nbs-1982	305			bright yellow	colourless to white crystals	19.4@seidell-1919	Mirabilite
 NaCH3COO·3H2O	sodium acetate trihydrate	Natriumacetat-Trihydrat	acétate de sodium trihydraté	NaCH3COO·3H2O	s	1.45	S		-1603.3@nbs-1982	331			bright yellow	colourless to white crystals	46.5@seidell-1919	
-Na3C6H5O7·2H2O	trisodium citrate dihydrate	Trinatriumcitrat-Dihydrat	citrate trisodique dihydraté	Na3C6H5O7·2H2O	s	1.76	S						bright yellow	white		
+Na3C6H5O7·2H2O	trisodium citrate dihydrate	Trinatriumcitrat-Dihydrat	citrate trisodique dihydraté	Na3C6H5O7·2H2O	s	1.76	S						bright yellow	white	53.3@seidell-1919	
 sodium_benzoate	sodium benzoate	Natriumbenzoat	benzoate de sodium	NaC7H5O2	s	1.44	S						bright yellow	white	62.9		-3.3@ict-5-1929
 KF	potassium fluoride	Kaliumfluorid	fluorure de potassium	KF	s	2.48	S	49.04	-567.27	1131			lilac	white	94.9	
 KIO4	potassium periodate	Kaliumperiodat	periodate de potassium	KIO4	s	3.62	S						lilac	white	0.42	
@@ -55,7 +55,7 @@ KHCO3	potassium hydrogen carbonate	Kaliumhydrogencarbonat	hydrogénocarbonate de
 KClO4	potassium perchlorate	Kaliumperchlorat	perchlorate de potassium	KClO4	s	2.52	S	112.38	-432.75			673	lilac	white	1.7	
 KH2PO4	potassium dihydrogen phosphate	Kaliumdihydrogenphosphat	dihydrogénophosphate de potassium	KH2PO4	s	2.34	S	116.57	-1568.33	526			lilac	white	22.6	
 K2HPO4	dipotassium hydrogen phosphate	Dikaliumhydrogenphosphat	hydrogénophosphate de dipotassium	K2HPO4	s	2.44	S						lilac	white	160	
-K3PO4	potassium phosphate	Kaliumphosphat	phosphate de potassium	K3PO4	s	2.56	S		-1950.2@nbs-1982	1653			lilac	white		
+K3PO4	potassium phosphate	Kaliumphosphat	phosphate de potassium	K3PO4	s	2.56	S		-1950.2@nbs-1982	1653			lilac	white	193.2@ict-4-1928	
 KHP	potassium hydrogen phthalate	Kaliumhydrogenphthalat	hydrogénophtalate de potassium	KC8H5O4	s	1.64	S						lilac	white	8.0	
 K2C2O4·H2O	potassium oxalate monohydrate	Kaliumoxalat-Monohydrat	oxalate de potassium monohydraté	K2C2O4·H2O	s	2.13	S		-1644.7@nbs-1982				lilac	white		
 K2MnO4	potassium manganate	Kaliummanganat	manganate de potassium	K2MnO4	s	2.77	E:isostructural molar volume of K2CrO4 (2.73 g/mL, CRC) scaled by molar mass					463	lilac	dark green-black crystals		
@@ -94,7 +94,7 @@ BaCl2·2H2O	barium chloride dihydrate	Bariumchlorid-Dihydrat	chlorure de baryum 
 Ba(OH)2·8H2O	barium hydroxide octahydrate	Bariumhydroxid-Octahydrat	hydroxyde de baryum octahydraté	Ba(OH)2·8H2O	s	2.18	S		-3342.2@nbs-1982	351			apple green	white	3.89@seidell-1919	Ba(OH)2:8H2O
 Sr(OH)2·8H2O	strontium hydroxide octahydrate	Strontiumhydroxid-Octahydrat	hydroxyde de strontium octahydraté	Sr(OH)2·8H2O	s	1.9	S		-3352.2@nbs-1982				crimson red	white		
 AlCl3	aluminium chloride	Aluminiumchlorid	chlorure d'aluminium	AlCl3	s	2.48	S	91.84	-704.2					white	45.8	
-AlCl3·6H2O	aluminium chloride hexahydrate	Aluminiumchlorid-Hexahydrat	chlorure d'aluminium hexahydraté	AlCl3·6H2O	s	2.4	S		-2691.6@nbs-1982					colourless to white crystals	69.9@seidell-1919	
+AlCl3·6H2O	aluminium chloride hexahydrate	Aluminiumchlorid-Hexahydrat	chlorure d'aluminium hexahydraté	AlCl3·6H2O	s	2.4	S		-2691.6@nbs-1982					colourless to white crystals	45.8	
 Al(NO3)3·9H2O	aluminium nitrate nonahydrate	Aluminiumnitrat-Nonahydrat	nitrate d'aluminium nonahydraté	Al(NO3)3·9H2O	s	1.72	S		-3757.06@nbs-1982	346				colourless to white crystals		
 ZnCl2	zinc chloride	Zinkchlorid	chlorure de zinc	ZnCl2	s	2.91	S	71.34	-415.05	563				white	408	ZnCl2
 ZnSO4·7H2O	zinc sulfate heptahydrate	Zinksulfat-Heptahydrat	sulfate de zinc heptahydraté	ZnSO4·7H2O	s	1.97	S		-3077.75@nbs-1982					colourless to white crystals	57.9@seidell-1919	Goslarite
@@ -137,7 +137,7 @@ Mn(OH)2	manganese(II) hydroxide	Mangan(II)-hydroxid	hydroxyde de manganèse(II)	
 CaMg(CO3)2	dolomite	Dolomit	dolomite	CaMg(CO3)2	s	2.86	S	157.53	-2326.3@nbs-1982				brick red	white		Dolomite(d),Dolomite,Dolomite(ordered),Dolomite(disordered)
 MnCO3	manganese(II) carbonate	Mangan(II)-carbonat	carbonate de manganèse(II)	MnCO3	s	3.7	S	81.5	-894.1					very pale pink		Rhodochrosite
 Cr2O3	chromium(III) oxide	Chrom(III)-oxid	oxyde de chrome(III)	Cr2O3	s	5.22	S	118.74	-1139.7	2708				green		Cr2O3
-CrCl3·6H2O	chromium(III) chloride hexahydrate	Chrom(III)-chlorid-Hexahydrat	chlorure de chrome(III) hexahydraté	CrCl3·6H2O	s	1.76	S			356				dark green-black crystals			-0.2@nbs-1982
+CrCl3·6H2O	chromium(III) chloride hexahydrate	Chrom(III)-chlorid-Hexahydrat	chlorure de chrome(III) hexahydraté	CrCl3·6H2O	s	1.76	S			356				dark green-black crystals	68.8@seidell-1919		-0.2@nbs-1982
 Cr(NO3)3·9H2O	chromium(III) nitrate nonahydrate	Chrom(III)-nitrat-Nonahydrat	nitrate de chrome(III) nonahydraté	Cr(NO3)3·9H2O	s	1.8	S			333				dark purple crystals		
 Pb(OH)2	lead(II) hydroxide	Blei(II)-hydroxid	hydroxyde de plomb(II)	Pb(OH)2	s	7.41	W					418		white		Pb(OH)2
 PbCl2	lead(II) chloride	Blei(II)-chlorid	chlorure de plomb(II)	PbCl2	s	5.85	S		-359.41	774				white	0.99	Cotunnite

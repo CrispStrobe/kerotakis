@@ -105,3 +105,79 @@ fn permanganate_crystallises_on_cooling() {
     assert!(solid(&v, "KMnO4") * 158.03 > 0.5, "{}", solid(&v, "KMnO4"));
     assert!((fullness(&v, "KMnO4") - 1.0).abs() < 0.03);
 }
+
+/// Salts too soluble for the model's equations used to stay on the bottom
+/// whole, and others went in without end. Each now stops at its curve, given
+/// here in mol per kg of water at the temperature the beaker comes to.
+#[test]
+fn very_soluble_salts_dissolve_and_stop() {
+    for salt in [
+        "KNO2",
+        "NaNO2",
+        "Al2(SO4)3",
+        "(NH4)2CO3",
+        "K2C2O4·H2O",
+        "KNaC4H4O6·4H2O",
+        "Al(NO3)3·9H2O",
+        "Fe(NO3)3·9H2O",
+        "KClO4",
+    ] {
+        let grams = if salt.contains("·9H2O") { 100.0 } else { 80.0 };
+        let v = after(&["add v1 water 20mL", &format!("add v1 {salt} {grams}g")]);
+        let row = solubility::row_for(salt).expect(salt);
+        let water_kg = v
+            .contents
+            .iter()
+            .filter(|p| p.species.0 == "water" && p.phase == Phase::Liquid)
+            .map(|p| p.moles.0 * constants::WATER_MOLAR_MASS_G_PER_MOL / 1000.0)
+            .sum::<f64>();
+        let added = grams / species::lookup_key(salt).unwrap().molar_mass;
+        let left = solid(&v, salt);
+        assert!(left > 0.01 * added, "{salt}: nothing left over");
+        assert!(left < 0.999 * added, "{salt}: nothing dissolved");
+        let dissolved = (added - left) * row.dry_g_per_mol();
+        // Water taken up by the anion's base is the table's water still.
+        let taken = (added - left) * row.takes_up_water * 0.018015;
+        let full = dissolved / (water_kg + taken) / row.grams_per_kg_at(v.temperature.0);
+        assert!((full - 1.0).abs() < 0.02, "{salt}: {full} of the curve");
+    }
+}
+
+/// Crystals that melt near room temperature do dissolve below it: washing soda
+/// and Glauber's salt used to lie in the water untouched, because the search
+/// for the final temperature gave up beside any hydrate.
+#[test]
+fn glaubers_salt_and_washing_soda_dissolve_and_chill_the_water() {
+    for (salt, grams) in [
+        ("Na2SO4·10H2O", 6.0),
+        ("Na2SO4·10H2O", 12.0),
+        ("Na2CO3·10H2O", 12.0),
+    ] {
+        let v = after(&["add v1 water 20mL", &format!("add v1 {salt} {grams}g")]);
+        let added = grams / species::lookup_key(salt).unwrap().molar_mass;
+        assert!(
+            solid(&v, salt) < 0.7 * added,
+            "{grams} g {salt} hardly dissolves"
+        );
+        let t = v.temperature.0 - 273.15;
+        assert!((5.0..20.0).contains(&t), "{grams} g {salt}: {t} C");
+    }
+}
+
+/// It leaves potassium sulfate behind, and the two solids together kept the
+/// search for the temperature going for ever.
+#[test]
+fn potassium_hydrogen_sulfate_comes_to_rest() {
+    for grams in [10.0, 20.0, 100.0] {
+        let v = after(&["add v1 water 20mL", &format!("add v1 KHSO4 {grams}g")]);
+        assert!(solid(&v, "K2SO4") > 0.005, "{grams} g");
+        let acid: f64 = v
+            .contents
+            .iter()
+            .filter(|p| p.species.0 == "H+")
+            .map(|p| p.moles.0)
+            .sum();
+        assert!(acid > 0.06, "{grams} g: {acid} mol of acid");
+        assert!(v.temperature.0 < 293.15, "{grams} g");
+    }
+}

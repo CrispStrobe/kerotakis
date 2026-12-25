@@ -574,7 +574,7 @@ pub fn epsilon_at(row: &CitedAbsorptivity, t_c: f64) -> f64 {
 /// Read the vessel at `nm` through `path_cm` of solution.
 pub fn absorbance_at(vessel: &Vessel, nm: f64, path_cm: f64) -> CitedReading {
     let present = present_species(vessel);
-    let litres = vessel.liquid_volume().0.max(1e-9);
+    let litres = crate::layers::solution_litres(vessel).max(1e-9);
     let t_c = vessel.temperature.0 - 273.15;
     let mut absorbance = 0.0;
     let mut contributions = Vec::new();

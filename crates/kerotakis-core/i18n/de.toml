@@ -1823,6 +1823,7 @@ white = "weiß"
 "in the crucible" = "im Tiegel"
 
 [look]
+upper-layer = "die {solvent}-Schicht obenauf ist {colour}"
 prepared-surface-browned = "ihre Schnittfläche ist zu {percent} % gebräunt"
 indicator-optics-missing-ph = "Die Farbe ist unvollständig: Für {species} wird ein endlicher pH-Wert der wässrigen Lösung benötigt."
 # The space between two whole sentences. It looks like typography rather
@@ -2548,7 +2549,6 @@ mostly-organic-solvent = "ein Mischlösungsmittel, das überwiegend organisch is
 combustion-no-solver = "ob dieser Inhalt brennt: kein angebundener Löser modelliert die Verbrennung dafür, das Labor kann es also weder bejahen noch verneinen"
 flame-emission-no-data = "die Flammenfarbe von {element} in {name}: das Labor hat keine belegten Emissionsdaten für dieses Kation und sagt deshalb nicht, welche Farbe es gibt"
 melting-not-modelled = "{name} über den Schmelzpunkt erhitzt ({melting} °C): Das Schmelzen wird hier nicht modelliert; der angezeigte Feststoff ist also keine Vorhersage, dass er fest bleibt"
-layer-partition-on-drain = "{species} verteilt sich erst dann auf die beiden flüssigen Schichten, wenn die untere Schicht abgelassen oder das Gefäß extrahiert wird: bis dahin wird es dort gezeigt, wo es zugegeben wurde, nicht nach seinem Verteilungskoeffizienten verteilt"
 dehydration-anhydrous-missing = "{name} über seine Entwässerungstemperatur erhitzt ({dehydration} °C): Sein Kristallwasser würde entweichen, aber das wasserfreie Salz ist keine Registry-Substanz; das angezeigte Hydrat ist also keine Vorhersage, dass es sein Wasser behält"
 dehydration-temperature-unsourced = "{name} über den Siedepunkt von Wasser erhitzt: Für dieses Hydrat ist keine geprüfte Entwässerungstemperatur hinterlegt; das angezeigte Hydrat ist also keine Vorhersage, dass es sein Kristallwasser behält"
 decomposition-unsourced = "{name} über seine Zersetzungstemperatur erhitzt ({decomposition} °C): Für seine Zersetzung sind hier keine geprüften Produkte und keine Reaktionsenthalpie hinterlegt; der angezeigte Feststoff ist also keine Vorhersage, dass er die Hitze übersteht"
@@ -2879,7 +2879,7 @@ thermometer-latent-heat-unpaid = "{names} liegt über der Temperatur, bei der es
 conductivity-past-the-dilute-limit = "jenseits von I = {limit} mol/kgw ist eine Summe von Grenzleitfähigkeiten keine kalibrierte Messung mehr: {where_it_stands}. Ladungstyp und Ionengröße stecken nicht in der Korrektur, ein 2:2-Salz ist deshalb eine schwächere Aussage als ein 1:1-Salz"
 conductivity-fitted-correction = "die Ion-Ion-Reibung wird mit einem empirischen Faktor korrigiert ({factor}× der Summe bei unendlicher Verdünnung hier), angepasst an Natrium- und Kaliumchlorid zwischen 0,01 und {limit} mol/kgw"
 conductivity-extrapolated = "diese Lösung liegt bei I = {ionic_strength} mol/kgw, ÜBER den {limit} mol/kgw, an die die Korrektur angepasst wurde; der angewandte Faktor ({factor}×) ist also eine Extrapolation"
-iodine-triiodide-split = "Iod gelesen als {iodine} mol freies I₂, {triiodide} mol I₃⁻ und {iodide} mol freies I⁻ (I₂ + I⁻ ⇌ I₃⁻, K = {k} L/mol bei 25 °C, ideale Aktivitäten); oxidiertes Iod I₂ + I₃⁻ = {oxidised} mol"
+iodine-triiodide-split = "Iod gelesen als {iodine} mol freies I₂, {triiodide} mol I₃⁻ und {iodide} mol freies I⁻ (I₂ + I⁻ ⇌ I₃⁻, K = {k} L/mol bei dieser Temperatur, ideale Aktivitäten); oxidiertes Iod I₂ + I₃⁻ = {oxidised} mol"
 cited-absorptivity = "Lambert-Beer-Summe bei {wavelength} nm über {path} cm Schichtdicke aus {contributions}, jeweils mit belegtem molarem Absorptionskoeffizienten"
 
 # The words around a drawn curve (I18N-12). `pH` and `pe` are notation

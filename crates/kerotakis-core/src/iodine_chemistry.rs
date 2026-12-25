@@ -56,6 +56,24 @@ use crate::{Moles, SpeciesId};
 /// Triiodide association constant at 25 °C, L/mol (Palmer et al. 1984).
 pub const TRIIODIDE_K: f64 = 698.0;
 
+/// Heat of `I2(aq) + I- = I3-`, J/mol, from the heats of formation of the NBS
+/// tables (1982): -51.5 for I3-, -55.19 for I- and 22.6 kJ/mol for I2(aq).
+pub const TRIIODIDE_HEAT_J_PER_MOL: f64 = -18_910.0;
+
+/// By how much a constant with this reaction heat grows between two
+/// temperatures (van't Hoff).
+pub(crate) fn vant_hoff(heat_j_per_mol: f64, from_k: f64, to_k: f64) -> f64 {
+    if !to_k.is_finite() || to_k <= 0.0 {
+        return 1.0;
+    }
+    (heat_j_per_mol / crate::constants::GAS_CONSTANT * (1.0 / from_k - 1.0 / to_k)).exp()
+}
+
+/// The triiodide association constant at a temperature, L/mol.
+pub fn triiodide_k(temperature_k: f64) -> f64 {
+    TRIIODIDE_K * vant_hoff(TRIIODIDE_HEAT_J_PER_MOL, 298.15, temperature_k)
+}
+
 /// Free I2(aq) visible band: maximum 460 nm, ε 722 L mol⁻¹ cm⁻¹ at 25 °C
 /// (ACS Omega 2024, PMC11603272, Table 3); the width is the band's ≈100 nm
 /// FWHM as a Gaussian σ.
@@ -93,8 +111,21 @@ pub struct TriiodideSplit {
 /// Split `iodine_total` mol of dissolved I2 and `iodide_total` mol of
 /// iodide in `litres` of solution by `I2 + I- ⇌ I3-`. Mass balance is exact
 /// by construction: iodine + triiodide = iodine_total and iodide +
-/// triiodide = iodide_total.
+/// triiodide = iodide_total. At 25 °C; see [`split_with`].
 pub fn split(iodine_total: f64, iodide_total: f64, litres: f64) -> TriiodideSplit {
+    split_with(iodine_total, iodide_total, litres, TRIIODIDE_K)
+}
+
+/// [`split`] with the association constant given. A liquid layer above the
+/// water that holds `r` mol of iodine for each mole free in it leaves only
+/// `1 / (1 + r)` of what is not triiodide in the water, which is the same
+/// equation with `k / (1 + r)`; `iodine` is then the free iodine of both.
+pub fn split_with(
+    iodine_total: f64,
+    iodide_total: f64,
+    litres: f64,
+    association_k: f64,
+) -> TriiodideSplit {
     let t = iodine_total.max(0.0);
     let b = iodide_total.max(0.0);
     if t <= 0.0 || b <= 0.0 || litres.is_nan() || litres <= 0.0 {
@@ -105,7 +136,7 @@ pub fn split(iodine_total: f64, iodide_total: f64, litres: f64) -> TriiodideSpli
         };
     }
     // K z = (T - z)(B - z) / V in moles: K' = K / V.
-    let k = TRIIODIDE_K / litres;
+    let k = association_k / litres;
     let s = k * (t + b) + 1.0;
     let disc = (s * s - 4.0 * k * k * t * b).max(0.0);
     // Stable root of k z² - s z + k T B = 0.
@@ -157,27 +188,54 @@ pub fn speciate(vessel: &Vessel) -> Option<TriiodideSplit> {
     if liquid_water(vessel) <= 0.0 {
         return None;
     }
-    Some(split(
+    Some(settled(
+        vessel,
         aqueous(vessel, IODINE),
         dissolved_iodide(vessel),
-        vessel.solvent_volume().0.max(1e-9),
     ))
+}
+
+/// `iodine` and `iodide` mol settled in this vessel: the split in its water,
+/// less what a liquid layer above it has taken up.
+fn settled(vessel: &Vessel, iodine: f64, iodide: f64) -> TriiodideSplit {
+    let ratio = crate::layers::capacity_ratio(vessel, &SpeciesId::new(IODINE));
+    let parts = split_with(
+        iodine,
+        iodide,
+        water_litres(vessel),
+        triiodide_k(vessel.temperature.0) / (1.0 + ratio),
+    );
+    TriiodideSplit {
+        iodine: parts.iodine / (1.0 + ratio),
+        ..parts
+    }
+}
+
+/// The volume the triiodide equilibrium settles in: the solvents without a
+/// layer floating on the water.
+fn water_litres(vessel: &Vessel) -> f64 {
+    let all = vessel.solvent_volume().0;
+    let floating = crate::layers::layers(vessel).map_or(0.0, |pair| pair.upper_l);
+    (all - floating).max(1e-9)
 }
 
 /// Dissolved-iodine capacity (mol) in iodide solution, from the pure-water
 /// capacity `pure` (mol) in `water_litres`: at saturation free I2 is at its
 /// pure-water solubility S0, and I3⁻ adds K·S0·[I⁻]free with
-/// [I⁻]free = I_total / (1 + K·S0). Without iodide this is `pure` exactly.
+/// [I⁻]free = I_total / (1 + K·S0). Without iodide this is `pure` exactly. A
+/// liquid layer on the water adds what it holds beside saturated water.
 pub fn enhanced_capacity(vessel: &Vessel, pure: f64, water_litres: f64) -> f64 {
     if water_litres.is_nan() || water_litres <= 0.0 || pure.is_nan() || pure <= 0.0 {
         return pure;
     }
+    let layer = crate::layers::capacity_ratio(vessel, &SpeciesId::new(IODINE));
     let iodide = dissolved_iodide(vessel) / water_litres;
     if iodide <= 0.0 {
-        return pure;
+        return pure * (1.0 + layer);
     }
     let s0 = pure / water_litres;
-    pure * (1.0 + TRIIODIDE_K * iodide / (1.0 + TRIIODIDE_K * s0))
+    let k = triiodide_k(vessel.temperature.0);
+    pure * (1.0 + layer + k * iodide / (1.0 + k * s0))
 }
 
 /// Pure-water I2 capacity (mol) and the water volume (L), read exactly as
@@ -218,10 +276,10 @@ pub(crate) fn iodine_to_dissolve(vessel: &Vessel) -> Option<Moles> {
 /// bound in the starch complex (`complex` mol, one I2 and one I⁻ each). It
 /// settles in the water, whatever the light then passes through.
 fn optical_parts(vessel: &Vessel, complex: f64) -> TriiodideSplit {
-    split(
+    settled(
+        vessel,
         (aqueous(vessel, IODINE) - complex).max(0.0),
         (dissolved_iodide(vessel) - complex).max(0.0),
-        vessel.solvent_volume().0.max(1e-9),
     )
 }
 
@@ -495,12 +553,18 @@ pub fn couple_extent(vessel: &Vessel, h: &crate::halogen_redox::Half) -> f64 {
     if hi <= TRACE && -lo <= TRACE {
         return 0.0;
     }
-    let litres = vessel.solvent_volume().0.max(1e-9);
+    let litres = water_litres(vessel);
     let ln_k = couple_log_k(h) * std::f64::consts::LN_10;
+    let layer = crate::layers::capacity_ratio(vessel, &SpeciesId::new(IODINE));
+    let k3 = triiodide_k(vessel.temperature.0) / (1.0 + layer);
     // g(x) = ln Q(x) - ln K, increasing in x; Q uses FREE I2 and I⁻ from
     // the triiodide split (iodide bound as I3⁻ is not available).
     let g = |x: f64| {
-        let parts = split(d + x, b - 2.0 * x, litres);
+        let parts = split_with(d + x, b - 2.0 * x, litres, k3);
+        let parts = TriiodideSplit {
+            iodine: parts.iodine / (1.0 + layer),
+            ..parts
+        };
         let ox = (a - nu * x) / litres;
         let red = (c + nu * x) / litres;
         nu * (red.ln() - ox.ln()) + (parts.iodine / litres).ln()
@@ -785,6 +849,15 @@ pub fn iodine_inventory(vessel: &Vessel) -> IodineInventory {
     };
     // The split's own atom count, computed from the split (not copied from
     // the ledger), so the closure below is a real check.
+    // Iodine in a liquid layer on the water: molecules, as in a receiver.
+    let solvent = if has_water {
+        crate::layers::layers(vessel).map(|pair| SpeciesId::new(pair.upper))
+    } else {
+        solvent
+    };
+    if has_water {
+        nonaqueous_i2 = crate::layers::upper_moles(vessel, IODINE);
+    }
     let split_pooled = 2.0 * parts.iodine + 3.0 * parts.triiodide + parts.iodide + 3.0 * complex;
     let other_atoms: f64 = other.iter().map(|o| o.iodine_atoms_mol).sum();
     let pooled = split_pooled + other_atoms + 2.0 * nonaqueous_i2;
@@ -814,7 +887,7 @@ pub fn iodine_inventory(vessel: &Vessel) -> IodineInventory {
         ledger_iodine_atoms_mol: ledger,
         pooled_iodine_atoms_mol: pooled,
         closure_residual_mol: ledger - pooled,
-        triiodide_k_l_per_mol: TRIIODIDE_K,
+        triiodide_k_l_per_mol: triiodide_k(vessel.temperature.0),
         limitations,
     }
 }

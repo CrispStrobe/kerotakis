@@ -72,6 +72,8 @@ pub enum SolubilityProvenance {
     Withdrawn,
     /// A qualitative teaching estimate, not a measured numerical solubility.
     EditorialEstimate,
+    /// A measured solubility with its source.
+    Measured,
 }
 
 pub struct OrganicSolubility {
@@ -273,6 +275,16 @@ pub const ORGANIC_SOLUBILITY: &[OrganicSolubility] = &[
         source: "Editorial judgement (Kerotakis): no general reference tabulates a chlorophyll solubility, because an extract is a mixture of chlorophyll a, chlorophyll b and allomers that degrade in solution. Ethanol is nevertheless the standard solvent for extracting leaf pigment, and 2 g/100 mL is an order-of-magnitude teaching figure standing for 'freely soluble'. The verdict is the claim; the digit is not",
     },
     // ── hexane ──────────────────────────────────────────────────────
+    // The measurement the iodine distribution coefficient is derived from
+    // (`apparatus::PARTITION_COEFFICIENTS`), so hexane alone and hexane above
+    // water saturate alike.
+    OrganicSolubility {
+        solute: "I2",
+        solvent: "hexane",
+        g_per_100ml: 0.880,
+        provenance: SolubilityProvenance::Measured,
+        source: "mole fraction 0.00456 in n-hexane at 25 °C (molar volume 131.6 cm3/mol, 0.0347 mol/L): Hildebrand & Scott, The Solubility of Nonelectrolytes, 3rd ed. (1950), p. 274, Table 1",
+    },
     OrganicSolubility {
         solute: "NaCl",
         solvent: "hexane",
@@ -950,6 +962,7 @@ pub(crate) fn solubility_boundaries(vessel: &Vessel, solvent: &str) -> Vec<Event
         .iter()
         .filter(|row| {
             row.solvent == solvent
+                && row.provenance != SolubilityProvenance::Measured
                 && vessel.contents.iter().any(|portion| {
                     portion.species.0 == row.solute
                         && matches!(portion.phase, Phase::Solid | Phase::Liquid)
@@ -966,6 +979,7 @@ pub(crate) fn solubility_boundaries(vessel: &Vessel, solvent: &str) -> Vec<Event
                     "not-modeled.editorial-organic-solubility",
                     "{solute} in {solvent}: the solubility value is an editorial teaching estimate, not a measured numerical limit. Reported dissolved amounts, phase partition and dependent reaction yields are provisional, not validated predictions",
                 ),
+                SolubilityProvenance::Measured => unreachable!("filtered above"),
             };
             Event::not_modeled(
                 vessel.id,
@@ -1041,7 +1055,9 @@ impl Equilibrator for NonAqueousEquilibrator {
                 let already: f64 = vessel
                     .contents
                     .iter()
-                    .filter(|q| q.species == p.species && q.phase == Phase::Liquid)
+                    .filter(|q| {
+                        q.species == p.species && matches!(q.phase, Phase::Liquid | Phase::Aqueous)
+                    })
                     .map(|q| q.moles.0)
                     .sum();
                 let room = (limit_mol - already).max(0.0);
@@ -1095,8 +1111,19 @@ impl Equilibrator for NonAqueousEquilibrator {
 
         for (species_id, dissolve, remaining) in dissolutions {
             if dissolve.0 > 0.0 {
-                vessel.withdraw(&species_id, dissolve);
-                vessel.deposit(species_id.clone(), dissolve, Phase::Liquid);
+                // A measured solute is booked as dissolved, the tag it also
+                // has in water, so a second liquid can take its share.
+                let booked = if ORGANIC_SOLUBILITY.iter().any(|row| {
+                    row.solute == species_id.0
+                        && row.solvent == solvent
+                        && row.provenance == SolubilityProvenance::Measured
+                }) {
+                    Phase::Aqueous
+                } else {
+                    Phase::Liquid
+                };
+                vessel.withdraw_phase(&species_id, dissolve, Phase::Solid);
+                vessel.deposit(species_id.clone(), dissolve, booked);
             }
             events.push(Event::DissolvedInSolvent {
                 vessel: vessel.id,
@@ -1151,7 +1178,7 @@ mod provenance_tests {
 
     #[test]
     fn every_unvalidated_pair_reports_one_boundary_for_split_phases() {
-        assert_eq!(ORGANIC_SOLUBILITY.len(), 65);
+        assert_eq!(ORGANIC_SOLUBILITY.len(), 66);
         assert_eq!(
             ORGANIC_SOLUBILITY
                 .iter()
@@ -1166,7 +1193,10 @@ mod provenance_tests {
                 .count(),
             1
         );
-        for row in ORGANIC_SOLUBILITY {
+        for row in ORGANIC_SOLUBILITY
+            .iter()
+            .filter(|row| row.provenance != SolubilityProvenance::Measured)
+        {
             let mut vessel = Vessel::new(VesselId(0), "all legacy pairs");
             vessel.deposit(SpeciesId::new(row.solvent), Moles(1.0), Phase::Liquid);
             vessel.deposit(SpeciesId::new(row.solute), Moles(0.001), Phase::Solid);
@@ -1177,6 +1207,7 @@ mod provenance_tests {
                 SolubilityProvenance::EditorialEstimate => {
                     "not-modeled.editorial-organic-solubility"
                 }
+                SolubilityProvenance::Measured => unreachable!(),
             };
             assert_eq!(events.len(), 1, "{} in {}", row.solute, row.solvent);
             assert!(matches!(&events[0], Event::NotYetModeled {

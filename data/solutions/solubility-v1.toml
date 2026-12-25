@@ -29,7 +29,7 @@ licence = "public domain in the United States (published 1920)"
 
 [[source]]
 id = "seidell-1919"
-citation = "Atherton Seidell, Solubilities of Inorganic and Organic Compounds, 2nd edition, D. Van Nostrand Company (1919), solubility in water, pp. 67, 113, 133, 187, 207, 259, 325, 337, 367, 370, 377, 401, 403, 468, 528-529, 531-533, 566, 588, 681, 696, 710, 754. Page images read 2026-12-23. Grams in 100 g of solution are converted to grams in 1000 g of water."
+citation = "Atherton Seidell, Solubilities of Inorganic and Organic Compounds, 2nd edition, D. Van Nostrand Company (1919), solubility in water, pp. 67, 113, 133, 187, 207, 259, 325, 337, 341, 367, 370, 377, 401, 403, 468, 528-529, 531-533, 566, 588, 681, 696, 710, 754. Page images read 2026-12-23. Grams in 100 g of solution are converted to grams in 1000 g of water."
 url = "https://archive.org/details/2ndsolubilitieso00seiduoft"
 licence = "public domain in the United States (published 1919)"
 
@@ -38,6 +38,12 @@ id = "ict-1928-4"
 citation = "International Critical Tables of Numerical Data, Physics, Chemistry and Technology, vol. IV, McGraw-Hill (1928): J. N. Bronsted, Solubility of salts and of strong acids and bases in water, pp. 216-249, moles of the anhydrous salt in 1000 g of water; N. W. Taylor, Solubility of organic substances, pp. 250-252"
 url = "https://archive.org/details/international-critical-tables_1928_4"
 licence = "public domain in the United States (published 1928)"
+
+[[source]]
+id = "comey-1921"
+citation = "A. M. Comey and D. A. Hahn, A Dictionary of Chemical Solubilities, Inorganic, 2nd edition, Macmillan (1921): potassium hydrogen sulphate (Kremers); melting points of aluminum and ferric nitrate (Ordway)"
+url = "https://archive.org/details/dictionaryofchem00comerich"
+licence = "public domain in the United States (published 1921)"
 
 [[source]]
 id = "nbs-c440-1942"
@@ -626,6 +632,89 @@ crystal = "KIO3"
 ions = [["K+", 1], ["IO3-", 1]]
 grams_per_kg = [[0, 47.08], [20, 81.32], [30, 105.1], [40, 129.3], [60, 186.2], [80, 248.2]]
 source = "ict-1928-4"
+
+[[salt]]
+dissolves = "KNO2"
+crystal = "KNO2"
+ions = [["K+", 1], ["NO2-", 1]]
+moles_per_kg = [[0, 32.9], [20, 35.5], [40, 38.4], [120, 51.4]]
+source = "ict-1928-4"
+
+[[salt]]
+dissolves = "NaNO2"
+crystal = "NaNO2"
+ions = [["Na+", 1], ["NO2-", 1]]
+moles_per_kg = [[0, 10.48], [20, 11.98], [40, 13.86], [60, 16.50], [80, 19.68], [100, 23.5]]
+source = "ict-1928-4"
+
+[[salt]]
+# Printed as the parts of water that dissolve 1.07 parts of the salt.
+dissolves = "KHSO4"
+crystal = "KHSO4"
+ions = [["K+", 1], ["SO4-2", 1], ["H+", 1]]
+grams_per_kg = [[0, 362.7], [20, 514.4], [40, 673.0], [100, 1215.9]]
+source = "comey-1921"
+
+[[salt]]
+# Both readings are printed with a question mark: the salt gives off ammonia.
+dissolves = "(NH4)2CO3"
+crystal = "(NH4)2CO3"
+ions = [["NH4+", 2], ["CO3-2", 1]]
+moles_per_kg = [[0, 5.8], [15, 6.5]]
+source = "ict-1928-4"
+
+[[salt]]
+# The crystals hold 18 H2O; on the shelf there is only the dry salt.
+dissolves = "Al2(SO4)3"
+crystal = "Al2(SO4)3"
+ions = [["Al+3", 2], ["SO4-2", 3]]
+moles_per_kg = [[0, 0.92], [10, 0.98], [20, 1.06], [30, 1.18], [40, 1.34], [50, 1.52], [60, 1.73], [100, 2.60]]
+source = "ict-1928-4"
+
+[[salt]]
+# One reading, and the composition of the crystal where it melts in its own
+# water, 72.7 C.
+dissolves = "Al(NO3)3·9H2O"
+crystal = "Al(NO3)3·9H2O"
+ions = [["Al+3", 1], ["NO3-", 3]]
+moles_per_kg = [[25, 3.01], [72.7, 6.168]]
+source = "ict-1928-4"
+also_from = "comey-1921"
+
+[[salt]]
+# 15.22 g Fe2O3 and 30.50 g N2O5 in 100 g of solution, and the composition of
+# the crystal where it melts in its own water, 47.2 C.
+dissolves = "Fe(NO3)3·9H2O"
+crystal = "Fe(NO3)3·9H2O"
+ions = [["Fe+3", 1], ["NO3-", 3]]
+moles_per_kg = [[25, 3.51], [47.2, 6.168]]
+source = "seidell-1919"
+also_from = "comey-1921"
+
+[[salt]]
+dissolves = "KClO4"
+crystal = "KClO4"
+ions = [["K+", 1], ["ClO4-", 1]]
+moles_per_kg = [[0, 0.052], [10, 0.078], [20, 0.121], [25, 0.149], [30, 0.182], [40, 0.268], [50, 0.376], [60, 0.568], [80, 1.04], [100, 1.56]]
+source = "ict-1928-4"
+
+[[salt]]
+dissolves = "K2C2O4·H2O"
+crystal = "K2C2O4·H2O"
+ions = [["K+", 2], ["H2C2O4", 1], ["base_equivalents", 2]]
+takes_up_water = 2
+moles_per_kg = [[0, 1.56], [10, 1.82], [20, 2.09], [30, 2.36], [40, 2.64], [80, 3.82], [90, 4.16], [100, 4.52]]
+source = "ict-1928-4"
+
+[[salt]]
+# Rochelle salt: at 15 C as printed, at 18 and 38 C the two tartrates in 100 g
+# of solution, at 25 C 53.33 g of the crystals in 100 g of solution.
+dissolves = "KNaC4H4O6·4H2O"
+crystal = "KNaC4H4O6·4H2O"
+ions = [["K+", 1], ["Na+", 1], ["tartaric_acid", 1], ["base_equivalents", 2]]
+takes_up_water = 2
+grams_per_kg = [[15, 535.3], [18, 555.2], [25, 658.7], [38, 976.3]]
+source = "seidell-1919"
 
 [[molecule]]
 dissolves = "sucrose"

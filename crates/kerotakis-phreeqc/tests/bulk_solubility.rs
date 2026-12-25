@@ -69,10 +69,41 @@ fn more_water_takes_up_the_rest() {
     assert!(solid(&bench, "BaCl2·2H2O") < 1e-9);
 }
 
+/// Grams of dry salt that `water` holds beside crystals of `salt`.
+fn held_per_100_g(bench: &Bench, salt: &str, added: f64, dry_g_per_mol: f64) -> f64 {
+    let left = solid(bench, salt);
+    assert!(left > 0.05 * added, "{salt}: nothing left over");
+    let water_g = contents(bench)
+        .iter()
+        .filter(|p| p.species.0 == "water" && p.phase == Phase::Liquid)
+        .map(|p| p.moles.0 * 18.015)
+        .sum::<f64>();
+    100.0 * (added - left) * dry_g_per_mol / water_g
+}
+
+/// A salt that cools its water dissolves better in the heat. The bulk row has
+/// one figure, at 20 C; its heat of dissolving carries it to others. 60 C
+/// brings barium chloride from 35.7 to 46.4 g (Seidell 1919).
 #[test]
-fn hot_water_has_no_datum_and_no_bound() {
+fn hot_water_takes_more_of_a_salt_that_cools_it() {
     let bench = run("add v1 water 50mL\nheat v1 11kJ\nadd v1 BaCl2·2H2O 20g\nwait 1min");
     assert!(solid(&bench, "BaCl2·2H2O") < 1e-9);
+
+    let bench = run("add v1 water 50mL\nadd v1 BaCl2·2H2O 60g\nsetpoint v1 60C\nwait 1h");
+    let added = 60.0 / species::lookup_key("BaCl2·2H2O").unwrap().molar_mass;
+    let held = held_per_100_g(&bench, "BaCl2·2H2O", added, 208.23);
+    assert!((held / 46.4 - 1.0).abs() < 0.10, "{held} g at 60 C");
+}
+
+/// A salt that warms its water is saturated beside its hydrate, and the heat
+/// of the dry salt does not tell how that one's solubility goes. Aluminium
+/// chloride holds nearly the same at every temperature.
+#[test]
+fn a_salt_that_warms_its_water_keeps_its_figure() {
+    let bench = run("add v1 water 50mL\nadd v1 AlCl3·6H2O 100g\nwait 1h");
+    let added = 100.0 / species::lookup_key("AlCl3·6H2O").unwrap().molar_mass;
+    let held = held_per_100_g(&bench, "AlCl3·6H2O", added, 133.34);
+    assert!((held / 45.8 - 1.0).abs() < 0.02, "{held} g");
 }
 
 /// Potassium chloride in hydrochloric acid of growing strength, at 25 °C: mol

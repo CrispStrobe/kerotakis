@@ -649,70 +649,40 @@ pub struct ScenePartition {
 }
 
 fn standing_partition(vessel: &Vessel) -> Vec<ScenePartition> {
-    let Some((upper, lower)) = crate::solve::layered_pair(vessel) else {
+    let Some(pair) = crate::layers::layers(vessel) else {
         return Vec::new();
     };
-    let solvent_moles = |key: &str| {
-        vessel
-            .contents
-            .iter()
-            .filter(|portion| portion.species.0 == key && portion.phase == Phase::Liquid)
-            .map(|portion| portion.moles.0)
-            .sum::<f64>()
-    };
-    let lower_solvent_moles = solvent_moles(lower);
-    let upper_solvent_moles = solvent_moles(upper);
     let mut solutes = std::collections::BTreeMap::<String, f64>::new();
     for portion in &vessel.contents {
-        if portion.species.0 == lower || portion.species.0 == upper {
-            continue;
-        }
-        if !matches!(portion.phase, Phase::Aqueous | Phase::Liquid) {
+        if portion.species.0 == pair.lower
+            || portion.species.0 == pair.upper
+            || !matches!(portion.phase, Phase::Aqueous | Phase::Liquid)
+        {
             continue;
         }
         *solutes.entry(portion.species.0.clone()).or_default() += portion.moles.0;
     }
-    let lower_id = crate::SpeciesId::new(lower);
-    let upper_id = crate::SpeciesId::new(upper);
-    let Some(lower_volume_l) = crate::species::lookup(&lower_id)
-        .and_then(|data| data.molar_volume_l_per_mol())
-        .map(|volume| volume * lower_solvent_moles)
-    else {
-        return Vec::new();
-    };
-    let Some(upper_volume_l) = crate::species::lookup(&upper_id)
-        .and_then(|data| data.molar_volume_l_per_mol())
-        .map(|volume| volume * upper_solvent_moles)
-    else {
-        return Vec::new();
-    };
     solutes
         .into_iter()
         .filter_map(|(species, total_moles)| {
-            let prediction = crate::bench::partition_k(
+            let share = crate::layers::share_between(
+                vessel,
+                &pair,
                 &crate::SpeciesId::new(&species),
-                &upper_id,
-                &lower_id,
-                vessel.temperature.0,
-            )?;
-            let fraction_lower = crate::apparatus::extract(
                 total_moles,
-                lower_volume_l,
-                upper_volume_l,
-                prediction.k_organic_over_aqueous,
             )
-            .aqueous_moles
-                / total_moles;
+            .ok()
+            .flatten()?;
             Some(ScenePartition {
                 species,
-                lower_solvent: lower.to_string(),
-                upper_solvent: upper.to_string(),
+                lower_solvent: pair.lower.to_string(),
+                upper_solvent: pair.upper.to_string(),
                 total_moles,
-                lower_moles: total_moles * fraction_lower,
-                upper_moles: total_moles * (1.0 - fraction_lower),
-                fraction_lower,
-                boundary: format!("instant equal-activity equilibrium at the current temperature and layer volumes; neutral dilute solutes only, with no mass-transfer rate, emulsion, interface geometry, ion partition, or concentration-dependent solute interaction; {}", prediction.model),
-                provenance: prediction.provenance,
+                lower_moles: share.lower_moles,
+                upper_moles: share.upper_moles,
+                fraction_lower: share.fraction_lower(),
+                boundary: format!("instant equal-activity equilibrium at the current temperature and layer volumes; neutral dilute solutes only, with no mass-transfer rate, emulsion, interface geometry, ion partition, or concentration-dependent solute interaction; {}", share.prediction.model),
+                provenance: share.prediction.provenance,
             })
         })
         .collect()
@@ -914,12 +884,14 @@ pub fn scene_vessel(v: &Vessel) -> SceneVessel {
                 .filter(|p| p.phase == Phase::Liquid && p.species.0 == upper_key)
                 .filter_map(|p| upper_data.map(|d| d.liters_from_moles(p.moles).0))
                 .sum();
-            let upper_colour = upper_data.and_then(|d| d.colour).unwrap_or(Colour {
-                r: 235,
-                g: 238,
-                b: 240,
-                strength: 0.0,
-            });
+            let upper_colour = crate::layers::upper_colour(v)
+                .or_else(|| upper_data.and_then(|d| d.colour))
+                .unwrap_or(Colour {
+                    r: 235,
+                    g: 238,
+                    b: 240,
+                    strength: 0.0,
+                });
             vec![
                 // Bottom: the aqueous layer wears the solution's own
                 // observed colour; its volume is what the organic left.

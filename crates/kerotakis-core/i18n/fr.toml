@@ -1686,6 +1686,7 @@ white = "blanc"
 "in the crucible" = "dans le creuset"
 
 [look]
+upper-layer = "la couche supérieure de {solvent} est {colour}"
 prepared-surface-browned = "sa surface coupée est brunie à {percent} %"
 indicator-optics-missing-ph = "La couleur est incomplète : un pH aqueux fini est nécessaire pour {species}."
 # The space between two whole sentences. It looks like typography rather
@@ -2325,7 +2326,6 @@ mostly-organic-solvent = "un solvant mixte à dominante organique (l'eau représ
 combustion-no-solver = "si ce contenu brûle ou non : aucun solveur câblé n'en modélise la combustion, le laboratoire ne peut donc trancher ni dans un sens ni dans l'autre"
 flame-emission-no-data = "la couleur de flamme de {element} dans {name} : le laboratoire ne dispose d'aucune donnée d'émission sourcée pour ce cation, il ne dit donc pas quelle couleur il donne"
 melting-not-modelled = "{name} chauffé au-dessus de son point de fusion ({melting} °C) : la fusion n'est pas modélisée ici ; le solide affiché n'est donc pas une prédiction qu'il reste solide"
-layer-partition-on-drain = "{species} ne se répartit entre les deux couches liquides que lorsque la couche inférieure est soutirée ou le récipient extrait : jusque-là, il est montré là où il a été ajouté, sans répartition selon son coefficient de partage"
 dehydration-anhydrous-missing = "{name} chauffé au-dessus de sa température de déshydratation ({dehydration} °C) : son eau de cristallisation partirait, mais le sel anhydre n'est pas une espèce du registre ; l'hydrate affiché n'est donc pas une prédiction qu'il garde son eau"
 dehydration-temperature-unsourced = "{name} chauffé au-dessus du point d'ébullition de l'eau : aucune température de déshydratation vérifiée n'est enregistrée pour cet hydrate ; l'hydrate affiché n'est donc pas une prédiction qu'il garde son eau de cristallisation"
 decomposition-unsourced = "{name} chauffé au-dessus de sa température de décomposition ({decomposition} °C) : aucun produit ni aucune enthalpie de réaction vérifiés ne sont enregistrés pour sa décomposition ; le solide affiché n'est donc pas une prédiction qu'il résiste à la chaleur"
@@ -2581,7 +2581,7 @@ thermometer-latent-heat-unpaid = "{names} se trouve au-dessus de sa température
 conductivity-past-the-dilute-limit = "au-delà de I = {limit} mol/kgw, une somme de conductivités molaires limites n'est plus une lecture étalonnée : {where_it_stands}. Le type de charge et la taille des ions ne figurent pas dans la correction, si bien qu'un sel 2:2 est une affirmation plus faible qu'un sel 1:1"
 conductivity-fitted-correction = "le frottement ion-ion est corrigé par un facteur empirique ({factor}× la somme à dilution infinie ici), ajusté sur les chlorures de sodium et de potassium entre 0,01 et {limit} mol/kgw"
 conductivity-extrapolated = "cette solution est à I = {ionic_strength} mol/kgw, AU-DESSUS des {limit} mol/kgw sur lesquels la correction a été ajustée : le facteur appliqué ({factor}×) est donc une extrapolation"
-iodine-triiodide-split = "iode lu comme {iodine} mol de I₂ libre, {triiodide} mol de I₃⁻ et {iodide} mol de I⁻ libre (I₂ + I⁻ ⇌ I₃⁻, K = {k} L/mol à 25 °C, activités idéales) ; iode oxydé I₂ + I₃⁻ = {oxidised} mol"
+iodine-triiodide-split = "iode lu comme {iodine} mol de I₂ libre, {triiodide} mol de I₃⁻ et {iodide} mol de I⁻ libre (I₂ + I⁻ ⇌ I₃⁻, K = {k} L/mol à cette température, activités idéales) ; iode oxydé I₂ + I₃⁻ = {oxidised} mol"
 cited-absorptivity = "somme de Beer-Lambert à {wavelength} nm sur {path} cm de trajet optique pour {contributions}, chacun avec un coefficient d’absorption molaire sourcé"
 
 # The words around a drawn curve (I18N-12). `pH` and `pe` are notation

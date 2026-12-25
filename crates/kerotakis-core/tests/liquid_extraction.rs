@@ -126,7 +126,7 @@ fn unsupported_solutes_and_out_of_range_temperature_are_explicit_and_atomic() {
         .find(|vessel| vessel.id == VesselId(0))
         .unwrap()
         .temperature
-        .0 = 310.0;
+        .0 = 330.0;
     let before_iodine = serde_json::to_value(&iodine_bench.vessels).unwrap();
     let events = iodine_bench
         .step(
@@ -284,7 +284,7 @@ fn draining_outside_an_empirical_partition_temperature_moves_no_material() {
             .step(parse_op(line).unwrap().expect("operator"))
             .unwrap();
     }
-    bench.vessels[0].temperature.0 = 310.0;
+    bench.vessels[0].temperature.0 = 330.0;
     let before_source = serde_json::to_value(&bench.vessels[0]).unwrap();
     let mut before_bench = serde_json::to_value(&bench).unwrap();
     before_bench.as_object_mut().unwrap().remove("log");

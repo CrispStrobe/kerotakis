@@ -146,7 +146,7 @@ fn copper_citrate_solution(vessel: &Vessel) -> bool {
 }
 
 pub fn observe(vessel: &Vessel) -> Appearance {
-    let litres = vessel.liquid_volume().0.max(1e-9);
+    let litres = crate::layers::solution_litres(vessel).max(1e-9);
 
     // --- Colour: Beer–Lambert over the solutes' absorption spectra.
     //
@@ -1113,6 +1113,24 @@ fn describe(
                 ("clarity".to_string(), Slot::phrase(clarity)),
             ],
         ));
+        // The sentence above is about the water. A layer on it that took a
+        // coloured solute has a colour of its own.
+        if let (Some(pair), Some(above)) = (
+            crate::layers::layers(vessel),
+            crate::layers::upper_colour(vessel),
+        ) {
+            parts.push(Phrase::new(
+                "look.upper-layer",
+                "the {solvent} layer on top is {colour}",
+                vec![
+                    ("solvent".to_string(), Slot::term("species", pair.upper)),
+                    (
+                        "colour".to_string(),
+                        Slot::term("appearance", colour_word(&above, false)),
+                    ),
+                ],
+            ));
+        }
     }
     let copper_hexacyanoferrate = vessel.contents.iter().any(|p| {
         p.phase == Phase::Solid

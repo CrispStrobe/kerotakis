@@ -89,11 +89,17 @@ const BOIL_SETTLED_K: f64 = 0.02;
 /// A bracket this narrow around a hydrate's melting point holds no root: the
 /// heat balance jumps there because the hydrate stops being offered.
 const HYDRATE_LIMIT_BRACKET_K: f64 = 0.02;
+/// How far from its measured melting point the databases' constants can melt
+/// a hydrate, K: Glauber's salt at 32.4 C where the crystal goes at 31.9 C.
+const DATABASE_MELTING_SPREAD_K: f64 = 3.0;
 
 /// Once the bracket is closed to the fixed-point tolerance, what residual is
 /// left is the native solver's own repeatability at that temperature (up to
-/// 7e-4 K seen beside saturated sodium sulfate). Above this it is a real jump.
-const BRACKETED_RESIDUAL_K: f64 = 2e-3;
+/// 7e-4 K seen beside saturated sodium sulfate). Where two solids share an ion
+/// it has two answers a little apart: potassium hydrogen sulfate that leaves
+/// potassium sulfate behind ends 0.02 K higher or lower. No thermometer on the
+/// bench tells those apart. Above this it is a real jump.
+const BRACKETED_RESIDUAL_K: f64 = 2e-2;
 /// A physical aqueous/gas reentry must close before its thermal quote can
 /// become the accepted state. This is independent of the thermal ceiling.
 /// Twelve, not eight: in a few millilitres of concentrated brine beside a
@@ -6282,9 +6288,18 @@ impl PhreeqcEquilibrator {
                             && hydrate_melting_k(phase.species)
                                 .is_some_and(|limit| low < limit && limit <= high)
                     });
-                if narrow && !standing_hydrates(&start).is_empty() {
-                    // The jump sits where the databases' constants melt the
-                    // crystal; `beside_standing_hydrate` answers there.
+                // Beside a standing crystal the jump sits where the databases'
+                // constants melt it, near its melting point and seldom on it;
+                // `settle_beside_hydrates` answers there. Far from it there
+                // is no jump, only a steep slope, and halving gets there.
+                let melting_beside = narrow
+                    && standing_hydrates(&start).iter().any(|crystal| {
+                        hydrate_melting_k(&crystal.species.0).is_none_or(|limit| {
+                            low - DATABASE_MELTING_SPREAD_K < limit
+                                && limit < high + DATABASE_MELTING_SPREAD_K
+                        })
+                    });
+                if melting_beside {
                     break;
                 }
                 if high - low < THERMAL_FIXED_POINT_TOLERANCE_K

@@ -2581,7 +2581,11 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
             2 => locale.fill(
                 "event.partitioned.lv2",
                 "{vessel}: {species} split between the layers — {fraction_lower}% in the lower, the rest dissolved in the upper",
-                &[("vessel", &vessel.to_string()), ("species", species_name(locale, species)), ("fraction_lower", &locale.number(format!("{:.0}", fraction_lower * 100.0)))],
+                &[("vessel", &vessel.to_string()), ("species", species_name(locale, species)), ("fraction_lower", &locale.number(if *fraction_lower < 0.005 {
+                    format!("{:.2}", fraction_lower * 100.0)
+                } else {
+                    format!("{:.0}", fraction_lower * 100.0)
+                }))],
             ),
             _ => locale.fill(
                 "event.partitioned.lv3",

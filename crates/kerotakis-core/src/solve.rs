@@ -1136,40 +1136,6 @@ impl Equilibrator for MixingEquilibrator {
                 upper: SpeciesId::new(upper),
                 lower: SpeciesId::new(lower),
             });
-            // Sweep 2026-12-02: the layers share a solute only when the
-            // lower one is drained or the vessel is extracted. Say so for
-            // every solute that has a distribution coefficient, rather than
-            // drawing iodine in the water under a colourless hexane layer.
-            let upper_id = SpeciesId::new(upper);
-            let mut solutes: Vec<String> = Vec::new();
-            for portion in &vessel.contents {
-                let key = portion.species.0.as_str();
-                if !matches!(portion.phase, Phase::Aqueous | Phase::Solid)
-                    || portion.moles.0 <= crate::OBSERVABLE_MOLES
-                    || key == upper
-                    || key == lower
-                    || solutes.iter().any(|s| s == key)
-                    || crate::bench::extraction_partition_basis(&portion.species, &upper_id)
-                        .is_none()
-                {
-                    continue;
-                }
-                solutes.push(key.to_string());
-            }
-            if !solutes.is_empty() {
-                events.push(Event::not_modeled(
-                    vessel.id,
-                    crate::ops::NotModelledCause::ModelBoundary,
-                    crate::phrase::Phrase::new(
-                        "not-modeled.layer-partition-on-drain",
-                        "{species} is shared between the two liquid layers only when the lower layer is drained or the vessel is extracted: until then it is shown where it was added, not distributed by its partition coefficient",
-                        vec![(
-                            "species".to_string(),
-                            crate::phrase::Slot::terms("species", solutes),
-                        )],
-                    ),
-                ));
-            }
         }
         if vessel
             .contents
@@ -1306,6 +1272,7 @@ impl Equilibrator for MixingEquilibrator {
                 }),
             }
         }
+        events.extend(crate::layers::announce(vessel));
         Ok(events)
     }
 
@@ -1759,11 +1726,13 @@ pub fn saturation_moves(vessel: &Vessel) -> Vec<SaturationMove> {
                 None => pure_water_capacity,
             };
         // Iodine in iodide solution: the triiodide-enhanced capacity, the
-        // same figure `starch_iodine::iodine_to_dissolve` dissolves to.
+        // same figure `starch_iodine::iodine_to_dissolve` dissolves to. A
+        // liquid layer above the water holds its share of any solute it has a
+        // coefficient for beside water that is saturated with it.
         let capacity = if portion.species.0 == "I2" {
             crate::iodine_chemistry::enhanced_capacity(vessel, capacity, water_ml / 1000.0)
         } else {
-            capacity
+            capacity * (1.0 + crate::layers::capacity_ratio(vessel, &portion.species))
         };
         if aqueous > capacity + 1e-12 && undissolved == Phase::Liquid {
             // A liquid does not supersaturate: the excess is its own layer.
@@ -1854,7 +1823,7 @@ pub(crate) fn aqueous_room(vessel: &Vessel, species: &SpeciesId) -> f64 {
     let capacity = if species.0 == "I2" {
         crate::iodine_chemistry::enhanced_capacity(vessel, pure, water_ml / 1000.0)
     } else {
-        pure
+        pure * (1.0 + crate::layers::capacity_ratio(vessel, species))
     };
     let dissolved = vessel
         .contents
