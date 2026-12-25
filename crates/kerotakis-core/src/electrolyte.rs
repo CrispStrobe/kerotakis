@@ -1168,9 +1168,14 @@ mod tests {
 
     #[test]
     fn an_unmeasured_salt_is_not_answered() {
+        let chromium = solution(&[("Cr+3", 1.0), ("Cl-", 3.0)], 55.508);
+        assert!(chromium.boiling_activity(55.508).is_none());
+        assert_eq!(chromium.relative_enthalpy_j(55.508), 0.0);
+        // Copper sulfate has a heat of dilution, but no boiling point.
         let copper = solution(&[("Cu+2", 1.0), ("SO4-2", 1.0)], 55.508);
         assert!(copper.boiling_activity(55.508).is_none());
-        assert_eq!(copper.relative_enthalpy_j(55.508), 0.0);
+        let held = 4184.0 * (201.51 - 200.0);
+        assert!((copper.relative_enthalpy_j(55.508) - held).abs() < 0.02 * held);
     }
 
     #[test]
