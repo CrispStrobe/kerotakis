@@ -3300,7 +3300,8 @@ is removed, each stays out of the other's area and merges small and often.
 
 - **`claude/hydrates-*`:** boiling, heat capacity and heats of solutions, solubility and
   crystallising, volumes, melts and freezing. Next there, in this order:
-  1. [ ] **The hydrates that still do not melt**, below ("The strong melts of hydrates").
+  1. [ ] **A melt with a second salt, and the hydrates that still do not melt**, below
+        ("The strong melts of hydrates"). Four more melt since 2026-12-25.
   2. [x] **The dihydrate of table salt and the lowest point of a mixture** (2026-12-25), below
         ("Lowest freezing points, third part").
 - **Everything else:** strong mixtures and traces in them (`feat/strong-*`), metals in
@@ -3483,16 +3484,20 @@ listed for one experiment.
 - [ ] **Mixed liquids, second part.** Measured expansion, contraction and heat of
       mixing are in (`volumetrics.rs`). Left: a pair without a row is still added
       up silently. Done: such a pair says so.
-- [ ] **The strong melts of hydrates.** Nine salts melt in their own water, thiosulfate
-      at 48 C and the salt of heat packs at 58 C among them (`own_water.rs`): how much is
-      crystal follows from the solubility, the warmth from the heats of solution and
-      dilution. Left: the alums, iron(III) chloride and nitrate, barium hydroxide and
-      Rochelle salt, for want of the heat of a solution as strong as their crystal; a melt
-      with a second salt in it, or with a few drops of water where no heat of dilution
-      reaches, goes to the aqueous engine, which has no activity model above 6 mol/kg and
-      may stop with "solver failed" (calcium chloride with iron(III) nitrate). Done: the
-      five named salts melt where they are measured to, and a melt with a tenth of a
-      second salt gives an answer.
+- [ ] **The strong melts of hydrates.** Thirteen salts melt in their own water,
+      thiosulfate at 48 C, the salt of heat packs at 58 C and, since 2026-12-25,
+      potassium alum, iron(III) chloride and nitrate and barium hydroxide among them
+      (`own_water.rs`): how much is crystal follows from the solubility, the warmth from
+      the heats of solution and dilution, or from one measured heat of melting. Left:
+      - A melt with a second salt goes to the aqueous engine, which has no activity
+        model above 6 mol/kg: 100 g of sodium acetate trihydrate with 4 g of table salt
+        gets to 245 C as crystals. The same search for the least energy as in
+        `cold_brine.rs` fits, with each salt's own solubility curve for its constant.
+        Done: a melt with a tenth of a second salt melts, below the pure crystal.
+      - Rochelle salt, for want of a heat of melting. Chrome alum, aluminium and copper
+        nitrate, sodium sulfide, trisodium phosphate (242 J/g at 69 C, NASA TM-77778),
+        lead acetate and the hydroxide of strontium stay crystals at any heat. Done for
+        each when it has a solubility up to its melting point and that heat.
 
 ## Open decisions
 

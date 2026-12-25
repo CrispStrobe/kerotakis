@@ -526,3 +526,18 @@ Mixtures of the chlorides and sulfates of sodium, potassium, calcium and magnesi
 Single salts keep their measured points in `cryohydrate.rs`. Four hydrates came to the shelf: NaCl·2H2O, MgCl2·8H2O, MgCl2·12H2O and MgSO4·11H2O. Their heats of formation are not measured ones: they are the NBS heats of the ions and water less the heat of dissolving that the model gives at 25 °C.
 
 **Limits.** Double salts such as carnallite are not on the shelf, so single salts crystallise in their place. The pH of a cold mixture is not given.
+
+## Four more crystals that melt in their own water (2026-12-25)
+
+A melt is a solution as strong as its crystal. Its heat is the heat of melting less the heat of dissolving the crystal, so one measured heat of melting is enough.
+
+| Crystal | Melts, °C | Heat of melting, J/g | Source | Other values |
+|---|---|---|---|---|
+| FeCl3·6H2O | 36.9 | 206 | [Hirschey 2021](https://www.osti.gov/servlets/purl/1813229), middle of 186 to 226 | 212 from Lemoine's heats of dilution, carried on by eye before the heat of melting was used |
+| Fe(NO3)3·9H2O | 46.9 | 173 | the same, middle of 155 to 190.5 | |
+| Ba(OH)2·8H2O | 77.9 | 301 | [Kanwischer and Tamme](https://ntrs.nasa.gov/citations/19850011200), who measured 304 | 266, [Xie 2017](https://www.mdpi.com/2076-3417/7/12/1317) |
+| KAl(SO4)2·12H2O | 92.9 | 261 | [Molecules 24 (2019) 363](https://pmc.ncbi.nlm.nih.gov/articles/PMC6359154) | ammonium alum, 264 in the same work |
+
+Lemoine's heats of diluting iron(III) chloride (Berthelot, *Thermochimie* II, p. 287) are 10.4, 3.0 and 2.0 kcal for two of iron, from 3 to 1, 1 to 0.5 and 0.5 to 0.25 mol of iron in a litre. The recognised text of that page has the first step wrong; the numbers are from the page image.
+
+**Limits.** The heat of the alum stands with aluminium and sulfate, because potassium sulfate has no row. Aluminium sulfate with 18 waters takes its heat of melting from there and was not checked. Rochelle salt still does not melt: no heat of melting was found, and its tartrate is booked as an acid and a base.

@@ -35,10 +35,11 @@ counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-
   crystals and stand liquid at −39 °C; it comes to −10 °C with half of it out.
 - A step of heating or cooling is told by its first and last temperature, no
   longer by one the vessel never had ("25 °C → 257 °C" for a melt at 58 °C).
-- Alums, iron(III) salts, barium hydroxide and Rochelle salt still say that
-  their melting is not modelled: the heat of so strong a solution was not found.
-  A melt with a second salt in it goes to the aqueous engine as before. No pH is
-  given for a melt. Values: `docs/constants-checked-20261223.md`.
+- **Potassium alum, iron(III) chloride and nitrate, and barium hydroxide** melt
+  too, at 93, 37, 47 and 78 °C. They used to get up to 450 °C hot as crystals.
+- Rochelle salt, chrome alum and some more still say that their melting is not
+  modelled. A melt with a second salt in it goes to the aqueous engine as before.
+  No pH is given for a melt. Values: `docs/constants-checked-20261223.md`.
 
 ## Solutions in the cold (2026-12-25)
 

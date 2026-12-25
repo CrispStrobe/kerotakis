@@ -17,6 +17,11 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-25
 
+**Four more crystals melt in their own water**: potassium alum, iron(III) chloride and
+nitrate, barium hydroxide. The missing number was the heat of a solution as strong as the
+crystal, and it follows from the heat of melting. What it taught: look for the quantity
+that was measured, not for the one the table asks for.
+
 **Mixed brines have a lowest point of their own.** Ice, crystals and liquid are shared out
 by least Gibbs energy with the ColdChem model, and the heat of the vessel picks the
 temperature; no point of a mixture is stored. Table salt forms its dihydrate in the cold.

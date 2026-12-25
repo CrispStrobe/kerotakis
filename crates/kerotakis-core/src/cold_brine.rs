@@ -835,6 +835,13 @@ fn heat_of_dissolving(s: usize) -> f64 {
         .map_or_else(|| by_its_constant(s, READ_K.1), |kj| 1000.0 * kj)
 }
 
+/// Heat of solution of a crystal that only the cold knows, kJ/mol at 25 °C.
+/// The model is the only one to have it.
+pub(crate) fn dissolution_enthalpy_kj(key: &str) -> Option<f64> {
+    let s = SOLIDS.iter().position(|solid| solid.key == key)?;
+    melts(key).then(|| by_its_constant(s, READ_K.1) / 1000.0)
+}
+
 /// The same from the slope of the solubility product, J.
 fn by_its_constant(s: usize, kelvin: f64) -> f64 {
     const H: f64 = 0.01;

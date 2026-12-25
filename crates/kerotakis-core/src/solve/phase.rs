@@ -1089,6 +1089,10 @@ impl PhaseEquilibrator {
 }
 
 impl Equilibrator for PhaseEquilibrator {
+    fn settles_ice(&self) -> bool {
+        true
+    }
+
     fn trusted_aqueous_readback(
         &mut self,
     ) -> Option<&mut dyn crate::aqueous_continuation::TrustedAqueousReadback> {

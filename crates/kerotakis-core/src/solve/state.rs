@@ -1121,6 +1121,10 @@ fn retain_brine(vessel: &mut Vessel, cap: Kelvin, boundary: Phrase) -> Event {
 }
 
 impl Equilibrator for StateEquilibrator {
+    fn settles_ice(&self) -> bool {
+        true
+    }
+
     fn name(&self) -> &'static str {
         "states"
     }

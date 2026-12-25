@@ -95,6 +95,23 @@ impl Melt {
         })
     }
 
+    /// How much crystal there can be at the most. Short of water, the crystals
+    /// would bind it all and leave salt over. Where that salt has no drier
+    /// solid on the shelf it stays in as much water as `strongest`, the salt
+    /// per water of the strongest solution that was read, leaves it.
+    fn most_crystal(&self, waters: f64, strongest: f64) -> f64 {
+        /// Salt per water against the crystal's own, where no reading is
+        /// stronger than the crystal.
+        const LEAST: f64 = 1.25;
+        let bound = self.salt.min(self.water / waters);
+        let has_a_dry_form = solubility::crystal_water(&self.row.dissolves) <= 0.0;
+        if has_a_dry_form || self.salt * waters <= self.water {
+            return bound;
+        }
+        let strongest = strongest.max(LEAST / waters);
+        ((strongest * self.water - self.salt) / (strongest * waters - 1.0)).clamp(0.0, bound)
+    }
+
     /// Moles of the crystal and of the dry salt at `kelvin`; the rest is
     /// dissolved.
     fn solids(&self, kelvin: f64) -> (f64, f64) {
@@ -107,7 +124,7 @@ impl Melt {
         let melts = row.crystal_melts_at();
         let mut crystal = 0.0;
         if self.seeded && kelvin < melts {
-            let bound = self.salt.min(self.water / waters);
+            let bound = self.most_crystal(waters, holds(row.read_to_k()));
             let short = self.salt - holds(kelvin) * self.water;
             let gains = 1.0 - holds(kelvin) * waters;
             crystal = if short <= 0.0 {
@@ -206,19 +223,11 @@ impl Melt {
 
 /// Whether the heat of both the crystal and its melt was measured.
 fn heat_is_known(row: &Row) -> bool {
-    let [(cation, _), (anion, _)] = row.ions.as_slice() else {
-        return false;
-    };
-    let (cation, anion) = if crate::electrolyte::charge_of(cation) > 0.0 {
-        (cation, anion)
-    } else {
-        (anion, cation)
-    };
     let waters = solubility::crystal_water(&row.crystal);
     let priced = |key: &str| crate::crystallisation::dissolution_enthalpy_kj(key).is_some();
     waters > 0.0
         && row.takes_up_water == 0.0
-        && crate::electrolyte::heat_reaches(cation, anion, waters)
+        && crate::electrolyte::heat_reaches(&row.ions, waters)
         && priced(&row.crystal)
         && priced(&row.dissolves)
 }

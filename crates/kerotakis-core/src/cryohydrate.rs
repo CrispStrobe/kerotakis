@@ -163,8 +163,13 @@ fn ions_of(row: &Cryohydrate) -> Vec<(SpeciesId, f64)> {
 /// What the solution holds of a row's solute, if it holds nothing else: the
 /// ions of a salt, or the molecule itself.
 fn solute(vessel: &Vessel, row: &Cryohydrate) -> Option<Solute> {
-    Solute::of_formula(vessel, dry(row.salt)?, 0.0).or_else(|| {
-        let units = amount(vessel, row.salt, Phase::Aqueous);
+    let salt = dry(row.salt)?;
+    Solute::of_formula(vessel, salt, 0.0).or_else(|| {
+        // Undivided where no engine takes it apart; a hydrate then dissolves
+        // as its salt.
+        let whole = |key: &&str| amount(vessel, key, Phase::Aqueous) > 0.0;
+        let key = [row.salt, salt].into_iter().find(whole)?;
+        let units = amount(vessel, key, Phase::Aqueous);
         let dissolved: f64 = vessel
             .contents
             .iter()
@@ -173,7 +178,7 @@ fn solute(vessel: &Vessel, row: &Cryohydrate) -> Option<Solute> {
             .sum();
         (dissolved - units <= FOREIGN * units).then(|| Solute {
             units,
-            ions: vec![(SpeciesId::new(row.salt), 1.0)],
+            ions: vec![(SpeciesId::new(key), 1.0)],
         })
     })
 }

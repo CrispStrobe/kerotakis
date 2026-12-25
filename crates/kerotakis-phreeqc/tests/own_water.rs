@@ -54,10 +54,52 @@ fn melting_takes_up_the_heat_that_was_measured() {
         ("Mg(NO3)2·6H2O", 41.0, 0.01),
         ("Ni(NO3)2·6H2O", 44.3, 0.01),
         ("cobalt_nitrate_hexahydrate", 36.8, 0.01),
+        // Of single papers, see the rows of `electrolyte-solutions-v1.toml`.
+        ("FeCl3·6H2O", 55.7, 0.01),
+        ("Fe(NO3)3·9H2O", 69.8, 0.01),
+        ("Ba(OH)2·8H2O", 95.0, 0.01),
+        ("KAl(SO4)2·12H2O", 124.0, 0.01),
     ] {
         let (_, heat) = heat_of_melting(key).unwrap_or_else(|| panic!("{key} melts"));
         near(heat / 1000.0, measured, within * measured, key);
     }
+}
+
+/// Four crystals that got as hot as a stone without melting: iron(III)
+/// chloride at 37 °C, iron(III) nitrate at 47, barium hydroxide at 78 and
+/// potassium alum at 93.
+#[test]
+fn these_crystals_melt_where_they_were_measured_to() {
+    for (key, half, celsius) in [
+        ("FeCl3·6H2O", 6, 36.9),
+        ("Fe(NO3)3·9H2O", 6, 46.9),
+        ("Ba(OH)2·8H2O", 12, 77.9),
+        ("KAl(SO4)2·12H2O", 11, 92.9),
+    ] {
+        let (bench, read, _) = run(&format!("add v1 {key} 50g\nheat v1 {half}kJ"));
+        near(read[1], celsius, 0.6, key);
+        let units = 50.0 / species::lookup_key(key).unwrap().molar_mass;
+        let left = solid(&bench, key) / units;
+        assert!((0.05..0.95).contains(&left), "{key}: {left}");
+    }
+}
+
+/// Some of the water boils off, and the crystals that form on cooling cannot
+/// bind all of the salt: what is over stays in a little of the water.
+#[test]
+fn an_alum_short_of_water_sets_without_leaving_dry_ions() {
+    let (bench, read, _) = run("add v1 KAl(SO4)2·12H2O 50g
+        heat v1 23kJ
+        cool v1 25kJ");
+    let vessel = &bench.vessels[0];
+    let of = |phase: Phase, key: &str| -> f64 {
+        let ours = |p: &&Portion| p.phase == phase && p.species.0 == key;
+        vessel.contents.iter().filter(ours).map(|p| p.moles.0).sum()
+    };
+    assert!(read[1] > 100.0 && read[2] < 90.0, "{read:?}");
+    assert!(solid(&bench, "KAl(SO4)2·12H2O") > 0.05);
+    let (salt, water) = (of(Phase::Aqueous, "K+"), of(Phase::Liquid, "water"));
+    assert!(salt > 0.0 && water / salt > 5.0, "{salt}, {water}");
 }
 
 #[test]
