@@ -82,17 +82,24 @@ fn held_per_100_g(bench: &Bench, salt: &str, added: f64, dry_g_per_mol: f64) -> 
 }
 
 /// A salt that cools its water dissolves better in the heat. The bulk row has
-/// one figure, at 20 C; its heat of dissolving carries it to others. 60 C
-/// brings barium chloride from 35.7 to 46.4 g (Seidell 1919).
+/// one figure, at 20 C; its heat of dissolving carries it to others. Measured,
+/// barium chloride goes from 35.7 g at 20 C to 52.4 g at 80 C and 58.8 g at
+/// 100 C (Seidell 1919). The engine is given only the first.
 #[test]
 fn hot_water_takes_more_of_a_salt_that_cools_it() {
     let bench = run("add v1 water 50mL\nheat v1 11kJ\nadd v1 BaCl2·2H2O 20g\nwait 1min");
     assert!(solid(&bench, "BaCl2·2H2O") < 1e-9);
 
-    let bench = run("add v1 water 50mL\nadd v1 BaCl2·2H2O 60g\nsetpoint v1 60C\nwait 1h");
+    let bench = run("add v1 water 50mL\nadd v1 BaCl2·2H2O 60g\nheat v1 16kJ");
     let added = 60.0 / species::lookup_key("BaCl2·2H2O").unwrap().molar_mass;
     let held = held_per_100_g(&bench, "BaCl2·2H2O", added, 208.23);
-    assert!((held / 46.4 - 1.0).abs() < 0.10, "{held} g at 60 C");
+    let celsius = bench.vessels[0].temperature.0 - 273.15;
+    assert!((80.0..100.0).contains(&celsius), "{celsius} C");
+    let measured = 52.4 + (celsius - 80.0) * (58.8 - 52.4) / 20.0;
+    assert!(
+        (held / measured - 1.0).abs() < 0.05,
+        "{held} g at {celsius} C, measured {measured}"
+    );
 }
 
 /// A salt that warms its water is saturated beside its hydrate, and the heat
