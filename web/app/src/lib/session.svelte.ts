@@ -842,6 +842,7 @@ export class Session {
 
   /** Drops the language subscription if the session is reconnected. */
   private stopWatchingLocale: (() => void) | null = null;
+  private opening: { savePending: boolean } | null = null;
 
   constructor(
     private host: EngineHost,
@@ -852,6 +853,14 @@ export class Session {
   }
 
   async connect(): Promise<void> {
+    // A command accepted between hello and restore could become the
+    // "saved" session, rolling back later additions when its snapshot
+    // arrived. Own the bench until its first scene matches its history.
+    if (this.busy) return;
+    this.busy = true;
+    this.engineReady = false;
+    const opening = { savePending: false };
+    this.opening = opening;
     try {
       // The locale goes FIRST, before hello and therefore before anything
       // that waits on hello. The engine renders each line as the operation
@@ -883,7 +892,6 @@ export class Session {
         console.error("the engine refused the opening register", e);
       }
       const hello = await this.host.hello();
-      this.engineReady = true;
       // Match the engine to the interface immediately, and follow it
       // afterwards. Done here rather than in the constructor because it
       // needs a live host; done before the first prose is rendered so the
@@ -942,6 +950,10 @@ export class Session {
         this.scene = await this.host.scene();
       }
       this.reconcileSelection();
+      this.opening = null;
+      if (opening.savePending) this.persist();
+      this.engineReady = true;
+      this.busy = false;
       const species = (await this.host.species()) as ShelfItem[];
       // Everything the engine said, plus defaults for an older one. Listing
       // the fields here twice dropped new ones without a sign: first the
@@ -966,6 +978,11 @@ export class Session {
       }
       await this.loadGrammar();
     } catch (e) {
+      // A later shelf failure must not unlock an unrelated command.
+      if (this.opening === opening) {
+        this.opening = null;
+        this.busy = false;
+      }
       this.feed.push({
         kind: "error",
         text: e instanceof Error ? e.message : String(e),
@@ -1137,6 +1154,12 @@ export class Session {
 
   private persist(): void {
     if (this.saveMigrationBlocked) return;
+    // The journal can still receive a note while the engine starts.
+    // Save it alongside the restored history, never over the unread one.
+    if (this.opening) {
+      this.opening.savePending = true;
+      return;
+    }
     try {
       this.storage?.setItem(
         SAVE_KEY,
@@ -1378,15 +1401,19 @@ export class Session {
           }
           if (event.event === "foam_changed") {
             const id = vesselOf(event);
-            const before = overflow.get(id)
-              ?? beforeScene?.vessels.find((v) => v.id === id)?.foam?.overflow_liters ?? 0;
+            const standing = beforeScene?.vessels.find((v) => v.id === id)?.foam;
+            const before = overflow.get(id) ?? standing?.overflow_liters ?? 0;
             const reported = event.overflow_liters ?? (singleStep
               ? result.scene?.vessels.find((v) => v.id === id)?.foam?.overflow_liters : undefined);
             const after = typeof reported === "number" && Number.isFinite(reported) ? Math.max(0, reported) : before;
             pulse = foamPulse(before, after, id, events, step.operator);
+            pulse.id = ++this.replaySequence;
+            // The starter can leave a film before the catalyst arrives.
+            // Replaying the last dose starts with that same standing head.
+            pulse.startHeightCm = emptied.has(id) ? 0 : standing?.height_cm ?? 0;
             // The intermediate empty scene of a script never reaches the
             // renderer. A later, smaller head must still start from zero.
-            if (emptied.has(id)) pulse.restart = ++this.replaySequence;
+            if (emptied.has(id)) pulse.restart = pulse.id;
             overflow.set(id, after);
             // Dispensing advances one final second to detect that production
             // has stopped. That drainage measurement can arrive before the

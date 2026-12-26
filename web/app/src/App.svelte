@@ -36,6 +36,7 @@
   import PeriodicTable from "./lib/components/PeriodicTable.svelte";
   import Catalog from "./lib/components/Catalog.svelte";
   import ReadingInset from "./lib/components/ReadingInset.svelte";
+  import FoamComparison from "./lib/components/FoamComparison.svelte";
   import Toolbox from "./lib/components/Toolbox.svelte";
   import CompleteIonicLine from "./lib/components/CompleteIonicLine.svelte";
   import BalanceDrill from "./lib/components/BalanceDrill.svelte";
@@ -1552,6 +1553,7 @@
   <div class="top-controls">
     <RegisterDial
       value={session.register}
+      disabled={session.busy}
       onchange={(lv) => void session.setRegister(lv)}
     />
     <span
@@ -2043,6 +2045,9 @@
         void dispense(reagentDoseCommand(id, item, capacityMl, session.register));
       }}
     />
+    {#if session.scene}
+      <FoamComparison vessels={session.scene.vessels} />
+    {/if}
     {#if apparatusSpec}
       {#key `${apparatusSpec.verb}:${apparatusTarget}`}
         <ApparatusForm

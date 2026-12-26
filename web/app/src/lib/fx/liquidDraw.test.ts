@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { KINDS, type Glassware } from "../glassware";
 import { profileFor } from "./glassProfile";
+import { downIn, tiltedShare } from "./liquidShape";
 import { drawLiquid, MixImage, type LiquidLook } from "./liquidDraw";
 import { liquidOpacity } from "./liquidMix";
 import type { LiquidPicture } from "./liquidMotion";
@@ -78,4 +79,36 @@ describe("stirring in a changing fill", () => {
       });
     }
   });
+});
+
+it("draws the two layer boundaries at their cumulative volumes in a tilted flask", () => {
+  const g = KINDS.flask!;
+  const colour = [20, 0, 231] as const;
+  const height = g.fh * g.volumeToHeight(.55);
+  const picture: LiquidPicture = {
+    height, surfaceY: g.by - height, tilt: 1.24, lag: 0, cloudiness: 0, cloud: colour,
+    layers: [{ share: .6, colour, opacity: .8 }, { share: .4, colour: [249, 192, 40], opacity: .9 }],
+    mix: null, palettes: [], waves: new SurfaceWaves(), vortex: null, bar: null,
+    falling: null, drops: [], dropColour: colour, grains: [], grainColour: colour,
+    awaiting: false, landed: [], aloft: true,
+  };
+  const down = downIn(picture.tilt);
+  const depth = (x: number, y: number) => x * down[0] + y * down[1];
+  const tops: number[] = [];
+  let top = Infinity;
+  const ctx = {
+    globalAlpha: 1, fillStyle: "",
+    save() {}, restore() {}, closePath() {}, clip() {}, stroke() {},
+    createLinearGradient: () => ({ addColorStop() {} }),
+    beginPath() { top = Infinity; },
+    moveTo(x: number, y: number) { top = depth(x, y); },
+    lineTo(x: number, y: number) { top = Math.min(top, depth(x, y)); },
+    fill() {
+      if (typeof this.fillStyle === "string" && this.fillStyle.startsWith("rgba(")) tops.push(top);
+    },
+  };
+  drawLiquid(ctx as unknown as CanvasRenderingContext2D, g, picture, look, new MixImage());
+  expect(tops.length).toBe(2);
+  expect(tiltedShare(g, down, tops[0]!)).toBeCloseTo(.33, 5);
+  expect(tiltedShare(g, down, tops[1]!)).toBeCloseTo(.55, 5);
 });

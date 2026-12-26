@@ -12,6 +12,7 @@
 
 import { headHeight, type Glassware } from "../glassware";
 import { foamSpillScale } from "../magnitudes";
+import { foamFront } from "./foamFront";
 import type { FoamTarget } from "./foamSim";
 import type { GlassProfile } from "./glassProfile";
 
@@ -65,6 +66,8 @@ export interface FxPlan {
   liquidColour: Rgb;
   foam: (FoamTarget & { tint: Rgb }) | null;
   gas: GasSource[];
+  /** A closed outlet also stops parcels emitted before the boundary changed. */
+  covered?: boolean;
   vapour: VapourPlan | null;
   grains: GrainFall[];
   flame: FlamePlan | null;
@@ -125,6 +128,7 @@ export function foamTarget(
   return {
     surfaceY,
     insideArea: glass.areaBetween(topY, surfaceY),
+    fill: foamFront(geometry, glass, surfaceY, topY, foam.volumeLiters, overflow),
     spillArea: spill * FULL_SPILL_AREA,
     pulseArea: (spill - previous) * FULL_SPILL_AREA,
     riseSeconds, exitSpeed,
@@ -155,12 +159,13 @@ export function gasSource(
   };
 }
 
-export function vapourPlan(magnitude: number, cold: boolean): VapourPlan {
+export function vapourPlan(magnitude: number, cold: boolean, mouthAreaCm2 = 6): VapourPlan {
   const m = Math.max(0, Math.min(1, magnitude));
   return {
     perSecond: 7 + 23 * m,
-    // The SVG columns are two arcs of 12 + 16m each.
-    reach: 24 + 32 * m,
+    // A narrower bore concentrates the same release. Bound this visual
+    // scaling to the stage and keep the number of parcels independent.
+    reach: (24 + 32 * m) * (.8 + .4 / (1 + Math.max(0, mouthAreaCm2) / 6)),
     opacity: 0.42 + 0.40 * m,
     cold,
   };

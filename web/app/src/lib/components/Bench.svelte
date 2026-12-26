@@ -167,15 +167,23 @@
    * leaves, the stream and the vessel it enters. With reduced motion, or
    * before there is a frame clock, there are none and the line stays.
    */
-  const calm = typeof matchMedia === "undefined" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const motionQuery = typeof matchMedia === "undefined" ? null : matchMedia("(prefers-reduced-motion: reduce)");
+  let calm = $state(motionQuery?.matches ?? true);
+  onMount(() => {
+    const changed = () => { calm = motionQuery?.matches ?? true; };
+    motionQuery?.addEventListener?.("change", changed);
+    return () => motionQuery?.removeEventListener?.("change", changed);
+  });
   /** Every accepted pour, whether it is acted out, and until when its effect lives. */
   const runsSeen = new Map<string, { run: PourRun | null; until: number; over: boolean }>();
   let runsOver = $state(0);
   const pourRuns = $derived.by((): PourRun[] => {
     void runsOver;
-    if (calm) return [];
     const wanted = new Map(spatialEffects.filter((effect) => effect.operation === "pour").map((effect) => [pourId(effect), effect]));
     for (const [key, seen] of runsSeen) {
+      // Switching to reduced motion during a queued pour settles the
+      // whole queue. Switching back must not replay old transfers.
+      if (calm) seen.over = true;
       if (wanted.has(key)) continue;
       // A pour that stood in line outlives its effect. One whose effect went
       // early belongs to a bench that has been cleared.
@@ -185,12 +193,12 @@
       if (runsSeen.has(key)) continue;
       const ahead = [...runsSeen.values()].flatMap((seen) => (seen.run && !seen.over ? [seen.run] : []));
       runsSeen.set(key, {
-        run: pourRunFor($state.snapshot(effect) as typeof effect, (id) => {
+        run: calm ? null : pourRunFor($state.snapshot(effect) as typeof effect, (id) => {
           const vessel = scene?.vessels.find((candidate) => candidate.id === id);
           return vessel ? { kind: vessel.label, x: positionFor(layout, id).x } : null;
         }, ahead, { wall: Date.now(), frame: performance.now() }),
         until: effect.at + (effect.durationMs ?? 4000),
-        over: false,
+        over: calm,
       });
     }
     return [...runsSeen.values()].flatMap((seen) => (seen.run && !seen.over ? [seen.run] : []));
@@ -295,6 +303,15 @@
 
   const standing = (vessel: number) =>
     standingPosition(layout, vessel, scene?.vessels.length === 1);
+
+  // The full four-column counter scrolls on a phone. A well-spaced pair
+  // can share the visible width, including its outflow and labels. Use
+  // committed positions so a drag never moves its coordinate system.
+  const paired = $derived.by(() => {
+    if (scene?.vessels.length !== 2 || deployedTool) return false;
+    const [left, right] = scene.vessels.map(v => standing(v.id).x).sort((a, b) => a - b);
+    return left! >= .2 && right! <= .8 && right! - left! >= .4;
+  });
 
   const placement = (vessel: number) =>
     dragPreview?.vessel === vessel ? dragPreview : standing(vessel);
@@ -546,11 +563,12 @@
     {#if tidyable}
       <button
         class="tidy-toggle"
+        aria-label={t("tidy bench")}
         title={t("arrange the bench: full vessels first, empty ones last")}
         onclick={tidyBench}
       >
         <span aria-hidden="true">⇲</span>
-        {t("tidy bench")}
+        <span class="tidy-label">{t("tidy bench")}</span>
       </button>
     {/if}
   </div>
@@ -584,6 +602,7 @@
 
     <div
       class="work-surface"
+      class:paired
       bind:this={workSurface}
       role="group"
       aria-label={t("free-positioned laboratory bench")}
@@ -1063,6 +1082,37 @@
       /* Default vessel centres are 20% apart. Leave clearance for their borders. */
       --comparison-glass-max: calc(18cqw - 0.8rem - 2px);
     }
+    .bench:has(.work-surface.paired) {
+      container: paired-bench / inline-size;
+      min-height: 288px;
+      padding-block: .5rem 1.2rem;
+    }
+    .work-surface.paired {
+      min-width: 17rem;
+      min-height: 13rem;
+      container-type: size;
+      /* Leave the outer fifth on each side clear for foam and controls. */
+      --comparison-glass-max: min(23cqw, 30cqh, 150px);
+      --comparison-glass-preferred: 23cqw;
+      /* A caption can be wider than its glass here. Give both captions
+         two lines so differently sized names leave the bases level. */
+      --comparison-label-width: min(38cqw, 12rem);
+      --comparison-label-height: 2lh;
+    }
+  }
+  /* The suggestion button normally floats over the right corner. Here
+     that corner belongs to the second caption. Reserve a place for the
+     button next to the tools, also while its suggestion sheet is open. */
+  @container paired-bench (min-width: 0px) {
+    .wall-controls { padding-inline-end: 9rem; }
+    :global(.next-ideas:not(.open)) { top: .7rem; bottom: auto; right: .2rem; }
+  }
+  @container paired-bench (max-width: 36rem) {
+    .wall-controls { padding-inline-end: 3.25rem; gap: 3px; }
+    .wall-controls button { min-width: 44px; min-height: 44px; justify-content: center; padding-inline: 4px; }
+    .tidy-toggle { font-size: 1.1rem; }
+    .poster-copy, .tidy-label, :global(.next-ideas .ask span) { display: none; }
+    :global(.next-ideas .ask) { width: 44px; justify-content: center; padding: 0; }
   }
   .bench-deck {
     position: absolute;
@@ -1282,9 +1332,12 @@
   .port-out { right: -4px; }
   .vessel-position:hover .connection-port,
   .vessel-position:has(:global(.vessel.selected)) .connection-port { opacity: 1; transform: scale(1.12); }
-  /* Handles for a glass standing here say nothing while it is in the air. */
-  .vessel-position:has(:global(.vessel.aloft)) .connection-port,
-  .vessel-position:has(:global(.vessel.aloft)) .placement-controls { opacity: 0; pointer-events: none; }
+  /* Keep the receiving rim clear of handles while the other glass passes. */
+  .vessel-position:has(:global(.vessel.aloft), :global(.vessel.receiving)) .connection-port,
+  .vessel-position:has(:global(.vessel.aloft), :global(.vessel.receiving)) .placement-controls:not(:focus-within) {
+    opacity: 0;
+    pointer-events: none;
+  }
   .placement-controls {
     position: absolute;
     z-index: 8;

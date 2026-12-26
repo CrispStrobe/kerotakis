@@ -214,27 +214,3 @@ export function buildSurfaceLip(geom: Glassware, y: number, h: number): { lens: 
   const near = `M ${l} ${y} Q ${(l + r) / 2} ${y + dip * 2} ${r} ${y}`;
   return { near, lens: `${near} Q ${(l + r) / 2} ${y - dip * 1.2} ${l} ${y} Z` };
 }
-
-/** A ribbon first rolls out over the lip and then wets the outer wall.
- * Sample every shoulder so the centreline cannot cut across the flask. */
-export function runoffPath(g: Glassware, side: number, fall: number, width: number, lift: number) {
-  const glass = profileFor(g);
-  const lip = side < 0 ? glass.rimLeft : glass.rimRight;
-  const wall = side < 0 ? glass.left : glass.right;
-  const rim = glass.rimY;
-  const samples = Math.ceil(fall / 3);
-  const offset = width * 0.46 + 0.8;
-  const arc = Math.max(2, Math.min(7, width * 0.6));
-  const path = [`M${lip - side * width * 0.46} ${rim}`,
-    `C${lip - side * width * 0.46} ${rim - arc - lift}
-     ${lip + side * offset} ${rim - arc - lift} ${lip + side * offset} ${rim}`];
-  // Hold the last broad span around a rounded foot.
-  let edge = lip;
-  for (let i = 1; i <= samples; i++) {
-    const y = rim + fall * i / samples;
-    const x = wall(Math.min(y, glass.floorY - 5));
-    if (y < glass.floorY - 8 || side * (x - edge) > 0) edge = x;
-    path.push(`L${(edge + side * offset).toFixed(2)} ${y.toFixed(2)}`);
-  }
-  return { curve: path.join(" "), endX: edge + side * offset };
-}

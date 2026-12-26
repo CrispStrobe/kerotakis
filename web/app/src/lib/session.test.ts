@@ -238,6 +238,57 @@ describe("Session", () => {
     expect(s.feed.some((entry) => entry.text.includes("speaking at"))).toBe(false);
   });
 
+  it("keeps the first pour behind a delayed restore and preserves notes written during startup", async () => {
+    const host = new FakeHost();
+    const storage = new FakeStorage();
+    const log = ["new flask", "add v2 water 180mL"];
+    const saved = JSON.stringify({ log, position: 2, register: "lv1", snapshot: "full flask" });
+    storage.setItem("kero.session.v1", saved);
+    let resume!: () => void, started!: () => void;
+    const gate = new Promise<void>(resolve => { resume = resolve; });
+    const waiting = new Promise<void>(resolve => { started = resolve; });
+    const restore = host.restore.bind(host);
+    host.restore = async snapshot => {
+      started();
+      await gate;
+      await restore(snapshot);
+    };
+    const session = new Session(host, storage);
+    const connected = session.connect();
+    session.addUserNote("Before the pour");
+    expect(storage.getItem("kero.session.v1")).toBe(saved);
+    await waiting;
+    expect(session.busy).toBe(true);
+    expect(session.engineReady).toBe(false);
+    expect(await session.submit("decant v2 v1 0.6")).toBe(false);
+    await session.clear();
+    expect(storage.getItem("kero.session.v1")).toBe(saved);
+    expect(host.calls.some(call => call.startsWith("run:"))).toBe(false);
+    resume();
+    await connected;
+    expect(session.busy).toBe(false);
+    expect(JSON.parse(storage.getItem("kero.session.v1")!)).toMatchObject({
+      log, position: 2, notes: [{ text: "Before the pour" }],
+    });
+    expect(await session.submit("decant v2 v1 0.6")).toBe(true);
+    expect(session.commandLog).toEqual([...log, "decant v2 v1 0.6"]);
+    expect(host.calls.filter(call => call.startsWith("run:"))).toEqual(["run:decant v2 v1 0.6"]);
+  });
+
+  it("releases the bench after a failed connection without replacing an unread save", async () => {
+    const host = new FakeHost();
+    const storage = new FakeStorage();
+    storage.setItem("kero.session.v1", "unread");
+    host.hello = async () => { throw new Error("offline"); };
+    const session = new Session(host, storage);
+    const connected = session.connect();
+    session.addUserNote("Waiting for the engine");
+    await connected;
+    expect(session.busy).toBe(false);
+    expect(session.engineReady).toBe(false);
+    expect(storage.getItem("kero.session.v1")).toBe("unread");
+  });
+
   it("connects, loads the shelf, and reports the honesty state", async () => {
     const host = new FakeHost();
     const s = new Session(host);
@@ -1814,7 +1865,7 @@ describe("Session", () => {
     const report = (vessel: number, seconds: number) =>
       ({ event: "gas_produced", vessel, moles: .04, rate_moles_per_second: .04 / seconds });
     const scene = (litres: number) => ({ scene: 1, vessels: [
-      { id: 0, foam: { volume_liters: 1, overflow_liters: litres } },
+      { id: 0, foam: { height_cm: 8, volume_liters: 1, overflow_liters: litres } },
       { id: 1, foam: { volume_liters: 1, overflow_liters: .3 } },
     ] }) as Scene;
     const foam = (id: number) => s.vesselEffects[id]?.filter((effect) => effect.kind === "foam");
@@ -1839,6 +1890,7 @@ describe("Session", () => {
     await s.submit("wait 5s");
     const pulse = foam(0)?.[0]?.foamPulse;
     expect(pulse?.addedLiters).toBeCloseTo(.05);
+    expect(pulse?.startHeightCm).toBe(8);
     expect(pulse?.productionSeconds).toBe(5);
     expect(s.replayLatestAnimation()).toBe(0);
     expect(foam(0)?.[0]?.foamPulse).toEqual(pulse);
@@ -1850,7 +1902,7 @@ describe("Session", () => {
       ], scene: scene(.4),
     });
     await s.submit("skim v1\nstir v1");
-    expect(foam(0)?.[0]?.foamPulse).toMatchObject({ addedLiters: .4, restart: expect.any(Number) });
+    expect(foam(0)?.[0]?.foamPulse).toMatchObject({ addedLiters: .4, startHeightCm: 0, restart: expect.any(Number) });
   });
 
   it("marks each explicit foam replay once without advancing the experiment", async () => {

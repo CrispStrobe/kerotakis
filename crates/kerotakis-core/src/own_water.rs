@@ -259,6 +259,22 @@ impl Melt {
     }
 }
 
+/// Whether the curve above the melting point is that of a drier hydrate, not of
+/// the dry salt. What gives out heat as it dissolves dissolves less in warmer
+/// water, so a dry salt that does has no rising curve. Not asked where the
+/// crystal's water is too little for its salt: there a solid is left over, and
+/// the dry salt stands for it.
+fn follows_a_drier_hydrate(row: &Row) -> bool {
+    let melts = row.crystal_melts_at();
+    let waters = solubility::crystal_water(&row.crystal);
+    let whole = 1000.0 / (waters * crate::constants::WATER_MOLAR_MASS_G_PER_MOL);
+    let holds = |kelvin: f64| row.grams_per_kg_at(kelvin) / row.dry_g_per_mol();
+    melts.is_finite()
+        && holds(melts) > 0.98 * whole
+        && holds(melts + 15.0) > holds(melts + 1.0)
+        && crate::crystallisation::dissolution_enthalpy_kj(&row.dissolves).is_some_and(|h| h < 0.0)
+}
+
 /// A substance at rest holds more heat the warmer it is. Where dry salt
 /// that dissolves as the melt warms would give out more than the warming
 /// takes, the curve is not this salt's. (Where the crystal's own water is
@@ -266,6 +282,9 @@ impl Melt {
 pub(crate) fn dry_salt_fits(row: &Row) -> bool {
     if solubility::crystal_water(&row.dissolves) > 0.0 {
         return true;
+    }
+    if follows_a_drier_hydrate(row) {
+        return false;
     }
     let mut vessel = Vessel::new(crate::VesselId(0), "crucible");
     vessel.deposit(SpeciesId::new(&row.crystal), Moles(1.0), Phase::Solid);

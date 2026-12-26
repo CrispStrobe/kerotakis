@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { KINDS } from "../glassware";
-import { FOAM_STEP_S, FoamSim, MAX_FOAM_BUBBLES, type FoamTarget } from "./foamSim";
+import { foamCellScale, FOAM_PACKING, FOAM_STEP_S, FoamSim, MAX_FOAM_BUBBLES, type FoamTarget } from "./foamSim";
+import { runoffWalls } from "./foamRunoff";
 import { foamTarget } from "./fxPlan";
-import { glassProfile, profileFor } from "./glassProfile";
+import { glassProfile, profileFor, WALL_THICKNESS } from "./glassProfile";
 
 const SURFACE = 100;
 const target = (insideArea: number, spillArea = 0, age = 0): FoamTarget =>
@@ -26,6 +27,79 @@ describe("the glass the foam stands in", () => {
     expect(g.areaBetween(60, 110)).toBeGreaterThan(2850);
     expect(g.areaBetween(60, 110)).toBeLessThan(3150);
     expect(g.areaBetween(60, 60)).toBeCloseTo(0, 5);
+  });
+});
+
+describe("foam sliding down the outside of the glass", () => {
+  it("clears every silhouette around the whole disc, including shoulders and rounded feet", () => {
+    for (const [kind, geometry] of Object.entries(KINDS)) {
+      const glass = profileFor(geometry);
+      const walls = runoffWalls(glass);
+      let minimumGap = Infinity;
+      for (let y = glass.rimY; y <= glass.floorY; y += .37) {
+        for (const radius of [.25, 1.3, 2.1, 3.8, 4.62]) {
+          const left = walls.left(y, radius), right = walls.right(y, radius);
+          for (let n = -16; n <= 16; n++) {
+            const dy = n * radius / 16;
+            const dx = Math.sqrt(radius * radius - dy * dy);
+            minimumGap = Math.min(minimumGap,
+              glass.left(y + dy) - left - dx, right - glass.right(y + dy) - dx);
+          }
+        }
+      }
+      // The half-unit tables interpolate across corners.
+      expect(minimumGap, kind).toBeGreaterThan(WALL_THICKNESS - .04);
+    }
+    const tube = profileFor(KINDS.tube!);
+    expect(runoffWalls(tube).right(tube.floorY)).toBeGreaterThan(tube.right(tube.floorY) + 8);
+  });
+
+  // Isolate contact dynamics from gas production with a single released disc.
+  const radius = 1.5;
+  function released(kind: string, y: number, gap: number) {
+    const glass = profileFor(KINDS[kind]!);
+    const sim = new FoamSim(glass, glass.floorY);
+    const area = Math.PI * radius ** 2 / FOAM_PACKING;
+    sim.setTarget({ ...target(0, area), surfaceY: glass.rimY });
+    sim.count = 1;
+    sim.goalArea = area;
+    sim.rest[0] = sim.r[0] = radius;
+    sim.x[0] = runoffWalls(glass).right(y, radius) + gap;
+    sim.y[0] = y;
+    return sim;
+  }
+
+  it("a wet strand follows both inclines while a detached one falls straight", () => {
+    for (const [kind, start, direction] of [["flask", 75, 1], ["crucible", 98, -1]] as const) {
+      const wet = released(kind, start, 0), free = released(kind, start, 12);
+      const wetX = wet.x[0]!, freeX = free.x[0]!;
+      run(wet, 1);
+      run(free, 1);
+      expect((wet.x[0]! - wetX) * direction).toBeGreaterThan(1);
+      expect(wet.x[0]).toBeCloseTo(runoffWalls(wet.glass).right(wet.y[0]!, radius), 2);
+      expect(free.x[0]).toBe(freeX);
+      expect(free.y[0]).toBeGreaterThan(wet.y[0]!);
+    }
+  });
+
+  it("spreads on impact, stops drifting and resettles if the bench moves", () => {
+    const sim = released("beaker", 100, 8);
+    const before = sim.x[0]!;
+    run(sim, 3);
+    const pooled = sim.x[0]!;
+    expect(pooled).toBeGreaterThan(before + .2);
+    expect(sim.y[0]! + radius).toBeCloseTo(sim.benchY);
+    run(sim, 1);
+    expect(sim.x[0]).toBeCloseTo(pooled, 3);
+    expect(sim.settled).toBe(true);
+    sim.benchY = 134;
+    expect(sim.settled).toBe(false);
+    run(sim, 2);
+    expect(sim.y[0]! + radius).toBeCloseTo(134);
+    expect(sim.settled).toBe(true);
+    sim.benchY = sim.glass.floorY;
+    sim.step();
+    expect(sim.y[0]! + radius).toBeCloseTo(sim.benchY);
   });
 });
 
@@ -74,6 +148,77 @@ describe("foam reaches the height the engine asked for", () => {
 
 describe("foam over time", () => {
   const glass = profileFor(KINDS.beaker!);
+
+  function settle(sim: FoamSim, plan: FoamTarget) {
+    sim.setTarget(plan);
+    for (let i = 0; i < 960 && !sim.settled; i++) {
+      sim.setTarget(plan);
+      sim.step();
+    }
+    expect(sim.settled).toBe(true);
+  }
+
+  it("ages a settled head once per bench interval while keeping its area and height", () => {
+    const height = 17;
+    const area = glass.areaBetween(SURFACE - height, SURFACE);
+    const fresh = { ...target(area), startHeight: height };
+    const aged = { ...fresh, age: 1 };
+    const sim = new FoamSim(glass, 134, 46);
+    settle(sim, fresh);
+    const initial = sim.count;
+    sim.setTarget(aged);
+    expect(sim.settled).toBe(false);
+    settle(sim, aged);
+    expect(sim.area()).toBeCloseTo(area, 2);
+    expect(Math.abs(sim.headTop() - SURFACE + height)).toBeLessThan(3);
+    expect(sim.spilledArea()).toBe(0);
+    const ratio = Math.sqrt(initial / sim.count);
+    expect(Math.abs(ratio - foamCellScale(1))).toBeLessThan(.12);
+    const cells = sim.count;
+    sim.setTarget(aged);
+    expect(sim.settled).toBe(true);
+    run(sim, 2);
+    expect(sim.count).toBe(cells);
+
+    const restored = new FoamSim(glass, 134, 46);
+    restored.setTarget(aged);
+    expect(Math.sqrt(initial / restored.count)).toBeCloseTo(foamCellScale(1), 2);
+    expect(restored.area()).toBeCloseTo(area, 2);
+  });
+
+  it("merges touching films, never two neighbours separated by air", () => {
+    const after = (spacing: number) => {
+      const sim = new FoamSim(glass, 134, 3);
+      const area = 3 * Math.PI / FOAM_PACKING;
+      sim.setTarget(target(area));
+      sim.count = 3;
+      sim.goalArea = area;
+      for (let i = 0; i < sim.count; i++) {
+        sim.inside[i] = 1;
+        sim.r[i] = sim.rest[i] = 1;
+        sim.x[i] = 40 + spacing * i;
+        sim.y[i] = SURFACE - 1;
+      }
+      sim.setTarget(target(area, 0, 1));
+      sim.step();
+      expect(sim.area()).toBeCloseTo(area, 5);
+      return [...sim.rest.slice(0, sim.count)].filter(r => r > 0).length;
+    };
+    expect(after(1.9)).toBe(2);
+    expect(after(2.55)).toBe(3);
+  });
+
+  it("settles on the last fraction of a cell during drainage and fresh nucleation", () => {
+    for (const prior of [0, 200]) {
+      const sim = new FoamSim(glass, 134, 1);
+      if (prior) settle(sim, target(prior));
+      for (const area of [1.1, .5, 0]) {
+        settle(sim, target(area, 0, 1));
+        expect(sim.area()).toBeCloseTo(area, 4);
+        expect(sim.count).toBe(area ? 1 : 0);
+      }
+    }
+  });
 
   it("collapses when the engine reports less of it, and to nothing at zero", () => {
     const sim = new FoamSim(glass, 134, 5);

@@ -49,12 +49,36 @@ const SHELLS = [
   { prefix: "", document: "index.html" },
 ];
 
+// Some Chromium builds can download a large WebAssembly module but fail
+// to stream it into Cache Storage. Keep streaming on the normal path.
+// Only on that failure, retry the static module as a completed buffer.
+// Optional engines may be absent, and a server's HTML fallback is not a
+// module. Neither should become an offline success.
+async function precache(cache, url) {
+  try {
+    await cache.add(url);
+  } catch (error) {
+    if (!url.endsWith(".wasm") || error.name !== "NetworkError") throw error;
+    const response = await fetch(url);
+    if (response.status !== 200 || response.redirected ||
+        response.headers.get("content-type")?.split(";")[0].trim() !== "application/wasm") throw error;
+    const bytes = await response.arrayBuffer();
+    if (!WebAssembly.validate(bytes)) throw error;
+    // Fetch returns decoded bytes even when the network used compression.
+    const headers = new Headers(response.headers);
+    headers.delete("content-encoding");
+    headers.delete("transfer-encoding");
+    headers.set("content-length", String(bytes.byteLength));
+    await cache.put(url, new Response(bytes, { headers }));
+  }
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
       .then((cache) =>
-        Promise.allSettled(SHELL.concat(APP).map((url) => cache.add(url))),
+        Promise.allSettled(SHELL.concat(APP).map((url) => precache(cache, url))),
       )
       .then(async () => {
         // Take over at once on a first install, or on an update with no

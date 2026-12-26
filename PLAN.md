@@ -3304,8 +3304,8 @@ is removed, each stays out of the other's area and merges small and often.
         of hydrates"). Wants solubilities in three-part systems; another form of the
         liquid was tried and does not help.
   1b. [ ] **The hydrates that still do not melt** (taken 2026-12-26), the same section: those with a measured
-        heat of melting first (disodium phosphate's neighbour trisodium phosphate, ammonium
-        alum), then the ones that want a source.
+        heat of melting first (trisodium phosphate and ammonium alum, done 2026-12-26),
+        then the ones that want a source.
   1c. [x] **Hydrates that dry by their heat alone** (2026-12-26): where no Gibbs energy is
         known, the mean entropy of the others stands in. Left: the salts whose dry form is
         not on the shelf or has no formation enthalpy (magnesium, calcium and cobalt among
@@ -3521,13 +3521,16 @@ listed for one experiment.
         in zinc nitrate, magnesium with aluminium nitrate), as Seidell and the
         International Critical Tables IV print them. Done: one number for a pair of salts
         from such a table, not from the melting points, and six of the eight within 3 K.
+      - [x] Trisodium phosphate and ammonium alum (2026-12-26), at 76 and 94 C. Left: the
+        hexahydrate that trisodium phosphate leaves as it melts is not on the shelf.
       - [ ] The monohydrate of lithium chloride is not on the shelf, and its curve is used
         for the dry salt: some melts with lithium chloride have two temperatures for one
         heat, by up to 1.6 kJ for a mole of the hydrate.
       - Rochelle salt, for want of a heat of melting. Chrome alum, aluminium and copper
-        nitrate, sodium sulfide, trisodium phosphate (242 J/g at 69 C, NASA TM-77778),
-        lead acetate and the hydroxide of strontium stay crystals at any heat. Done for
+        nitrate, sodium sulfide, lead acetate and the hydroxide of strontium stay crystals at any heat. Done for
         each when it has a solubility up to its melting point and that heat.
+        Looked through without finding one of them on 2026-12-26: NASA TM-77778, the
+        ORNL review of 2018 (OSTI 1468092) and Ferrer and others' review of methods.
 
 - [ ] **A metal is attacked at one temperature for the whole wait** (`metal_attack.rs`,
       `expose`). What the reaction warms speeds up the next wait only, so one wait of 70

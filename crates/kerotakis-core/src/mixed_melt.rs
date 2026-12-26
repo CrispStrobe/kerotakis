@@ -79,6 +79,11 @@ struct Worth {
     /// ([`crate::own_water`]).
     dry_fits: bool,
     stiffness: f64,
+    /// A salt of three ions, such as an alum. Its solution is as stiff as its
+    /// ions make it, like the melt it is weighed against, or the crystal would
+    /// not be at rest in its own saturated solution. What its heat of melting
+    /// says of a stiffness is then not asked; its curve decides.
+    double: bool,
     /// Where the hydrate melts, K, and the heat of it, J/mol.
     melting: Option<(f64, f64)>,
     /// J for a mole that dissolves without limit.
@@ -243,6 +248,7 @@ impl Worth {
             seeded: crystal.seeded,
             dry_fits,
             stiffness: stiffness(row, melting, dry_fits),
+            double: false,
             melting,
             dissolving,
             dissolving_strong: dissolving - diluting,
@@ -270,7 +276,12 @@ impl Worth {
             };
             let by_the_curve = |kelvin: f64| self.ln_product(holds(row, kelvin).max(least));
             return if kelvin >= melts {
-                by_the_curve(kelvin)
+                // What gives out heat as it dissolves does not dissolve more
+                // in a warmer melt. A curve that rises all the same is that of
+                // a drier hydrate, which this solid stands for.
+                let rises = by_the_curve(kelvin) > by_the_curve(melts);
+                let stays = self.dry_fits && rises && self.dissolving_strong < 0.0;
+                by_the_curve(if stays { melts } else { kelvin })
             } else if self.dry_fits {
                 // Its curve begins there; colder, its heat says how it goes on.
                 by_the_curve(melts)
@@ -286,7 +297,7 @@ impl Worth {
             return by_the_curve(kelvin);
         }
         let melted = self.ln_product(holds_when_melted(row, self.dry_fits));
-        if let Some((_, heat)) = self.melting {
+        if let Some((_, heat)) = self.melting.filter(|_| !self.double) {
             let by_the_heat =
                 |kelvin: f64| melted - heat / GAS_CONSTANT * (1.0 / kelvin - 1.0 / melts);
             let from = melts - BY_THE_HEAT_K;
@@ -336,6 +347,13 @@ impl Melt {
             }
         }
         let all: f64 = ions.iter().map(|(_, moles)| moles).sum();
+        // Where water split, one of these ions is no salt of its own but
+        // what became of another: phosphate that took up a proton goes back as
+        // its crystals form. That is the aqueous engine's.
+        let split = moles(vessel, crate::species::BASE_EQUIVALENTS, Phase::Aqueous);
+        if split.abs() > 0.1 * FOREIGN * all {
+            return None;
+        }
         // A pinch of an ion is no salt of its own.
         ions.retain(|(_, moles)| {
             let salt = *moles > 0.1 * FOREIGN * all;
@@ -535,9 +553,18 @@ impl Melt {
 
     fn into_settling(self) -> Option<Settling> {
         let worth: Option<Vec<Worth>> = self.crystals.iter().map(Worth::of).collect();
+        let mut worth = worth?;
         let brings = self.brings();
+        for (crystal, worth) in self.crystals.iter().zip(&mut worth) {
+            if crystal.row.ions.len() > 2 {
+                let counts = self.per_unit(crystal);
+                let brought = counts.iter().zip(&brings).map(|(n, each)| n * each);
+                worth.stiffness = brought.sum::<f64>() / counts.iter().sum::<f64>();
+                worth.double = true;
+            }
+        }
         Some(Settling {
-            worth: worth?,
+            worth,
             brings,
             melt: self,
         })

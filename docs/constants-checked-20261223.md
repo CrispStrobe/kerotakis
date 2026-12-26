@@ -581,3 +581,18 @@ The rule is `dries_at_k` in `crates/kerotakis-core/src/phase_route.rs`. No new d
 | MnSO4·H2O | 198 °C |
 
 **Limits.** These five were not compared with measured temperatures. All the water leaves in one step, as for the other hydrates here; lower hydrates between are not shown.
+
+## Trisodium phosphate and ammonium alum (2026-12-26)
+
+| Crystal | Melts on the bench, °C | Heat of melting, J/g | Source | Measured |
+|---|---|---|---|---|
+| Na3PO4·12H2O | 76.1 | 205, set | [NASA TM-77778](https://ntrs.nasa.gov/citations/19850011200), p. 35 and table 8 | 168, 191, 221 and 242 J/g; melts from 65 to 75 °C on |
+| NH4Al(SO4)2·12H2O | 93.9 | 291, not set but worked out | [Molecules 24 (2019) 363](https://pmc.ncbi.nlm.nih.gov/articles/PMC6359154) | 264 J/g at 93.9 °C |
+
+Trisodium phosphate: 205 is the middle of the measured range. The 242 J/g are for both steps of the melting, from 69 °C to about 80 °C, after which the hexahydrate is left. That one is not on the shelf, so all of the crystal melts at one temperature here.
+
+Ammonium alum: solubility from Smithsonian 1920, Table 165, p. 169, from the page image; its last point is the crystal itself at its melting point. Heat of formation (−5942.37 kJ/mol) and heat capacity (683.2 J/(mol K)) from the NBS tables of 1982, p. 2-130, from the page image. 33.2 kJ/mol for dissolving follows from the same page (in 3500 waters) and the water. The density 1.64 g/mL is quoted from the CRC Handbook. The heat of its melt follows from the rows of aluminium and ammonium sulfate and comes out 10 % too high, mostly because the heat capacity of ammonium sulfate solutions is used beyond the strength it was measured at.
+
+**Two rules corrected with them.** A salt of three ions beside other salts is weighed with the stiffness its single ions bring. Before, dry potassium alum with sodium nitrate fell apart at 25 °C and cooled itself to −25 °C. And a salt that gives out heat as it dissolves cannot dissolve better in warmer water: where its curve says so, the curve is that of a drier hydrate (cobalt nitrate, trisodium phosphate, aluminium sulfate).
+
+**Limits.** The temperatures at which the alums begin to melt with other salts in them were not compared with measurements. Mixtures of an alum with chlorides or calcium salts are not worked out this way, because aluminium chloride and calcium sulfate have no curve here; they stay with the aqueous engine.

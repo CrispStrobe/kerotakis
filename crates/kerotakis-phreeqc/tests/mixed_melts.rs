@@ -51,6 +51,26 @@ fn liquid_at(mixture: &[(&str, f64)], share: f64) -> f64 {
     kelvins[first.expect("it melts")] - 273.15
 }
 
+/// Alum with saltpetre fell apart where it lay and cooled itself to -25 °C.
+#[test]
+fn dry_alum_stays_alum_beside_another_salt() {
+    for alum in ["KAl(SO4)2·12H2O", "NH4Al(SO4)2·12H2O"] {
+        for other in ["NaNO3", "KNO3", "(NH4)2SO4"] {
+            let read = run(&format!("add v1 {alum} 45g\nadd v1 {other} 2g\nwait 60s"));
+            near(read[2], 25.0, 0.1, &format!("{alum} with {other}"));
+        }
+        // Below the melting point of the pure alum. A melt of several salts
+        // warms a little as more of it melts; a kilojoule without melting
+        // would be 11 °C.
+        let read = run(&format!(
+            "add v1 {alum} 45g\nadd v1 NaNO3 2g\nheat v1 14kJ\nheat v1 1kJ"
+        ));
+        assert!((75.0..92.0).contains(&read[2]), "{alum}: {read:?}");
+        let by = read[3] - read[2];
+        assert!((-0.01..3.0).contains(&by), "{alum} still melts: {read:?}");
+    }
+}
+
 /// It went to 88, 151 and 214 °C without melting, and then fell to 85.
 #[test]
 fn acetate_melts_with_table_salt_in_it() {
@@ -203,9 +223,8 @@ fn second_salts_lower_the_melting_point() {
             if held[12].1 < 0.5 {
                 wrong.push(format!("{key} with {other}: {held:?}"));
             }
-            // Dry cobalt nitrate gives out a little heat as it goes in.
             let warming = held.windows(2).map(|pair| pair[1].0 - pair[0].0);
-            if warming.fold(f64::INFINITY, f64::min) < -300.0 {
+            if warming.fold(f64::INFINITY, f64::min) < -1.0 {
                 wrong.push(format!("{key} with {other} has two temperatures"));
             }
         }

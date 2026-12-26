@@ -4,9 +4,11 @@
 
   let {
     value,
+    disabled,
     onchange,
   }: {
     value: string;
+    disabled: boolean;
     onchange: (level: string) => void;
   } = $props();
 </script>
@@ -21,6 +23,7 @@
   <select
     aria-label={t("detail level")}
     {value}
+    {disabled}
     onchange={(event) => onchange(event.currentTarget.value)}
   >
     {#each REGISTERS as reg (reg.level)}

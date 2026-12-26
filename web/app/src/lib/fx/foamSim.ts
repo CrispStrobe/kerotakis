@@ -16,8 +16,10 @@
  * foam and the tests can assert on it.
  */
 
+import { advanceFront, type FoamFront } from "./foamFront";
 import { mulberry32 } from "../random";
-import { WALL_THICKNESS, type GlassProfile } from "./glassProfile";
+import { runoffWalls, type RunoffWalls } from "./foamRunoff";
+import type { GlassProfile } from "./glassProfile";
 
 export const FOAM_STEP_S = 1 / 60;
 export const MAX_FOAM_BUBBLES = 1500;
@@ -42,6 +44,13 @@ const JET_DECELERATION = 120;
 /** Allow room above the supported column for its crest in the FX canvas. */
 const MAX_LIFT = 50;
 
+/** Give older foam fewer, broader cells. Squared radius grows with the
+ * age in model half-lives, capped at one. This is a visual scale, shared
+ * with the SVG, not a measured diameter or a second loss of gas. */
+export function foamCellScale(age: number): number {
+  return Math.sqrt(1 + .75 * Math.max(0, Math.min(1, age)));
+}
+
 /** A crest needs both momentum and enough foam to fill its cross-section. */
 export function foamLift(exitSpeed: number, spillArea: number, width: number): number {
   return Math.min(MAX_LIFT, exitSpeed * exitSpeed / (2 * JET_DECELERATION), spillArea / Math.max(2, width));
@@ -56,8 +65,14 @@ const STANDING_SHARE = 0.3;
 const SLUMP = 165;
 
 export interface FoamTarget {
+  /** Projection from the current liquid level up to the requested head. */
+  fill?: FoamFront;
   /** Restart after a replay or an intervening empty vessel in a script. */
   replay?: number;
+  /** Identifies the dose, independently of how often it is replayed. */
+  pulseId?: number;
+  /** Previous height in drawing units if no live state was captured. */
+  startHeight?: number;
   /** y of the liquid line the head floats on. */
   surfaceY: number;
   /** Area of foam to hold inside the glass, square user units. */
@@ -105,7 +120,7 @@ export class FoamSim {
   private pairCount = 0;
   private readonly heads: Int32Array;
   private readonly next = new Int32Array(this.capacity);
-  private readonly rand: () => number;
+  private rand: ReturnType<typeof mulberry32>;
   /** Measured disc share of this head, see `measurePacking`. */
   private packing = FOAM_PACKING;
   private stepCount = 0;
@@ -117,12 +132,14 @@ export class FoamSim {
   private feedArea = 0;
   private initialFeedArea = 0;
   private lastReplay?: number;
+  private before?: ReturnType<FoamSim["snapshot"]>;
   private target: FoamTarget = { surfaceY: 127, insideArea: 0, spillArea: 0, riseSeconds: 1, age: 0 };
   private meanRadius = MIN_MEAN_RADIUS;
 
   /** Lateral reach of the bench drawn around the glass. */
   readonly minX: number;
   readonly maxX: number;
+  private readonly walls: RunoffWalls;
   private static readonly CELL = 5;
   private static readonly COLS = 48;
   private static readonly ROWS = 48;
@@ -130,23 +147,60 @@ export class FoamSim {
   constructor(
     readonly glass: GlassProfile,
     /** y of the bench top the glass stands on. */
-    public benchY: number,
+    private footingY: number,
     private readonly seed = 1,
     private readonly reach = 44,
   ) {
     this.rand = mulberry32(seed);
     this.heads = new Int32Array(FoamSim.COLS * FoamSim.ROWS);
-    const base = glass.floorY - 4;
-    this.minX = Math.min(glass.left(base), glass.rimLeft) - reach;
-    this.maxX = Math.max(glass.right(base), glass.rimRight) + reach;
+    this.walls = runoffWalls(glass);
+    this.minX = this.walls.minX - reach;
+    this.maxX = this.walls.maxX + reach;
   }
 
-  /** A replay starts with fresh bubbles and the same random sequence.
-   * Repeated frames, effect expiry and normal observations keep the head. */
-  forReplay(replay?: number): FoamSim {
-    if (replay === undefined || replay === this.lastReplay) return this;
+  get benchY(): number { return this.footingY; }
+  set benchY(y: number) {
+    if (this.footingY === y) return;
+    this.footingY = y;
+    // Adding or removing a stand moves the bench relative to the glass.
+    // A settled pool needs to find its support again.
+    if (this.target.spillArea > 0) { this.quiet = 0; this.calm = 0; }
+  }
+
+  /** Only the last dose is replayable. Save the occupied slots, never the
+   * collision grid, temporary buffers or a chain of previous checkpoints. */
+  private snapshot(pulseId: number) {
+    const { count, time, goalArea, speed, packing, stepCount, quiet, calm, coalesceDebt, target } = this;
+    return {
+      pulseId, state: this.rand.state(), benchY: this.benchY,
+      scalars: { count, time, goalArea, speed, packing, stepCount, quiet, calm, coalesceDebt, target },
+      arrays: this.persistentArrays().map(a => a.slice(0, count)),
+    };
+  }
+
+  private persistentArrays() {
+    return [this.x, this.y, this.vx, this.vy, this.r, this.rest, this.inside, this.dying, this.tag, this.lump];
+  }
+
+  /** Capture the frame BEFORE applying a new target. For a second dose
+   * retain the old foam and its motion, but only the new dose supplies a
+   * fresh impulse. A cleared glass and a different dose cannot inherit it. */
+  forReplay(replay?: number, pulseId?: number): FoamSim {
+    if (replay === undefined) {
+      if (pulseId !== undefined && pulseId !== this.before?.pulseId) this.before = this.snapshot(pulseId);
+      return this;
+    }
+    if (replay === this.lastReplay) return this;
     const fresh = new FoamSim(this.glass, this.benchY, this.seed, this.reach);
     fresh.lastReplay = replay;
+    const saved = this.before;
+    if (saved && saved.pulseId === pulseId && replay !== pulseId) {
+      Object.assign(fresh, saved.scalars);
+      fresh.persistentArrays().forEach((a, i) => a.set(saved.arrays[i]!));
+      fresh.rand = mulberry32(saved.state);
+      fresh.before = saved;
+      if (saved.benchY !== this.benchY) fresh.quiet = fresh.calm = 0;
+    }
     return fresh;
   }
 
@@ -159,6 +213,8 @@ export class FoamSim {
       || insideArea !== this.target.insideArea || spillArea !== this.target.spillArea
     ) { this.quiet = 0; this.calm = 0; }
     const change = spillArea - this.target.spillArea;
+    const loading = this.count === 0 && this.target.insideArea + this.target.spillArea === 0;
+    if (total === 0) this.before = undefined;
     // On a slow display the UI effect can expire while the front is still
     // below the rim. Only the simulation knows how much has actually gone
     // through. An identical inventory keeps that motion until it is spent.
@@ -192,11 +248,84 @@ export class FoamSim {
       this.count = 0;
       this.goalArea = 0;
     }
+    // At fixed projected area N·r² is constant. A change in model age
+    // therefore determines how many mergers are due, even after the
+    // animation has gone to sleep. Spend that change once. Draining away
+    // half the head also discards half its outstanding mergers.
+    const scale = foamCellScale(target.age);
+    if (!total || !this.count || target.age < this.target.age) {
+      this.coalesceDebt = 0;
+    } else if (target.age > this.target.age || total < this.target.insideArea + this.target.spillArea) {
+      if (target.age > this.target.age) {
+        let live = 0;
+        for (let i = 0; i < this.count; i++) if (!this.dying[i]) live++;
+        const ratio = foamCellScale(this.target.age) / scale;
+        this.coalesceDebt += Math.max(0, live - this.coalesceDebt) * (1 - ratio * ratio);
+      }
+      if (total < this.goalArea) this.coalesceDebt *= total / this.goalArea;
+      if (this.coalesceDebt >= 1) this.quiet = this.calm = 0;
+    }
     this.target = { ...target, insideArea, spillArea };
     // As fine as the bubble budget allows, so a trace of foam and a flood
     // are both foam and neither is a handful of circles.
     const wanted = Math.sqrt((total * this.packing) / (Math.PI * MAX_FOAM_BUBBLES * 0.86));
-    this.meanRadius = Math.max(MIN_MEAN_RADIUS, Math.min(MAX_MEAN_RADIUS, wanted * 1.04));
+    this.meanRadius = Math.min(MAX_MEAN_RADIUS, Math.max(MIN_MEAN_RADIUS, wanted * 1.04) * scale);
+    if (loading && target.startHeight !== undefined && total > 0) {
+      const height = Math.min(Math.max(0, target.startHeight), Math.max(0, target.surfaceY - this.glass.rimY));
+      const outside = Math.max(0, spillArea - (target.pulseArea ?? spillArea));
+      if (height || outside) this.restoreHead(height, outside);
+    }
+  }
+
+  /** A late first paint (e.g. returning from reduced motion) has no live
+   * checkpoint. Pack rows directly into the recorded head and down the
+   * walls instead of simulating a second eruption to manufacture it. */
+  private restoreHead(height: number, outside: number): void {
+    const { glass, target } = this;
+    const top = target.surfaceY - height;
+    const inside = Math.min(target.insideArea, glass.areaBetween(top, target.surfaceY));
+    this.goalArea = inside + outside;
+    if (this.goalArea <= 0) return;
+    const spacing = 2 * this.meanRadius;
+    const rows = Math.max(1, Math.round(height / spacing));
+    // Keep room for the incoming dose and avoid a partial last row.
+    const budget = Math.min(MAX_FOAM_BUBBLES, Math.max(1,
+      Math.round(this.goalArea * this.packing / (Math.PI * this.meanRadius ** 2))));
+    const inner = Math.round(budget * inside / this.goalArea);
+    let remaining = inner, remainingArea = inside;
+    for (let i = 0; i < rows && remaining > 0; i++) {
+      const bottom = target.surfaceY - height * i / rows;
+      const y = bottom - .5 * height / rows;
+      const share = glass.areaBetween(bottom - height / rows, bottom);
+      const n = i === rows - 1 ? remaining : Math.min(remaining,
+        Math.round(remaining * share / Math.max(1e-8, remainingArea)));
+      const l = glass.left(y), width = glass.right(y) - l;
+      for (let j = 0; j < n; j++) {
+        const radius = Math.sqrt(inside * this.packing / (Math.PI * inner));
+        this.spawn(l + width * (j + .35 + .3 * this.rand()) / n, y, radius, Math.min(radius, height / 2));
+      }
+      remaining -= n;
+      remainingArea -= share;
+    }
+    const outer = budget - inner;
+    if (!outer) return;
+    const radius = Math.sqrt(outside * this.packing / (Math.PI * outer));
+    const pitch = 1.9 * radius;
+    const drop = Math.max(0, this.benchY - glass.rimY - radius);
+    const down = Math.max(1, Math.ceil(drop / pitch));
+    const across = Math.min(3, Math.ceil(outer / (2 * down)));
+    const columns = Math.max(1, Math.floor((this.reach - 2 * radius) / pitch) - across);
+    for (let i = 0; i < outer; i++) {
+      const side = i % 2 ? 1 : -1;
+      const wall = side < 0 ? this.walls.left : this.walls.right;
+      const slot = Math.floor(i / 2);
+      const pool = slot - down * across;
+      const y = pool < 0 ? glass.rimY + Math.floor(slot / across) * pitch
+        : this.benchY - radius - Math.floor(pool / columns) * pitch;
+      const offset = (pool < 0 ? slot % across : across + pool % columns) * pitch;
+      this.spawn(wall(y, radius) + side * offset, y, radius, radius);
+      this.inside[this.count - 1] = 0;
+    }
   }
 
   /** Drawn foam area right now. */
@@ -249,8 +378,7 @@ export class FoamSim {
   private drawRadius(): number {
     const u = Math.max(1e-6, this.rand());
     const z = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * this.rand());
-    const spread = 0.24 + 0.14 * this.target.age;
-    return this.meanRadius * Math.max(0.5, Math.min(2.2, Math.exp(z * spread)));
+    return this.meanRadius * Math.max(0.5, Math.min(2.2, Math.exp(z * .24)));
   }
 
   /** Compare the discs in the glass with the glass they fill. */
@@ -271,16 +399,18 @@ export class FoamSim {
   private produce(dt: number): number {
     const total = this.target.insideArea + this.target.spillArea;
     // First-order arrival: fast at first, easing out, like the gas itself.
-    const follow = 1 - Math.exp(-dt / Math.max(0.05, this.target.riseSeconds));
-    this.goalArea += (total - this.goalArea) * follow;
+    const follow = -Math.expm1(-dt / Math.max(0.05, this.target.riseSeconds));
+    this.goalArea = advanceFront(this.goalArea, this.target, follow);
     if (Math.abs(total - this.goalArea) < 0.6) this.goalArea = total;
     let have = 0;
     let through = 0;
+    let outside = 0;
     let emergedCount = 0;
     for (let i = 0; i < this.count; i += 1) {
       if (this.dying[i]) continue;
       const area = this.rest[i]! * this.rest[i]!;
       have += area;
+      if (!this.inside[i]) outside += area;
       if (!this.inside[i] || this.y[i]! < this.glass.rimY) {
         through += area;
         this.emerged[emergedCount++] = i;
@@ -288,15 +418,28 @@ export class FoamSim {
     }
     have = (have * Math.PI) / this.packing;
     through = (through * Math.PI) / this.packing;
+    outside = (outside * Math.PI) / this.packing;
 
     const surface = this.target.surfaceY;
     let owed = this.goalArea - have;
     let births = 0;
     const smallest = (Math.PI * MIN_MEAN_RADIUS * MIN_MEAN_RADIUS * 0.3) / this.packing;
-    // Even a trace below one ordinary bubble needs a mark and a way to settle.
-    const trace = total > 0 && total <= smallest;
+    // At rest a fraction of a bubble can be the entire remaining film.
+    // Adjust the last fraction without another cycle of births and pops.
+    const finished = this.goalArea === total;
+    if (finished && total > 0 && have > 0 && Math.abs(owed) <= smallest) {
+      const factor = Math.sqrt(total / have);
+      if (Math.abs(factor - 1) > 1e-7) {
+        for (let i = 0; i < this.count; i++) if (!this.dying[i]) this.rest[i]! *= factor;
+      }
+      owed = 0;
+    }
+    // A final random draw can overshoot by several bubble areas, especially
+    // in aged foam. Limit the last birth to the gas still owed.
+    const trace = total > 0 && total <= smallest && this.goalArea <= smallest;
     while ((owed > smallest || (trace && this.count === 0)) && births < 26 && this.count < MAX_FOAM_BUBBLES) {
-      const rest = trace ? Math.sqrt(total * this.packing / Math.PI) : this.drawRadius();
+      const draw = trace ? Math.sqrt(total * this.packing / Math.PI) : this.drawRadius();
+      const rest = finished ? Math.min(draw, Math.sqrt(owed * this.packing / Math.PI)) : draw;
       const y = surface - rest * (0.5 + this.rand() * 1.6);
       const l = this.glass.left(y) + rest;
       const w = Math.max(0, this.glass.right(y) - rest - l);
@@ -315,9 +458,11 @@ export class FoamSim {
     if (this.goalArea <= 0) this.dying.fill(1, 0, this.count);
     // A receding spill must lose bubbles outside first. Otherwise a pile
     // on the bench can outlive half the head while the glass still spills.
-    // A change of split alone also calls for replacement at the liquid line.
+    // Correct a changed split only for foam that really crossed the wall.
+    // Mobile cells in the crown consume the drive, but counting them as a
+    // deposited spill causes endless re-births as the collar undulates.
     let extra = through - this.target.spillArea;
-    const replace = Math.min(extra, this.target.insideArea - (have - through));
+    const replace = Math.min(outside - this.target.spillArea, this.target.insideArea - (have - outside));
     let shed = Math.max(-owed, replace * follow);
     while (extra > smallest && shed > smallest && emergedCount > 0) {
       const at = Math.floor(this.rand() * emergedCount);
@@ -350,23 +495,31 @@ export class FoamSim {
     return Math.max(0, this.target.exitSpeed ?? 0) * Math.sqrt(this.feedArea / this.initialFeedArea);
   }
 
-  /** Two neighbours become one, keeping their gas. Older foam does it more. */
+  /** Spread a model step over a short animation. Only a shared film can
+   * break. Broad-phase neighbours may still be separated by air. */
   private coalesce(dt: number): void {
-    if (this.pairCount === 0 || this.target.age <= 0) return;
-    this.coalesceDebt += dt * this.count * 0.05 * this.target.age;
-    while (this.coalesceDebt >= 1) {
-      this.coalesceDebt -= 1;
+    if (this.coalesceDebt < 1) return;
+    let mergers = Math.min(Math.floor(this.coalesceDebt), Math.ceil(dt * this.count * .5));
+    this.coalesceDebt -= mergers;
+    // A sparse head may have no eligible contacts at all. Bound the work
+    // and let unused slots expire rather than charging them to a new dose.
+    if (!this.pairCount) return;
+    for (let tries = mergers * 12; mergers > 0 && tries > 0; tries--) {
       const k = Math.floor(this.rand() * this.pairCount) * 2;
       const i = this.pairs[k]!;
       const j = this.pairs[k + 1]!;
       if (i >= this.count || j >= this.count || this.dying[i] || this.dying[j]) continue;
       if (this.inside[i] !== this.inside[j]) continue;
+      const dx = this.x[i]! - this.x[j]!, dy = this.y[i]! - this.y[j]!;
+      const reach = this.r[i]! + this.r[j]!;
+      if (dx * dx + dy * dy > reach * reach) continue;
       const merged = Math.hypot(this.rest[i]!, this.rest[j]!);
       if (merged > MAX_MEAN_RADIUS * 1.7) continue;
       const [keep, drop] = this.rest[i]! >= this.rest[j]! ? [i, j] : [j, i];
       this.rest[keep] = merged;
       this.rest[drop] = 0;
       this.dying[drop] = 1;
+      mergers--;
     }
   }
 
@@ -430,9 +583,7 @@ export class FoamSim {
     const y = this.y[i]!;
     if (this.excess(x, y) > 1) return true;
     if (this.inside[i] || y < this.glass.rimY) return false;
-    const toGlass = x < 50
-      ? this.glass.left(y) - WALL_THICKNESS - x
-      : x - this.glass.right(y) - WALL_THICKNESS;
+    const toGlass = x < 50 ? this.walls.left(y) - x : x - this.walls.right(y);
     return toGlass > 4 && y < this.benchY - 8;
   }
 
@@ -460,15 +611,12 @@ export class FoamSim {
         // Above the rim and drawn back over the mouth: part of the head
         // again, so it can sink back in as the foam subsides.
         if (x[i]! > glass.rimLeft + 0.6 && x[i]! < glass.rimRight - 0.6) this.inside[i] = 1;
-      } else if (x[i]! < 50) {
-        const wall = glass.left(y[i]!) - WALL_THICKNESS - radius;
-        if (x[i]! > wall) x[i] = wall;
       } else {
-        const wall = glass.right(y[i]!) + WALL_THICKNESS + radius;
-        if (x[i]! < wall) x[i] = wall;
+        // Resolve the floor first. A taper can be wider at the final y.
+        y[i] = Math.min(y[i]!, this.benchY - radius);
+        if (x[i]! < 50) x[i] = Math.min(x[i]!, this.walls.left(y[i]!, radius));
+        else x[i] = Math.max(x[i]!, this.walls.right(y[i]!, radius));
       }
-      const bench = this.benchY - radius;
-      if (y[i]! > bench) y[i] = bench;
       // The drawn bench ends somewhere. The bound leans, so a heap that
       // reaches it has a foam's rounded front and not a cut face.
       const lean = radius + Math.min(20, Math.max(0, this.benchY - y[i]!) * 0.85);
@@ -485,10 +633,12 @@ export class FoamSim {
     const exitSpeed = this.produce(dt);
     const { x, y, vx, vy, px, py, r, rest, inside, dying, glass } = this;
 
+    let popping = false;
     for (let i = this.count - 1; i >= 0; i -= 1) {
       if (dying[i]) {
         r[i] = r[i]! - dt * 9;
         if (r[i]! <= 0.05) { this.remove(i); continue; }
+        popping = true;
       } else {
         r[i] = r[i]! + (rest[i]! - r[i]!) * (1 - Math.exp(-dt * 7));
       }
@@ -507,7 +657,12 @@ export class FoamSim {
     // The outlet supplies a cohesive plug. Give it only the height its
     // momentum (v²/2g) and the remaining cross-section of foam can support.
     const lift = foamLift(exitSpeed, this.feedArea, width);
-    const coupling = 1 - Math.exp(-dt * 20);
+    // Let the plug accelerate over one relaxation length before the lip.
+    // With only a two-unit switch a fresh head could miss the push while
+    // an old collar already above the edge got it from the very first tick.
+    const response = .05;
+    const approach = exitSpeed * response;
+    const coupling = 1 - Math.exp(-dt / response);
     for (let i = 0; i < this.count; i += 1) {
       px[i] = x[i]!;
       py[i] = y[i]!;
@@ -515,9 +670,10 @@ export class FoamSim {
       vy[i] = vy[i]! + (free || y[i]! < glass.rimY ? GRAVITY_OUTSIDE : GRAVITY_INSIDE) * dt;
       let drag = free ? 3.4 : 5;
       const above = glass.rimY - y[i]!;
-      if (!free && lift > 0 && above > -2 && above < lift) {
+      if (!free && lift > 0 && above > -2 - approach && above < lift) {
         const up = Math.sqrt(2 * JET_DECELERATION * (lift - Math.max(0, above)));
-        vy[i] = vy[i]! + (-up - vy[i]!) * coupling;
+        const weight = Math.min(1, 1 + (above + 2) / approach);
+        vy[i] = vy[i]! + (-up - vy[i]!) * coupling * weight;
       }
       const over = this.excess(x[i]!, y[i]!) - (free ? 0 : lift);
       if (over > 0) {
@@ -532,16 +688,32 @@ export class FoamSim {
         }
       }
       if (free && y[i]! > glass.rimY) {
-        // Foam sticks to what it touches: it creeps down glass and it
-        // spreads on the bench rather than skating across it.
-        const toGlass = x[i]! < 50
-          ? glass.left(y[i]!) - WALL_THICKNESS - x[i]!
-          : x[i]! - glass.right(y[i]!) - WALL_THICKNESS;
-        if (toGlass < r[i]! * 1.25) drag = 6;
-        // Wet films pull it back onto the wall, so a tongue that has come
-        // over the rim hangs and oozes instead of dropping off in clumps.
-        if (toGlass < 18) vx[i] = vx[i]! + (x[i]! < 50 ? 1 : -1) * 170 * dt;
-        if (y[i]! > this.benchY - r[i]! * 1.3) { drag = 7; vx[i] = vx[i]! * 0.86; }
+        const side = x[i]! < mid ? -1 : 1;
+        const edge = side < 0 ? this.walls.left : this.walls.right;
+        const gap = side * (x[i]! - edge(y[i]!, r[i]!));
+        const wet = Math.max(1, r[i]!) * 1.5;
+        if (y[i]! + r[i]! + vy[i]! * dt >= this.benchY) {
+          // A falling strand spreads on impact. Dissipate part of the
+          // downward momentum, then let friction arrest the puddle.
+          drag = 7;
+          const impact = Math.max(0, vy[i]! - GRAVITY_OUTSIDE * dt);
+          vx[i] = side * Math.max(side * vx[i]! * .86, impact * .55);
+        } else if (gap < wet) {
+          // A wet film acts only across the last bubble or so of contact.
+          // Project motion into the glass onto the tangent. Adhesion pulls
+          // along the normal so it cannot tow foam uphill on a shoulder.
+          const slope = edge(y[i]! + .5, r[i]!) - edge(y[i]! - .5, r[i]!);
+          const normal2 = 1 + slope * slope;
+          const approach = side * (vx[i]! - vy[i]! * slope);
+          const pull = 170 * dt * (1 - Math.max(0, gap) / wet);
+          // Stop at contact even on a wall that slopes away. Pulling past
+          // the wall then clipping x would brake the fall on every step.
+          const correction = Math.max(-pull / Math.sqrt(normal2),
+            -(approach + Math.max(0, gap) / dt) / normal2);
+          vx[i] = vx[i]! + side * correction;
+          vy[i] = vy[i]! - side * correction * slope;
+          if (gap < r[i]! * .25) drag = 6;
+        }
       }
       const keep = Math.exp(-drag * dt);
       vx[i] = vx[i]! * keep;
@@ -604,8 +776,8 @@ export class FoamSim {
       if (v > fastest) fastest = v;
     }
     this.speed = fastest;
-    if (this.calm < 9) this.coalesce(dt);
-    const idle = Math.abs(this.goalArea - this.target.insideArea - this.target.spillArea) < 0.6
+    this.coalesce(dt);
+    const idle = !popping && this.coalesceDebt < 1 && Math.abs(this.goalArea - this.target.insideArea - this.target.spillArea) < 0.6
       && (fastest < 6 || this.calm > 14);
     this.quiet = idle ? this.quiet + 1 : 0;
   }

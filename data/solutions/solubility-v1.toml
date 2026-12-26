@@ -286,6 +286,15 @@ grams_per_kg = [[0, 30], [30, 84], [60, 248], [100, 1540]]
 source = "smithsonian-1920-165"
 
 [[salt]]
+# The last point is the crystal itself where it melts in its own water: 93.9 C,
+# Molecules 24 (2019) 363, licence CC BY 4.0, a single fact.
+dissolves = "NH4Al(SO4)2·12H2O"
+crystal = "NH4Al(SO4)2·12H2O"
+ions = [["NH4+", 1], ["Al+3", 1], ["SO4-2", 2]]
+grams_per_kg = [[0, 26], [10, 45], [20, 66], [30, 91], [40, 124], [50, 159], [60, 211], [70, 270], [80, 352], [93.9, 1097]]
+source = "smithsonian-1920-165"
+
+[[salt]]
 # Below 51 C the dihydrate, which is not on the shelf.
 dissolves = "NaBr"
 crystal = "NaBr"

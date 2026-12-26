@@ -2627,7 +2627,12 @@ impl Event {
             | Event::Consumed { moles, .. }
             | Event::Plated { moles, .. }
             | Event::Neutralised { moles, .. }
-            | Event::Reacted { moles, .. } => moles.0,
+            | Event::Reacted { moles, .. }
+            // A film of nanomoles on crystals that took up the rest is no
+            // water that froze.
+            | Event::StateChanged {
+                moles: Some(moles), ..
+            } => moles.0,
             _ => return true,
         };
         amount >= crate::OBSERVABLE_MOLES
