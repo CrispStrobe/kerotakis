@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+"""Summarise measured errors, frozen expectations and independent chemistry laws."""
+from __future__ import annotations
+
+import argparse
+from collections import Counter, defaultdict
+from hashlib import sha256
+from html import escape
+import json
+import math
+from pathlib import Path
+import re
+import runpy
+import tomllib
+
+if __package__:
+    from . import acceptance_corpus
+else:
+    import acceptance_corpus
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+
+
+def read(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def errors(values):
+    if not values or not all(type(v) in (float, int) and math.isfinite(v) for v in values):
+        raise ValueError("missing or nonfinite observation")
+    return {"n": len(values), "rmse": math.sqrt(math.fsum(v*v for v in values) / len(values)),
+            "worst": max(map(abs, values))}
+
+
+def melts(log):
+    if not re.search(r"test result: ok\. \d+ passed; 0 failed", log):
+        raise ValueError("missing successful melt test result")
+    onsets, salts = {}, {}
+    residuals, trial = [], []
+    for line in log.splitlines():
+        # libtest may prepend a test name when run on one thread.
+        match = re.search(r"\b(MELT|SALT) (\{.*\})$", line)
+        if not match:
+            continue
+        row = json.loads(match[2])
+        if match[1] == "MELT":
+            key = " + ".join(f"{n} g {k}" for k, n in row["mixture"])
+            delta = row["found"] - row["measured"]
+            if key in onsets or not math.isfinite(delta) or row["near"] is not (abs(delta) <= 3):
+                raise ValueError(f"inconsistent onset: {key}")
+            onsets[key] = {"delta_K": delta, "near": row["near"], "development": row["development"]}
+        else:
+            key = row["id"]
+            if key in salts or len(row["errors"]) != len(row["trial"]):
+                raise ValueError(f"inconsistent system: {key}")
+            salts[key] = {**errors(row["errors"]), "trial": errors(row["trial"])}
+            residuals.extend(row["errors"])
+            trial.extend(row["trial"])
+    if (len(onsets), len(salts), len(residuals)) != (8, 37, 127):
+        raise ValueError("incomplete melt evidence")
+    return {"onsets": onsets, "systems": salts, "overall": errors(residuals), "trial": errors(trial)}
+
+
+def variants(log):
+    rows = {}
+    for stem in ("cases", "foundations", "independent", "author"):
+        with (ROOT / "tests" / "heldout" / f"{stem}.toml").open("rb") as stream:
+            cases = tomllib.load(stream)["case"]
+        counts = Counter(case["status"] for case in cases)
+        expected = f"{stem}.toml: {counts['holds']} hold, {counts['known-gap']} known gaps"
+        if log.count(expected) != 1 or "test result: ok. 4 passed; 0 failed" not in log:
+            raise ValueError(f"missing or stale result for {stem}")
+        rows[stem] = dict(counts)
+    return rows
+
+
+def laws(directory):
+    """Use the same frozen manifests as run_fleets. Keep each kind separate."""
+    fleet = runpy.run_path(str(HERE / "chemistry-audit/run_fleets.py"))
+    paths = {directory / folder / "law-checks.json": None for _, folder, _ in fleet["FROZEN"]}
+    for _, folder, _, _, manifest in fleet["SERIES"]:
+        base = HERE / "chemistry-audit" / (manifest or folder)
+        for file in base.glob("*.json"):
+            spec = read(file)
+            name = spec["family"]
+            paths[directory / folder / name / f"{name}-law-checks.json"] = spec
+    status = read(directory / "summary.json")
+    if status["failed"] or status["families"] != len(paths) - len(fleet["FROZEN"]):
+        raise ValueError("fleet incomplete or failed, inspect the raw results")
+    if set(directory.rglob("*law-checks.json")) != set(paths):
+        raise ValueError("fleet inventory differs from the frozen manifests")
+    groups, bindings = {}, set()
+    for path, spec in paths.items():
+        report, raw = read(path), read(path.parent / "summary.json")
+        identity = (raw["commit"], raw["binary_sha256"])
+        if not re.fullmatch("[0-9a-f]{40}", identity[0]) or not re.fullmatch("[0-9a-f]{64}", identity[1]):
+            raise ValueError(f"missing producer identity: {path}")
+        bindings.add(identity)
+        if (report.get("commit", identity[0]), report.get("binary_sha256", identity[1])) != identity:
+            raise ValueError(f"law report and producer differ: {path}")
+        checks = report["checks"]
+        if spec and (len(checks) != 24 + len(spec["relations"])
+                     or {c["id"] for c in raw["cases"]} != {c["id"] for c in spec["cases"]}):
+            raise ValueError(f"manifest mismatch: {path}")
+        if (len(raw["cases"]) != 24 or not checks or report["unmet"] != 0
+                or len(checks) != report["passed"] or not all(c["passed"] is True for c in checks)):
+            raise ValueError(f"incomplete checks: {path}")
+        groups[str(path.parent.relative_to(directory))] = dict(Counter(c["kind"] for c in checks))
+    if len(bindings) != 1:
+        raise ValueError("mixed fleet sources or binaries")
+    commit, binary = bindings.pop()
+    return {"commit": commit, "binary_sha256": binary, "families": groups}
+
+
+def audits(records):
+    validator = runpy.run_path(str(HERE / "experiment-audit.py"))
+    problems = validator["validate"](records, read(validator["SCHEMA"]))
+    if problems:
+        raise ValueError(problems)
+    return dict(Counter(v["verdict"] for r in records for v in r.get("verdicts", [])))
+
+
+def classroom(directory):
+    corpus = read(acceptance_corpus.CORPUS)
+    report = acceptance_corpus.grade_dir(corpus, directory)
+    groups = defaultdict(Counter)
+    for result in report["results"]:
+        groups[result["category"]][result["status"]] += 1
+    return dict(groups)
+
+
+def render(data):
+    parts = ['''<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kerotakis · Chemistry evidence</title>
+<style>body{font:16px/1.5 system-ui;margin:auto;max-width:62rem;padding:1rem;color:#153746}
+h2{margin-top:2rem}section{overflow:auto}table{width:100%;border-collapse:collapse}
+th,td{text-align:right;padding:.45rem;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}tr:nth-child(even){background:#eff7f7}
+pre{white-space:pre-wrap;overflow-wrap:anywhere}input{font:inherit;padding:.45rem}</style>
+<h1>Chemistry evidence</h1>
+<p>Only supplied evidence is shown. A known gap, refusal or unsupported case earns no credit.
+Regression checks and experimental accuracy are reported separately.</p>
+<label>Filter rows <input type="search" id="filter"></label>''']
+
+    def table(title, header, rows):
+        parts.append(f"<h2>{escape(title)}</h2><section><table><thead><tr>")
+        parts.extend(f"<th>{escape(h)}</th>" for h in header)
+        parts.append("</tr></thead><tbody>")
+        for row in rows:
+            parts.append("<tr>")
+            for value in row:
+                text = f"{value:.3f}" if isinstance(value, float) else str(value)
+                parts.append(f"<td>{escape(text)}</td>")
+            parts.append("</tr>")
+        parts.append("</tbody></table></section>")
+
+    def counts(title, groups, labels):
+        table(title, ["Group", *labels], ([k, *(r.get(c, 0) for c in labels)]
+                                         for k, r in sorted(groups.items())))
+
+    if m := data.get("melts"):
+        table("Onset temperature", ["Mixture", "Use", "Calculated − observed (K)", "Within 3 K"],
+              ([k, "development" if r["development"] else "later comparison", r["delta_K"],
+                "yes" if r["near"] else "gap"] for k, r in m["onsets"].items()))
+        rows = sorted(m["systems"].items(), key=lambda item: -item[1]["worst"])
+        rows.insert(0, ("All", {**m["overall"], "trial": m["trial"]}))
+        table("Log activity product errors", ["Ions, °C, precipitating cation", "n", "RMS", "Worst |error|",
+                                             "Research trial RMS", "Trial worst"],
+              ([k, r["n"], r["rmse"], r["worst"], r["trial"]["rmse"], r["trial"]["worst"]] for k, r in rows))
+    if "variants" in data:
+        counts("Variants · author cases are regression controls", data["variants"], ["holds", "known-gap"])
+    if "classroom" in data:
+        counts("Classroom expectations", data["classroom"], ["pass", "fail", "refused", "http-error", "not-run"])
+    if "audit" in data:
+        table("Audit verdicts", ["Classification", "Count"], sorted(data["audit"].items()))
+    if fleet := data.get("fleet"):
+        groups = fleet["families"]
+        counts("Fleet checks passed, by kind", groups, sorted(set().union(*groups.values())))
+        parts.append("<pre>" + escape(fleet["commit"] + "\n" + fleet["binary_sha256"]) + "</pre>")
+    parts.append('''<script>document.querySelector("#filter").oninput = e => {
+      for (const row of document.querySelectorAll("tbody tr"))
+        row.hidden = !row.textContent.toLowerCase().includes(e.target.value.toLowerCase());
+    };</script></html>''')
+    return "\n".join(parts)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for key in ("melts", "variants", "fleet", "classroom", "audit"):
+        parser.add_argument("--" + key, type=Path)
+    parser.add_argument("--out", required=True, type=Path)
+    args = parser.parse_args()
+    data = {}
+    for key, parse in (("melts", melts), ("variants", variants)):
+        if path := getattr(args, key):
+            data[key] = parse(path.read_text(encoding="utf-8"))
+            data[key + "_log_sha256"] = sha256(path.read_bytes()).hexdigest()
+    if args.fleet:
+        data["fleet"] = laws(args.fleet)
+    if args.classroom:
+        data["classroom"] = classroom(args.classroom)
+    if args.audit:
+        data["audit"] = audits(read(args.audit))
+    if not data:
+        parser.error("supply at least one evidence source")
+    args.out.mkdir(parents=True, exist_ok=False)
+    (args.out / "index.html").write_text(render(data), encoding="utf-8")
+    (args.out / "report.json").write_text(json.dumps(data, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()
