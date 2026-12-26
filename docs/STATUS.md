@@ -50,7 +50,9 @@ its last centimetre and gives the higher, narrower crest at equal flow.
   restored scenes keep their standing foam without launching a fresh crest.
   If the automatic clock sees drainage before a crest reaches the rim,
   the loss reduces the remaining burst without resetting its clock. Replay
-  still shows both flasks from the last dose together.
+  still shows both flasks from the last dose together. The journal compares
+  the amount before and after the step so a shrinking head above the rim
+  reads as settling foam.
 - Partial pours and spills remove the same fraction of the temporary foam
   as of the liquid. This approximation assumes the withdrawn films break
   in transit. Emptying, filtering or breaking the vessel clears the old

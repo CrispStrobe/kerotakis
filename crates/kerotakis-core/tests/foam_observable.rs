@@ -102,6 +102,7 @@ fn peroxide_yeast_and_soap_react_during_stirring_and_overflow() {
         Event::FoamChanged {
             volume_liters,
             overflow_liters,
+            subsiding: false,
             ..
         } if *volume_liters > 0.0 && *overflow_liters > 0.0
     )));
@@ -484,7 +485,15 @@ fn paired_starter_keeps_the_same_dose_and_clock_after_removing_the_beaker() {
         }
         play("wait 1s");
     }
-    for _ in 1..10 {
+    let draining = play("wait 1s");
+    for id in [VesselId(1), VesselId(2)] {
+        assert!(draining.iter().any(|event| matches!(
+            event,
+            Event::FoamChanged { vessel, overflow_liters, subsiding: true, .. }
+                if *vessel == id && *overflow_liters > 0.0
+        )));
+    }
+    for _ in 2..10 {
         play("wait 1s");
     }
     let head = |id| {
