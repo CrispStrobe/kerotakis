@@ -184,11 +184,18 @@ impl System<'_> {
     fn settled_from(&self, mut solids: Vec<f64>) -> Vec<f64> {
         const NEAR: f64 = 1e-9;
         const PASSES: usize = 400;
+        // So many passes that lower nothing beyond rounding: the solids that
+        // are there are as near to rest as they get, and one more is let in.
+        const IDLE: usize = 4;
         let n = self.solids.len();
         let (mut energy, mut climbs) = self.energy(&solids);
+        let mut idle = 0;
+        // Whether Newton's step led nowhere, as it can in the last film of
+        // liquid. The next one goes straight down.
+        let mut lost = false;
         for _ in 0..PASSES {
             let mut free: Vec<usize> = (0..n).filter(|s| solids[*s] > 0.0).collect();
-            if free.iter().all(|s| climbs[*s].abs() < NEAR) {
+            if idle >= IDLE || free.iter().all(|s| climbs[*s].abs() < NEAR) {
                 let steepest = (0..n)
                     .filter(|s| solids[*s] <= 0.0)
                     .min_by(|a, b| climbs[*a].total_cmp(&climbs[*b]));
@@ -202,7 +209,7 @@ impl System<'_> {
             let along = |step: &[f64]| -> f64 {
                 free.iter().zip(step).map(|(s, by)| climbs[*s] * by).sum()
             };
-            if along(&step) >= 0.0 {
+            if lost || along(&step) >= 0.0 {
                 // The energy bends the wrong way here: straight down, then.
                 step = free.iter().map(|s| -0.01 * water * climbs[*s]).collect();
             }
@@ -241,7 +248,9 @@ impl System<'_> {
                 far = brim;
                 used_up = None;
             }
-            let mut moved = false;
+            let (mut moved, before) = (false, energy);
+            // Within rounding of the lowest there is nothing to compare.
+            let rounding = 1e-13 * (energy.abs() + self.water);
             while far > 1e-14 {
                 let mut there = solids.clone();
                 for (s, by) in free.iter().zip(&step) {
@@ -251,8 +260,6 @@ impl System<'_> {
                     there[s] = 0.0;
                 }
                 let next = self.energy(&there);
-                // Within rounding of the lowest there is nothing to compare.
-                let rounding = 1e-13 * (energy.abs() + self.water);
                 if next.0 <= energy + 1e-4 * far * down + rounding {
                     solids = there;
                     (energy, climbs) = next;
@@ -262,7 +269,18 @@ impl System<'_> {
                 far *= 0.5;
                 used_up = None;
             }
-            if !moved {
+            if !moved && !lost {
+                lost = true;
+                continue;
+            }
+            lost = false;
+            if before - energy > rounding {
+                idle = 0;
+            } else if moved && idle < 2 * IDLE {
+                idle += 1;
+            } else if idle < IDLE {
+                idle = IDLE;
+            } else {
                 break;
             }
             if self.liquid(&solids).1 < TRACE * self.water {
