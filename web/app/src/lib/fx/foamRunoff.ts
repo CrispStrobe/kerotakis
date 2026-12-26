@@ -13,6 +13,8 @@ export interface RunoffWalls {
 const cache = new WeakMap<GlassProfile, RunoffWalls>();
 const STEP = 0.5; // same resolution as the glass profile
 const MAX_RADIUS = 5;
+/** How far a stream can follow a wall inwards per unit of descent. */
+export const FOOT_TAPER = .5;
 
 /** Follow sloping walls, but let a stream detach where the foot curves
  * sharply back under the glass. The shallow taper of a dish stays wet. */
@@ -23,7 +25,7 @@ function side(glass: GlassProfile, sign: -1 | 1) {
   let outermost = -Infinity;
   for (let i = 0; i <= last; i++) {
     const x = sign * edge(glass.rimY + i * STEP) + WALL_THICKNESS;
-    wall[i] = i && x < wall[i - 1]! - STEP * .5 ? wall[i - 1]! : x;
+    wall[i] = i && x < wall[i - 1]! - STEP * FOOT_TAPER ? wall[i - 1]! : x;
     outermost = Math.max(outermost, wall[i]!);
   }
 

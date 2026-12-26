@@ -21,6 +21,7 @@
   let marker: HTMLSpanElement;
   let body: SVGPathElement | undefined = $state();
   let gleam: SVGPathElement | undefined = $state();
+  let glint: SVGPathElement | undefined = $state();
   let origin = $state({ x: 0, y: 0, scale: 0 });
 
   onMount(() => {
@@ -72,38 +73,61 @@
       const ms = now - run.start;
       // It may have stood in line, and the bench may have moved meanwhile.
       if (ms >= 0 && !lifted) { lifted = true; measure(); }
-      const drop = run.surfaceY - run.lipAt.y;
-      if (ms >= run.plan.totalMs + fallMs(drop) || !sourceBtn.isConnected) { release(); onover(); return; }
+      const drop = (run.surfaceAt?.(now) ?? run.surfaceY) - run.lipAt.y;
+      const end = Math.max(run.plan.totalMs, CARRY_MS + run.plan.runMs + fallMs(drop));
+      if (ms >= end || !sourceBtn.isConnected || !into.isConnected) { release(); onover(); return; }
       if (ms >= 0 && route) {
         const { x, y, angle } = route.frame(ms);
-        // Every frame, because an earlier pour of this glass clears it on leaving.
+        sourceBtn.dataset.carriedBy = run.id;
         sourceBtn.style.transformOrigin = pivot;
         sourceBtn.style.transform = ms < run.plan.totalMs
           ? `translate(${((x - start[0]) * origin.scale).toFixed(2)}px, ${((y - start[1]) * origin.scale).toFixed(2)}px) rotate(${angle.toFixed(4)}rad)`
           : "";
         holder.style.zIndex = "7";
       }
-      const points = ms > CARRY_MS ? stream(run.plan, ms, drop) : [];
+      const points = ms > CARRY_MS ? stream(run.plan, ms, drop, run.contactDip) : [];
       const side = (sign: number) => points.map((p) => `${(p.x + sign * p.half).toFixed(2)} ${p.y.toFixed(2)}`);
-      body?.setAttribute("d", points.length ? `M ${side(-1).join(" L ")} L ${side(1).reverse().join(" L ")} Z` : "");
-      gleam?.setAttribute("d", points.length ? `M ${points.map((p) => `${(p.x - p.half * 0.35).toFixed(2)} ${p.y.toFixed(2)}`).join(" L ")}` : "");
+      const left = side(-1), right = side(1).reverse();
+      const head = points.at(-1), tail = points[0];
+      // Round a free tip. At the meniscus or the lip the ribbon meets
+      // the surface flush. Two highlights travel at the parcel speed.
+      const tip = head && head.y < drop - .001 ? `Q ${head.x} ${head.y + head.half} ` : "L ";
+      const endCap = tail && tail.y > .001 ? ` Q ${tail.x} ${tail.y - tail.half} ${left[0]}` : "";
+      body?.setAttribute("d", points.length ? `M ${left.join(" L ")} ${tip}${right.join(" L ")}${endCap} Z` : "");
+      gleam?.setAttribute("d", points.length ? `M ${points.map((p) => `${(p.x - p.half * .42).toFixed(2)} ${p.y.toFixed(2)}`).join(" L ")}` : "");
+      const sheen = [];
+      for (let i = 1; i < points.length; i++) {
+        const p = points[i]!, prev = points[i - 1]!;
+        const birth = ms - CARRY_MS - fallMs(p.y);
+        if (Math.sin(birth * .041) + .4 * Math.sin(birth * .073) > .3) {
+          sheen.push(`M${prev.x + prev.half * .51} ${prev.y} L${p.x + p.half * .51} ${p.y}`);
+        }
+      }
+      glint?.setAttribute("d", sheen.join(" "));
       raf = requestAnimationFrame(frame);
     };
 
     const release = (): void => {
       cancelAnimationFrame(raf);
-      if (!lifted) return;
-      sourceBtn.style.transform = "";
-      sourceBtn.style.transformOrigin = "";
-      holder.style.zIndex = "";
+      // A following pour may already own the same glass on this frame.
+      if (sourceBtn.dataset.carriedBy === run.id) {
+        delete sourceBtn.dataset.carriedBy;
+        sourceBtn.style.transform = "";
+        sourceBtn.style.transformOrigin = "";
+        holder.style.zIndex = "";
+      }
       body?.setAttribute("d", "");
       gleam?.setAttribute("d", "");
+      glint?.setAttribute("d", "");
     };
 
     measure();
+    const sizing = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    for (const element of [bench, surface, from, into]) if (element) sizing?.observe(element);
     window.addEventListener("resize", measure);
     raf = requestAnimationFrame(frame);
     return () => {
+      sizing?.disconnect();
       window.removeEventListener("resize", measure);
       release();
     };
@@ -111,7 +135,7 @@
 </script>
 
 <span class="marker" bind:this={marker}></span>
-<svg class="pour-stage" aria-hidden="true" data-pour-from={run.source} data-pour-into={run.target}>
+<svg class="pour-stage" aria-hidden="true" data-pour-from={run.source} data-pour-into={run.target} data-flow-ms={run.plan.runMs.toFixed(2)} data-flow-width={run.plan.width.toFixed(2)}>
   <g transform={`translate(${origin.x} ${origin.y}) scale(${origin.scale})`}>
     <path
       class="stream"
@@ -121,6 +145,7 @@
       fill-opacity={Math.max(0.42, liquidOpacity(run.colour)).toFixed(3)}
     />
     <path class="gleam" bind:this={gleam} d="" />
+    <path class="gleam glint" bind:this={glint} d="" />
   </g>
 </svg>
 
@@ -131,4 +156,5 @@
   .pour-stage { position: absolute; inset: 0; z-index: 8; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
   .stream { stroke: var(--liquid-edge); stroke-width: 0.5; stroke-opacity: 0.4; stroke-linejoin: round; }
   .gleam { fill: none; stroke: var(--glass-shine); stroke-width: 0.7; stroke-opacity: 0.6; stroke-linecap: round; stroke-linejoin: round; }
+  .glint { stroke-width: .54; stroke-opacity: .8; }
 </style>

@@ -100,6 +100,21 @@ its last centimetre and gives the higher, narrower crest at equal flow.
 - Slow frames can reduce detail and paint frequency. The bubble clock
   keeps taking fixed steps within a time budget and recovers detail as
   load falls. Very slow devices can still lag behind the screen clock.
+- In a tipped glass, the level and the angle that brings liquid to the
+  lip come from the volume below a horizontal plane through the same
+  circular sections used for upright filling. A narrow mouth slows the
+  pour. Falling liquid accelerates and narrows. The receiver gains the
+  released volume only as it reaches the moving surface, even if a frame
+  is skipped. The impact drives ripples, spray and mixing. Switching to
+  reduced motion during a pour puts down the glass immediately.
+- Standing foam ages with experiment time. Touching bubbles can merge
+  while preserving their combined drawn area. A fresh dose keeps the
+  previous trail on the glass and grows the existing puddle in the SVG
+  view. Bubble sizes and the pace of a hand pour remain illustrative.
+- The bench accepts commands once its restored history and first scene
+  agree. Notes taken during startup wait to save alongside that history.
+  An early command could previously replace a saved snapshot, leaving
+  a filled flask in the journal and an empty one on the bench.
 - The estimated flow divided by the opening area controls a bounded animation.
   Gas trapping and decay still come from the mixture. The drawings do not
   predict a physical jet height, a pressure or a safe working volume.

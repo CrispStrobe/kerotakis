@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { KINDS } from "../glassware";
-import { FOAM_PACKING, FOAM_STEP_S, FoamSim, MAX_FOAM_BUBBLES, type FoamTarget } from "./foamSim";
+import { foamCellScale, FOAM_PACKING, FOAM_STEP_S, FoamSim, MAX_FOAM_BUBBLES, type FoamTarget } from "./foamSim";
 import { runoffWalls } from "./foamRunoff";
 import { foamTarget } from "./fxPlan";
 import { glassProfile, profileFor, WALL_THICKNESS } from "./glassProfile";
@@ -148,6 +148,77 @@ describe("foam reaches the height the engine asked for", () => {
 
 describe("foam over time", () => {
   const glass = profileFor(KINDS.beaker!);
+
+  function settle(sim: FoamSim, plan: FoamTarget) {
+    sim.setTarget(plan);
+    for (let i = 0; i < 960 && !sim.settled; i++) {
+      sim.setTarget(plan);
+      sim.step();
+    }
+    expect(sim.settled).toBe(true);
+  }
+
+  it("ages a settled head once per bench interval while keeping its area and height", () => {
+    const height = 17;
+    const area = glass.areaBetween(SURFACE - height, SURFACE);
+    const fresh = { ...target(area), startHeight: height };
+    const aged = { ...fresh, age: 1 };
+    const sim = new FoamSim(glass, 134, 46);
+    settle(sim, fresh);
+    const initial = sim.count;
+    sim.setTarget(aged);
+    expect(sim.settled).toBe(false);
+    settle(sim, aged);
+    expect(sim.area()).toBeCloseTo(area, 2);
+    expect(Math.abs(sim.headTop() - SURFACE + height)).toBeLessThan(3);
+    expect(sim.spilledArea()).toBe(0);
+    const ratio = Math.sqrt(initial / sim.count);
+    expect(Math.abs(ratio - foamCellScale(1))).toBeLessThan(.12);
+    const cells = sim.count;
+    sim.setTarget(aged);
+    expect(sim.settled).toBe(true);
+    run(sim, 2);
+    expect(sim.count).toBe(cells);
+
+    const restored = new FoamSim(glass, 134, 46);
+    restored.setTarget(aged);
+    expect(Math.sqrt(initial / restored.count)).toBeCloseTo(foamCellScale(1), 2);
+    expect(restored.area()).toBeCloseTo(area, 2);
+  });
+
+  it("merges touching films, never two neighbours separated by air", () => {
+    const after = (spacing: number) => {
+      const sim = new FoamSim(glass, 134, 3);
+      const area = 3 * Math.PI / FOAM_PACKING;
+      sim.setTarget(target(area));
+      sim.count = 3;
+      sim.goalArea = area;
+      for (let i = 0; i < sim.count; i++) {
+        sim.inside[i] = 1;
+        sim.r[i] = sim.rest[i] = 1;
+        sim.x[i] = 40 + spacing * i;
+        sim.y[i] = SURFACE - 1;
+      }
+      sim.setTarget(target(area, 0, 1));
+      sim.step();
+      expect(sim.area()).toBeCloseTo(area, 5);
+      return [...sim.rest.slice(0, sim.count)].filter(r => r > 0).length;
+    };
+    expect(after(1.9)).toBe(2);
+    expect(after(2.55)).toBe(3);
+  });
+
+  it("settles on the last fraction of a cell during drainage and fresh nucleation", () => {
+    for (const prior of [0, 200]) {
+      const sim = new FoamSim(glass, 134, 1);
+      if (prior) settle(sim, target(prior));
+      for (const area of [1.1, .5, 0]) {
+        settle(sim, target(area, 0, 1));
+        expect(sim.area()).toBeCloseTo(area, 4);
+        expect(sim.count).toBe(area ? 1 : 0);
+      }
+    }
+  });
 
   it("collapses when the engine reports less of it, and to nothing at zero", () => {
     const sim = new FoamSim(glass, 134, 5);

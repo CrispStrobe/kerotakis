@@ -92,6 +92,26 @@ describe("one outlet for the static and moving pictures", () => {
     expect(number(alone, "data-foam-exit-speed")).toBeLessThan(number(view("wide_flask", "open", 2), "data-foam-exit-speed"));
   });
 
+  it("keeps the previous film while the new pulse runs to the bench, even on replay", () => {
+    const head = { label: "flask", foam: { ...vessel.foam!, volume_liters: 1.03, overflow_liters: .89 } };
+    const effect = (previous: number, foamReplay?: number): Effect => ({
+      kind: "foam", at: Date.now(), magnitude: 1,
+      foamPulse: { addedLiters: .89 - previous }, foamReplay,
+    });
+    const starts = (html: string) => [...html.matchAll(/--pool-start:([.\d]+)/g)].map(m => Number(m[1]));
+    for (const replay of [undefined, 7]) {
+      const partial = draw(head, [effect(.001, replay)]);
+      expect((partial.match(/class="foam-standing/g) ?? [])).toHaveLength(2);
+      expect(starts(partial)).toEqual([0, 0]);
+      expect(partial).toContain('clip-path="url(#vbench-0)"');
+      expect(partial).toMatch(/id="vbench-0"[^>]*>\s*<rect x="-50" y="-62" width="200" height="191.5"/);
+      const more = starts(draw(head, [effect(.4, replay)]));
+      expect(more).toHaveLength(2);
+      expect(more.every(s => s > 0 && s < 1)).toBe(true);
+    }
+    expect(draw(head)).not.toContain('class="foam-standing');
+  });
+
   it("restores standing foam and draws drainage without a fresh eruption", () => {
     const head = { foam: { ...vessel.foam!, volume_liters: .6, overflow_liters: .3 } };
     for (const html of [draw(head), draw(head, [
