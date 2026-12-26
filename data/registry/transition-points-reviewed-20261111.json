@@ -1041,6 +1041,16 @@
       "origin": "https://doi.org/10.6028/NBS.NSRDS.37",
       "revision": "NSRDS-NBS 37 (1971), Br2 table",
       "retrieved": "2026-12-23"
+    },
+    {
+      "species": "bischofite",
+      "source_id": "literature/transition-points/bischofite",
+      "melting_k": 389.85,
+      "citation": "Melting point 116.7 °C: International Critical Tables of Numerical Data, Physics, Chemistry and Technology, vol. V, National Research Council, McGraw-Hill (1929), a 1929 publication now in the public domain in the United States (no doi), Heat of Fusion, p. 131, MgCl2.6H2O, https://archive.org/details/international-critical-tables_1929_5, read from the page image 2026-12-26.",
+      "licence": "LicenseRef-US-Public-Domain",
+      "origin": "https://archive.org/details/international-critical-tables_1929_5",
+      "revision": "vol. V (1929), p. 131",
+      "retrieved": "2026-12-26"
     }
   ],
   "dropped": [],

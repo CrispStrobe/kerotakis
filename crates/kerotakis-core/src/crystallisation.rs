@@ -635,6 +635,10 @@ pub(crate) fn dissolving_until_chilled(
 /// in a waterless liquid, has no such floor and is returned whole. Beside ice
 /// and its own saturated solution a salt rests, and nothing goes in.
 pub fn certainly_dissolvable_moles(vessel: &Vessel, salt: &str, solid_moles: f64) -> f64 {
+    // In a melt how much of it is solid is settled with the rest.
+    if crate::own_water::settles(vessel, salt) {
+        return 0.0;
+    }
     if crate::cryohydrate::holds_solid(vessel, salt) {
         return 0.0;
     }

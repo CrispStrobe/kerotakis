@@ -52,6 +52,7 @@ fn melting_takes_up_the_heat_that_was_measured() {
         ("CaCl2·6H2O", 37.3, 0.01),
         ("Ca(NO3)2·4H2O", 33.6, 0.01),
         ("Mg(NO3)2·6H2O", 41.0, 0.01),
+        ("bischofite", 35.1, 0.01),
         ("Ni(NO3)2·6H2O", 44.3, 0.01),
         ("cobalt_nitrate_hexahydrate", 36.8, 0.01),
         // Of single papers, see the rows of `electrolyte-solutions-v1.toml`.
@@ -74,7 +75,7 @@ fn a_melt_holds_more_heat_the_warmer_it_is() {
     PhreeqcEquilibrator::new().expect("engine");
     let mut tried = 0;
     let mut cooler = Vec::new();
-    for row in kerotakis_core::solubility::rows() {
+    for row in kerotakis_core::solubility::rows_for_melts() {
         let key = &row.crystal;
         if !kerotakis_core::own_water::melts(key) {
             continue;

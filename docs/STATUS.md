@@ -28,6 +28,19 @@ its last centimetre and gives the higher, narrower crest at equal flow.
   Gas trapping and decay still come from the mixture. The drawings do not
   predict a physical jet height, a pressure or a safe working volume.
 
+## Melted crystals with a second salt (2026-12-26)
+
+- **A second salt no longer stops the melting.** 100 g of sodium acetate
+  trihydrate with 4 g of table salt melt at 57 °C, a little below the pure
+  crystal. They used to reach 214 °C as crystals, and part of the heat was lost.
+- The state is the same however the heat is dosed and whichever salt goes in
+  first, and heat that went in comes out again.
+- **Bischofite (magnesium chloride with six waters) melts** too, at 117 °C.
+- **How good it is:** of eight mixtures whose melting was measured, four begin to
+  melt within 3 K of it. Three of the eight were looked at while the model was
+  made; of the five compared afterwards two hold. Mixtures of two nitrates are 3
+  to 25 K off. They stand in the tests as known gaps.
+
 ## Crystals that melt in their own water (2026-12-25)
 
 - **A heat pack works from beginning to end.** Sodium acetate trihydrate melts

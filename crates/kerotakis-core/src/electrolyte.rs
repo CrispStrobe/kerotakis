@@ -552,6 +552,13 @@ fn lowering_at(points: &[(f64, f64)], e: f64) -> (f64, bool) {
     (read(points, e, |x| x) * e, e <= last * (1.0 + 1e-9))
 }
 
+/// Logarithm of the water's activity in a solution of this pair alone, `e`
+/// equivalents in the kilogram, near its boiling point.
+pub(crate) fn ln_water_activity(cation: &str, anion: &str, e: f64) -> Option<f64> {
+    let pair = find(&tables().lowering, cation, anion)?;
+    Some(-lowering_at(&pair.points, e).0)
+}
+
 /// Relative apparent enthalpy of one pair, J per equivalent. It goes to zero
 /// with the square root of the concentration, so that is the axis.
 fn pair_enthalpy(pair: &Pair, e: f64) -> f64 {
