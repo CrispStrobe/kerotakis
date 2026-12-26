@@ -33,25 +33,19 @@ salt mends that for chlorides but not for nitrates. And compare with mixtures th
 looked at before: the three used on the way looked fine by a kind measure, and of five fresh
 ones only two held.
 
-**What the merge of the damp paper turned up.** An indicator in water whose pH had not been worked
-out was shown at pH 7; only an ink, dye and water and nothing else, is now. A trace of liquid
-ammonia gave the vapour of a pool of it; a vapour now holds no more than there is. The balance in
-the paper would turn red litmus blue at 50 millionths of an atmosphere of ammonia. It leaves out
-the alkali that the dye takes up, and no measured limit was found, so the floor of 0.1 % stands as
-before, as a convention.
-
 **Damp test paper has a pH of its own.** The litmus test knew ammonia and nothing else: over
 vinegar or sulfur dioxide it had nothing to say. Now the water in the paper takes up every gas that
 reaches it, from a bubbling vessel, a headspace or the vapour over a solution, and a charge balance
 gives its pH (`damp_paper`). Solubilities and acid constants follow from one set of formation data
 (NBS tables 1982) and agree with the measured Henry and acid constants used elsewhere. What arrives
 in half a minute is limited by diffusion, so dilute hydrochloric acid does not turn the paper and
-concentrated acid does. `test v1 blue_litmus` holds blue paper there, which shows acid gases and is
+concentrated acid does. For ammonia the old floor of 0.1 % stays until a measured one is found.
+`test v1 blue_litmus` holds blue paper there, which shows acid gases and is
 bleached by chlorine; `litmus` is still the red one.
 
 **Turmeric is an indicator**, yellow to reddish-brown at pH 7.4 to 9.2, and paper soaked in any
-indicator now names its colour. A liquid poured on paper that no name rule knows is acid or alkaline
-by its own pH, not by that of the wet paper. A liquid with two dyes has the word of the mixture: an
+indicator now names its colour. A drop on paper is acid or alkaline by the way it moves the pH,
+and a poured liquid by its own; the lists of names that decided it are gone. A liquid with two dyes has the word of the mixture: an
 indicator gives the word only when the other dye leaves its hue as it is.
 
 **A bubble holds water vapour too.** A gas began to bubble once its own pressure reached that of
