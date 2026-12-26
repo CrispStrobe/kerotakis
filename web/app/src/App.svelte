@@ -1553,6 +1553,7 @@
   <div class="top-controls">
     <RegisterDial
       value={session.register}
+      disabled={session.busy}
       onchange={(lv) => void session.setRegister(lv)}
     />
     <span
