@@ -25,8 +25,8 @@
   "counts": {
     "missing_absorptivity": 79,
     "outside_method": 144,
-    "parameterised": 7,
-    "parameterised_ph": 5,
+    "parameterised": 6,
+    "parameterised_ph": 6,
     "unclassified": 44
   },
   "species": [
@@ -1171,11 +1171,6 @@
       "class": "parameterised"
     },
     {
-      "species": "curcumin",
-      "appearance": "bright yellow powder",
-      "class": "parameterised"
-    },
-    {
       "species": "indigo_carmine",
       "appearance": "dark blue powder",
       "class": "parameterised"
@@ -1188,6 +1183,11 @@
     {
       "species": "bromothymol_blue",
       "appearance": null,
+      "class": "parameterised_ph"
+    },
+    {
+      "species": "curcumin",
+      "appearance": "bright yellow powder",
       "class": "parameterised_ph"
     },
     {

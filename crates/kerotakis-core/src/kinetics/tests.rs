@@ -1047,7 +1047,9 @@ fn iron_oxygenation_reproduces_the_published_law() {
         let v = ferrous(ph, 1e-5, 0.01);
         let litres = v.liquid_volume().0;
         let hydroxide = 10f64.powf(ph - 14.0);
-        let published = 2.0e13 / 60.0 * (1e-5 / litres) * 0.2095 * hydroxide * hydroxide;
+        // Over water at 25 C, 3.17 kPa of the 101.325 are vapour.
+        let oxygen = 0.2095 * (1.0 - 3.17 / 101.325);
+        let published = 2.0e13 / 60.0 * (1e-5 / litres) * oxygen * hydroxide * hydroxide;
         let modelled = 4.0 * row.rate_now(&v);
         assert!(
             (modelled / published - 1.0).abs() < 0.02,
@@ -1717,5 +1719,20 @@ fn boiling_mixtures_and_closed_glass_do_not_depend_on_the_cut() {
         );
         assert!((whole_t - cut_t).abs() < 1.0, "{whole_t} against {cut_t} K");
         assert!((whole_n - cut_n).abs() < 5e-3, "{whole_n} against {cut_n}");
+    }
+}
+
+#[test]
+fn water_under_damp_air_holds_its_measured_oxygen() {
+    // Cubic centimetres of oxygen (0 C, 760 mm) in 1000 cc of water under air
+    // at 760 mm in all: Seidell 1919, under oxygen.
+    let mut v = Vessel::new(VesselId(0), "beaker");
+    v.deposit(SpeciesId::new("water"), Moles(5.55), Phase::Liquid);
+    for (celsius, measured) in [(5.2, 8.856), (5.65, 8.744), (14.78, 7.08), (24.8, 5.762)] {
+        let held = dissolved_oxygen_molar(&v, 273.15 + celsius, 0.0) * 22_414.0;
+        assert!(
+            (held / measured - 1.0).abs() < 0.05,
+            "{celsius} C: {held} for {measured}"
+        );
     }
 }

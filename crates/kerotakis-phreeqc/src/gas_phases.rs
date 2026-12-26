@@ -23,6 +23,16 @@
 //!    in more than one oxidation state.
 //!
 //! The phase block is copied verbatim; nothing is fitted or hand-copied.
+//!
+//! A gas the route has with one constant heat ([`MEASURED_CURVES`]) takes the
+//! `-analytic` of the first donor that states one. What it takes is the
+//! equilibrium of the gas with the same molecule in water, which is one
+//! number in nature whatever ions a database builds on: a donor row that goes
+//! to the ions is first brought back by the donor's own row for the molecule.
+//! Log K and heat at 25 °C are then those of the curve, so whoever reads only
+//! these agrees with it. Critical constants stay behind: the route keeps its
+//! own equation of state.
+//!
 //! `docs/gas-phase-coverage-20261027.md` and
 //! `tests/fixtures/gas_phase_coverage.json` are generated from [`coverage`]
 //! and pinned by `tests/gas_phase_coverage.rs`.
@@ -43,6 +53,10 @@ pub const DONORS: [&str; 4] = ["wateq4f", "phreeqc", "minteq.v4", "pitzer"];
 
 const T: f64 = 298.15;
 const R: f64 = 8.314_462_618_153_24;
+/// Gases whose curve in a donor meets measured solubilities between 0 and
+/// 80 °C where a constant heat does not (`tests/gas_phase_coverage.rs`).
+/// Ammonia is not among them: both of its rows have the same slope.
+pub const MEASURED_CURVES: [&str; 2] = ["H2S(g)", "N2(g)"];
 const BASIS: [&str; 3] = ["H2O", "H+", "e-"];
 
 #[derive(Debug, Clone, Default)]
@@ -54,6 +68,8 @@ struct Entry {
     log_k: Option<f64>,
     delta_h: Option<f64>,
     analytic: Option<(f64, Option<f64>)>,
+    /// The numbers of the `-analytic` line.
+    curve: Option<[f64; 6]>,
     /// States critical constants (`-T_c`): a Peng-Robinson gas.
     critical: bool,
 }
@@ -84,8 +100,10 @@ impl Entry {
                 "delta_h" | "deltah" => self.delta_h = delta_h(&tokens),
                 "t_c" => self.critical = true,
                 k if k.starts_with("analytic") || k.starts_with("a_e") => {
-                    if let Some(a) = analytic(&tokens) {
-                        self.analytic = Some(a);
+                    if let Some((a, seen)) = analytic(&tokens) {
+                        let (lk, h) = at_25(&a);
+                        self.analytic = Some((lk, (seen >= 2).then_some(h)));
+                        self.curve = Some(a);
                     }
                 }
                 _ => {}
@@ -109,8 +127,8 @@ fn delta_h(tokens: &[&str]) -> Option<f64> {
     }
 }
 
-/// log K and ΔH (kJ/mol) at 25 °C from a PHREEQC analytic expression.
-fn analytic(tokens: &[&str]) -> Option<(f64, Option<f64>)> {
+/// The six numbers of a PHREEQC analytic expression, and how many are given.
+fn analytic(tokens: &[&str]) -> Option<([f64; 6], usize)> {
     let mut a = [0.0f64; 6];
     let mut seen = 0;
     for (i, slot) in a.iter_mut().enumerate() {
@@ -122,20 +140,17 @@ fn analytic(tokens: &[&str]) -> Option<(f64, Option<f64>)> {
             None => break,
         }
     }
-    if seen == 0 {
-        return None;
-    }
-    let lk = a[0] + a[1] * T + a[2] / T + a[3] * T.log10() + a[4] / (T * T) + a[5] * T * T;
-    let h = (seen >= 2).then(|| {
-        let ln10 = std::f64::consts::LN_10;
-        let d =
-            a[1] - a[2] / (T * T) + a[3] / (T * ln10) - 2.0 * a[4] / (T * T * T) + 2.0 * a[5] * T;
-        R * T * T * ln10 * d / 1000.0
-    });
-    Some((lk, h))
+    (seen > 0).then_some((a, seen))
 }
 
-/// `2 H+ + CO3-2` → {H+: 2, CO3-2: 1}, preserving first-term order.
+/// log K and ΔH (kJ/mol) of an analytic expression at 25 °C.
+fn at_25(a: &[f64; 6]) -> (f64, f64) {
+    let lk = a[0] + a[1] * T + a[2] / T + a[3] * T.log10() + a[4] / (T * T) + a[5] * T * T;
+    let ln10 = std::f64::consts::LN_10;
+    let d = a[1] - a[2] / (T * T) + a[3] / (T * ln10) - 2.0 * a[4] / (T * T * T) + 2.0 * a[5] * T;
+    (lk, R * T * T * ln10 * d / 1000.0)
+}
+
 fn parse_terms(side: &str) -> Vec<(String, f64)> {
     let mut out: Vec<(String, f64)> = Vec::new();
     let padded = format!(" {} ", side.trim());
@@ -442,6 +457,8 @@ pub struct Attempt {
 pub enum GasStatus {
     Native,
     Imported,
+    /// The route's own gas with the temperature curve of a donor.
+    Curve,
     Refused,
 }
 
@@ -579,7 +596,56 @@ fn bench_gases() -> BTreeSet<String> {
     out
 }
 
+/// `gas = its own molecule in water` by a donor: the molecule and the curve.
+fn molecular_curve(donor: &RawDb, gas: &str) -> Option<(String, [f64; 6])> {
+    let phase = donor.phases.get(gas)?;
+    let molecule = phase.formula.clone();
+    let alone = BTreeMap::from([(molecule.clone(), 1.0)]);
+    let curve = phase.curve?;
+    if phase.reaction == alone {
+        return Some((molecule, curve));
+    }
+    let formed = donor.species.get(&molecule)?;
+    let back = formed.curve?;
+    let mut sum = phase.reaction.clone();
+    for (species, c) in &formed.reaction {
+        *sum.entry(species.clone()).or_default() += c;
+    }
+    sum.retain(|_, c| c.abs() > 1e-9);
+    (sum == alone).then(|| (molecule, std::array::from_fn(|i| curve[i] + back[i])))
+}
+
+/// The donor whose curve replaces the route's constant heat for `gas`.
+fn curve_donor(route: &str, target: &RawDb, gas: &str) -> Option<Attempt> {
+    if !MEASURED_CURVES.contains(&gas) || target.phases.get(gas)?.curve.is_some() {
+        return None;
+    }
+    donors()
+        .iter()
+        .filter(|(name, _)| *name != route)
+        .find_map(|(name, donor)| {
+            let (molecule, _) = molecular_curve(donor, gas)?;
+            target.species.contains_key(&molecule).then(|| Attempt {
+                donor: name.to_string(),
+                refusal: None,
+                links: vec![Link {
+                    species: molecule,
+                    log_k_delta: None,
+                    delta_h_delta_kj: None,
+                }],
+            })
+        })
+}
+
 fn decide(route: &str, target: &RawDb, gas: &str) -> CoverageRow {
+    if let Some(attempt) = curve_donor(route, target, gas) {
+        return CoverageRow {
+            gas: gas.to_string(),
+            route: route.to_string(),
+            status: GasStatus::Curve,
+            attempts: vec![attempt],
+        };
+    }
     if target.phases.contains_key(gas) {
         return CoverageRow {
             gas: gas.to_string(),
@@ -641,11 +707,23 @@ pub fn reconcile(route: &str, base: &[u8]) -> Vec<u8> {
     let mut block = String::new();
     for gas in candidates(&[&target]) {
         let row = decide(route, &target, &gas);
-        if row.status != GasStatus::Imported {
+        if !matches!(row.status, GasStatus::Imported | GasStatus::Curve) {
             continue;
         }
         let donor = &row.attempts.last().unwrap().donor;
         let (_, d) = donors().iter().find(|(n, _)| n == donor).unwrap();
+        if row.status == GasStatus::Curve {
+            if let Some((molecule, curve)) = molecular_curve(d, &gas) {
+                let (log_k, heat) = at_25(&curve);
+                let numbers = curve.map(|a| a.to_string()).join(" ");
+                block.push_str(&format!(
+                    "# {gas}: curve of vendored USGS {donor}.dat, by gas_phases::reconcile\n\
+                     {gas}\n    {molecule} = {molecule}\n    log_k {log_k:.4}\n    \
+                     delta_h {heat:.3} kJ\n    -analytic {numbers}\n"
+                ));
+            }
+            continue;
+        }
         block.push_str(&format!(
             "# {gas}: imported verbatim from vendored USGS {donor}.dat by gas_phases::reconcile\n"
         ));
@@ -710,6 +788,9 @@ pub fn markdown_table(rows: &[CoverageRow]) -> String {
                 GasStatus::Native => "native".to_string(),
                 GasStatus::Imported => {
                     format!("**imported** from {}", row.attempts.last().unwrap().donor)
+                }
+                GasStatus::Curve => {
+                    format!("native, curve from {}", row.attempts.last().unwrap().donor)
                 }
                 GasStatus::Refused => {
                     let parts: Vec<String> = row

@@ -2019,8 +2019,8 @@ mod tests {
     /// at -20.63, dissolved at -39.7), under the bench's own name for it.
     #[test]
     fn a_gas_is_priced_under_the_name_the_bench_gives_it() {
-        // minteq.v4 writes 0 where the tables have 3.0 for H2S(g) = H+ + HS-.
-        for (db, off) in [("wateq4f", 0.1), ("minteq.v4", 3.5)] {
+        // Both have the gas by its measured curve, 18.9 at 25 C.
+        for (db, off) in [("wateq4f", 0.3), ("minteq.v4", 0.3)] {
             let gas = species_enthalpy("hydrogen_sulfide", Phase::Gas, db).expect("priced");
             let water = aqueous_enthalpy("H2S", db).or_else(|| aqueous_enthalpy("H2S(aq)", db));
             let leaving = gas - water.expect("dissolved");

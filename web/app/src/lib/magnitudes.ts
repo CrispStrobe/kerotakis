@@ -130,7 +130,7 @@ export interface StirRun {
 }
 
 export interface GasTestRun {
-  test: "pop" | "glowing_splint" | "limewater" | "damp_litmus" | string;
+  test: "pop" | "glowing_splint" | "limewater" | "damp_litmus" | "damp_blue_litmus" | string;
   positive: boolean;
   notes: string;
 }

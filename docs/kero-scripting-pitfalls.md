@@ -41,7 +41,9 @@ recording a gap.
 ## 3. Tests, readouts and verbs that are easy to misuse
 
 - `test v litmus` is the **damp red litmus test for alkaline gas** (ammonia).
-  It is not a general "dip litmus" verb and returns negative for CO2. To show
+  `test v blue_litmus` holds damp blue paper there and shows acid gases (SO2,
+  HCl, vinegar vapour, much CO2) and chlorine, which bleaches it. Neither
+  dips the paper into the liquid. To show
   an acidic solution turning blue litmus red, add the litmus to the vessel
   and use `look`/`measure v ph`; to model gas delivery into a separate vessel,
   record the missing gas-transfer device explicitly.

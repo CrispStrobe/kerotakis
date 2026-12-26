@@ -25,8 +25,10 @@ export const GAS_TEST_LABEL: Readonly<Record<string, string>> = {
   splint: "glowing splint test",
   glowing_splint: "glowing splint test",
   limewater: "limewater test",
-  litmus: "damp litmus test",
-  damp_litmus: "damp litmus test",
+  litmus: "damp red litmus test",
+  damp_litmus: "damp red litmus test",
+  blue_litmus: "damp blue litmus test",
+  damp_blue_litmus: "damp blue litmus test",
 };
 
 /**

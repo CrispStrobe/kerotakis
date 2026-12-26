@@ -109,7 +109,7 @@ pub fn hides_solid_deposit(vessel: &Vessel, species: &str) -> bool {
     is_paper(vessel) && matches!(species, "CuSO4" | "Fe2(SO4)3")
 }
 
-fn spot_role(reagent: &str, vessel: &Vessel) -> &'static str {
+fn spot_role(reagent: &str, ph: Option<f64>) -> &'static str {
     let lower = reagent.to_lowercase();
     if lower.contains("vinegar")
         || lower.contains("acetic")
@@ -158,12 +158,7 @@ fn spot_role(reagent: &str, vessel: &Vessel) -> &'static str {
         || lower.contains("anthocyanin")
     {
         "indicator"
-    } else if let Some(ph) = vessel
-        .solution
-        .as_ref()
-        .map(|s| s.ph)
-        .filter(|ph| ph.is_finite())
-    {
+    } else if let Some(ph) = ph {
         if ph <= 5.0 {
             "acid"
         } else if ph >= 8.5 {
@@ -176,7 +171,7 @@ fn spot_role(reagent: &str, vessel: &Vessel) -> &'static str {
     }
 }
 
-fn dye_key(key: &str) -> bool {
+pub(crate) fn dye_key(key: &str) -> bool {
     matches!(
         key,
         "indigo_carmine" | "betanin" | "anthocyanin" | "litmus" | "curcumin"
@@ -201,8 +196,10 @@ fn record_spot(
     reagent: &str,
     recipe_id: Option<(&str, u32)>,
     species_key: Option<&str>,
+    poured_ph: Option<f64>,
 ) {
-    let role = spot_role(reagent, vessel);
+    // A poured liquid has its own pH; a dose has the one it gives the paper.
+    let role = spot_role(reagent, poured_ph.or_else(|| solved_ph(vessel)));
     let mut dyes = Vec::new();
     if role == "ink" {
         if let Some((id, version)) = recipe_id {
@@ -226,11 +223,7 @@ fn record_spot(
         }
     }
     let index = vessel.paper_state.spots.len() + 1;
-    let ph = vessel
-        .solution
-        .as_ref()
-        .map(|solution| solution.ph)
-        .filter(|ph| ph.is_finite());
+    let ph = solved_ph(vessel);
     vessel.paper_state.spots.push(PaperSpot {
         index,
         reagent: reagent.to_string(),
@@ -238,6 +231,14 @@ fn record_spot(
         dyes,
         ph,
     });
+}
+
+fn solved_ph(vessel: &Vessel) -> Option<f64> {
+    vessel
+        .solution
+        .as_ref()
+        .map(|solution| solution.ph)
+        .filter(|ph| ph.is_finite())
 }
 
 fn source_has(vessel: Option<&Vessel>, predicate: impl Fn(&str) -> bool) -> bool {
@@ -275,7 +276,7 @@ pub fn after_step(vessels: &mut [Vessel], op: &Operator, before: &[(VesselId, Ve
                     && species.0 != "oxygen"
                 {
                     let key = species.0.clone();
-                    record_spot(v, &key, None, Some(&key));
+                    record_spot(v, &key, None, Some(&key), None);
                 }
             }
         }
@@ -283,7 +284,7 @@ pub fn after_step(vessels: &mut [Vessel], op: &Operator, before: &[(VesselId, Ve
             if let Some(v) = vessels.iter_mut().find(|v| v.id == *vessel) {
                 if is_paper(v) && !matches!(solute.0.as_str(), "water" | "H2O") {
                     let key = solute.0.clone();
-                    record_spot(v, &key, None, Some(&key));
+                    record_spot(v, &key, None, Some(&key), None);
                 }
             }
         }
@@ -302,7 +303,7 @@ pub fn after_step(vessels: &mut [Vessel], op: &Operator, before: &[(VesselId, Ve
                         material.clone()
                     };
                     if !label.to_lowercase().contains("water") {
-                        record_spot(v, &label, Some((recipe_id, *recipe_version)), None);
+                        record_spot(v, &label, Some((recipe_id, *recipe_version)), None, None);
                     }
                 }
             }
@@ -318,14 +319,12 @@ pub fn after_step(vessels: &mut [Vessel], op: &Operator, before: &[(VesselId, Ve
                 "hexacyanoferrate solution"
             } else if source_has(source, |k| k.starts_with("Cu")) {
                 "copper sulfate solution"
-            } else if source_has(source, |k| k.to_lowercase().contains("acid")) {
-                "acidic solution"
             } else {
                 "decanted solution"
             };
             if let Some(v) = vessels.iter_mut().find(|v| v.id == *to) {
                 if is_paper(v) {
-                    record_spot(v, source_label, None, None);
+                    record_spot(v, source_label, None, None, source.and_then(solved_ph));
                 }
             }
         }
@@ -668,11 +667,7 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
     let litmus_dye = moles(vessel, "litmus") > 1e-9;
     let anthocyanin_dye =
         moles(vessel, "anthocyanin") + moles(vessel, crate::anthocyanin_sulfite::ADDUCT) > 1e-9;
-    let paper_ph = vessel
-        .solution
-        .as_ref()
-        .map(|solution| solution.ph)
-        .filter(|ph| ph.is_finite());
+    let paper_ph = solved_ph(vessel);
     if label != "paper_towel" {
         if litmus_dye {
             if let Some(ph) = paper_ph {
@@ -768,6 +763,35 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
                     ));
                 }
             }
+        }
+    }
+
+    // Paper soaked in any other indicator shows the word its table row has.
+    if let Some(ph) = paper_ph {
+        for indicator in crate::indicator::INDICATORS {
+            if indicator.key == "litmus" || moles(vessel, indicator.key) <= 1e-9 {
+                continue;
+            }
+            let (Some(colour), Some(data)) = (
+                indicator.form_word(ph),
+                crate::species::lookup_key(indicator.key),
+            ) else {
+                continue;
+            };
+            out.push(Phrase::new(
+                "look.indicator-paper",
+                "the damp paper is {colour} with {name}",
+                vec![
+                    (
+                        "colour".to_string(),
+                        crate::phrase::Slot::term("appearance", colour),
+                    ),
+                    (
+                        "name".to_string(),
+                        crate::phrase::Slot::term("species", data.name),
+                    ),
+                ],
+            ));
         }
     }
 

@@ -1058,8 +1058,8 @@ pub(super) fn partition(vessel: &Vessel) -> Option<Problem> {
                 .find(|(_, species)| *species == p.species.0)
             {
                 // A gas explicitly added to an external boundary is a
-                // finite dose passing through the liquid. Pure CO2 sets SI
-                // 0 while it is available; whatever remains then vents.
+                // finite dose passing through the liquid. It sets the
+                // pressure of its bubbles while it is available; whatever remains then vents.
                 match external_gases
                     .iter_mut()
                     .find(|exchange| exchange.phase == *phase)
@@ -1361,8 +1361,13 @@ pub(super) fn partition(vessel: &Vessel) -> Option<Problem> {
         // Explicit finite doses are admitted by the reviewed gas capability,
         // not by atmospheric abundance. Each is capped by supplied moles;
         // no persistent reservoir is created for an absent atmospheric gas.
+        // A dose goes through the liquid as bubbles.
         for exchange in &external_gases {
-            phases.push((exchange.phase.clone(), exchange.initial_moles, 0.0));
+            phases.push((
+                exchange.phase.clone(),
+                exchange.initial_moles,
+                effervescence_log_partial_pressure(vessel),
+            ));
         }
         // Reservoir boundaries do not own a gas inventory. An open vessel
         // sees room-air partial pressures; an inert nitrogen sweep drives
@@ -1370,7 +1375,7 @@ pub(super) fn partition(vessel: &Vessel) -> Option<Problem> {
         let target = match vessel.headspace {
             // A zero-time dose (titration increment) has no time for
             // diffusive exchange with room air: only gas above the bubble
-            // threshold (SI = log10 of total pressure in atm) leaves.
+            // threshold (`effervescence_log_partial_pressure`) leaves.
             // See `Vessel::zero_time_dose`.
             Headspace::Open if vessel.zero_time_dose => {
                 Some(effervescence_log_partial_pressure(vessel))

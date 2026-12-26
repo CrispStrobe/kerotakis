@@ -735,6 +735,20 @@ pub fn vessel_solvent_activity(vessel: &Vessel) -> crate::states::SolventActivit
     solvent_activity_of(vessel, speciated, unspeciated)
 }
 
+/// The activity of the water in a vessel with all that is dissolved in it. It
+/// is asked for with every pose of a solution, so it stays clear of the
+/// boiling point, which works out what the steam carries off.
+pub(crate) fn vessel_water_activity(vessel: &Vessel) -> f64 {
+    let (speciated, unspeciated) = dissolved_particles(vessel);
+    let activity =
+        solvent_activity_of(vessel, speciated, unspeciated).water_activity(speciated + unspeciated);
+    if activity.is_finite() {
+        activity.clamp(0.0, 1.0)
+    } else {
+        1.0
+    }
+}
+
 /// [`vessel_solvent_activity`] for a caller that has already counted the
 /// particles — the whole of the hot path has, and counting them twice per
 /// step to ask two questions about the same solution is the kind of waste
@@ -887,7 +901,7 @@ pub(super) fn dissolved_particles(vessel: &Vessel) -> (f64, f64) {
     (speciated, unspeciated)
 }
 
-fn water_saturation_kpa(t_k: f64) -> Option<f64> {
+pub(crate) fn water_saturation_kpa(t_k: f64) -> Option<f64> {
     crate::states::solvent_row()?
         .saturation_pressure_kpa(Kelvin(t_k).to_celsius())
         .ok()

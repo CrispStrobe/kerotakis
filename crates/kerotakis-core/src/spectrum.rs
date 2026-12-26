@@ -62,6 +62,17 @@ pub struct Rgb {
     pub b: u8,
 }
 
+impl From<Rgb> for crate::species::Colour {
+    fn from(rgb: Rgb) -> Self {
+        Self {
+            r: rgb.r,
+            g: rgb.g,
+            b: rgb.b,
+            strength: 0.0,
+        }
+    }
+}
+
 /// Piecewise-Gaussian lobe: σ differs either side of the peak.
 fn lobe(x: f64, mu: f64, sigma_low: f64, sigma_high: f64) -> f64 {
     let sigma = if x < mu { sigma_low } else { sigma_high };

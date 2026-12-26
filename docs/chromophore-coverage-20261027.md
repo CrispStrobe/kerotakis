@@ -14,7 +14,7 @@ The refusal is the spectrophotometer's half of the shared instrument coverage di
 (`instrument_coverage::InstrumentCoverage`: supported / missing parameters / outside
 method); `instrument_coverage::disclosure_of` enumerates every instrument's status.
 
-Counts: missing_absorptivity 79, outside_method 144, parameterised 7, parameterised_ph 5, unclassified 44.
+Counts: missing_absorptivity 79, outside_method 144, parameterised 6, parameterised_ph 6, unclassified 44.
 
 | class | species | curated appearance |
 |---|---|---|
@@ -246,10 +246,10 @@ Counts: missing_absorptivity 79, outside_method 144, parameterised 7, parameteri
 | parameterised | I2 | dark violet crystals |
 | parameterised | MnO4- | intense purple |
 | parameterised | betanin | dark red powder |
-| parameterised | curcumin | bright yellow powder |
 | parameterised | indigo_carmine | dark blue powder |
 | parameterised_ph | anthocyanin | purple |
 | parameterised_ph | bromothymol_blue | — |
+| parameterised_ph | curcumin | bright yellow powder |
 | parameterised_ph | litmus | purple |
 | parameterised_ph | methyl_orange | — |
 | parameterised_ph | phenolphthalein | — |
