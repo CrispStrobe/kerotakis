@@ -94,6 +94,7 @@ export function profileFor(geometry: Pick<Glassware, "inner">): GlassProfile {
   let profile = cache.get(geometry.inner);
   if (!profile) {
     profile = glassProfile(geometry);
+    if (cache.size >= 64) cache.delete(cache.keys().next().value!);
     cache.set(geometry.inner, profile);
   }
   return profile;

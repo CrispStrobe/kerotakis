@@ -264,16 +264,7 @@ try {
   assert.equal(await page.evaluate(`window.moved`), false, "reduced motion still moved the liquid or the glass");
   console.log("Fluid rendering: reduced motion shows the result and moves nothing");
 
-  // Drive the real starter, including the last automatic clock tick. That
-  // tick observes drainage well before the first crest has reached the rim.
-  // Both renderers must still have the original impulse when it arrives.
-  await page.cdp.send("Emulation.setEmulatedMedia", { features: [] }, page.sessionId);
-  await freshBench();
-  await requirePage(`document.querySelector('[data-starter="toothpaste"]:enabled')`, "starter unavailable");
-  await page.evaluate(`(() => {
-    const select = document.querySelector(".starters select");
-    select.value = "pair";
-    select.dispatchEvent(new Event("change", { bubbles: true }));
+  const watchFirstDrain = `
     const watch = new MutationObserver(() => {
       const heads = [...document.querySelectorAll("[data-foam-overflow-l]")];
       if (heads.length !== 2) return;
@@ -285,6 +276,19 @@ try {
       }
     });
     watch.observe(document.body, { childList: true, subtree: true, attributeFilter: ["data-foam-overflow-l"] });
+  `;
+
+  // Drive the real starter, including the last automatic clock tick. That
+  // tick observes drainage well before the first crest has reached the rim.
+  // Both renderers must still have the original impulse when it arrives.
+  await page.cdp.send("Emulation.setEmulatedMedia", { features: [] }, page.sessionId);
+  await freshBench();
+  await requirePage(`document.querySelector('[data-starter="toothpaste"]:enabled')`, "starter unavailable");
+  await page.evaluate(`(() => {
+    const select = document.querySelector(".starters select");
+    select.value = "pair";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    ${watchFirstDrain}
     document.querySelector('[data-starter="toothpaste"]').click();
   })()`);
   await requirePage("window.drained", "both flasks must overflow and start to drain", 30000);
@@ -364,6 +368,44 @@ try {
     }
   }
   console.log("Fluid rendering: both glasses and their readings fit phone, tablet and desktop benches");
+  // Both shapes are real command arguments. The restored engine and
+  // both renderers must agree without the editor being mounted.
+  await freshBench();
+  await requirePage(`document.querySelector('[data-starter="toothpaste"]:enabled')`, "starter unavailable");
+  await page.evaluate(`(() => {
+    const select = document.querySelector(".starters select");
+    select.value = "custom_pair";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  })()`);
+  for (const [index, mouth] of [16, 32].entries()) {
+    await requirePage(`document.querySelector('[data-flask-index="${index}"]')`, "flask selector missing");
+    await page.evaluate(`document.querySelector('[data-flask-index="${index}"]').click()`);
+    await requirePage(`document.querySelector('[data-dimension="mouth"]')`, "flask controls missing");
+    await page.evaluate(`(() => {
+      for (const [name, value] of Object.entries({mouth:${mouth}, neck:35, shoulder:50})) {
+        const input = document.querySelector('[data-dimension="' + name + '"]');
+        input.value = String(value);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    })()`);
+  }
+  await page.evaluate(`(() => {
+    ${watchFirstDrain}
+    document.querySelector('[data-starter="toothpaste"]').click();
+  })()`);
+  await requirePage("window.drained", "both adjustable flasks must overflow and drain", 30000);
+  const adjusted = await readFlasks();
+  assert.deepEqual(adjusted.map(r => r.bore), [16, 32]);
+  assert(adjusted[0].head > adjusted[1].head && adjusted[0].speed > adjusted[1].speed, JSON.stringify(adjusted));
+  assert(Math.abs(adjusted[0].spill - adjusted[1].spill) < 1e-6);
+  await page.goto(`${origin}/app/`);
+  await requirePage(`document.querySelectorAll('[data-foam-overflow-l]').length === 2`,
+    "custom profiles were lost on reload", 60000);
+  const restored = await readFlasks();
+  assert.deepEqual(restored.map(r => r.bore), [16, 32]);
+  assert.deepEqual(restored.map(r => r.head), adjusted.map(r => r.head));
+  console.log("Fluid rendering: custom shapes survive engine restore with equal capacity");
+
 } finally {
   await page?.close();
   server.close();

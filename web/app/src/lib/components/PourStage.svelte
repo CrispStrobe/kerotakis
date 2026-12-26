@@ -6,7 +6,7 @@
    * same `PourRun` and the same clock, so nothing here has to tell them.
    */
   import { onMount } from "svelte";
-  import { KINDS } from "../glassware";
+  import { glassFor } from "../glassware";
   import { liquidOpacity } from "../fx/liquidMix";
   import type { PourRun } from "../fx/liquidMotion";
   import { CARRY_MS, fallMs, pourRoute, stream } from "../fx/pourMotion";
@@ -34,7 +34,7 @@
       const gone = setTimeout(onover);
       return () => clearTimeout(gone);
     }
-    const target = KINDS[targetKind] ?? KINDS.beaker!;
+    const target = glassFor(targetKind);
     const surface = holder.closest(".work-surface");
     let raf = 0;
     let lifted = false;

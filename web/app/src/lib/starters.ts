@@ -1,4 +1,5 @@
 import raw from "./starters.json";
+import { customFlaskKind } from "./glassware";
 
 /** One-tap openings for an empty bench. `expect` is what the engine test
  * (`crates/kerotakis-phreeqc/tests/suggestions.rs`) holds each one to. */
@@ -26,7 +27,24 @@ export function startersFor(shelf: readonly { key: string }[]): Starter[] {
 /** All starter portions fit these three vessels. A pair receives each
  * dose before the shared clock advances, including the final catalyst. */
 export const STARTER_GLASSES = ["beaker", "flask", "wide_flask"] as const;
-export type StarterGlass = typeof STARTER_GLASSES[number] | "pair";
+export type StarterPreset = typeof STARTER_GLASSES[number] | "pair";
+export type StarterChoice = StarterPreset | "custom" | "custom_pair";
+export type FlaskDimensions = { mouth: number; neck: number; shoulder: number };
+export type StarterGlass = StarterPreset | { kinds: readonly [string] | readonly [string, string] };
+
+/** Snapshot both profiles before the first async command. Preview and replay
+ * use these same labels, even if a slider changes while a dose is pending. */
+export function starterGlass(choice: StarterChoice, a: FlaskDimensions, b: FlaskDimensions): StarterGlass {
+  const kind = (f: FlaskDimensions) => customFlaskKind(f.mouth, f.neck, f.shoulder);
+  if (choice === "custom_pair") return { kinds: [kind(a), kind(b)] };
+  if (choice === "custom") return { kinds: [kind(a)] };
+  return choice;
+}
+
+export function starterKinds(glass: StarterGlass): readonly string[] {
+  if (typeof glass !== "string") return glass.kinds;
+  return glass === "pair" ? ["flask", "wide_flask"] : [glass];
+}
 
 export function starterDoses(starter: Starter, ids: readonly number[]): string[][] {
   return starter.lines.map(line => {

@@ -276,17 +276,46 @@ pub fn wall_heat_capacity(label: &str) -> f64 {
     }
 }
 
+/// Adjustable flasks use one canonical token in a command and its snapshot.
+/// Dimensions are whole millimetres: inside bore, straight neck, shoulder.
+/// Every allowed value has two ASCII digits. Reject signs, padding and
+/// partial or extra fields instead of guessing at a different vessel.
+pub(crate) fn flask_dimensions(kind: &str) -> Option<[f64; 3]> {
+    let mut fields = kind.strip_prefix("flask_")?.split('_');
+    let mut next = |range: std::ops::RangeInclusive<u8>| {
+        let field = fields.next()?;
+        if field.len() != 2 || !field.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        let value = field.parse::<u8>().ok()?;
+        range.contains(&value).then_some(f64::from(value))
+    };
+    let dimensions = [next(12..=42)?, next(10..=45)?, next(10..=60)?];
+    fields.next().is_none().then_some(dimensions)
+}
+
+/// Preserve the original label on the vessel for the scene and replay.
+/// Family-level properties use the same defaults as a stock flask.
+pub(crate) fn glassware_family(kind: &str) -> &str {
+    if flask_dimensions(kind).is_some() {
+        "flask"
+    } else {
+        kind
+    }
+}
+
 /// Keep command and save-file identifiers out of the default English text.
 pub(crate) fn glassware_name(kind: &str) -> &str {
-    match kind {
+    match glassware_family(kind) {
         "wide_flask" => "wide-neck flask",
-        _ => kind,
+        family => family,
     }
 }
 
 /// The Beer–Lambert path for a vessel label; unknown labels read as the
 /// classic beaker rather than guessing.
 pub fn path_cm_for(label: &str) -> f64 {
+    let label = glassware_family(label);
     VESSEL_KINDS
         .iter()
         .find(|(k, _)| *k == label)

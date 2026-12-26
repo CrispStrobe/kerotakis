@@ -1,7 +1,7 @@
 <script lang="ts">
   import { typesetFormula } from "../formula";
   import type { SceneVessel } from "../host/EngineHost";
-  import { KINDS, vesselName, solidBed, settledSolidVolume as solidVolume, fillHeight, graduationTicks, electrodeLayout } from "../glassware";
+  import { glassFor, vesselName, solidBed, settledSolidVolume as solidVolume, fillHeight, graduationTicks, electrodeLayout } from "../glassware";
   import { footingY } from "../benchFooting";
   import LiquidFx from "./LiquidFx.svelte";
   import type { PourRun, Waterline } from "../fx/liquidMotion";
@@ -345,7 +345,7 @@
     }
   }
 
-  const geom = $derived(KINDS[vessel.label] ?? KINDS.beaker!);
+  const geom = $derived(glassFor(vessel.label));
   /** GUI-114: where this stack touches the bench top. Bare glass stands on
    * its own base; a hotplate, stirrer, bath or burner stands on the bench
    * and carries the glass, so the contact moves down to the appliance. */

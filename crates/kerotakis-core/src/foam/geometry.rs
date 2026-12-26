@@ -35,6 +35,34 @@ fn segment_volume(pair: &[[f64; 2]]) -> f64 {
     (bottom - top) * section(a, b)
 }
 
+/// The same fixed-capacity construction as the bench. Work in millimetres
+/// here. From the bottom up the glass has a 3 mm heel, a cylindrical body,
+/// a tapered shoulder and a straight neck. Integrating their cross sections
+/// gives a quadratic in body diameter, so no rescaling changes the bore.
+fn custom_flask(label: &str) -> Option<Glass> {
+    let [mouth, neck, shoulder] = crate::vessel::flask_dimensions(label)?;
+    let height = 125.0;
+    let capacity_ml = 250.0;
+    let heel = 3.0;
+    let foot = 0.84;
+    let straight = height - neck - shoulder - heel;
+    let a = straight + (heel * section(foot, 1.0) + shoulder) / 3.0;
+    let b = shoulder * mouth / 3.0;
+    let c = (neck + shoulder / 3.0) * mouth * mouth - 4000.0 * capacity_ml / std::f64::consts::PI;
+    let body = ((b * b - 4.0 * a * c).sqrt() - b) / (2.0 * a);
+    Some(Glass {
+        capacity_ml,
+        height_cm: height / 10.0,
+        profile: vec![
+            [height, foot * body],
+            [height - heel, body],
+            [neck + shoulder, body],
+            [neck, mouth],
+            [0.0, mouth],
+        ],
+    })
+}
+
 impl Glass {
     fn level_cm(&self, liters: f64) -> f64 {
         let fraction = liters * 1000.0 / self.capacity_ml;
@@ -78,7 +106,11 @@ pub(crate) fn project(vessel: &Vessel, liquid_l: f64) -> (f64, f64) {
     if foam_l <= 0.0 {
         return (0.0, 0.0);
     }
-    let glass = GLASSES.get(&vessel.label).unwrap_or(&GLASSES["beaker"]);
+    let custom = custom_flask(&vessel.label);
+    let glass = custom
+        .as_ref()
+        .or_else(|| GLASSES.get(&vessel.label))
+        .unwrap_or(&GLASSES["beaker"]);
     let height = (glass.level_cm(liquid_l + foam_l) - glass.level_cm(liquid_l)).max(0.0);
     let overflow = if vessel.uses_atmospheric_reservoir() && vessel.closure == MouthClosure::Open {
         // A liquid already above the rim must not be reported as extra foam.
@@ -93,6 +125,41 @@ pub(crate) fn project(vessel: &Vessel, liquid_l: f64) -> (f64, f64) {
 mod tests {
     use super::*;
     use crate::vessel::VesselId;
+
+    #[test]
+    fn custom_flasks_keep_their_capacity_and_bore_at_all_corners() {
+        for mouth in [12, 42] {
+            for neck in [10, 45] {
+                for shoulder in [10, 60] {
+                    let kind = format!("flask_{mouth}_{neck}_{shoulder}");
+                    let glass = custom_flask(&kind).unwrap();
+                    let integral: f64 = glass.profile.windows(2).map(segment_volume).sum();
+                    let ml = integral * std::f64::consts::PI / 12_000.0;
+                    assert!((ml - 250.0).abs() < 1e-10, "{kind}: {ml}");
+                    assert!(glass.profile.windows(2).all(|p| segment_volume(p) > 0.0));
+                    let area = std::f64::consts::PI * f64::from(mouth).powi(2) / 4.0;
+                    let top = glass.level_cm(0.249);
+                    assert!((12.5 - top - 100.0 / area).abs() < 1e-10, "{kind}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn saved_custom_flask_keeps_its_label_and_foam_projection() {
+        let kind = "flask_18_30_45";
+        let mut vessel = Vessel::new(VesselId(0), kind);
+        vessel.foam.volume_liters = 0.005;
+        let json = serde_json::to_string(&vessel).unwrap();
+        let restored: Vessel = serde_json::from_str(&json).unwrap();
+        assert_eq!(restored.label, kind);
+        assert!(restored.geometry.thin_glass);
+        let (height, overflow) = project(&restored, 0.248);
+        let expected = 200.0 / (std::f64::consts::PI * 9.0 * 9.0);
+        assert!((height - expected).abs() < 1e-10);
+        assert!((overflow - 0.003).abs() < 1e-12);
+        assert_eq!(crate::vessel::path_cm_for(kind), 3.5);
+    }
 
     #[test]
     fn invert_the_volume_of_a_cone_from_both_ends() {
