@@ -3461,18 +3461,16 @@ listed for one experiment.
 - [ ] **Indicators and damp paper** (12). One route from the solved pH, or the pH
       of the film on paper, to every indicator's colour. Sulfite on anthocyanin
       is done (`anthocyanin_sulfite`); damp paper in a gas is done since 2026-12-26
-      (`damp_paper`). Open there: nitrogen dioxide and sulfur trioxide react with the water in
-      the paper and are refused. Done when the acid they make in it is worked out. Red litmus keeps a
+      (`damp_paper`). Open there: the rate at which less than 1e-4 atm of nitrogen dioxide
+      reacts with the water in the paper; it is refused. Done with a rate from a source. Red litmus keeps a
       floor of 0.1 % ammonia (`gas_tests::NH3_TRACE_FLOOR`) that nobody measured; the paper's own
       water is alkaline from a few millionths on. Needs a measured sensitivity of litmus paper in
       ammonia, then the floor, a lesson and audit cases 462 and 463 follow it. Still to read: Brouillard and El Hage
       Chahine 1980 itself, for its constant and the competing hydration.
-- [ ] **Bubbles hold water vapour too, second part.** What a gas has to reach before it bubbles is
-      the room's pressure less the vapour of the water since 2026-12-26
-      (`gas_boundary::pressure_beside_vapour_atm`). The vapour itself does not leave yet: at 45 C a
-      mole of gas takes 0.1 mol of water and 4 kJ along, at 82 C a whole mole and 41 kJ.
-      Done when both are taken from the vessel for every gas that bubbles through water, and
-      a vessel that gives off gas near the boil cools as much as the balance says.
+- [ ] **Bubbles hold water vapour too, third part.** Bubbles take their vapour and its heat along
+      since 2026-12-26 (`gas_boundary::carry_vapour`). Left: the vapour of other liquids in the
+      vessel, ethanol above all, stays behind, and an open beaker left standing does not dry
+      up. Done when every volatile liquid leaves with the gas by its own share.
 - [ ] **Gas pressure and suck-back** (8). Steam now condenses in a cooling closed vessel.
 - [ ] **Beaker rims, second part.** Foam now has the 0.33 L that a 250 mL beaker holds
       to its rim (ISO 3819). The dome of water still stands on the 250 mL mark, because

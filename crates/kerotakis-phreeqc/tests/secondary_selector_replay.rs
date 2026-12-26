@@ -47,6 +47,7 @@ fn assert_known_ledger_closed(expected: &Vessel, actual: &Vessel, events: &[Even
     let mut after_input = ConservedLedger::from_vessel(expected);
     // Signed crossings are the only external matter in this zero-time or
     // acid-add step. Contained gas stays in the actual vessel ledger.
+    let water = SpeciesId::new("water");
     for event in events {
         let (vessel, species, n, sign) = match event {
             Event::GasEvolved {
@@ -59,6 +60,7 @@ fn assert_known_ledger_closed(expected: &Vessel, actual: &Vessel, events: &[Even
                 species,
                 moles,
             } => (vessel, species, moles.0, 1.0),
+            Event::VapourCarried { vessel, moles } => (vessel, &water, moles.0, -1.0),
             _ => continue,
         };
         assert_eq!(
@@ -129,6 +131,12 @@ fn strong_acid_carbonate_and_near_floor_stocks_repeat_from_generated_cache() {
         if bicarbonate == 0.02 {
             assert!(first_co2 > 0.015, "preserve the original fizz assertion");
         }
+        // The bubbles took vapour along after the solve: what is dissolved
+        // settles once in the water that is left. From then on nothing moves.
+        let fizzed = fresh.vessels[0].clone();
+        step(&mut fresh, &mut native, Operator::Wait { seconds: 0.0 });
+        let settled = fresh.vessels[0].solution.as_ref().unwrap().ph;
+        assert!((fizzed.solution.as_ref().unwrap().ph - settled).abs() < 1e-4);
         let before_repeat = fresh.vessels[0].clone();
         let zero = step(&mut fresh, &mut native, Operator::Wait { seconds: 0.0 });
         assert!(
@@ -163,7 +171,7 @@ fn strong_acid_carbonate_and_near_floor_stocks_repeat_from_generated_cache() {
             "same-stock generated cache must answer every native question"
         );
         assert!((cached_co2 - first_co2).abs() <= 1e-10);
-        let a = before_repeat.solution.as_ref().unwrap();
+        let a = fizzed.solution.as_ref().unwrap();
         let b = replayed.vessels[0].solution.as_ref().unwrap();
         assert!((a.ph - b.ph).abs() <= 1e-10);
         assert!((a.ionic_strength - b.ionic_strength).abs() <= 1e-10);
