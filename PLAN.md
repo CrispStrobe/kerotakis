@@ -3300,9 +3300,14 @@ is removed, each stays out of the other's area and merges small and often.
 
 - **`claude/hydrates-*`:** boiling, heat capacity and heats of solutions, solubility and
   crystallising, volumes, melts and freezing. Next there, in this order:
-  1. [ ] **Melts of two hydrates nearer to the measured ones, and the hydrates that still
-        do not melt**, below ("The strong melts of hydrates"). A melt with a second salt
-        melts since 2026-12-26.
+  1. [ ] **Melts of two hydrates nearer to the measured ones** (taken 2026-12-26), below
+        ("The strong melts of hydrates"): the adsorption model of Stokes and Robinson, where
+        the ions share the places for water, in place of one stiffness for each salt.
+        Judged by the eight mixtures in `tests/mixed_melts.rs` and by some that nobody
+        looked at before.
+  1b. [ ] **The hydrates that still do not melt**, the same section: those with a measured
+        heat of melting first (disodium phosphate's neighbour trisodium phosphate, ammonium
+        alum), then the ones that want a source.
   2. [x] **The dihydrate of table salt and the lowest point of a mixture** (2026-12-25), below
         ("Lowest freezing points, third part").
 - **Everything else:** strong mixtures and traces in them (`feat/strong-*`), metals in
@@ -3463,12 +3468,11 @@ listed for one experiment.
       manganese(II) rate's dependence on hydroxide is an assumption between pH 1 and 7. In
       acid, thiosulfate gives sulfate and tetrathionate in unknown shares, so it is named
       and not taken. Done when each has a source.
-- [ ] **Faster checks, second part.** Since 2026-12-25 the tests run at optimisation level
-      1 on CI and in the gate, cancelled runs no longer hold the queue, and the preflight
-      and its verdict are one job. Left: every run waits twice for a runner, once for the
-      classifier and once for the work (17 to 58 minutes each on 2026-12-25). Done: the
-      work starts without waiting for the classifier, and a documentation change still
-      builds nothing.
+- [x] **Faster checks, second part** (2026-12-26). Every run waited twice for a runner, once
+      for a classifier that ran 12 seconds (5 to 58 minutes of waiting) and once for the
+      work. Now each job asks for itself as its first step
+      (`.github/actions/what-to-test`). A documentation change still builds nothing, and
+      the label `ci:none` takes one runner and no longer four.
 - [ ] **The browser snapshot is not in the Kaggle gate.** #1012 moved one last digit in
       `tools/golden/gui003-dom-five.json` and main went red. Done when the gate compares it,
       or a merge checks the lesson golden for changes first.
