@@ -280,6 +280,18 @@ fn litmus_negative_without_nh3() {
     );
 }
 
+/// A trace of ammonia is named, and no change of colour is promised.
+#[test]
+fn litmus_does_not_claim_a_trace_of_nh3() {
+    let mut bench = Bench::new();
+    seal(&mut bench, 500.0);
+    add(&mut bench, "NH3", 1e-6);
+    let events = test_gas(&mut bench, GasTest::DampLitmus);
+    let notes = gas_tested_notes(&events);
+    assert!(!gas_tested_positive(&events), "{notes}");
+    assert!(notes.contains("millionths"), "{notes}");
+}
+
 // ── Open vessel refusal ──────────────────────────────────────────
 
 #[test]

@@ -407,35 +407,39 @@ pub fn effective_ph(vessel: &Vessel) -> Option<f64> {
     {
         return Some(ph);
     }
-    if only_dyes_in_water(vessel) {
-        return Some(NEUTRAL_PH);
-    }
     matches!(
         crate::solve::solvent_state(vessel),
         crate::solve::SolventState::Boiling
     )
     .then_some(vessel.last_settled_ph)
     .flatten()
+    .or_else(|| only_dyes_in_water(vessel).then_some(NEUTRAL_PH))
 }
 
 const NEUTRAL_PH: f64 = 7.0;
 
 /// The solver gives no pH for water with a dye whose ions it does not know,
-/// such as the mixture in an ink. As long as nothing else is dissolved, the
-/// other dyes show the colour they have in water.
+/// such as the mixture in an ink. As long as nothing else is there, the
+/// other dyes show the colour they have in water. A laboratory indicator
+/// alone is not such a case: there a missing pH has not been worked out.
 fn only_dyes_in_water(vessel: &Vessel) -> bool {
     let mut dyed = false;
     let mut watery = false;
     for portion in &vessel.contents {
-        if portion.moles.0 <= 0.0 || !matches!(portion.phase, Phase::Aqueous | Phase::Liquid) {
+        let key = portion.species.0.as_str();
+        let air = portion.phase == Phase::Gas && matches!(key, "N2" | "O2");
+        if portion.moles.0 <= 0.0 || air {
             continue;
         }
-        let key = portion.species.0.as_str();
+        // A solid may yet dissolve, and most gases would change the pH.
+        if !matches!(portion.phase, Phase::Aqueous | Phase::Liquid) {
+            return false;
+        }
         if matches!(key, "water" | "H2O") {
             watery = true;
-        } else if crate::paper::dye_key(key) || crate::indicator::is_ph_dependent(key) {
+        } else if crate::paper::dye_key(key) {
             dyed = true;
-        } else {
+        } else if !crate::indicator::is_ph_dependent(key) {
             return false;
         }
     }

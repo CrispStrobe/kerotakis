@@ -33,6 +33,13 @@ salt mends that for chlorides but not for nitrates. And compare with mixtures th
 looked at before: the three used on the way looked fine by a kind measure, and of five fresh
 ones only two held.
 
+**What the merge of the damp paper turned up.** An indicator in water whose pH had not been worked
+out was shown at pH 7; only an ink, dye and water and nothing else, is now. A trace of liquid
+ammonia gave the vapour of a pool of it; a vapour now holds no more than there is. The balance in
+the paper would turn red litmus blue at 50 millionths of an atmosphere of ammonia. It leaves out
+the alkali that the dye takes up, and no measured limit was found, so the floor of 0.1 % stands as
+before, as a convention.
+
 **Damp test paper has a pH of its own.** The litmus test knew ammonia and nothing else: over
 vinegar or sulfur dioxide it had nothing to say. Now the water in the paper takes up every gas that
 reaches it, from a bubbling vessel, a headspace or the vapour over a solution, and a charge balance

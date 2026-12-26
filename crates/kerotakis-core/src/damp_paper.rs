@@ -17,7 +17,8 @@
 //! up no more than diffuses to it through still air in [`HELD_S`] seconds.
 //!
 //! Activities are concentrations here, the paper is at 25 °C, and the alkali or
-//! acid the dye itself needs is not counted.
+//! acid the dye itself needs is not counted. For alkaline gases a floor in
+//! [`crate::gas_tests`] stands in for it.
 
 use crate::constants::GAS_CONSTANT;
 use crate::gas_boundary::ROOM_AIR_CO2;
@@ -172,6 +173,9 @@ const STILL_AIR_M: f64 = 5e-3;
 const DIFFUSIVITY_M2_PER_S: f64 = 1.5e-5;
 /// How long the paper is held there, s.
 const HELD_S: f64 = 30.0;
+/// Air over the liquid in an open glass, L. Only bounds what a trace of
+/// liquid can give off.
+const OPEN_GLASS_L: f64 = 0.25;
 
 /// `exp(-dG/RT)` at `t`, from the reaction's values at 25 °C.
 fn constant(reaction: Formation, t: f64) -> f64 {
@@ -221,8 +225,26 @@ impl TestGas {
         }
     }
 
-    /// Its pressure (atm) over the vessel's own liquid.
+    /// Its pressure (atm) over the vessel's own liquid, which gives off no
+    /// more than there is of it.
     fn over_liquid(&self, vessel: &Vessel) -> f64 {
+        let there: f64 = vessel
+            .contents
+            .iter()
+            .filter(|p| p.phase != Phase::Solid && self.keys.contains(&p.species.0.as_str()))
+            .map(|p| p.moles.0)
+            .sum();
+        let space = vessel.headspace_volume().map_or(OPEN_GLASS_L, |v| v.0);
+        let all_of_it = there * crate::volatility::R_LITRE_ATM * vessel.temperature.0 / space;
+        self.at_equilibrium(vessel).min(match self.water {
+            // It is there as its ions.
+            In::StrongAcid { .. } => f64::INFINITY,
+            _ => all_of_it,
+        })
+    }
+
+    /// The pressure (atm) that a plentiful liquid like the vessel's keeps up.
+    fn at_equilibrium(&self, vessel: &Vessel) -> f64 {
         let volume = vessel.solvent_volume().0;
         let condensed = |key: &str| -> f64 {
             vessel
@@ -393,6 +415,34 @@ mod tests {
 
     fn gas(name: &str) -> &'static TestGas {
         GASES.iter().find(|g| g.name == name).unwrap()
+    }
+
+    /// A trace of liquid is not a pool of it.
+    #[test]
+    fn a_vapour_holds_no_more_than_there_is() {
+        let mut vessel = Vessel::new(crate::vessel::VesselId(0), "beaker");
+        vessel.headspace = Headspace::Sealed {
+            volume: crate::units::Liters(0.5),
+        };
+        let ammonia = gas("NH₃");
+        let mut over = |moles: f64| {
+            vessel.contents.clear();
+            vessel.deposit(
+                SpeciesId::new("NH3"),
+                crate::units::Moles(moles),
+                Phase::Liquid,
+            );
+            (
+                ammonia.over_liquid(&vessel),
+                ammonia.at_equilibrium(&vessel),
+            )
+        };
+        assert!(over(1e-20).0 < 1e-15);
+        // A millionth of a mole in half a litre: n R T / V.
+        assert!((over(1e-6).0 - 4.89e-5).abs() < 1e-7);
+        // A pool keeps up its own vapour pressure.
+        let (atm, equilibrium) = over(1.0);
+        assert!(atm == equilibrium && atm > 0.5);
     }
 
     /// The table must give back what other sources measured.
