@@ -884,7 +884,7 @@ pub(super) fn dissolved_particles(vessel: &Vessel) -> (f64, f64) {
     (speciated, unspeciated)
 }
 
-fn water_saturation_kpa(t_k: f64) -> Option<f64> {
+pub(crate) fn water_saturation_kpa(t_k: f64) -> Option<f64> {
     crate::states::solvent_row()?
         .saturation_pressure_kpa(Kelvin(t_k).to_celsius())
         .ok()

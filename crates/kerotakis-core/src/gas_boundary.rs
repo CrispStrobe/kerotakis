@@ -60,6 +60,36 @@ pub struct EvolvedGas {
     pub seconds: f64,
 }
 
+/// What is left of a pressure for the gases over water, atm: the vapour of the
+/// water takes its share (3 % of an atmosphere at 25 °C, 9 % at 45 °C, half at
+/// 82 °C). Tables of gases in water at "1 atm total pressure" mean this. At
+/// the boil the steam carries the gas off, which `steam` works out; from 1 K
+/// below it, as near as a boiling point is known, 3 % are left here.
+///
+/// `raised_k` is how far dissolved matter raises the boiling point: the water
+/// has the vapour that pure water has so much colder. Far below the boil that
+/// is little; at the boil it is all that is left for a gas.
+pub fn pressure_beside_vapour_atm(pressure_pa: f64, t_k: f64, raised_k: f64) -> f64 {
+    let pa_per_atm = crate::dryness::ATMOSPHERE_KPA * 1000.0;
+    let total = if pressure_pa.is_finite() && pressure_pa > 0.0 {
+        pressure_pa / pa_per_atm
+    } else {
+        1.0
+    };
+    let vapour = crate::solve::water_saturation_kpa(t_k - raised_k.max(0.0))
+        .map_or(0.0, |kpa| kpa * 1000.0 / pa_per_atm);
+    (total - vapour).max(0.03 * total)
+}
+
+/// What a dissolved gas has to reach before it forms bubbles, atm. A bubble
+/// holds the vapour of its water too ([`pressure_beside_vapour_atm`]).
+pub fn bubble_pressure_atm(vessel: &Vessel) -> f64 {
+    let raised = crate::solve::vessel_transitions(vessel)
+        .0
+        .boiling_elevation();
+    pressure_beside_vapour_atm(vessel.pressure.0, vessel.temperature.0, raised)
+}
+
 /// Who owns a gas that a route made in an open vessel.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OpenOwner {
@@ -350,6 +380,50 @@ mod tests {
         for g in ["O2", "H2", "N2", "NH2Cl"] {
             assert_eq!(open_owner(g), OpenOwner::Escapes, "{g}");
         }
+    }
+
+    #[test]
+    fn a_gas_shares_its_bubbles_with_the_vapour_of_the_water() {
+        // Hydrogen sulfide in water at 760 mm in all, g per 100 g of water:
+        // Winkler 1906, 1912, in Seidell 1919. With 760 mm of the gas alone it
+        // would be 0.25 at 40 C, 0.18 at 60 C.
+        for (celsius, grams) in [
+            (20.0, 0.380),
+            (25.0, 0.334),
+            (30.0, 0.295),
+            (40.0, 0.233),
+            (50.0, 0.186),
+            (60.0, 0.146),
+        ] {
+            let mut v = beaker(100.0);
+            v.temperature = Kelvin(273.15 + celsius);
+            let kg = v.moles_of(&SpeciesId::new("water")).0 * 0.018_015;
+            let mut events = Vec::new();
+            release(
+                &mut v,
+                SpeciesId::new("hydrogen_sulfide"),
+                Moles(0.05),
+                &mut events,
+            );
+            let held = v.moles_of(&SpeciesId::new("H2S(aq)")).0 * 34.08 / kg / 10.0;
+            assert!(
+                (held / grams - 1.0).abs() < 0.12,
+                "{celsius} C: {held} for {grams}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_vapour_of_boiling_water_leaves_next_to_nothing_for_a_gas() {
+        let share = |celsius: f64| pressure_beside_vapour_atm(101_325.0, 273.15 + celsius, 0.0);
+        assert!((share(25.0) - 0.9687).abs() < 0.001, "{}", share(25.0));
+        assert!((share(81.7) - 0.5).abs() < 0.02, "{}", share(81.7));
+        assert!((share(100.0) - 0.03).abs() < 1e-9 && share(99.0) > 0.03);
+        // On a mountain, at half the pressure, it comes earlier.
+        assert!(pressure_beside_vapour_atm(50_662.5, 273.15 + 81.7, 0.0) < 0.016);
+        // Salt that raises the boiling point by 2 K leaves 7 % at 100 C.
+        let salted = pressure_beside_vapour_atm(101_325.0, 373.15, 2.0);
+        assert!((salted - 0.07).abs() < 0.005, "{salted}");
     }
 
     #[test]

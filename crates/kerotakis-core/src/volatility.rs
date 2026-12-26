@@ -560,8 +560,8 @@ pub fn gas_of_dissolved(key: &str) -> &str {
 ///
 /// * a gas in [`OPEN_BOUNDARY_UPTAKE`] with a reviewed Henry coefficient,
 ///   over liquid, dissolves up to its bubble threshold — the amount the
-///   liquid holds at one atmosphere of that gas, `H(T) · V_liq · 1 atm`,
-///   less what is already dissolved — because below that threshold no
+///   liquid holds under bubbles of that gas, `H(T) · V_liq · p`
+///   ([`crate::gas_boundary::bubble_pressure_atm`]), less what is already dissolved — because below that threshold no
 ///   bubble can form. Only the excess escapes; with no liquid water, all
 ///   of it escapes;
 /// * chlorine goes to the chlorine-water pool ([`crate::chlorine`]), CO₂
@@ -575,6 +575,43 @@ pub fn gas_of_dissolved(key: &str) -> &str {
 /// and pressure-controlled vessels are untouched: their boundary already
 /// owns the gas.
 pub fn settle_open_vessel_gas(vessel: &mut Vessel, made: &[(SpeciesId, f64)]) -> Vec<Event> {
+    settle_with(vessel, made, |_, _| 0.0)
+}
+
+/// [`settle_open_vessel_gas`] for a gas led into the liquid. A metal or a base
+/// there takes it out of each bubble, so more goes in than plain water holds.
+/// How much, the aqueous solver knows: it gets what all other matter could bind
+/// at most, two moles for one, and lets what is left bubble off.
+pub fn settle_open_vessel_dose(vessel: &mut Vessel, made: &[(SpeciesId, f64)]) -> Vec<Event> {
+    settle_with(vessel, made, |vessel, gas| {
+        if !BUBBLES_FROM_THE_SOLVER.contains(&gas) {
+            return 0.0;
+        }
+        let own = dissolved_key(gas).1;
+        let others: f64 = vessel
+            .contents
+            .iter()
+            .filter(|p| {
+                p.phase != Phase::Gas
+                    && p.species.0 != "water"
+                    && p.species.0 != own
+                    && p.moles.0 > 0.0
+            })
+            .map(|p| p.moles.0)
+            .sum();
+        2.0 * others
+    })
+}
+
+/// Gases the aqueous solver lets out of an open vessel above their threshold.
+/// Sulfur dioxide is not one: no dataset row takes it back out of the liquid.
+const BUBBLES_FROM_THE_SOLVER: [&str; 1] = ["hydrogen_sulfide"];
+
+fn settle_with(
+    vessel: &mut Vessel,
+    made: &[(SpeciesId, f64)],
+    bound: impl Fn(&Vessel, &str) -> f64,
+) -> Vec<Event> {
     let mut events = Vec::new();
     if !matches!(vessel.headspace, crate::vessel::Headspace::Open) {
         return events;
@@ -594,6 +631,7 @@ pub fn settle_open_vessel_gas(vessel: &mut Vessel, made: &[(SpeciesId, f64)]) ->
         .iter()
         .any(|p| p.species.0 == "water" && p.phase == Phase::Liquid && p.moles.0 > 0.0);
     let v_liq = vessel.solvent_volume().0;
+    let bubble_atm = crate::gas_boundary::bubble_pressure_atm(vessel);
     for (species, moles) in merged {
         // One boundary (`gas_boundary`): the gas, not the rate law that
         // made it, decides where it goes.
@@ -647,13 +685,20 @@ pub fn settle_open_vessel_gas(vessel: &mut Vessel, made: &[(SpeciesId, f64)]) ->
                     .filter(|p| p.species == aqueous && p.phase == Phase::Aqueous)
                     .map(|p| p.moles.0)
                     .sum();
-                dissolve = (h * v_liq - dissolved).clamp(0.0, parcel);
+                dissolve = (h * v_liq * bubble_atm + bound(vessel, &species.0) - dissolved)
+                    .clamp(0.0, parcel);
             }
         }
         let taken = vessel.withdraw_phase(&species, Moles(parcel), Phase::Gas).0;
         let dissolve = dissolve.min(taken);
         if dissolve > 0.0 {
             vessel.deposit(aqueous, Moles(dissolve), Phase::Aqueous);
+            // A gas warms the water it dissolves in, by the slope of its own
+            // solubility with temperature.
+            if let Some(coeff) = henry_lookup(formula) {
+                vessel.excess_enthalpy_j +=
+                    dissolve * coeff.c_kelvin * crate::constants::GAS_CONSTANT;
+            }
         }
         let escaped = taken - dissolve;
         if escaped > 0.0 {
@@ -816,7 +861,9 @@ mod tests {
     fn h6_only_the_excess_over_the_threshold_escapes() {
         let mut v = open_water_beaker();
         let litres = v.solvent_volume().0;
-        let capacity = henry_at_t(henry_lookup("SO2").unwrap(), v.temperature.0).value * litres;
+        let capacity = henry_at_t(henry_lookup("SO2").unwrap(), v.temperature.0).value
+            * litres
+            * crate::gas_boundary::bubble_pressure_atm(&v);
         let made = capacity + 0.05;
         v.deposit(SpeciesId::new("SO2"), Moles(made), Phase::Gas);
         let events = settle_open_vessel_gas(&mut v, &[(SpeciesId::new("SO2"), made)]);
@@ -894,7 +941,9 @@ mod tests {
         // Far above the threshold only the excess escapes, as the gas key.
         let mut v = open_water_beaker();
         let litres = v.solvent_volume().0;
-        let capacity = henry_at_t(henry_lookup("H2S").unwrap(), v.temperature.0).value * litres;
+        let capacity = henry_at_t(henry_lookup("H2S").unwrap(), v.temperature.0).value
+            * litres
+            * crate::gas_boundary::bubble_pressure_atm(&v);
         v.deposit(
             SpeciesId::new("hydrogen_sulfide"),
             Moles(3.0 * capacity),

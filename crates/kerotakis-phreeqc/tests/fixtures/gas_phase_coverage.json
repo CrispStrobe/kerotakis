@@ -367,14 +367,34 @@
   {
     "gas": "H2S(g)",
     "route": "wateq4f",
-    "status": "native",
-    "attempts": []
+    "status": "curve",
+    "attempts": [
+      {
+        "donor": "phreeqc",
+        "refusal": null,
+        "links": [
+          {
+            "species": "H2S"
+          }
+        ]
+      }
+    ]
   },
   {
     "gas": "H2S(g)",
     "route": "minteq.v4",
-    "status": "native",
-    "attempts": []
+    "status": "curve",
+    "attempts": [
+      {
+        "donor": "phreeqc",
+        "refusal": null,
+        "links": [
+          {
+            "species": "H2S"
+          }
+        ]
+      }
+    ]
   },
   {
     "gas": "H2S(g)",
@@ -1109,8 +1129,18 @@
   {
     "gas": "N2(g)",
     "route": "wateq4f",
-    "status": "native",
-    "attempts": []
+    "status": "curve",
+    "attempts": [
+      {
+        "donor": "phreeqc",
+        "refusal": null,
+        "links": [
+          {
+            "species": "N2"
+          }
+        ]
+      }
+    ]
   },
   {
     "gas": "N2(g)",

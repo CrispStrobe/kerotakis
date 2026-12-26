@@ -15,6 +15,21 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ---
 
+## 2026-12-26
+
+**A bubble holds water vapour too.** A gas began to bubble once its own pressure reached that of
+the room, and warm water kept too much of it: a tenth at 45 C, twice as much at 82 C. The
+threshold is now the room's pressure less the vapour of the water, one rule for every gas that
+bubbles off, for doses and for the oxygen that air gives to water. Measured amounts of hydrogen
+sulfide between 20 and 60 C (Winkler) and of the oxygen of air between 5 and 25 C are met.
+Hydrogen sulfide and nitrogen got the temperature curves of phreeqc.dat where a dataset had only
+one constant heat for them; at 60 C that heat was 15 % off (`gas_phases::MEASURED_CURVES`).
+
+**A gas led into a solution reaches what binds it.** Water first took what it could hold and the
+rest left, before a metal or a base saw it: soda lye was half neutralised by twice the hydrogen
+sulfide it needs. Now the solver gets as much as the other matter could bind and lets the
+remainder bubble off. A gas that dissolves also warms the water, by the slope of its solubility.
+
 ## 2026-12-25
 
 **Hydrogen sulfide leaves water with time.** Acid on weak sulfide used to send all its gas

@@ -81,7 +81,9 @@ fn every_cell_is_native_imported_or_a_typed_refusal() {
     for row in gas_phases::coverage() {
         match row.status {
             GasStatus::Native => assert!(row.attempts.is_empty()),
-            GasStatus::Imported => assert!(row.attempts.last().unwrap().refusal.is_none()),
+            GasStatus::Imported | GasStatus::Curve => {
+                assert!(row.attempts.last().unwrap().refusal.is_none())
+            }
             GasStatus::Refused => assert!(row.attempts.iter().all(|a| a.refusal.is_some())),
         }
     }
@@ -104,11 +106,53 @@ fn routed_indexes_agree_with_the_table() {
         {
             assert_eq!(
                 idx.has_phase(&row.gas),
-                row.status == GasStatus::Imported,
+                row.status != GasStatus::Refused,
                 "{} on {route}",
                 row.gas
             );
         }
+    }
+}
+
+/// Cubic centimetres of gas (0 C, 760 mm) that one of water takes up under
+/// 760 mm of the gas: Winkler, in Seidell 1919.
+#[test]
+fn a_gas_with_a_curve_meets_its_measured_solubility_in_warm_water() {
+    let log_k = |numbers: &str, t: f64| {
+        let a: Vec<f64> = numbers
+            .split_whitespace()
+            .map_while(|n| n.parse().ok())
+            .collect();
+        let at = |i: usize| a.get(i).copied().unwrap_or(0.0);
+        at(0) + at(1) * t + at(2) / t + at(3) * t.log10() + at(4) / (t * t) + at(5) * t * t
+    };
+    let text = String::from_utf8_lossy(kerotakis_phreeqc::databases::wateq4f()).into_owned();
+    let curve = |gas: &str| {
+        let row = &text[text.rfind(&format!("\n{gas}\n")).expect("row")..];
+        let line = row.split("-analytic ").nth(1).expect("curve");
+        line.lines().next().unwrap().to_string()
+    };
+    for (celsius, measured) in [
+        (0.0, 4.621),
+        (10.0, 3.362),
+        (20.0, 2.554),
+        (40.0, 1.642),
+        (60.0, 1.176),
+        (80.0, 0.906),
+    ] {
+        let t = 273.15 + celsius;
+        let held = 22.414 * 10f64.powf(log_k(&curve("H2S(g)"), t));
+        assert!(
+            (held / measured - 1.0).abs() < 0.06,
+            "{celsius} C: {held} for {measured}"
+        );
+    }
+    for (celsius, measured) in [(50.0, 0.0109), (60.0, 0.0102), (80.0, 0.0096)] {
+        let held = 22.414 * 10f64.powf(log_k(&curve("N2(g)"), 273.15 + celsius));
+        assert!(
+            (held / measured - 1.0).abs() < 0.08,
+            "{celsius} C: {held} for {measured}"
+        );
     }
 }
 

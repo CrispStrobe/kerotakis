@@ -2856,3 +2856,50 @@ add v1 HCl 0.05mol
 add v1 Na2S 0.02mol
 """
 amount = [{ species = "H2S(aq)", min = 0.0065, max = 0.0105 }, { species = "Na2S", min = 0.0, max = 1e-6 }]
+
+[[case]]
+id = "warm-water-holds-less-hydrogen-sulfide"
+status = "holds"
+why = "Water at 50 C under hydrogen sulfide at 760 mm in all holds 0.186 g per 100 g (Winkler 1906, 1912, in Seidell 1919): 0.0055 mol in 100 mL. The vapour of the water takes 12 % of each bubble. 10.4 kJ take 100 g of water from 25 to 50 C."
+script = """
+add v1 water 100mL
+heat v1 10.4kJ
+add v1 hydrogen_sulfide 0.02mol
+"""
+celsius = { min = 48.0, max = 52.0 }
+amount = [{ species = "H2S(aq)", min = 0.0049, max = 0.0060 }]
+
+[[case]]
+id = "lye-takes-up-all-the-hydrogen-sulfide-it-can-bind"
+status = "holds"
+why = "H2S(g) + OH- = HS- + H2O gives off 52.7 kJ/mol (NBS tables 1982: -20.63, -229.99, -17.6, -285.83). 0.02 mol of lye binds as much, though 100 mL of water alone hold 0.01 mol; about 0.008 mol more dissolves (19 kJ/mol). 1.2 kJ warm 425 J/K by 2.8 K, from the 27.1 C of the fresh lye. pH = 7.0 + log(0.2 x 0.73 / 0.083) = 7.2."
+script = """
+add v1 water 100mL
+add v1 NaOH 0.02mol
+add v1 hydrogen_sulfide 0.05mol
+"""
+ph = { min = 6.9, max = 7.4 }
+celsius = { min = 29.2, max = 30.6 }
+amount = [{ species = "HS-", min = 0.0195, max = 0.0205 }]
+
+[[case]]
+id = "copper-is-gone-before-hydrogen-sulfide-leaves"
+status = "holds"
+why = "Copper(II) sulfide has a solubility product near 1e-36: 5 mL of 1 mol/L copper sulfate takes 0.005 mol out of 0.02 mol of gas led in, ten times what the water holds."
+script = """
+add v1 water 5mL
+add v1 CuSO4 0.005mol
+add v1 hydrogen_sulfide 0.02mol
+"""
+amount = [{ species = "CuS", min = 0.00495, max = 0.00505 }]
+
+[[case]]
+id = "gas-that-only-passes-through-salt-water-leaves-it-as-warm"
+status = "holds"
+why = "Only the 0.008 to 0.009 mol that stays dissolved gives heat, 19.07 kJ/mol (NBS tables 1982): 0.4 K over the 24.2 C of the fresh brine. What bubbles through takes none."
+script = """
+add v1 water 100mL
+add v1 NaCl 5g
+add v1 hydrogen_sulfide 0.05mol
+"""
+celsius = { min = 24.2, max = 24.8 }

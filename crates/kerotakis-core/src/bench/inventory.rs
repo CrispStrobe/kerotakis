@@ -119,7 +119,7 @@ impl Bench {
                 if arriving == Phase::Gas
                     && crate::volatility::OPEN_BOUNDARY_UPTAKE.contains(&sid.0.as_str())
                 {
-                    events.extend(crate::volatility::settle_open_vessel_gas(
+                    events.extend(crate::volatility::settle_open_vessel_dose(
                         v,
                         &[(sid.clone(), moles.0)],
                     ));
