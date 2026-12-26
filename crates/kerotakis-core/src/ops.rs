@@ -1790,9 +1790,10 @@ pub enum Event {
         attracted: Vec<SpeciesId>,
         remained: Vec<SpeciesId>,
     },
-    /// Water left as vapour inside the bubbles of a gas.
+    /// A liquid left as vapour inside the bubbles of a gas.
     VapourCarried {
         vessel: VesselId,
+        species: SpeciesId,
         moles: Moles,
     },
     /// Water left as vapour.
@@ -2590,10 +2591,13 @@ impl Event {
                 vessel,
                 species,
                 moles,
-            } => Some((*vessel, species.clone(), *moles)),
-            Event::VapourCarried { vessel, moles } | Event::Evaporated { vessel, moles } => {
-                Some((*vessel, SpeciesId::new("water"), *moles))
             }
+            | Event::VapourCarried {
+                vessel,
+                species,
+                moles,
+            } => Some((*vessel, species.clone(), *moles)),
+            Event::Evaporated { vessel, moles } => Some((*vessel, SpeciesId::new("water"), *moles)),
             _ => None,
         }
     }
@@ -2618,7 +2622,10 @@ impl Event {
                 ..
             } => return *volume_liters >= OBSERVABLE_FOAM_LITERS || *overflow_liters > 0.0,
             // A tenth of a gram, what a kitchen balance shows.
-            Event::VapourCarried { moles, .. } => return moles.0 >= 0.0055,
+            Event::VapourCarried { species, moles, .. } => {
+                let grams = crate::species::lookup(species).map_or(0.0, |data| data.molar_mass);
+                return moles.0 * grams >= 0.0999;
+            }
             Event::Dissolved { moles, .. }
             | Event::Precipitated { moles, .. }
             | Event::GasEvolved { moles, .. }

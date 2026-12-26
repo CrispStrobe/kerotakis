@@ -1489,7 +1489,7 @@ pub fn event_matches(event: &kerotakis_core::Event, claim: &str) -> bool {
         E::Centrifuged { .. } => ("centrifuged", None),
         E::Irradiated { .. } => ("irradiated", None),
         E::GravitySettled { .. } => ("gravity_settled", None),
-        E::VapourCarried { .. } => ("vapour_carried", None),
+        E::VapourCarried { species, .. } => ("vapour_carried", Some(species.0.as_str())),
         E::Evaporated { .. } => ("evaporated", None),
         E::Distilled { .. } => ("distilled", None),
         E::LayersFormed { .. } => ("layers_formed", None),

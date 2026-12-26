@@ -46,6 +46,7 @@
 //! All of it is a phase relabel or a departure of whole moles: atoms and
 //! charge are conserved exactly, and no heat is booked for the crossing.
 
+use crate::co_boiling::Volatile;
 use crate::ops::Event;
 use crate::species::{Phase, SpeciesId};
 use crate::units::Moles;
@@ -70,58 +71,96 @@ pub struct EvolvedGas {
 /// dissolved in it. Far below the boil that changes little; at the boil it is
 /// all that is left for a gas.
 pub fn pressure_beside_vapour_atm(pressure_pa: f64, t_k: f64, activity: f64) -> f64 {
-    let pa_per_atm = crate::dryness::ATMOSPHERE_KPA * 1000.0;
-    let total = if pressure_pa.is_finite() && pressure_pa > 0.0 {
-        pressure_pa / pa_per_atm
-    } else {
-        1.0
-    };
+    let total = pressure_atm(pressure_pa);
     let vapour = match crate::solve::water_saturation_kpa(t_k) {
-        Some(kpa) => activity * kpa * 1000.0 / pa_per_atm,
+        Some(kpa) => activity * kpa / crate::dryness::ATMOSPHERE_KPA,
         None if t_k > crate::states::WATER_BOILING_K => total,
         None => 0.0,
     };
+    beside_atm(total, vapour)
+}
+
+fn beside_atm(total: f64, vapour: f64) -> f64 {
     (total - vapour).max(0.03 * total)
 }
 
-/// What a dissolved gas has to reach before it forms bubbles, atm. A bubble
-/// holds the vapour of its water too ([`pressure_beside_vapour_atm`]).
-pub fn bubble_pressure_atm(vessel: &Vessel) -> f64 {
-    let activity = crate::solve::vessel_water_activity(vessel);
-    pressure_beside_vapour_atm(vessel.pressure.0, vessel.temperature.0, activity)
+fn pressure_atm(pressure_pa: f64) -> f64 {
+    if pressure_pa.is_finite() && pressure_pa > 0.0 {
+        pressure_pa / (crate::dryness::ATMOSPHERE_KPA * 1000.0)
+    } else {
+        1.0
+    }
 }
 
-/// Bubbles of gas leave a liquid full of its vapour. Takes that water and its
-/// heat of vaporisation out of `vessel` for `gas` mol that went through it,
-/// and returns the moles of water. `heat_kept` is the share of the step's heat
-/// that the room has not made good; `began` is the temperature (K) the step
-/// started from.
+/// Pressures (atm) that the volatile liquids hold over their mixture at `t_k`,
+/// in their order: `aᵢ Pᵢ(T)`, as where they boil ([`crate::co_boiling`]), with
+/// the steam table for water. `water` is what dissolved matter leaves of its
+/// activity.
+fn vapours_atm(liquids: &[Volatile], t_k: f64, water: f64) -> Vec<f64> {
+    crate::co_boiling::activities(liquids, t_k, water)
+        .into_iter()
+        .zip(liquids)
+        .map(|(activity, liquid)| {
+            let measured = (liquid.key == "water")
+                .then(|| crate::solve::water_saturation_kpa(t_k))
+                .flatten();
+            let pure = measured
+                .or_else(|| crate::dryness::pure_vapour_pressure_kpa(liquid.key, t_k))
+                .unwrap_or(0.0);
+            activity * pure / crate::dryness::ATMOSPHERE_KPA
+        })
+        .collect()
+}
+
+/// Whether water is the only liquid with a vapour here, or there is none.
+fn only_water(liquids: &[Volatile]) -> bool {
+    liquids.iter().all(|liquid| liquid.key == "water")
+}
+
+/// What a dissolved gas has to reach before it forms bubbles, atm. A bubble
+/// holds the vapour of the liquids too ([`pressure_beside_vapour_atm`]).
+pub fn bubble_pressure_atm(vessel: &Vessel) -> f64 {
+    let activity = crate::solve::vessel_water_activity(vessel);
+    let liquids = crate::co_boiling::volatiles(vessel);
+    let (pressure, t) = (vessel.pressure.0, vessel.temperature.0);
+    if only_water(&liquids) {
+        return pressure_beside_vapour_atm(pressure, t, activity);
+    }
+    let vapours: f64 = vapours_atm(&liquids, t, activity).iter().sum();
+    beside_atm(pressure_atm(pressure), vapours)
+}
+
+/// Bubbles of gas leave a liquid full of its vapour. Takes that vapour and its
+/// heat of vaporisation out of `vessel` for `gas` mol that went through it, and
+/// returns what went, mol of each liquid. `heat_kept` is the share of the
+/// step's heat that the room has not made good; `began` is the temperature (K)
+/// the step started from.
+///
+/// Every volatile liquid goes by its own share of the pressure, so spirit loses
+/// alcohol before water, and a layer that floats on the water goes with it. So
+/// do volatile acids and gases dissolved in the water ([`crate::steam`]), but
+/// for the gases `made` in this step; they are told as gases in `events`.
 ///
 /// Worked out bubble by bubble. What makes the gas also makes or takes the
 /// step's heat, so each bubble meets the liquid on its way from `began` to
 /// where the step ends, cooled by the bubbles before it. Near the boil that is
 /// several times less vapour than if all of them left at the end.
-pub(crate) fn carry_vapour(vessel: &mut Vessel, gas: f64, heat_kept: f64, began: f64) -> f64 {
+pub(crate) fn carry_vapour(
+    vessel: &mut Vessel,
+    gas: f64,
+    heat_kept: f64,
+    began: f64,
+    made: &[SpeciesId],
+    events: &mut Vec<Event>,
+) -> Vec<(SpeciesId, f64)> {
     const PARCELS: usize = 40;
     const FREEZING_K: f64 = 273.15;
-    let water = SpeciesId::new("water");
-    let liquid = |v: &Vessel| -> f64 {
-        v.contents
-            .iter()
-            .filter(|p| p.species == water && p.phase == Phase::Liquid)
-            .map(|p| p.moles.0)
-            .sum()
-    };
-    let from = liquid(vessel);
-    if !(gas.is_finite() && gas > 0.0) || from <= 0.0 {
-        return 0.0;
+    let mut liquids = crate::co_boiling::volatiles(vessel);
+    if !(gas.is_finite() && gas > 0.0) || liquids.is_empty() {
+        return Vec::new();
     }
-    let total = vessel.pressure.0 / (crate::dryness::ATMOSPHERE_KPA * 1000.0);
-    let total = if total.is_finite() && total > 0.0 {
-        total
-    } else {
-        1.0
-    };
+    let watery = only_water(&liquids);
+    let total = pressure_atm(vessel.pressure.0);
     let activity = crate::solve::vessel_water_activity(vessel);
     let start = vessel.temperature.0;
     let began = if began.is_finite() && began > 0.0 {
@@ -133,28 +172,96 @@ pub(crate) fn carry_vapour(vessel: &mut Vessel, gas: f64, heat_kept: f64, began:
     let share = (start - began) / (2 * PARCELS) as f64;
     let mut t = began;
     let mut capacity = vessel.heat_capacity();
-    let of_water = crate::species::lookup(&water).map_or(0.0, |data| {
-        crate::states::heat_capacity_at(data, Phase::Liquid, start)
-    });
-    let mut gone = 0.0;
+    let liquid_capacity: Vec<f64> = liquids
+        .iter()
+        .map(|liquid| {
+            crate::species::lookup_key(liquid.key).map_or(0.0, |data| {
+                crate::states::heat_capacity_at(data, Phase::Liquid, start)
+            })
+        })
+        .collect();
+    let mut gone = vec![0.0; liquids.len()];
+    let water = liquids.iter().position(|liquid| liquid.key == "water");
+    let mut solution = water.and_then(|_| crate::steam::Solution::in_bubbles(vessel, made));
+    // The water's vapour, its pressure and the temperature it left at, for
+    // what goes beside it.
+    let (mut warmth, mut pressed) = (0.0, 0.0);
     for _ in 0..PARCELS {
         t += share;
-        let beside = pressure_beside_vapour_atm(vessel.pressure.0, t, activity);
-        let parcel = gas / PARCELS as f64 * (total - beside) / beside;
-        // A liquid that is nearly gone is not dried by its last bubbles.
-        let parcel = parcel.min(0.5 * (from - gone));
-        gone += parcel;
-        if capacity > 0.0 && t > FREEZING_K {
-            let cooled = parcel * crate::solve::water_vaporisation_j(t, false) * heat_kept;
-            t = (t - cooled / capacity).max(FREEZING_K);
-            capacity -= parcel * of_water;
+        let vapours = if watery {
+            vec![total - pressure_beside_vapour_atm(vessel.pressure.0, t, activity)]
+        } else {
+            vapours_atm(&liquids, t, activity)
+        };
+        let dissolved = match (&mut solution, water) {
+            (Some(solution), Some(at)) => vapours[at] * solution.beside_vapour(t, vapours[at]),
+            _ => 0.0,
+        };
+        let sum: f64 = vapours.iter().sum::<f64>() + dissolved;
+        let beside = beside_atm(total, sum);
+        // Past the boil the vapours share what the gas leaves them.
+        let fill = if sum > 0.0 {
+            (total - beside) / sum
+        } else {
+            0.0
+        };
+        let mut heat = 0.0;
+        for (i, liquid) in liquids.iter_mut().enumerate() {
+            let parcel = gas / PARCELS as f64 * vapours[i] * fill / beside;
+            // A liquid that is nearly gone is not dried by its last bubbles.
+            let parcel = parcel.min(0.5 * liquid.moles);
+            liquid.moles -= parcel;
+            gone[i] += parcel;
+            heat += parcel
+                * if liquid.key == "water" {
+                    crate::solve::water_vaporisation_j(t, false)
+                } else {
+                    crate::co_boiling::latent_j(liquid.key)
+                };
+            capacity -= parcel * liquid_capacity[i];
+            if water == Some(i) {
+                warmth += parcel * t;
+                pressed += parcel * vapours[i];
+            }
+        }
+        // Water would freeze; other liquids and what they are mixed with go on.
+        let floor = if watery { FREEZING_K } else { 0.0 };
+        if capacity > 0.0 && t > floor {
+            t = (t - heat * heat_kept / capacity).max(floor);
         }
         t += share;
     }
-    let taken = vessel.withdraw_phase(&water, Moles(gone), Phase::Liquid).0;
+    let mut left = Vec::new();
+    for (liquid, &moles) in liquids.iter().zip(&gone) {
+        let id = SpeciesId::new(liquid.key);
+        let taken = vessel.withdraw_phase(&id, Moles(moles), Phase::Liquid).0;
+        if taken > 0.0 {
+            left.push((id, taken));
+        }
+    }
     vessel.temperature = crate::units::Kelvin(t);
+    if let (Some(solution), Some(vapour)) =
+        (solution, water.map(|at| gone[at]).filter(|w| *w > 0.0))
+    {
+        let carried = solution.carried_below_the_boil(vapour, warmth / vapour, pressed / vapour);
+        events.extend(carried.leave(vessel));
+        let capacity = vessel.heat_capacity();
+        if capacity > 0.0 {
+            let t = t - carried.heat_j * heat_kept / capacity;
+            vessel.temperature = crate::units::Kelvin(t.max(0.0));
+        }
+    }
+    if !watery {
+        // The heat the liquids gave on mixing is wanted back as they part.
+        let mixing = crate::hmix::excess_taken_from(vessel);
+        let capacity = vessel.heat_capacity();
+        if capacity > 0.0 {
+            let t = vessel.temperature.0 + mixing * heat_kept / capacity;
+            vessel.temperature = crate::units::Kelvin(t.max(0.0));
+        }
+    }
     vessel.refresh_pressure();
-    taken
+    left
 }
 
 /// The gas (mol) that bubbled out of the liquid of `vessel` in these events of
@@ -560,12 +667,139 @@ mod tests {
         ));
     }
 
+    fn water_carried(v: &mut Vessel, gas: f64, heat_kept: f64, began: f64) -> f64 {
+        let left = carried(v, gas, heat_kept, began);
+        assert!(left.len() == 1 && left[0].0 .0 == "water", "{left:?}");
+        left[0].1
+    }
+
+    fn carried(v: &mut Vessel, gas: f64, heat_kept: f64, began: f64) -> Vec<(SpeciesId, f64)> {
+        carry_vapour(v, gas, heat_kept, began, &[], &mut Vec::new())
+    }
+
+    fn mixed(liquids: &[(&str, f64)], celsius: f64) -> Vessel {
+        let mut v = beaker(1000.0);
+        v.contents.clear();
+        for (key, moles) in liquids {
+            v.deposit(SpeciesId::new(key), Moles(*moles), Phase::Liquid);
+        }
+        // Mixed long ago.
+        crate::hmix::excess_taken_from(&mut v);
+        v.temperature = Kelvin(273.15 + celsius);
+        v
+    }
+
+    #[test]
+    fn bubbles_through_alcohol_take_alcohol() {
+        // Pure ethanol holds 7.87 kPa at 25 C (Antoine constants of the NIST
+        // WebBook, Ambrose and Sprake 1970): 0.0842 mol a mole of gas.
+        let mut v = mixed(&[("ethanol", 100.0)], 25.0);
+        let left = carried(&mut v, 0.1, 1.0, 298.15);
+        assert_eq!(left.len(), 1);
+        assert_eq!(left[0].0 .0, "ethanol");
+        // The bench draws a line through two measured points, 6 % low here.
+        assert!((left[0].1 / 0.00842 - 1.0).abs() < 0.07, "{left:?}");
+        assert!(v.temperature.0 < 298.15);
+    }
+
+    #[test]
+    fn spirit_gives_the_vapour_measured_over_it() {
+        // Mole fractions of ethanol in the liquid and in its vapour:
+        // D. B. Smith, thesis, University of Aston 1975, tables A2.2, total
+        // pressures in a static cell. The first row at 25 C (0.1591, 0.5928)
+        // is left out: its activity coefficient is higher than that of the
+        // weaker spirit in the next, which cannot be.
+        let warm = [
+            (0.0892, 0.4608),
+            (0.0577, 0.3819),
+            (0.0319, 0.2738),
+            (0.0162, 0.1820),
+        ];
+        let cool = [
+            (0.1256, 0.5078),
+            (0.1052, 0.4684),
+            (0.0813, 0.4057),
+            (0.0505, 0.3144),
+            (0.0307, 0.2398),
+        ];
+        // UNIFAC holds thin spirit too active in the cold: six points too much
+        // alcohol in the vapour at 3 to 5 mol%, where two series of the thesis
+        // (0.24 and 0.35 at 0.031) lie on either side of it.
+        let mut off = Vec::new();
+        for (celsius, rows, within) in [(25.07, &cool[..], 0.065), (54.80, &warm[..], 0.03)] {
+            for &(liquid, vapour) in rows {
+                let mut v = mixed(
+                    &[
+                        ("water", 100.0 * (1.0 - liquid)),
+                        ("ethanol", 100.0 * liquid),
+                    ],
+                    celsius,
+                );
+                let began = v.temperature.0;
+                let left = carried(&mut v, 0.01, 1.0, began);
+                let sum: f64 = left.iter().map(|l| l.1).sum();
+                let ethanol = left.iter().find(|(s, _)| s.0 == "ethanol").unwrap().1;
+                off.push((celsius, liquid, vapour, ethanol / sum - vapour, within));
+            }
+        }
+        assert!(off.iter().all(|row| row.3.abs() < row.4), "{off:?}");
+    }
+
+    #[test]
+    fn every_liquid_goes_by_its_own_share() {
+        let shares = |liquids: &[(&str, f64)]| {
+            let mut v = mixed(liquids, 25.0);
+            let before = bubble_pressure_atm(&v);
+            let left = carried(&mut v, 0.01, 1.0, 298.15);
+            let of = |key: &str| left.iter().find(|(s, _)| s.0 == key).map_or(0.0, |l| l.1);
+            // What it takes and what the gas had to push against are one rule.
+            let sum: f64 = left.iter().map(|l| l.1).sum();
+            assert!((0.01 / (0.01 + sum) / before - 1.0).abs() < 1e-3);
+            (of("water"), of("ethanol"), of("toluene"))
+        };
+        // Spirit gives more alcohol than water, though it holds four times less.
+        let (water, ethanol, _) = shares(&[("water", 80.0), ("ethanol", 20.0)]);
+        assert!(ethanol > water, "{ethanol} {water}");
+        // Two layers do not dilute one another: as much water as without oil.
+        let (beside, _, toluene) = shares(&[("water", 80.0), ("toluene", 20.0)]);
+        let (alone, ..) = shares(&[("water", 80.0)]);
+        assert!((beside / alone - 1.0).abs() < 0.05, "{beside} {alone}");
+        assert!(toluene > beside);
+    }
+
+    #[test]
+    fn strong_acid_fumes_and_weak_acid_does_not() {
+        let fumes = |moles: f64| {
+            let mut v = mixed(&[("water", 55.508)], 30.0);
+            for ion in ["H+", "Cl-"] {
+                v.deposit(SpeciesId::new(ion), Moles(moles), Phase::Aqueous);
+            }
+            let (held, mut events) = (v.moles_of(&SpeciesId::new("Cl-")).0, Vec::new());
+            let began = v.temperature.0;
+            carry_vapour(&mut v, 0.1, 0.0, began, &[], &mut events);
+            let left: f64 = events
+                .iter()
+                .filter_map(Event::left_as_gas)
+                .inspect(|(_, species, _)| assert_eq!(species.0, "HCl"))
+                .map(|(.., moles)| moles.0)
+                .sum();
+            // What left as gas is what the acid lost, ion by ion.
+            for ion in ["H+", "Cl-"] {
+                let lost = held - v.moles_of(&SpeciesId::new(ion)).0;
+                assert!((lost - left).abs() < 1e-9, "{ion}: {lost} {left}");
+            }
+            left
+        };
+        assert!(fumes(7.74) > 1e-4);
+        assert_eq!(fumes(0.1), 0.0);
+    }
+
     #[test]
     fn bubbles_take_vapour_and_its_heat_along() {
         // Water at 45 °C: 9.59 kPa of vapour beside 91.7 of gas, 0.105 mol a mole.
         let mut v = beaker(1000.0);
         v.temperature = Kelvin(318.15);
-        let taken = carry_vapour(&mut v, 0.1, 1.0, 318.15);
+        let taken = water_carried(&mut v, 0.1, 1.0, 318.15);
         assert!((taken - 0.0105).abs() < 0.0002, "{taken}");
         let cooled = 318.15 - v.temperature.0;
         let by_hand = taken * 43_100.0 / v.heat_capacity();
@@ -573,7 +807,7 @@ mod tests {
         // The room makes the heat good on a long wait, never the water.
         let mut v = beaker(1000.0);
         v.temperature = Kelvin(318.15);
-        let slow = carry_vapour(&mut v, 0.1, 0.0, 318.15);
+        let slow = water_carried(&mut v, 0.1, 0.0, 318.15);
         assert!((slow - taken).abs() < 0.0002);
         assert_eq!(v.temperature.0, 318.15);
     }
@@ -582,7 +816,7 @@ mod tests {
     fn much_gas_cools_near_the_boil_and_then_takes_less() {
         let mut v = beaker(100.0);
         v.temperature = Kelvin(368.15);
-        let taken = carry_vapour(&mut v, 1.0, 1.0, 368.15);
+        let taken = water_carried(&mut v, 1.0, 1.0, 368.15);
         // At 95 °C each mole would take five; cooling holds it near one.
         assert!(taken > 0.3 && taken < 1.5, "{taken}");
         assert!(v.temperature.0 < 350.0 && v.temperature.0 > 298.15);
@@ -596,11 +830,11 @@ mod tests {
         // (57.8 kPa) it would be 1.33.
         let mut v = beaker(10_000.0);
         v.temperature = Kelvin(358.15);
-        let taken = carry_vapour(&mut v, 0.1, 1.0, 298.15);
+        let taken = water_carried(&mut v, 0.1, 1.0, 298.15);
         assert!((taken - 0.0295).abs() < 0.003, "{taken}");
         let mut v = beaker(10_000.0);
         v.temperature = Kelvin(358.15);
-        let at_the_end = carry_vapour(&mut v, 0.1, 1.0, 358.15);
+        let at_the_end = water_carried(&mut v, 0.1, 1.0, 358.15);
         assert!((at_the_end - 0.133).abs() < 0.005, "{at_the_end}");
     }
 

@@ -68,6 +68,9 @@ pub(crate) struct Boiling {
     pub boiling_k: f64,
     /// Moles of acid beside a mole of steam.
     pub beside: f64,
+    /// `d ln beside / d(1/T)`, K: from the two temperatures measured, or from
+    /// the heat it takes to drive the acid out over the water's.
+    pub steepness: f64,
 }
 
 impl Boiling {
@@ -122,6 +125,7 @@ fn tables() -> &'static Tables {
                         molality: ratio(row.liquid[i]) / WATER_MOLAR_MASS_KG_PER_MOL,
                         boiling_k: row.celsius[i] + 273.15,
                         beside: ratio(row.vapour[i]),
+                        steepness: (WATER_H_VAP - row.leaving_kj * 1000.0) / GAS_CONSTANT,
                     }
                 })
                 .collect(),
@@ -149,6 +153,7 @@ fn at_the_boil(row: &Pressures, molar_mass: f64) -> Boiling {
         molality: row.percent / molar_mass / ((100.0 - row.percent) / 1000.0),
         boiling_k: 1.0 / (inverse[0] + along * (inverse[1] - inverse[0])),
         beside: (ratio[0] + along * (ratio[1] - ratio[0])).exp(),
+        steepness: (ratio[1] - ratio[0]) / (inverse[1] - inverse[0]),
     }
 }
 
@@ -179,6 +184,15 @@ impl Acid {
         let strongest = self.points.last().map_or(f64::INFINITY, |p| p.molality);
         let within = (strongest / strength).min(1.0);
         per_square.exp() * hydrogen.max(0.0) * anion.max(0.0) * within * within
+    }
+
+    /// What is left of the acid beside its steam where the liquid is at `k`
+    /// and not at the boil, read at the same strength. Good to a fifth at room
+    /// temperature: 22 % hydrochloric acid at 30 C comes out at 1.2 mmHg where
+    /// 1.02 is tabulated.
+    pub fn colder(&self, molality: f64, k: f64) -> f64 {
+        self.read(molality, |p| p.steepness * (1.0 / k - 1.0 / p.boiling_k))
+            .exp()
     }
 
     /// The same over `molality` of an acid that stays whole.

@@ -3120,3 +3120,18 @@ inspect v1
 """
 celsius = { min = 11.5, max = 14.5 }
 absent = ["mol water away as vapour"]
+
+[[case]]
+id = "warm-spirit-loses-alcohol-with-the-bubbles"
+status = "holds"
+why = "Over 5.8 mol% ethanol at 54.8 C the vapour is 38 mol% ethanol and the pressure 24 kPa (D. B. Smith, thesis, Aston 1975, table A2.2), 0.12 mol of ethanol a mole of gas; about 0.07 at 45 C. 5 g of dry ice give 0.114 mol of gas while they cool the pot by some 7 K: near 0.011 mol of 0.306 go."
+script = """
+register lv3
+add v1 water 5mol
+add v1 ethanol 0.306mol
+heat v1 11.8kJ
+add v1 dry_ice 5g
+inspect v1
+"""
+amount = [{ species = "ethanol", min = 0.2925, max = 0.2975 }]
+text = ["ethanol left as vapour in the bubbles"]

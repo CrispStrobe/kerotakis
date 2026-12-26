@@ -740,8 +740,23 @@ pub fn vessel_solvent_activity(vessel: &Vessel) -> crate::states::SolventActivit
 /// boiling point, which works out what the steam carries off.
 pub(crate) fn vessel_water_activity(vessel: &Vessel) -> f64 {
     let (speciated, unspeciated) = dissolved_particles(vessel);
-    let activity =
-        solvent_activity_of(vessel, speciated, unspeciated).water_activity(speciated + unspeciated);
+    let model = solvent_activity_of(vessel, speciated, unspeciated);
+    let mut activity = model.water_activity(speciated + unspeciated);
+    // A solution too strong for the solver leaves no count of its particles,
+    // and Raoult's law is far off in one: there the boiling points measured
+    // over it say more. The activity changes little on the way down.
+    if matches!(model.route(), crate::states::ActivityRoute::IdealSolution) {
+        let measured = crate::electrolyte::Solutes::of(vessel).and_then(|solutes| {
+            let water = solutes.water();
+            let strength = solutes.equivalents_per_kg(water) + solutes.molecules_per_kg(water);
+            (speciated <= 0.0 || strength >= MEASURED_BOILING_FROM.1)
+                .then(|| solutes.boiling_activity(water))
+                .flatten()
+        });
+        if let Some(reading) = measured {
+            activity = reading.ln_water_activity.exp();
+        }
+    }
     if activity.is_finite() {
         activity.clamp(0.0, 1.0)
     } else {

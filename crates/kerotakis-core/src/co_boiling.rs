@@ -375,7 +375,7 @@ pub(crate) fn boil_together(vessel: &Vessel) -> bool {
 }
 
 /// Heat, J, it takes to turn a mole of the liquid into vapour.
-fn latent_j(key: &str) -> f64 {
+pub(crate) fn latent_j(key: &str) -> f64 {
     crate::dryness::heat_of_vaporisation_j(key).unwrap_or(0.0)
 }
 

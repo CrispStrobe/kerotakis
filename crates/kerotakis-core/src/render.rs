@@ -3331,23 +3331,39 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
                 ],
             ),
         },
-        Event::VapourCarried { vessel, moles } => match register.level() {
-            1 => locale.fill(
-                "event.vapour-carried.lv1",
-                "The bubbles leaving {vessel} carry some of its water away",
-                &[("vessel", &vessel.to_string())],
-            ),
-            2 => locale.fill(
-                "event.vapour-carried.lv2",
-                "{vessel}: the bubbles carried {moles} mol water away as vapour",
-                &[("vessel", &vessel.to_string()), ("moles", &locale.number(format!("{:.3}", moles.0)))],
-            ),
-            _ => locale.fill(
-                "event.vapour-carried.lv3",
-                "{vessel}: {moles} mol H2O left as vapour in the bubbles, saturated at the liquid's temperature; its heat of vaporisation came from the liquid",
-                &[("vessel", &vessel.to_string()), ("moles", &locale.number(format!("{:.6}", moles.0)))],
-            ),
-        },
+        Event::VapourCarried {
+            vessel,
+            species,
+            moles,
+        } => {
+            let vessel = vessel.to_string();
+            let name = species_name(locale, species);
+            match register.level() {
+                1 => locale.fill(
+                    "event.vapour-carried.lv1",
+                    "The bubbles leaving {vessel} carry some of its {species} away",
+                    &[("vessel", &vessel), ("species", &name)],
+                ),
+                2 => locale.fill(
+                    "event.vapour-carried.lv2",
+                    "{vessel}: the bubbles carried {moles} mol {species} away as vapour",
+                    &[
+                        ("vessel", &vessel),
+                        ("species", &name),
+                        ("moles", &locale.number(format!("{:.3}", moles.0))),
+                    ],
+                ),
+                _ => locale.fill(
+                    "event.vapour-carried.lv3",
+                    "{vessel}: {moles} mol {species} left as vapour in the bubbles, saturated at the liquid's temperature; its heat of vaporisation came from the liquid",
+                    &[
+                        ("vessel", &vessel),
+                        ("species", &name),
+                        ("moles", &locale.number(format!("{:.6}", moles.0))),
+                    ],
+                ),
+            }
+        }
         Event::Evaporated { vessel, moles } => match register.level() {
             1 => locale.fill(
                 "event.evaporated.lv1",

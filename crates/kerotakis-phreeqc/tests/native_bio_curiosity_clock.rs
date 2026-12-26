@@ -82,7 +82,6 @@ fn assert_co2_boundary(before: &Vessel, after: &Vessel, events: &[Event], absorp
     let actual = known_ledger(after);
     let mut absorbed_co2 = 0.0;
     let mut evolved_co2 = 0.0;
-    let water = SpeciesId::new("water");
     for event in events {
         let (species, moles, sign, owner) = match event {
             Event::GasAbsorbed {
@@ -95,7 +94,11 @@ fn assert_co2_boundary(before: &Vessel, after: &Vessel, events: &[Event], absorp
                 species,
                 moles,
             } => (species, moles.0, -1.0, vessel),
-            Event::VapourCarried { vessel, moles } => (&water, moles.0, -1.0, vessel),
+            Event::VapourCarried {
+                vessel,
+                species,
+                moles,
+            } => (species, moles.0, -1.0, vessel),
             _ => continue,
         };
         assert_eq!(*owner, before.id);
