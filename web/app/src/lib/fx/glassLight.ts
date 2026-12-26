@@ -6,7 +6,13 @@ import type { Glassware } from "../glassware";
  * 2 asin(b/n) − asin(b). A stripe near the fold has two visible images.
  * This is a lighting approximation using water as the reference medium.
  * No optical property is inferred for an unknown mixture. */
-const WATER = 4 / 3;
+export const FILM_INDEX = 1.333;
+const WATER = FILM_INDEX;
+
+export function filmThicknessNm(age: number): number {
+  const drained = Number.isFinite(age) ? Math.min(1, Math.max(0, age)) : 0;
+  return 480 / (1 + 3 * drained);
+}
 export const rearAngle = (b: number) => 2 * Math.asin(b / WATER) - Math.asin(b);
 const fold = Math.sqrt((4 - WATER * WATER) / 3);
 
@@ -65,7 +71,7 @@ export function glassLight(g: Glassware): GlassLight {
  * Only a faint highlight takes this colour, leaving the measured dye
  * below it. The assumed film thickness is illustrative. */
 export function filmColour(age: number, upper: boolean): string {
-  const thickness = (480 - 360 * Math.max(0, Math.min(1, age))) * (upper ? .84 : 1.12);
+  const thickness = filmThicknessNm(age) * (upper ? .84 : 1.16);
   const path = 2 * WATER * thickness * Math.sqrt(1 - (.88 / WATER) ** 2);
   const channels = [650, 530, 460].map(nm => Math.round(224 - 31 * Math.cos(2 * Math.PI * path / nm)));
   return "rgb(" + channels.join(" ") + ")";

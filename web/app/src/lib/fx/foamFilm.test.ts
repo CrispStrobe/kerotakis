@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { foamFilmPhase } from "./fxRenderer";
-import { FILM_INDEX } from "./fxShaders";
+import { FILM_INDEX } from "./glassLight";
 
 describe("foam film optics", () => {
   it("uses the same optical path at all three wavelengths as the film drains", () => {

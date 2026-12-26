@@ -249,8 +249,7 @@ try {
 
   // A fresh bench with reduced motion goes straight to the engine's answer.
   await page.cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] }, page.sessionId);
-  await page.goto(`${origin}/app/`);
-  await requirePage(`document.querySelector("form.bar input") && ${canvas()}`, "bench did not boot with reduced motion", 60000);
+  await freshBench();
   await page.evaluate(`(() => { window.moved = false; new MutationObserver(() => {
     window.moved ||= Boolean(document.querySelector('canvas[data-liquid-motion="live"], .pour-stage'));
   }).observe(document.body, { subtree: true, childList: true, attributes: true }); })()`);
@@ -409,6 +408,8 @@ try {
     document.querySelector('[data-starter="toothpaste"]').click();
   })()`);
   await requirePage("window.drained", "both adjustable flasks must overflow and drain", 30000);
+  const adjusted = await readFlasks();
+  await requirePage(`document.querySelector("form.bar input:enabled")`, "final clock tick was not persisted");
   const supportsFoam = await page.evaluate(`(() => {
     const gl = document.createElement('canvas').getContext('webgl2');
     return Boolean(gl && (gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float')));
@@ -422,7 +423,6 @@ try {
   await requirePage(`document.querySelectorAll("dialog[open] .samples tbody tr").length >= 2`,
     "both the accepted head and the first drainage tick must be recorded");
   await page.evaluate(`document.querySelector("dialog[open] .save-trace").closest("dialog").close()`);
-  const adjusted = await readFlasks();
   assert.deepEqual(adjusted.map(r => r.bore), [16, 32]);
   assert(adjusted[0].head > adjusted[1].head && adjusted[0].speed > adjusted[1].speed, JSON.stringify(adjusted));
   assert(Math.abs(adjusted[0].spill - adjusted[1].spill) < 1e-6);
@@ -432,12 +432,15 @@ try {
   const restored = await readFlasks();
   assert.deepEqual(restored.map(r => r.bore), [16, 32]);
   assert.deepEqual(restored.map(r => r.head), adjusted.map(r => r.head));
-  for (const theme of ["light", "dark"]) {
-    await page.cdp.send("Emulation.setEmulatedMedia", { features: [
-      { name: "prefers-reduced-motion", value: "reduce" },
-      { name: "prefers-color-scheme", value: theme },
-    ] }, page.sessionId);
-    await requirePage(`document.querySelectorAll('[data-visual-backend="svg"]').length === 2 &&
+  await page.cdp.send("Emulation.setEmulatedMedia", { features: [
+    { name: "prefers-reduced-motion", value: "reduce" },
+  ] }, page.sessionId);
+  await page.evaluate(`document.querySelector(".file-toggle").click()`);
+  await requirePage(`document.querySelectorAll(".theme-button").length >= 2`, "theme controls missing");
+  for (const [index, theme] of ["light", "dark"].entries()) {
+    await page.evaluate(`document.querySelectorAll(".theme-button")[${index}].click()`);
+    await requirePage(`document.documentElement.dataset.theme === "${theme}" &&
+      document.querySelectorAll('[data-visual-backend="svg"]').length === 2 &&
       [...document.querySelectorAll(".glassbtn")].every(btn => {
         const light = btn.querySelector(".window-reflection");
         const wet = btn.querySelector(".transmitted-light path");

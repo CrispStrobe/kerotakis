@@ -7,8 +7,8 @@
  * canvases. No simulation state lives here and nothing is ever read back.
  */
 
+import { FILM_INDEX, filmThicknessNm } from "./glassLight";
 import {
-  FILM_INDEX,
   FOAM_CELL_FRAGMENT,
   FOAM_DENSITY_FRAGMENT,
   FOAM_SHADE_FRAGMENT,
@@ -44,8 +44,7 @@ export type Rgb = readonly [number, number, number];
  * film. The optical thickness scale is illustrative. Reuse the foam's
  * drainage age so pausing and replaying never changes its colours. */
 export function foamFilmPhase(age: number): Rgb {
-  const drained = Number.isFinite(age) ? Math.min(1, Math.max(0, age)) : 0;
-  const thicknessNm = 480 / (1 + 3 * drained);
+  const thicknessNm = filmThicknessNm(age);
   const phaseNm = 4 * Math.PI * FILM_INDEX * thicknessNm;
   return [phaseNm / 650, phaseNm / 530, phaseNm / 460];
 }

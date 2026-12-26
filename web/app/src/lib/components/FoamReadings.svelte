@@ -86,7 +86,8 @@
     {/each}
   </div>
 {/if}
-<dialog bind:this={dialog} aria-label={t("Foam over time")} onclose={() => { active = null; csv = ""; log = []; }}>
+<dialog bind:this={dialog} aria-label={t("Foam over time")} onkeydown={(event) => event.stopPropagation()}
+  onclose={() => { active = null; csv = ""; log = []; }}>
   {#if active && glass && plot}
     <header>
       <h2>{t("Foam over time")} · v{active.id + 1}</h2>

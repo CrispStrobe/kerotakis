@@ -2048,7 +2048,9 @@
     />
     {#if session.scene}
       <FoamComparison vessels={session.scene.vessels} />
-      <FoamReadings vessels={session.scene.vessels} commands={session.commandLog} position={session.position} />
+      {#key journalGeneration}
+        <FoamReadings vessels={session.scene.vessels} commands={session.commandLog} position={session.position} />
+      {/key}
     {/if}
     {#if apparatusSpec}
       {#key `${apparatusSpec.verb}:${apparatusTarget}`}

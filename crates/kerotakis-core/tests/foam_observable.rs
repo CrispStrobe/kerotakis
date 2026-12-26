@@ -360,9 +360,9 @@ fn bulk_withdrawals_take_their_share_of_the_head_only_after_acceptance() {
             assert_eq!(scene_vessel(receiver).foam.is_some(), arrived > 0.0);
             assert!((receiver.foam.volume_liters - arrived).abs() < 1e-12);
             assert!((receiver.foam.trapped_gas_liters - arrived * gas_ratio).abs() < 1e-12);
-            let readings = events.iter().filter(|event| {
-                matches!(event, Event::FoamChanged { vessel, .. } if *vessel == to)
-            });
+            let readings = events.iter().filter(
+                |event| matches!(event, Event::FoamChanged { vessel, .. } if *vessel == to),
+            );
             assert_eq!(readings.count(), usize::from(arrived > 0.0));
         }
     }
@@ -492,7 +492,9 @@ fn a_full_receiver_sheds_the_surviving_head_and_a_veto_moves_nothing() {
     let first = bench.vessels[1].foam.clone();
     let events = bench.step(pour).unwrap();
     assert_eq!(bench.vessels[1].foam, first);
-    assert!(!events.iter().any(|e| matches!(e, Event::FoamChanged { .. })));
+    assert!(!events
+        .iter()
+        .any(|e| matches!(e, Event::FoamChanged { .. })));
 }
 
 #[test]

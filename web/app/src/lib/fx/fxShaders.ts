@@ -1,3 +1,5 @@
+import { FILM_INDEX } from "./glassLight";
+
 /**
  * Project-owned GLSL for the vessel effects. No third-party shader code.
  *
@@ -75,9 +77,6 @@ void main(){
 export const SCREEN_VERTEX = `${HEAD}
 layout(location=0) in vec2 aCorner;
 void main(){ gl_Position = vec4(aCorner, 0.0, 1.0); }`;
-
-/** Reference index of an aqueous soap film for visible light. */
-export const FILM_INDEX = 1.333;
 
 export const FOAM_SHADE_FRAGMENT = `${HEAD}${NOISE}
 uniform highp sampler2D uCell, uDensity;
