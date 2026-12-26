@@ -2,7 +2,7 @@
 #   python3 tools/registry_bulk.py
 # to regenerate data/registry/bulk-reagents-v1.json and the generated locale blocks.
 # Columns (tab separated). Empty cell = not curated.
-#  density g/mL at ~20-25 C; dtier S = secondary-quoted (CRC), E:<method> = estimate with named method, W, P = secondary-quoted (Wikipedia citing primary; K2CO3·1.5H2O SaltWiki; P the pyrosulfates), N = secondary-quoted (NIST WebBook and USCG CHRIS), B = secondary-quoted (the dibromides), I = secondary-quoted (ILO/WHO International Chemical Safety Cards)
+#  density g/mL at ~20-25 C; dtier S = secondary-quoted (CRC), E:<method> = estimate with named method, W, P = secondary-quoted (Wikipedia citing primary; K2CO3·1.5H2O SaltWiki; P the pyrosulfates), N = secondary-quoted (NIST WebBook and USCG CHRIS), B = secondary-quoted (the dibromides), I = secondary-quoted (ILO/WHO International Chemical Safety Cards), F = secondary-quoted (molar volumes in frezchem.dat of the PHREEQC distribution)
 #  cp J/(mol K) at 298.15 K and dhf kJ/mol: NBS/Wagman 1982 values as reproduced in the CRC Handbook (secondary-quoted),
 #     or value@nbs-1982 where the table itself was read.
 #     A solid with no cp is charged by Kopp's rule at runtime (estimated tier, learner note already shipped).
@@ -254,3 +254,7 @@ Mn3(PO4)2	manganese(II) phosphate	Mangan(II)-phosphat	phosphate de manganèse(II
 Mg3(PO4)2	magnesium phosphate	Magnesiumphosphat	phosphate de magnésium	Mg3(PO4)2	s	2.73	E:molar volume of cobalt(II) phosphate		-3780.7@nbs-1982					white		Mg3(PO4)2
 CaSO3·0.5H2O	calcium sulfite hemihydrate	Calciumsulfit-Hemihydrat	sulfite de calcium hémihydraté	CaSO3·0.5H2O	s	2.71	E:molar volume of gypsum less 18 mL per water		-1311.7@nbs-1982					white		Calcium_sulfite
 Ag2SO3	silver sulfite	Silbersulfit	sulfite d'argent	Ag2SO3	s	5.17	E:molar volume of silver sulfate		-490.8@nbs-1982					white		Silver_sulfite
+NaCl·2H2O	sodium chloride dihydrate (hydrohalite)	Natriumchlorid-Dihydrat (Hydrohalit)	chlorure de sodium dihydraté (hydrohalite)	NaCl·2H2O	s	1.63	F		-997.67@coldchem	273.3@coldchem			bright yellow	colourless to white crystals			
+MgCl2·8H2O	magnesium chloride octahydrate	Magnesiumchlorid-Octahydrat	chlorure de magnésium octahydraté	MgCl2·8H2O	s	1.50	F		-3100.97@coldchem	269.7@coldchem				colourless to white crystals			
+MgCl2·12H2O	magnesium chloride dodecahydrate	Magnesiumchlorid-Dodecahydrat	chlorure de magnésium dodécahydraté	MgCl2·12H2O	s	1.43	F		-4273.61@coldchem	256.7@coldchem				colourless to white crystals			
+MgSO4·11H2O	magnesium sulfate undecahydrate (meridianiite)	Magnesiumsulfat-Undecahydrat (Meridianiit)	sulfate de magnésium undécahydraté (méridianiite)	MgSO4·11H2O	s	1.54	F		-4577.35@coldchem	275.1@coldchem				colourless to white crystals			

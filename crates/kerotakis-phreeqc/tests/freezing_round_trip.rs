@@ -71,7 +71,8 @@ fn there_and_back(what: &str, amount: &str, kj: u32) -> Vessel {
 #[test]
 fn a_solution_freezes_solid_and_thaws_to_what_it_was() {
     for (what, amount, crystals) in [
-        ("NaCl", "10g", "NaCl"),
+        // Below 0.1 C table salt crystallises with two waters.
+        ("NaCl", "10g", "NaCl·2H2O"),
         ("KI", "10g", "KI"),
         ("Na2SO4", "5g", "Na2SO4·10H2O"),
         ("SrCl2", "15g", "SrCl2·6H2O"),

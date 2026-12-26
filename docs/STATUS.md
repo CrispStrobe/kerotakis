@@ -35,10 +35,14 @@ counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-
   crystals and stand liquid at −39 °C; it comes to −10 °C with half of it out.
 - A step of heating or cooling is told by its first and last temperature, no
   longer by one the vessel never had ("25 °C → 257 °C" for a melt at 58 °C).
-- Alums, iron(III) salts, barium hydroxide and Rochelle salt still say that
-  their melting is not modelled: the heat of so strong a solution was not found.
-  A melt with a second salt in it goes to the aqueous engine as before. No pH is
-  given for a melt. Values: `docs/constants-checked-20261223.md`.
+- **Potassium alum, iron(III) chloride and nitrate, and barium hydroxide** melt
+  too, at 93, 37, 47 and 78 °C. They used to get up to 450 °C hot as crystals.
+- The heat adds up however it is dosed. Baryta melt cooled in fifteen steps used
+  to end 22 °C warmer than in one, and one of the steps warmed it. Any salt that
+  takes up heat as it crystallises used to do so for nothing.
+- Rochelle salt, chrome alum and some more still say that their melting is not
+  modelled. A melt with a second salt in it goes to the aqueous engine as before.
+  No pH is given for a melt. Values: `docs/constants-checked-20261223.md`.
 
 ## Solutions in the cold (2026-12-25)
 
@@ -54,8 +58,13 @@ counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-
 - **Phenol, naphthol, vanillin, paracetamol and aniline** dissolve in lye or acid
   by their own constants; twelve more solutes have a measured share between water
   and an organic liquid.
-- Mixtures of salts, and salts without a measurement, keep the general end of
-  the model at −21.1 °C, which is named.
+- **Mixtures of sodium, potassium, calcium and magnesium chlorides and sulfates**
+  settle by one model of cold brines (`cold_brine.rs`): table salt with potassium
+  chloride stops at −23.1 °C (measured −22.9).
+- **Table salt crystallises with two waters below 0.17 °C** (measured 0.1), and those
+  crystals fall apart into dry salt and brine when it gets warmer.
+- Mixtures with other ions, and salts without a measurement, keep the general end
+  of the model at −21.1 °C, which is named.
 - Values, sources, stand-in crystals and limits:
   `docs/constants-checked-20261223.md`.
 

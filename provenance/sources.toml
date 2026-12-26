@@ -462,6 +462,28 @@ path = "data/thermo/nbs-nickel-ammines.dat"
 sha256 = "b941423d29ee08f68efb3cdf62acbb8176b85f42158d7e5dc168821fd62f9ae5"
 
 [[source]]
+id = "coldchem-database"
+name = "ColdChem.dat: activities and solubility products of cold brines"
+kind = "data"
+lane = "runtime-data"
+decision = "approved"
+licence = "LicenseRef-USGS-User-Rights-Notice"
+origin = "https://github.com/phreeqc-dev/iphreeqc"
+terms = "vendor/iphreeqc/phreeqc3-doc/NOTICE.TXT"
+copyright = "United States Geological Survey and cited database contributors"
+retrieved = "2026-12-25"
+attribution = "J. D. Toner and D. C. Catling, University of Washington, ColdChem.dat, a low-temperature aqueous thermodynamic model for the Na-K-Ca-Mg-Cl-SO4 system; furnished with PHREEQC by the United States Geological Survey"
+paths = ["data/thermo/coldchem.dat"]
+allowed_outputs = ["embedded-runtime-database", "web-runtime-database"]
+targets = ["native", "web", "ios", "android"]
+reviewer = "Kerotakis chemistry audit; twelve lowest freezing points of single salts and mixtures compared with measurements"
+notes = "An unmodified copy of vendor/iphreeqc/database/ColdChem.dat, held here so that kerotakis-core builds without the submodule. Read by crates/kerotakis-core/src/cold_brine.rs, not by PHREEQC."
+
+[[source.checksum]]
+path = "data/thermo/coldchem.dat"
+sha256 = "e03e02c35ed15796d7c85213ad6280e7585ee8c74909f739950f4d07e5337f7d"
+
+[[source]]
 id = "nbs-zinc-ammines"
 name = "NBS tables: formation constants of the zinc ammines"
 kind = "data"

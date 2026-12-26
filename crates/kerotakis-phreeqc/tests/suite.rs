@@ -62,6 +62,8 @@ mod chromatograph;
 mod clock_co2_boundary;
 #[path = "cobalt_chloride_acid.rs"]
 mod cobalt_chloride_acid;
+#[path = "cold_brines.rs"]
+mod cold_brines;
 #[path = "colligative_numbers.rs"]
 mod colligative_numbers;
 #[path = "colour_endpoints.rs"]
@@ -419,6 +421,7 @@ fn all_integration_test_files_are_wired() {
         "kinetic_reactants_survive_a_solve",
         "kinetics_trajectory",
         "kinetics_trajectory_oracle",
+        "cold_brines",
         "freezing_round_trip",
         "kno3_cooling",
         "lactate_speciation",

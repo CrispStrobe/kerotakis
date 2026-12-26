@@ -74,8 +74,8 @@ pub const CRYOHYDRATES: &[Cryohydrate] = &[
     ict("Ni(NO3)2·6H2O", 3.46, 7.8),
     ict("Al2(SO4)3·18H2O", 0.878, 4.56),
     ict("H3BO3", 0.376, 2.02),
-    ict("bischofite", 2.94, 11.4),
-    ict("epsomite", 1.636, 2.38),
+    ict("MgCl2·12H2O", 2.94, 11.4),
+    ict("MgSO4·11H2O", 1.636, 2.38),
     ict("Mg(NO3)2·6H2O", 3.57, 8.1),
     ict("CaCl2·6H2O", 4.325, 11.79),
     ict("Ca(NO3)2·4H2O", 4.578, 6.27),
@@ -85,7 +85,7 @@ pub const CRYOHYDRATES: &[Cryohydrate] = &[
     ict("Ba(OH)2·8H2O", 0.098, 5.1),
     ict("BaCl2·2H2O", 1.346, 5.57),
     ict("Ba(NO3)2", 0.214, 3.74),
-    ict("NaCl", 5.2, 4.061),
+    ict("NaCl·2H2O", 5.2, 4.061),
     ict("NaBr", 6.56, 4.27),
     ict("NaI", 4.27, 7.4),
     ict("Na2SO3", 0.992, 3.54),
@@ -163,8 +163,13 @@ fn ions_of(row: &Cryohydrate) -> Vec<(SpeciesId, f64)> {
 /// What the solution holds of a row's solute, if it holds nothing else: the
 /// ions of a salt, or the molecule itself.
 fn solute(vessel: &Vessel, row: &Cryohydrate) -> Option<Solute> {
-    Solute::of_formula(vessel, dry(row.salt)?, 0.0).or_else(|| {
-        let units = amount(vessel, row.salt, Phase::Aqueous);
+    let salt = dry(row.salt)?;
+    Solute::of_formula(vessel, salt, 0.0).or_else(|| {
+        // Undivided where no engine takes it apart; a hydrate then dissolves
+        // as its salt.
+        let whole = |key: &&str| amount(vessel, key, Phase::Aqueous) > 0.0;
+        let key = [row.salt, salt].into_iter().find(whole)?;
+        let units = amount(vessel, key, Phase::Aqueous);
         let dissolved: f64 = vessel
             .contents
             .iter()
@@ -173,7 +178,7 @@ fn solute(vessel: &Vessel, row: &Cryohydrate) -> Option<Solute> {
             .sum();
         (dissolved - units <= FOREIGN * units).then(|| Solute {
             units,
-            ions: vec![(SpeciesId::new(row.salt), 1.0)],
+            ions: vec![(SpeciesId::new(key), 1.0)],
         })
     })
 }

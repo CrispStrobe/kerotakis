@@ -3300,8 +3300,9 @@ is removed, each stays out of the other's area and merges small and often.
 
 - **`claude/hydrates-*`:** boiling, heat capacity and heats of solutions, solubility and
   crystallising, volumes, melts and freezing. Next there, in this order:
-  1. [ ] **The hydrates that still do not melt**, below ("The strong melts of hydrates").
-  2. [ ] **The dihydrate of table salt and the lowest point of a mixture**, below
+  1. [ ] **A melt with a second salt, and the hydrates that still do not melt**, below
+        ("The strong melts of hydrates"). Four more melt since 2026-12-25.
+  2. [x] **The dihydrate of table salt and the lowest point of a mixture** (2026-12-25), below
         ("Lowest freezing points, third part").
 - **Everything else:** strong mixtures and traces in them (`feat/strong-*`), metals in
   acid, open air and gases, missing species. Each item is a general model in its own pull request, branched from main:
@@ -3359,15 +3360,16 @@ Ordered by how many graded scripts each would settle. "Closes" names cases in
 those hold without an edit to them, the other cases still hold, and no reaction is
 listed for one experiment.
 
-- [ ] **Lowest freezing points, third part.** 59 salts and molecules stop where
-      ice and crystals come out together (`cryohydrate.rs`), and 23 solutes follow
-      a whole measured course (`freezing_curve.rs`), International Critical Tables
-      IV. A brine takes up all the cold it is given. Open: sodium chloride,
-      bromide and iodide crystallise dry in place of their dihydrates, and some
-      nitrates with six waters in place of nine; mixtures of salts have no lowest
-      point of their own and keep the general limit of -21.1 C. Done: the
-      dihydrate of salt forms below 0.1 C, and one mixture (sodium and potassium
-      chloride) stops where it was measured to.
+- [x] **Lowest freezing points, third part** (2026-12-25, `cold_brine.rs`).
+      Mixtures of the chlorides and sulfates of sodium, potassium, calcium and
+      magnesium settle by least Gibbs energy with the ColdChem model. Salt with
+      potassium chloride stops at -23.1 C (measured -22.9), and the dihydrate of
+      salt forms below 0.17 C (measured 0.1).
+- [ ] **Lowest freezing points, fourth part.** Open: sodium bromide and iodide
+      crystallise dry in place of their dihydrates, some nitrates with six waters
+      in place of nine; double salts such as carnallite are not on the shelf, so
+      the single salts stand in; mixtures with any other ion keep the general
+      limit of -21.1 C. Done for each when it has a source.
 - [x] **Heats of dilution for more salts** (2026-12-25, nine: both iron
       chlorides, nickel sulfate, copper chloride, ammonium sulfate and acetate, zinc acetate, the nitrates of
       lead and manganese; `docs/constants-checked-20261223.md`). Neither the
@@ -3487,16 +3489,25 @@ listed for one experiment.
 - [ ] **Mixed liquids, second part.** Measured expansion, contraction and heat of
       mixing are in (`volumetrics.rs`). Left: a pair without a row is still added
       up silently. Done: such a pair says so.
-- [ ] **The strong melts of hydrates.** Nine salts melt in their own water, thiosulfate
-      at 48 C and the salt of heat packs at 58 C among them (`own_water.rs`): how much is
-      crystal follows from the solubility, the warmth from the heats of solution and
-      dilution. Left: the alums, iron(III) chloride and nitrate, barium hydroxide and
-      Rochelle salt, for want of the heat of a solution as strong as their crystal; a melt
-      with a second salt in it, or with a few drops of water where no heat of dilution
-      reaches, goes to the aqueous engine, which has no activity model above 6 mol/kg and
-      may stop with "solver failed" (calcium chloride with iron(III) nitrate). Done: the
-      five named salts melt where they are measured to, and a melt with a tenth of a
-      second salt gives an answer.
+- [ ] **The strong melts of hydrates.** Thirteen salts melt in their own water,
+      thiosulfate at 48 C, the salt of heat packs at 58 C and, since 2026-12-25,
+      potassium alum, iron(III) chloride and nitrate and barium hydroxide among them
+      (`own_water.rs`): how much is crystal follows from the solubility, the warmth from
+      the heats of solution and dilution, or from one measured heat of melting. Left:
+      - A melt with a second salt goes to the aqueous engine, which has no activity
+        model above 6 mol/kg: 100 g of sodium acetate trihydrate with 4 g of table salt
+        gets to 245 C as crystals. The same search for the least energy as in
+        `cold_brine.rs` fits, with each salt's own solubility curve for its constant.
+        Done: a melt with a tenth of a second salt melts, below the pure crystal.
+      - Rochelle salt, for want of a heat of melting. Chrome alum, aluminium and copper
+        nitrate, sodium sulfide, trisodium phosphate (242 J/g at 69 C, NASA TM-77778),
+        lead acetate and the hydroxide of strontium stay crystals at any heat. Done for
+        each when it has a solubility up to its melting point and that heat.
+
+- [ ] **A metal is attacked at one temperature for the whole wait** (`metal_attack.rs`,
+      `expose`). What the reaction warms speeds up the next wait only, so one wait of 70
+      minutes etches 0.2 % more or less than two of 35. Done: the rate follows the warming
+      inside a wait, and `one_wait_equals_two` needs no allowance without a bath.
 
 ## Open decisions
 

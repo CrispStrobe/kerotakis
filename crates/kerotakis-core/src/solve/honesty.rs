@@ -929,6 +929,7 @@ fn saturated_with(vessel: &Vessel, species: &SpeciesId) -> bool {
     };
     // Beside a melt of this salt, how much of it stays solid is worked out.
     crate::own_water::settles(vessel, data.key)
+        || crate::cold_brine::settles(vessel, data.key)
         || crate::solubility::is_molecule(data.key)
             && !data.dissolves_without_speciation
             && vessel

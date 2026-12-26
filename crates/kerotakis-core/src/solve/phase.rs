@@ -626,6 +626,15 @@ fn couple_phases_in_passes(
         events.extend(states.equilibrate(vessel)?);
     }
 
+    // A brine whose ice and crystals are settled together, by one model that
+    // holds in the cold.
+    if crate::cold_brine::owns(vessel) {
+        events.extend(crate::cold_brine::settle(vessel));
+        if crate::cold_brine::owns(vessel) {
+            return Ok(events);
+        }
+    }
+
     // The same for a solution cooled below any temperature at which it is
     // liquid: ice and salt pay before the speciation is asked, whose
     // constants say nothing of water at -170 C.
@@ -652,6 +661,13 @@ fn couple_phases_in_passes(
     }
 
     for pass in 0..MAX_PASSES {
+        // The passes can lead into the cold, and out of it.
+        if crate::cold_brine::owns(vessel) {
+            events.extend(crate::cold_brine::settle(vessel));
+            if crate::cold_brine::owns(vessel) {
+                return Ok(events);
+            }
+        }
         let mut made_room = false;
         if chemistry.applies(vessel) {
             let checkpoint = vessel.clone();
@@ -1073,6 +1089,10 @@ impl PhaseEquilibrator {
 }
 
 impl Equilibrator for PhaseEquilibrator {
+    fn settles_ice(&self) -> bool {
+        true
+    }
+
     fn trusted_aqueous_readback(
         &mut self,
     ) -> Option<&mut dyn crate::aqueous_continuation::TrustedAqueousReadback> {
