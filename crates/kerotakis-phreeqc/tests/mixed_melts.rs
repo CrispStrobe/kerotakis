@@ -89,22 +89,92 @@ fn heat_that_went_in_comes_out_again() {
     }
 }
 
-/// None of these mixtures was used for the tables. Magnesium nitrate with
-/// magnesium chloride and calcium chloride with magnesium chloride: Molecules
-/// 24 (2019) 363, tables of mixtures (59 and 25 °C). The nitrates of magnesium
-/// and aluminium: NASA TM-77778, 61 °C from the literature and 66 °C measured
-/// there. What the model leaves out makes some degrees.
+/// Two crystals that melt together, by grams of each, and where, °C.
+struct Together {
+    grams: [(&'static str, f64); 2],
+    melts: f64,
+    holds: bool,
+}
+
+/// As near as the model has to come for a mixture to count as right, K.
+const NEAR_K: f64 = 3.0;
+
+const fn together(grams: [(&'static str, f64); 2], melts: f64, holds: bool) -> Together {
+    Together {
+        grams,
+        melts,
+        holds,
+    }
+}
+
+/// Measured mixtures, each by the temperature at which the first of it is
+/// liquid. The first three were looked at while the model was made, and its
+/// range for the heat of melting (`BY_THE_HEAT_K`) was set with them in view:
+/// they check that nothing slips, no more. With the range first taken, 15 K,
+/// they came out at 43, 25 and 33 °C. The other five were compared once the
+/// model stood, and nothing was changed after. Half of the eight are missed,
+/// by up to 24 K: melts of two nitrates above all.
+///
+/// The hydrates: Applied Sciences 7 (2017) 1317, table 2, whose waters for the
+/// calcium and magnesium nitrates are misprinted; the nitrates of magnesium
+/// and aluminium also NASA TM-77778 (61 °C from the literature, 66 °C there).
+/// The two with zinc nitrate are those of a paper of 2024 (PMC10964232) as a
+/// search result quotes them; the paper itself could not be read. Where a
+/// eutectic lies does not depend on how much there is of each.
+const MEASURED: [Together; 8] = [
+    together([("Mg(NO3)2·6H2O", 58.7), ("bischofite", 41.3)], 59.0, true),
+    together([("CaCl2·6H2O", 66.6), ("bischofite", 33.3)], 25.0, true),
+    together(
+        [("Mg(NO3)2·6H2O", 53.0), ("Al(NO3)3·9H2O", 47.0)],
+        63.5,
+        false,
+    ),
+    together(
+        [("Na2SO4·10H2O", 25.0), ("Na2HPO4·12H2O", 75.0)],
+        31.2,
+        true,
+    ),
+    together(
+        [("Na2CO3·10H2O", 40.0), ("Na2HPO4·12H2O", 60.0)],
+        27.3,
+        true,
+    ),
+    together([("Zn(NO3)2·6H2O", 90.0), ("NaNO3", 10.0)], 32.7, false),
+    together(
+        [("Ca(NO3)2·4H2O", 47.0), ("Mg(NO3)2·6H2O", 33.0)],
+        30.0,
+        false,
+    ),
+    together([("Zn(NO3)2·6H2O", 85.0), ("KNO3", 15.0)], 22.1, false),
+];
+
 #[test]
-fn mixtures_melt_near_where_they_were_measured_to() {
+fn mixtures_begin_to_melt_where_they_were_measured_to_or_are_known_gaps() {
     PhreeqcEquilibrator::new().expect("engine");
-    let nitrate = ("Mg(NO3)2·6H2O", 58.7 / 256.4);
-    let mixture = [nitrate, ("bischofite", 41.3 / 203.3)];
-    near(liquid_at(&mixture, 0.5), 59.0, 3.0, "nitrate, chloride");
-    let mixture = [("CaCl2·6H2O", 66.6 / 219.1), ("bischofite", 33.3 / 203.3)];
-    near(liquid_at(&mixture, 0.5), 25.0, 3.0, "two chlorides");
-    let nitrate = ("Mg(NO3)2·6H2O", 53.0 / 256.4);
-    let mixture = [nitrate, ("Al(NO3)3·9H2O", 47.0 / 375.1)];
-    near(liquid_at(&mixture, 0.9), 63.5, 6.0, "two nitrates");
+    let mut wrong = Vec::new();
+    for Together {
+        grams,
+        melts,
+        holds,
+    } in &MEASURED
+    {
+        let mixture = grams.map(|(key, grams)| {
+            let molar = species::lookup_key(key).expect("on the shelf").molar_mass;
+            (key, grams / molar)
+        });
+        let found = liquid_at(&mixture, 0.02);
+        let near = (found - melts).abs() <= NEAR_K;
+        println!("{grams:?}: {found:.1}, measured {melts}");
+        if near != *holds {
+            let what = if near {
+                "a known gap that holds now"
+            } else {
+                "missed"
+            };
+            wrong.push(format!("{grams:?}: {found:.1}, not {melts}: {what}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
 /// A second salt lowers the melting point of any hydrate, and the melt holds

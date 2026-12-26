@@ -1,4 +1,4 @@
-# Kerotakis current state — 2026-12-24
+# Kerotakis current state — 2026-12-26
 
 **2026-11-14 reviewed delivery follow-through:** [Historical coverage](https://github.com/CrispStrobe/kerotakis/blob/14757d27a/audits/working-experiments-20261114-reviewed-sp012.json) is426/468 originals,42remaining,430catalog entries with all429 predecessor objects exact. [The actual predecessor failures and scoped review](https://github.com/CrispStrobe/kerotakis/blob/14757d27a/audits/pr882-reviewed-followups-20261114/README.md) preserve both platform artifacts and full original expectations. Only six lesson blocks and25 mass lines are updated;107 lesson blocks and every other scene line remain exact. Finite-owned-dose successor controls retain all genuine unsupported-stock/phase and atomic rollback cases and add strict signed-clock/overdraw checks. Runtime chemistry, routing and1e-10component/charge bounds are unchanged. Corrected-head full platform/preflight/fleet and successor-test execution remain required before readiness. Proper selector/floor guards passed on predecessor439 on both platforms, not on PR883; the zero-match filter earns no control credit. Historical qualifications do not depend on this delivery gate.
 
@@ -6,6 +6,19 @@
 
 Older checkpoints (2026-10-27/28 delivery, release acceptance, snapshot cleanup, earlier coverage
 counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-moved-2026-11-12).
+
+## Melted crystals with a second salt (2026-12-26)
+
+- **A second salt no longer stops the melting.** 100 g of sodium acetate
+  trihydrate with 4 g of table salt melt at 57 °C, a little below the pure
+  crystal. They used to reach 214 °C as crystals, and part of the heat was lost.
+- The state is the same however the heat is dosed and whichever salt goes in
+  first, and heat that went in comes out again.
+- **Bischofite (magnesium chloride with six waters) melts** too, at 117 °C.
+- **How good it is:** of eight mixtures whose melting was measured, four begin to
+  melt within 3 K of it. Three of the eight were looked at while the model was
+  made; of the five compared afterwards two hold. Mixtures of two nitrates are 3
+  to 25 K off. They stand in the tests as known gaps.
 
 ## Crystals that melt in their own water (2026-12-25)
 

@@ -83,6 +83,7 @@ impl Melt {
         let dry_beside = dry_salt_fits(melt.row);
         Some(Self { dry_beside, ..melt })
     }
+
     fn of(vessel: &Vessel) -> Option<Self> {
         let row = solubility::rows_for_melts()
             .find(|row| moles(vessel, &row.crystal, Phase::Solid) > TRACE)

@@ -9,9 +9,12 @@
 //! ([`stiffness`]). The solids are then those that make the Gibbs energy the
 //! least ([`crate::least_energy`]).
 //!
-//! In a mixture the numbers of its salts are averaged by their shares of the
-//! charge. Double salts that have no curve of their own are not known. The
-//! temperatures are good to some degrees.
+//! In a mixture each ion brings its share of the numbers of its salts
+//! ([`Melt::brings`]); what the ions of two salts do to each other beyond that
+//! is not known, nor are double salts without a curve of their own. Of eight
+//! measured mixtures four begin to melt within 3 K of where they should.
+//! Melts of two nitrates come out 3 to 25 K too warm or too cold
+//! (`tests/mixed_melts.rs` in `kerotakis-phreeqc`).
 //!
 //! One salt alone belongs to [`crate::own_water`], brines below 0 °C to
 //! [`crate::cold_brine`], and all weaker solutions to the aqueous engine.
@@ -37,7 +40,8 @@ const OF_A_MELT: f64 = 0.3;
 /// What may be there beside these salts, as a share of their ions.
 const FOREIGN: f64 = 0.01;
 /// From here up to its melting point a hydrate is worth what its heat of
-/// melting says, K below it; colder, what its curve says.
+/// melting says, K below it; colder, what its curve says. Chosen with three
+/// measured mixtures in view, so no prediction of theirs.
 const BY_THE_HEAT_K: f64 = 40.0;
 /// Where the heat of melting is not known, a crystal goes from what its curve
 /// says to what its own melt holds this far below its melting point, K.

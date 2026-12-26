@@ -4,7 +4,7 @@
 //! The caller says what the ions and the water of a liquid are worth
 //! ([`System::ln_active`]) and what each solid is ([`Offered::ln_k`]); the
 //! shares follow. Used by [`crate::cold_brine`] with Pitzer's equations and by
-//! [`crate::mixed_melt`] with ideal mixing.
+//! [`crate::mixed_melt`] with a stiffness for each salt.
 
 /// Water of the liquid, against all of it, that is no liquid any more.
 pub(crate) const TRACE: f64 = 1e-10;
