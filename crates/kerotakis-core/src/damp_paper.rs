@@ -41,6 +41,11 @@ enum In {
     StrongAcid { ion: Formation, anion: &'static str },
     /// Stays a molecule first, then takes a proton up.
     Base { molecule: Formation, ion: Formation },
+    /// Two of nitrogen dioxide make a nitric and a nitrous acid with the water
+    /// ([`crate::nitrogen_oxides`]).
+    NitrogenDioxide,
+    /// Becomes sulfuric acid, all of it.
+    SulfurTrioxide,
 }
 
 struct TestGas {
@@ -150,15 +155,34 @@ const GASES: &[TestGas] = &[
         gas: (-74.72, -135.06),
         waters: 0.0,
         water: In::StrongAcid {
-            ion: (-111.25, -207.36),
+            ion: crate::nitrogen_oxides::NBS_NO3_ION,
             anion: "NO3-",
         },
     },
+    TestGas {
+        keys: &["NO2"],
+        name: "NO₂",
+        gas: crate::nitrogen_oxides::NBS_NO2_G,
+        waters: 0.0,
+        water: In::NitrogenDioxide,
+    },
+    TestGas {
+        keys: &["SO3"],
+        name: "SO₃",
+        gas: (-371.06, -395.72),
+        waters: 1.0,
+        water: In::SulfurTrioxide,
+    },
 ];
 
-/// Gases that act on damp paper in a way [`GASES`] cannot hold: they react with
-/// the water instead of dissolving in it.
-const REACT_WITH_WATER: &[&str] = &["NO2", "SO3"];
+/// HSO4- and SO4-2, from the same table.
+const HYDROGEN_SULFATE: Formation = (-755.91, -887.34);
+const SULFATE: Formation = (-744.53, -909.27);
+
+/// Nitrogen dioxide reacts with itself in water, so its rate falls with the
+/// square of its pressure. Above this (atm) arrival is what limits it; below,
+/// the bench has no rate and does not judge the paper. ESTIMATE.
+const NITROGEN_DIOXIDE_FROM_ATM: f64 = 1e-4;
 
 const CHLORINE: &str = "Cl2";
 
@@ -189,6 +213,8 @@ impl TestGas {
         let dissolved = match &self.water {
             In::Acid { molecule, .. } | In::Base { molecule, .. } => *molecule,
             In::StrongAcid { ion, .. } => *ion,
+            // Nothing of them stays in water to come back out.
+            In::NitrogenDioxide | In::SulfurTrioxide => return f64::INFINITY,
         };
         constant(minus(dissolved, self.gas), t)
     }
@@ -205,6 +231,8 @@ impl TestGas {
             In::Acid { molecule, ion } => constant(minus(*ion, hydrated(molecule)), ROOM_K),
             In::Base { molecule, ion } => constant(minus(hydrated(molecule), *ion), ROOM_K),
             In::StrongAcid { .. } => f64::INFINITY,
+            In::NitrogenDioxide => crate::nitrogen_oxides::nitrous_acid_ka(ROOM_K),
+            In::SulfurTrioxide => constant(minus(SULFATE, HYDROGEN_SULFATE), ROOM_K),
         }
     }
 
@@ -218,6 +246,16 @@ impl TestGas {
             In::Acid { .. } => -(dissolved * (1.0 + ka / h)).min(most) * ka / (h + ka),
             In::Base { .. } => (dissolved * (1.0 + h / ka)).min(most) * h / (h + ka),
             In::StrongAcid { .. } => -(dissolved / h).min(most),
+            In::NitrogenDioxide => {
+                // As much nitrite as nitrate, both held back by the acid.
+                let balance = crate::nitrogen_oxides::constant(
+                    crate::nitrogen_oxides::absorption_kj(),
+                    ROOM_K,
+                );
+                let each = (atm * (balance * (h + ka)).sqrt() / h).min(most / 2.0);
+                -each * (1.0 + ka / (h + ka))
+            }
+            In::SulfurTrioxide => -most * (1.0 + ka / (h + ka)),
         }
     }
 
@@ -387,10 +425,14 @@ pub fn film(vessel: &Vessel) -> Film {
         from,
         // As much as the acid that would turn the paper bleaches it.
         chlorine: (delivered(chlorine) > 10f64.powf(-litmus().0)).then_some(chlorine),
-        unknown: REACT_WITH_WATER
+        unknown: gases
             .iter()
-            .copied()
-            .find(|key| delivered(in_the_gas(vessel, key)) > 10f64.powf(-litmus().0)),
+            .find(|(gas, atm)| {
+                matches!(gas.water, In::NitrogenDioxide)
+                    && *atm < NITROGEN_DIOXIDE_FROM_ATM
+                    && delivered(*atm) > 10f64.powf(-litmus().0)
+            })
+            .map(|(gas, _)| gas.name),
     }
 }
 
@@ -473,6 +515,20 @@ mod tests {
                 g.name
             );
         }
+    }
+
+    #[test]
+    fn brown_gas_and_sulfur_trioxide_are_acids_on_wet_paper() {
+        // Visibly brown: a hundredth of an atmosphere. All that arrives becomes
+        // half nitric, half nitrous acid, and that is 0.18 mol/L of the strong one.
+        let ph = film_ph(&[(gas("NO₂"), 0.01)]);
+        assert!((ph - 0.73).abs() < 0.05, "{ph}");
+        // Sulfuric acid gives one proton whole and the second in part.
+        let arrives = delivered(1e-4);
+        let h = 10f64.powf(-film_ph(&[(gas("SO₃"), 1e-4)]));
+        assert!(h > arrives && h < 2.0 * arrives, "{h}");
+        let second = -gas("SO₃").acid_constant().log10();
+        assert!((second - 1.99).abs() < 0.03, "{second}");
     }
 
     #[test]

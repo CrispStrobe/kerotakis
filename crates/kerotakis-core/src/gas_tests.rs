@@ -419,8 +419,8 @@ fn litmus_reading(vessel: &Vessel, id: VesselId, test: GasTest) -> Event {
             crate::ops::NotModelledCause::ModelBoundary,
             Phrase::new(
                 "not-modeled.gas-reacts-with-damp-paper",
-                "{gas} reacts with the water in the damp paper, and this bench has no \
-                 model of how much acid that makes in the moment the paper is held there",
+                "so little {gas} reacts with the water in the damp paper only slowly, and this \
+                 bench has no rate for it: whether the paper changes is not judged",
                 vec![("gas".to_string(), Slot::text(gas))],
             ),
         );

@@ -3080,3 +3080,15 @@ add v2 Na3PO4 0.0003mol
 look v2
 """
 text = ["neither a red nor a blue"]
+
+[[case]]
+id = "damp-blue-litmus-in-brown-nitrogen-dioxide"
+status = "holds"
+why = "2 NO2 + H2O = HNO3 + HNO2: the brown gas turns damp blue litmus red."
+script = """
+register lv3
+seal v1 500mL
+add v1 NO2 0.001mol
+test v1 blue_litmus
+"""
+text = ["blue litmus turns red"]
