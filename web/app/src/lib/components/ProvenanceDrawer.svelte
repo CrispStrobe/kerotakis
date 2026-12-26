@@ -188,7 +188,7 @@
     </header>
 
     <div class="body">
-      <!-- lv1's whole answer, and the opening line at every other register:
+      <!-- The opening line at every register shows
            who answered, on what data, and how many were asked and had
            nothing to add. -->
       <p class="headline">
@@ -212,11 +212,26 @@
         </section>
       {/if}
 
+      {#if report.validity.length > 0}
+        <section aria-labelledby="provenance-validity">
+          <h3 id="provenance-validity">{t("where the numbers hold")}</h3>
+          <ul class="validity">
+            {#each report.validity as bound, index (`${bound.instrument ?? "reading"}-${index}`)}
+              <li>
+                {#if bound.instrument}<code>{bound.instrument}</code>{/if}
+                <p>{engineText(bound.note)}</p>
+              </li>
+            {/each}
+          </ul>
+        </section>
+      {/if}
       {#if contributions.length}
         <p class="basis">{t("Basis of the result")} · {contributions.map((kind) => t(kind)).join(" + ")}</p>
       {/if}
-      {#if register === "lv1" && !showFullDetails && report.routes.length}
-        <button type="button" aria-expanded={expanded} onclick={() => expanded = !expanded}>{t("the solver chain")}</button>
+      {#if register === "lv1" && !showFullDetails && (report.routes.length || report.sources.length)}
+        <button class="expand" type="button" aria-expanded={expanded} onclick={() => expanded = !expanded}>
+          {t("the solver chain")}
+        </button>
       {/if}
       {#if detailed}
         <section aria-labelledby="provenance-chain">
@@ -295,21 +310,6 @@
           </section>
         {/if}
 
-        {#if report.validity.length > 0}
-          <section aria-labelledby="provenance-validity">
-            <h3 id="provenance-validity">{t("where the numbers hold")}</h3>
-            <ul class="validity">
-              {#each report.validity as bound, index (`${bound.instrument ?? "reading"}-${index}`)}
-                <li>
-                  {#if bound.instrument}<code>{bound.instrument}</code>{/if}
-                  <p>{engineText(bound.note)}</p>
-                </li>
-              {/each}
-            </ul>
-          </section>
-        {/if}
-      {:else}
-        <p class="more">{t("switch to a higher register to see the whole chain")}</p>
       {/if}
     </div>
   </dialog>
@@ -365,7 +365,10 @@
   .tally { color: var(--dim); font-size: .55rem; font-weight: 700; letter-spacing: .04em; text-transform: none; }
   .headline { margin: .85rem 0 0; font-size: .84rem; line-height: 1.45; overflow-wrap: anywhere; }
   .headline .aside { display: block; margin-top: .2rem; color: var(--dim); font-size: .7rem; }
-  .more, .empty { margin: .6rem 0 0; color: var(--dim); font-size: .72rem; line-height: 1.4; }
+  .basis { font-size: .78rem; font-weight: 650; }
+  .expand { min-height: 44px; padding: 0 .8rem; color: var(--ink); background: var(--surface);
+    border: 1px solid var(--dim); border-radius: .5rem; cursor: pointer; }
+  .empty { margin: .6rem 0 0; color: var(--dim); font-size: .72rem; line-height: 1.4; }
   ul, ol { margin: 0; padding: 0; list-style: none; }
   .chain li,
   .sources li,
