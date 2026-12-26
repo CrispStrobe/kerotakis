@@ -186,6 +186,7 @@ mod mix;
 mod mix_finite_inventory;
 #[path = "mix_redox_boundary.rs"]
 mod mix_redox_boundary;
+mod mixed_melts;
 #[path = "molecular_acids.rs"]
 mod molecular_acids;
 #[path = "molecular_dissolution_heat.rs"]

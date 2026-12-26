@@ -21,6 +21,7 @@
 use std::sync::OnceLock;
 
 use crate::constants::WATER_MOLAR_MASS_KG_PER_MOL;
+use crate::least_energy::{self, Offered, System, TRACE};
 use crate::ops::Event;
 use crate::species::{Phase, SpeciesId};
 use crate::units::{Kelvin, Moles};
@@ -46,8 +47,6 @@ const COLD_K: f64 = 273.3;
 const FOREIGN: f64 = 0.02;
 /// An ion that is less than this share of all is no salt of its own.
 const A_SALT: f64 = 0.01;
-/// Moles that are too few to matter, as a share of the water.
-const TRACE: f64 = 1e-10;
 
 #[derive(Clone, Copy)]
 struct Solid {
@@ -403,263 +402,38 @@ impl Matter {
         self.ions.map(|moles| moles.max(0.0) / kg)
     }
 
-    /// Whether these ions can make this solid.
-    fn makes(&self, solid: usize) -> bool {
-        (0..6).all(|i| SOLIDS[solid].ions[i] == 0.0 || self.ions[i] > 0.0)
-    }
-
-    /// The Gibbs energy in RT, against ions and water by themselves, and by
-    /// how much it rises with a mole of each solid.
-    fn energy(&self, cold: &Cold, solids: &Shared) -> (f64, PerSolid) {
-        let left = self.liquid(solids);
-        let m = left.molalities();
-        let (ln_gamma, ln_water) = cold.activities(&m);
-        let ln_active: PerIon = std::array::from_fn(|i| m[i].max(1e-300).ln() + ln_gamma[i]);
-        let mut energy = left.water * ln_water;
-        for (moles, active) in left.ions.iter().zip(&ln_active) {
-            energy += moles.max(0.0) * active;
-        }
-        for (moles, ln_k) in solids.iter().zip(&cold.ln_k) {
-            energy += moles * ln_k;
-        }
-        let climbs = std::array::from_fn(|s| {
-            if !self.makes(s) {
-                return f64::INFINITY;
-            }
-            let mut ln_product = SOLIDS[s].waters * ln_water;
-            for (count, active) in SOLIDS[s].ions.iter().zip(&ln_active) {
-                if *count > 0.0 {
-                    ln_product += count * active;
-                }
-            }
-            cold.ln_k[s] - ln_product
-        });
-        (energy, climbs)
-    }
-
-    /// A start with nearly all the salt in crystals, whichever they are, and
-    /// the rest a thin solution.
-    fn mostly_crystals(&self) -> Shared {
-        let mut solids = [0.0; SOLIDS.len()];
-        let mut left = *self;
-        // Least water first: every pair of ions has one of these.
-        let mut order: Vec<usize> = (1..SOLIDS.len()).collect();
-        order.sort_by(|a, b| SOLIDS[*a].waters.total_cmp(&SOLIDS[*b].waters));
-        for s in order {
-            let Solid { ions, waters, .. } = SOLIDS[s];
-            let units = (0..6)
-                .filter(|i| ions[*i] > 0.0)
-                .map(|i| left.ions[i] / ions[i])
-                .chain((waters > 0.0).then(|| 0.5 * left.water / waters))
-                .fold(f64::INFINITY, f64::min);
-            if units > 0.0 {
-                solids[s] = units;
-                left.water -= waters * units;
-                for (ion, count) in left.ions.iter_mut().zip(ions) {
-                    *ion = (*ion - count * units).max(0.0);
-                }
-            }
-        }
-        // As much in solution as makes a tenth of a mole in the kilogram.
-        let all: f64 = self.ions.iter().sum();
-        let kg = left.water * WATER_MOLAR_MASS_KG_PER_MOL;
-        let dissolved = (0.1 * kg / all).clamp(1e-6, 0.5);
-        solids.map(|moles| moles * (1.0 - dissolved))
-    }
-
     /// The solids of least Gibbs energy at this temperature.
-    ///
-    /// Newton's method finds it among the solids that are there; then the one
-    /// that would lower the energy most is let in, and those that are used up
-    /// drop out. Every step has to lower the energy.
     fn settled_at(&self, cold: &Cold) -> Shared {
-        const NEAR: f64 = 1e-9;
-        const PASSES: usize = 400;
-        let mut solids = self.mostly_crystals();
-        let (mut energy, mut climbs) = self.energy(cold, &solids);
-        for _ in 0..PASSES {
-            let mut free: Vec<usize> = (0..SOLIDS.len()).filter(|s| solids[*s] > 0.0).collect();
-            if free.iter().all(|s| climbs[*s].abs() < NEAR) {
-                let steepest = (0..SOLIDS.len())
-                    .filter(|s| solids[*s] <= 0.0)
-                    .min_by(|a, b| climbs[*a].total_cmp(&climbs[*b]));
-                match steepest {
-                    Some(s) if climbs[s] < -NEAR => free.push(s),
-                    _ => break,
-                }
-            }
-            let left = self.liquid(&solids);
-            let mut step = self.newton(cold, &solids, &climbs, &free, left.water);
-            let along = |step: &[f64]| -> f64 {
-                free.iter().zip(step).map(|(s, by)| climbs[*s] * by).sum()
-            };
-            if along(&step) >= 0.0 {
-                // The energy bends the wrong way here: straight down, then.
-                step = free
-                    .iter()
-                    .map(|s| -0.01 * left.water * climbs[*s])
-                    .collect();
-            }
-            let down = along(&step);
-            // As far as the first solid is used up, and never to the last of
-            // the liquid.
-            let mut far: f64 = 1.0;
-            let mut used_up = None;
-            for (s, by) in free.iter().zip(&step) {
-                if *by < 0.0 && solids[*s] < -by * far {
-                    far = -solids[*s] / by;
-                    used_up = Some(*s);
-                }
-            }
-            let mut full = [0.0; SOLIDS.len()];
-            for (s, by) in free.iter().zip(&step) {
-                full[*s] = *by;
-            }
-            let taken = Self {
-                ions: [0.0; 6],
-                water: 0.0,
-            }
-            .liquid(&full);
-            let drains = |there: f64, by: f64| {
-                if by < 0.0 {
-                    0.9 * there / -by
-                } else {
-                    f64::MAX
-                }
-            };
-            let mut brim = drains(left.water, taken.water);
-            for i in 0..6 {
-                if self.ions[i] > 0.0 {
-                    brim = brim.min(drains(left.ions[i], taken.ions[i]));
-                }
-            }
-            if brim < far {
-                far = brim;
-                used_up = None;
-            }
-            let mut moved = false;
-            while far > 1e-14 {
-                let mut there = solids;
-                for (s, by) in free.iter().zip(&step) {
-                    there[*s] = (there[*s] + far * by).max(0.0);
-                }
-                if let Some(s) = used_up {
-                    there[s] = 0.0;
-                }
-                let next = self.energy(cold, &there);
-                // Within rounding of the lowest there is nothing to compare.
-                let rounding = 1e-13 * (energy.abs() + self.water);
-                if next.0 <= energy + 1e-4 * far * down + rounding {
-                    solids = there;
-                    (energy, climbs) = next;
-                    moved = true;
-                    break;
-                }
-                far *= 0.5;
-                used_up = None;
-            }
-            if !moved {
-                break;
-            }
-            let left = self.liquid(&solids);
-            if left.water < TRACE * self.water {
-                return self.last_drop(solids);
-            }
-        }
-        solids
+        let settled = self.with_system(cold, |system| system.settled());
+        std::array::from_fn(|s| settled[s])
     }
 
-    /// Newton's step for the solids in `free`.
-    fn newton(
-        &self,
-        cold: &Cold,
-        solids: &Shared,
-        climbs: &PerSolid,
-        free: &[usize],
-        water: f64,
-    ) -> Vec<f64> {
-        let n = free.len();
-        let small = 1e-5 * water;
-        let mut rows = vec![vec![0.0; n + 1]; n];
-        for (column, s) in free.iter().enumerate() {
-            let ions = SOLIDS[*s].ions;
-            let left = self.liquid(solids);
-            // Not more than a sliver of the scarcest ion.
-            let h = (0..6)
-                .filter(|i| ions[*i] > 0.0)
-                .map(|i| 1e-5 * left.ions[i] / ions[i])
-                .fold(small, f64::min);
-            let moved = |by: f64| {
-                let mut moved = *solids;
-                moved[*s] += by;
-                self.energy(cold, &moved).1
+    fn with_system<T>(&self, cold: &Cold, ask: impl FnOnce(&System) -> T) -> T {
+        let ln_active = |ions: &[f64], water: f64| {
+            let left = Self {
+                ions: std::array::from_fn(|i| ions[i]),
+                water,
             };
-            let (less, more) = (moved(-h), moved(h));
-            for (row, t) in free.iter().enumerate() {
-                rows[row][column] = (more[*t] - less[*t]) / (2.0 * h);
-            }
-        }
-        let largest = (0..n).map(|i| rows[i][i].abs()).fold(0.0, f64::max);
-        for (row, s) in free.iter().enumerate() {
-            // Along two forms of one salt, or liquid of one composition, the
-            // energy runs straight; the step is then long, and ends where one
-            // is used up.
-            rows[row][row] += 1e-7 * largest;
-            rows[row][n] = -climbs[*s];
-        }
-        solve(rows)
-    }
-
-    /// The last trace of liquid goes to the solids that are there.
-    fn last_drop(&self, mut solids: Shared) -> Shared {
-        for _ in 0..SOLIDS.len() {
-            let left = self.liquid(&solids);
-            let units = |s: usize| {
-                (0..6)
-                    .filter(|i| SOLIDS[s].ions[*i] > 0.0)
-                    .map(|i| left.ions[i] / SOLIDS[s].ions[i])
-                    .fold(f64::INFINITY, f64::min)
-            };
-            let next = (1..SOLIDS.len())
-                .filter(|s| solids[*s] > 0.0 && units(*s) > 0.0)
-                .max_by(|a, b| units(*a).total_cmp(&units(*b)));
-            let Some(s) = next else { break };
-            solids[s] += units(s);
-        }
-        solids[ICE] = (solids[ICE] + self.liquid(&solids).water).max(0.0);
-        solids
-    }
-}
-
-/// Gauss with pivots; the last column is the right-hand side.
-fn solve(mut rows: Vec<Vec<f64>>) -> Vec<f64> {
-    let n = rows.len();
-    for column in 0..n {
-        let pivot = (column..n)
-            .max_by(|a, b| rows[*a][column].abs().total_cmp(&rows[*b][column].abs()))
-            .unwrap_or(column);
-        rows.swap(column, pivot);
-        let head = rows[column].clone();
-        if head[column] == 0.0 {
-            continue;
-        }
-        for row in rows.iter_mut().skip(column + 1) {
-            let factor = row[column] / head[column];
-            for (cell, above) in row.iter_mut().zip(&head).skip(column) {
-                *cell -= factor * above;
-            }
-        }
-    }
-    let mut out = vec![0.0; n];
-    for i in (0..n).rev() {
-        let known: f64 = ((i + 1)..n).map(|j| rows[i][j] * out[j]).sum();
-        out[i] = if rows[i][i] == 0.0 {
-            0.0
-        } else {
-            (rows[i][n] - known) / rows[i][i]
+            let m = left.molalities();
+            let (ln_gamma, ln_water) = cold.activities(&m);
+            let ln_active = (0..6).map(|i| m[i].max(1e-300).ln() + ln_gamma[i]);
+            (ln_active.collect(), ln_water)
         };
+        ask(&System {
+            ions: self.ions.to_vec(),
+            water: self.water,
+            solids: SOLIDS
+                .iter()
+                .zip(cold.ln_k)
+                .map(|(solid, ln_k)| Offered {
+                    ions: solid.ions.to_vec(),
+                    waters: solid.waters,
+                    ln_k,
+                })
+                .collect(),
+            ln_active: &ln_active,
+        })
     }
-    out
 }
 
 fn moles(vessel: &Vessel, key: &str, phase: Phase) -> f64 {
@@ -920,29 +694,9 @@ pub fn settle(vessel: &mut Vessel) -> Vec<Event> {
         let too_hot = |solids: &Shared, kelvin: f64| {
             enthalpy_j(&with_solids(vessel, solids, &all, kelvin), &dissolving) - heat
         };
-        // The warmer, the more heat: one temperature fits.
-        let (mut low, mut high) = (1.0, vessel.temperature.0.max(COLD_K) + 60.0);
-        let mut below = at(low);
-        let mut above = at(high);
-        while high - low > 1e-8 {
-            let middle = 0.5 * (low + high);
-            let solids = at(middle);
-            if too_hot(&solids, middle) > 0.0 {
-                (high, above) = (middle, solids);
-            } else {
-                (low, below) = (middle, solids);
-            }
-        }
-        // Where a solid melts at one temperature the two sides differ, and
-        // the heat says how much of the way it has gone.
-        let (cooler, warmer) = (too_hot(&below, low), too_hot(&above, high));
-        let share = if warmer > cooler {
-            (-cooler / (warmer - cooler)).clamp(0.0, 1.0)
-        } else {
-            0.0
-        };
-        let between = std::array::from_fn(|s| below[s] + share * (above[s] - below[s]));
-        with_solids(vessel, &between, &all, 0.5 * (low + high))
+        let hottest = vessel.temperature.0.max(COLD_K) + 60.0;
+        let (between, kelvin) = least_energy::at_the_heat((1.0, hottest), at, too_hot);
+        with_solids(vessel, &between, &all, kelvin)
     } else {
         with_solids(
             vessel,
@@ -1134,7 +888,7 @@ mod tests {
                     assert!(left.ions.iter().all(|ion| ion.abs() < 1e-6), "{left:?}");
                     continue;
                 }
-                let climbs = all.energy(&cold, &solids).1;
+                let climbs = all.with_system(&cold, |system| system.energy(&solids).1);
                 for s in 0..SOLIDS.len() {
                     let rests = if solids[s] > 0.0 {
                         climbs[s].abs() < 1e-6

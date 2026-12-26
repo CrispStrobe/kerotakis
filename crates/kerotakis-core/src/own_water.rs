@@ -14,8 +14,10 @@
 //! what the crystals took up on melting they give back.
 //!
 //! The rule speaks for one salt whose heat was measured, near the strength of
-//! its own crystal. Weaker solutions and mixtures belong to the aqueous engine.
+//! its own crystal. A melt with other salts in it is handed on to
+//! [`crate::mixed_melt`]; weaker solutions belong to the aqueous engine.
 
+use crate::mixed_melt;
 use crate::ops::Event;
 use crate::solubility::{self, Row};
 use crate::species::{Phase, SpeciesId, BASE_EQUIVALENTS};
@@ -78,37 +80,14 @@ impl Melt {
     /// The same, with what it takes heat to find out.
     fn to_settle(vessel: &Vessel) -> Option<Self> {
         let melt = Self::of(vessel)?;
-        let dry_beside = melt.dry_salt_fits();
+        let dry_beside = dry_salt_fits(melt.row);
         Some(Self { dry_beside, ..melt })
     }
-
-    /// A substance at rest holds more heat the warmer it is. Where dry salt
-    /// that dissolves as the melt warms would give out more than the warming
-    /// takes, the curve is not this salt's. (Where the crystal's own water is
-    /// short for the salt, that salt still goes in by the curve.)
-    fn dry_salt_fits(&self) -> bool {
-        let row = self.row;
-        if solubility::crystal_water(&row.dissolves) > 0.0 {
-            return true;
-        }
-        let mut vessel = Vessel::new(crate::VesselId(0), "crucible");
-        vessel.deposit(SpeciesId::new(&row.crystal), Moles(1.0), Phase::Solid);
-        let holds = |kelvin: f64| -> Option<f64> {
-            let melt = Self::of(&vessel)?;
-            melt.enthalpy_j(&melt.vessel_at(&vessel, kelvin)?)
-        };
-        let warmer = [0.0, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0].map(|by| row.crystal_melts_at() + by);
-        let held: Option<Vec<f64>> = warmer.into_iter().map(holds).collect();
-        held.is_none_or(|held| held.windows(2).all(|pair| pair[1] > pair[0]))
-    }
-
     fn of(vessel: &Vessel) -> Option<Self> {
-        let row = solubility::rows()
-            .iter()
+        let row = solubility::rows_for_melts()
             .find(|row| moles(vessel, &row.crystal, Phase::Solid) > TRACE)
             .or_else(|| {
-                solubility::rows()
-                    .iter()
+                solubility::rows_for_melts()
                     .filter(|row| solubility::crystal_water(&row.crystal) > 0.0)
                     .find(|row| dissolved(row, vessel) > TRACE)
             })?;
@@ -279,6 +258,25 @@ impl Melt {
     }
 }
 
+/// A substance at rest holds more heat the warmer it is. Where dry salt
+/// that dissolves as the melt warms would give out more than the warming
+/// takes, the curve is not this salt's. (Where the crystal's own water is
+/// short for the salt, that salt still goes in by the curve.)
+pub(crate) fn dry_salt_fits(row: &Row) -> bool {
+    if solubility::crystal_water(&row.dissolves) > 0.0 {
+        return true;
+    }
+    let mut vessel = Vessel::new(crate::VesselId(0), "crucible");
+    vessel.deposit(SpeciesId::new(&row.crystal), Moles(1.0), Phase::Solid);
+    let holds = |kelvin: f64| -> Option<f64> {
+        let melt = Melt::of(&vessel)?;
+        melt.enthalpy_j(&melt.vessel_at(&vessel, kelvin)?)
+    };
+    let warmer = [0.0, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0].map(|by| row.crystal_melts_at() + by);
+    let held: Option<Vec<f64>> = warmer.into_iter().map(holds).collect();
+    held.is_none_or(|held| held.windows(2).all(|pair| pair[1] > pair[0]))
+}
+
 /// Whether the heat of both the crystal and its melt was measured.
 fn heat_is_known(row: &Row) -> bool {
     let waters = solubility::crystal_water(&row.crystal);
@@ -292,8 +290,7 @@ fn heat_is_known(row: &Row) -> bool {
 
 /// Whether the bench melts this crystal in its own water by the rule here.
 pub fn melts(key: &str) -> bool {
-    solubility::rows()
-        .iter()
+    solubility::rows_for_melts()
         .any(|row| row.crystal == key && row.crystal_melts_at().is_finite() && heat_is_known(row))
 }
 
@@ -301,7 +298,12 @@ pub fn melts(key: &str) -> bool {
 /// [`owns`]: for telling that its pH is nobody's to say.
 pub fn particles_per_kg(vessel: &Vessel) -> Option<f64> {
     let water = moles(vessel, "water", Phase::Liquid);
-    let melt = Melt::of(vessel).filter(|_| owns(vessel) && water > TRACE)?;
+    let Some(melt) = Melt::of(vessel) else {
+        return mixed_melt::particles_per_kg(vessel);
+    };
+    if water <= TRACE {
+        return None;
+    }
     let ions: f64 = melt.row.ions.iter().map(|(_, count)| count).sum();
     let kg = water * crate::constants::WATER_MOLAR_MASS_KG_PER_MOL;
     Some(dissolved(melt.row, vessel) * ions / kg)
@@ -314,30 +316,39 @@ fn begins_to_melt(row: &Row, kelvin: f64) -> bool {
 /// Whether the state of this vessel is the one [`settle`] gives, and nobody
 /// else's to work out.
 pub fn owns(vessel: &Vessel) -> bool {
-    Melt::of(vessel).is_some_and(|melt| {
-        moles(vessel, "water", Phase::Liquid) > TRACE
-            || begins_to_melt(melt.row, vessel.temperature.0)
-    })
+    match Melt::of(vessel) {
+        Some(melt) => {
+            moles(vessel, "water", Phase::Liquid) > TRACE
+                || begins_to_melt(melt.row, vessel.temperature.0)
+        }
+        None => mixed_melt::owns(vessel),
+    }
 }
 
 /// Whether crystals form or melt here on the way from one temperature to
 /// another, and carry heat with them.
 pub(crate) fn changes_between(vessel: &Vessel, from: f64, to: f64) -> bool {
-    Melt::of(vessel).is_some_and(|melt| {
-        let wet = moles(vessel, "water", Phase::Liquid) > TRACE;
-        melt.seeded && (wet || begins_to_melt(melt.row, from.max(to)))
-    })
+    match Melt::of(vessel) {
+        Some(melt) => {
+            let wet = moles(vessel, "water", Phase::Liquid) > TRACE;
+            melt.seeded && (wet || begins_to_melt(melt.row, from.max(to)))
+        }
+        None => mixed_melt::changes_between(vessel, from, to),
+    }
 }
 
 /// Whether how much of this solid lies in the vessel is settled here.
 pub fn settles(vessel: &Vessel, key: &str) -> bool {
-    owns(vessel) && Melt::of(vessel).is_some_and(|m| m.row.crystal == key || m.row.dissolves == key)
+    match Melt::of(vessel) {
+        Some(melt) => owns(vessel) && (melt.row.crystal == key || melt.row.dissolves == key),
+        None => mixed_melt::settles(vessel, key),
+    }
 }
 
 /// The temperature at which this crystal melts and the heat a mole takes up
 /// there, J.
 pub fn heat_of_melting(key: &str) -> Option<(f64, f64)> {
-    let row = solubility::rows().iter().find(|row| row.crystal == key)?;
+    let row = solubility::rows_for_melts().find(|row| row.crystal == key)?;
     let melts = row.crystal_melts_at();
     let mut vessel = Vessel::new(crate::VesselId(0), "crucible");
     vessel.deposit(SpeciesId::new(key), Moles(1.0), Phase::Solid);
@@ -366,7 +377,7 @@ pub fn heat_held(key: &str, water: f64, kelvins: &[f64]) -> Option<Vec<f64>> {
 /// is too cold to stay dissolved. Whether anything changed.
 pub fn settle(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
     let Some(melt) = Melt::to_settle(vessel) else {
-        return false;
+        return mixed_melt::settle(vessel, events);
     };
     let from = vessel.temperature;
     let crystal = |v: &Vessel| moles(v, &melt.row.crystal, Phase::Solid);

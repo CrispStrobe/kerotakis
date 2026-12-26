@@ -3233,6 +3233,15 @@
       "retrieved": "2026-11-20"
     },
     {
+      "id": "literature/transition-points/bischofite",
+      "citation": "Melting point 116.7 °C: International Critical Tables of Numerical Data, Physics, Chemistry and Technology, vol. V, McGraw-Hill (1929), Heat of Fusion, p. 131, MgCl2.6H2O, https://archive.org/details/international-critical-tables_1929_5, read from the page image 2026-12-26.",
+      "licence": "LicenseRef-US-Public-Domain",
+      "lane": "runtime",
+      "origin": "https://archive.org/details/international-critical-tables_1929_5",
+      "revision": "vol. V (1929), p. 131",
+      "retrieved": "2026-12-26"
+    },
+    {
       "id": "literature/transition-points/Br2",
       "citation": "Melting point 265.90 K and normal boiling point 332.62 K: D. R. Stull and H. Prophet, JANAF Thermochemical Tables, 2nd ed., National Standard Reference Data Series NSRDS-NBS 37 (1971), doi:10.6028/NBS.NSRDS.37, a United States Government work in the public domain; https://nvlpubs.nist.gov/nistpubs/Legacy/NSRDS/nbsnsrds37.pdf, read from the page image (PDF page 325).",
       "licence": "LicenseRef-US-Public-Domain",
@@ -66555,6 +66564,43 @@
         "method": {
           "kind": "imported",
           "detail": "verbatim export from kerotakis_core::species::REGISTRY"
+        }
+      }
+    },
+    {
+      "id": "melting-point/bischofite",
+      "species_id": "bischofite",
+      "phase": "liquid",
+      "property": "melting_temperature",
+      "quantity": {
+        "value": 389.85,
+        "unit": {
+          "symbol": "K",
+          "dimension": "temperature"
+        },
+        "conditions": {
+          "temperature": null,
+          "pressure": {
+            "lower": 101325.0,
+            "upper": 101325.0,
+            "unit": {
+              "symbol": "Pa",
+              "dimension": "pressure"
+            }
+          },
+          "ph": null,
+          "ionic_strength": null,
+          "medium": null,
+          "phase": "liquid",
+          "notes": "it melts in its own water"
+        },
+        "uncertainty": {
+          "kind": "unestablished"
+        },
+        "source_id": "literature/transition-points/bischofite",
+        "method": {
+          "kind": "curated",
+          "detail": "read from the page image of the public-domain table named in the source citation"
         }
       }
     },
