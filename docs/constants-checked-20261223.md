@@ -566,7 +566,28 @@ Two numbers of the model are chosen and not measured. The heat of melting stands
 
 The model's number is the temperature at which the first of the mixture is liquid; bold is more than 3 K off. The last five were compared after the model stood. Measured values: [Applied Sciences 7 (2017) 1317](https://www.mdpi.com/2076-3417/7/12/1317), table 2, and [NASA TM-77778](https://ntrs.nasa.gov/citations/19850011200) for the third. Those with zinc nitrate are quoted from a search result for a paper of 2024 (PMC10964232) that could not be opened. The shares of calcium and magnesium nitrate in the table add to 80 %, so something may be missing there.
 
-**Limits.** Mixtures of two nitrates are 3 to 25 K off. Double salts without a curve of their own do not form. The curve of dry lithium chloride belongs to its monohydrate, which is not on the shelf.
+**Later the same day: two metals beside each other.** Nothing was chosen by the melting points. The Gibbs energy gets a term for each pair of cations: minus the difference of the stiffness that a mole of each brings, times the shares of the two. Equal salts then mix as if they were one. The other form that was looked at, the sum in place of the difference, fails for calcium with magnesium chloride (1.5 to 2.3 off in the logarithm against 0.03 to 0.24).
+
+It was compared with solubilities of two salts in one water: [International Critical Tables IV](https://archive.org/details/international-critical-tables_1928_4), pp. 309, 310, 312 and 361 to 364, read on the page images, 127 mixtures. The number is how far the logarithm of the solid's product lies from its value for the salt alone, as a root mean square.
+
+| Lies in the solution | Beside | Without the term | With it |
+|---|---|---|---|
+| NaNO3 | Mg(NO3)2, 25 °C | 1.55 | 0.22 |
+| NaNO3 | Ca(NO3)2, 9 to 94.5 °C | 1.24 to 1.76 | 0.18 to 0.40 |
+| KNO3 | Ca(NO3)2, 30 °C | 3.24 | **2.03** |
+| NaCl | MgCl2, 0, 25 and 105 °C | 0.62, 0.62, 1.02 | 0.59, **0.78**, 0.33 |
+| NaCl | CaCl2, 25 to 94.5 °C | 1.17 to 2.55 | 0.36 to 0.45 |
+| KCl | MgCl2, 25 °C | 1.39 | 0.24 |
+| KCl | CaCl2, 25 and 30 °C | 2.82, 3.05 | 0.96, 1.13 |
+| hydrates of Mg and Ca | the alkali salts or each other | 0.02 to 0.40 | 0.02 to 0.34 |
+| NaNO3 | Cu(NO3)2, 20 °C | 1.20 | **1.20** |
+| Sr(NO3)2 or KNO3 | each other, 20 and 40 °C | 0.45 to 0.97 | the same |
+| Ba(NO3)2 | NaNO3, 0 and 30 °C | 3.39, 1.66 | **the same** |
+| all 127 | | 1.69 | 1.16 |
+
+Sodium chloride in magnesium chloride at 25 °C and magnesium nitrate beside sodium nitrate (0.09 to 0.21) came out a little worse. The mixtures above melt at 34.1 (Zn and Na, measured 32.7), 33.9 (Ca and Mg, 30) and 35.4 °C (Zn and K, 22.1); the others stay as they were. The nitrate of aluminium takes no part, because its stiffness is not known. Whether the difference should count for a mole of ion or of charge these tables cannot tell, since in all of them where the stiffnesses differ one metal has a single charge. Counted by charge, calcium with magnesium nitrate would melt at 23 °C. Per ion was taken because the term follows so from water being replaced.
+
+**Limits.** Mixtures of two nitrates are up to 25 K off. Double salts without a curve of their own do not form. The curve of dry lithium chloride belongs to its monohydrate, which is not on the shelf.
 
 ## Hydrates that dry by their heat alone (2026-12-26)
 
