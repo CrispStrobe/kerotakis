@@ -82,6 +82,9 @@ its last centimetre and gives the higher, narrower crest at equal flow.
 - The heat adds up however it is dosed. Baryta melt cooled in fifteen steps used
   to end 22 °C warmer than in one, and one of the steps warmed it. Any salt that
   takes up heat as it crystallises used to do so for nothing.
+- **Trisodium phosphate and ammonium alum** melt as well (2026-12-26), at 76 and
+  94 °C. Alums stay whole beside other dry salts; potassium alum with sodium
+  nitrate used to fall apart at room temperature and cool to −25 °C.
 - Rochelle salt, chrome alum and some more still say that their melting is not
   modelled. A melt with a second salt in it goes to the aqueous engine as before.
   No pH is given for a melt. Values: `docs/constants-checked-20261223.md`.

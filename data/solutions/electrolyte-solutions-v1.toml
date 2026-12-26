@@ -3,14 +3,14 @@
 # warm the solution. Sugar, which is no electrolyte, has a boiling row of its
 # own.
 #
-# The numbers are the printed ones, but for the melts of twelve crystals, whose
+# The numbers are the printed ones, but for the melts of thirteen crystals, whose
 # heat is worked out from the heat of melting and the heat capacities the bench
 # has for both sides. Nothing here is fitted to a reaction, and no reaction or
 # experiment is named: a row belongs to a cation and an anion, and mixtures are
 # read by the share of charge each pair holds (`electrolyte.rs`).
 #
 # All sources are out of copyright in the United States: publications of the
-# US government, or printed there before 1931. The heats of melting of four
+# US government, or printed there before 1931. The heats of melting of five
 # crystals are single facts from later works, named where they are used.
 # Read 2026-12-23 on the scanned pages, as page images, not from the
 # recognised text.
@@ -58,7 +58,7 @@ use = "heat a gram of a hydrate takes up as it melts, the range of the measured 
 [[source]]
 id = "kanwischer-1984"
 citation = "H. Kanwischer and R. Tamme, Development of media for dynamic latent heat storage for the low-temperature range, part I, NASA TM-77778 (1984), translated from a DFVLR report, https://ntrs.nasa.gov/citations/19850011200, table 2"
-use = "heat a gram of barium hydroxide octahydrate takes up as it melts, single fact"
+use = "heat a gram of barium hydroxide octahydrate, and of trisodium phosphate dodecahydrate, takes up as it melts, single facts (table 8 and p. 35 for the phosphate)"
 
 [[source]]
 id = "molecules-2019-363"
@@ -1246,14 +1246,15 @@ kcal = [-232.47]
 [[heat]]
 # Only the melt of the crystal, 78 kJ/mol above it at its melting point: 205
 # J/g, the middle between the measured values of 168 and 242. The crystals of
-# the trade hold some lye, and on melting they leave the hexahydrate behind,
-# which is not on the shelf.
+# the trade hold some lye, and the work's own value, 242, is for both steps from
+# 69 C to about 80 C, which leave the hexahydrate; that one is not on the shelf,
+# and the bench melts all of it at one temperature.
 # Endless dilution is the sum of the ions in the NBS tables of 1982.
 formula = "Na3PO4"
 cation = "Na+"
 anion = "PO4-3"
 source = "kanwischer-1984"
-page = "35 and table 2"
+page = "35 and table 8"
 infinite_kcal = -477.48
 waters = [12.0]
 kcal = [-478.32]

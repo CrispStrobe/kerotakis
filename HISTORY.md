@@ -25,6 +25,14 @@ potassium carbonate, sodium sulfide and manganese sulfate now dry. Copper nitrat
 chloride give off acid first and stay out. What it taught: a first mean, 149, came from ten of
 the fifteen; the test over all of them found it.
 
+**Trisodium phosphate and ammonium alum melt** (`own_water.rs`, `mixed_melt.rs`). The first
+needed its heat of melting; the second is new on the shelf and needed none, and comes out 10 % too
+high. A strict test, that a mixture holds more heat the warmer it is, then found three faults that
+older salts had too: curves of drier hydrates taken for those of the dry salt, alums weighed on
+another scale than their melt, and a search that ran out of passes polishing two solids while a
+third wanted to form. What it taught: an allowance in a test (here 300 J "for cobalt nitrate")
+hides more than what it was made for.
+
 **Melted hydrates with other salts in them** (`mixed_melt.rs`). The solids are those that
 make the Gibbs energy the least, found by the same search as for brines below 0 °C
 (`least_energy.rs`); what each crystal is worth comes from its own solubility and heat of
