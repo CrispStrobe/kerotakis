@@ -397,7 +397,8 @@ mod tests {
         ] {
             let mut v = beaker(100.0);
             v.temperature = Kelvin(273.15 + celsius);
-            let kg = v.moles_of(&SpeciesId::new("water")).0 * 0.018_015;
+            let kg = v.moles_of(&SpeciesId::new("water")).0
+                * crate::constants::WATER_MOLAR_MASS_KG_PER_MOL;
             let mut events = Vec::new();
             release(
                 &mut v,
