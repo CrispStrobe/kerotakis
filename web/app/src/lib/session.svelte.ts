@@ -1378,15 +1378,19 @@ export class Session {
           }
           if (event.event === "foam_changed") {
             const id = vesselOf(event);
-            const before = overflow.get(id)
-              ?? beforeScene?.vessels.find((v) => v.id === id)?.foam?.overflow_liters ?? 0;
+            const standing = beforeScene?.vessels.find((v) => v.id === id)?.foam;
+            const before = overflow.get(id) ?? standing?.overflow_liters ?? 0;
             const reported = event.overflow_liters ?? (singleStep
               ? result.scene?.vessels.find((v) => v.id === id)?.foam?.overflow_liters : undefined);
             const after = typeof reported === "number" && Number.isFinite(reported) ? Math.max(0, reported) : before;
             pulse = foamPulse(before, after, id, events, step.operator);
+            pulse.id = ++this.replaySequence;
+            // The starter can leave a film before the catalyst arrives.
+            // Replaying the last dose starts with that same standing head.
+            pulse.startHeightCm = emptied.has(id) ? 0 : standing?.height_cm ?? 0;
             // The intermediate empty scene of a script never reaches the
             // renderer. A later, smaller head must still start from zero.
-            if (emptied.has(id)) pulse.restart = ++this.replaySequence;
+            if (emptied.has(id)) pulse.restart = pulse.id;
             overflow.set(id, after);
             // Dispensing advances one final second to detect that production
             // has stopped. That drainage measurement can arrive before the

@@ -85,7 +85,18 @@ describe("a colour the model could not finish is drawn as unfinished", () => {
 });
 
 describe("the mark is coverage, not chemistry and not an alarm", () => {
-  const pattern = source.slice(source.indexOf("id={`vgap-"), source.indexOf("</pattern>"));
+  // The foam films have their own pattern. Inspect only the spectral
+  // hatch, regardless of which definition appears first.
+  const start = source.indexOf("id={`vgap-");
+  const end = source.indexOf("</pattern>", start);
+  const pattern = source.slice(start, end);
+
+  it("finds the complete spectral hatch", () => {
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    expect(pattern).toContain("gap-hatch-under");
+    expect(pattern).toContain("gap-hatch-over");
+  });
 
   it("invents no colour for the species it could not compute", () => {
     // Anything hue-bearing inside the hatch would be the engine's declined

@@ -26,6 +26,7 @@
    */
   import type { Glassware } from "../glassware";
   import { pathToPolygon } from "../glassMask";
+  import { FxClock } from "../fx/fxClock";
   import { FOAM_STEP_S, FoamSim } from "../fx/foamSim";
   import { VesselParticles } from "../fx/fxParticles";
   import type { FxPlan } from "../fx/fxPlan";
@@ -56,6 +57,7 @@
   let back: HTMLCanvasElement | undefined = $state();
   let front: HTMLCanvasElement | undefined = $state();
   let live = $state(false);
+  const outline = $derived(pathToPolygon(geometry.inner));
 
   let foam: FoamSim | null = null;
   let particles: VesselParticles | null = null;
@@ -64,13 +66,8 @@
   let raf = 0;
   /** The plan with the surface where it is now; only its level ever differs. */
   let shown: FxPlan | null = null;
-  let last = 0;
-  let debt = 0;
+  const clock = new FxClock();
   let onScreen = true;
-  let stopped = false;
-  /** Quality steps taken so far; each one costs a fifth of the resolution. */
-  let relief = 0;
-  let slowFrames = 0;
   let theme: { vapour: VapourLook; shade: Rgb } = { vapour: { lit: [1, 1, 1], dim: [0.6, 0.68, 0.74] }, shade: [0.7, 0.75, 0.8] };
 
   const motionQuery = typeof matchMedia === "undefined" ? null : matchMedia("(prefers-reduced-motion: reduce)");
@@ -98,13 +95,15 @@
       return;
     }
     const glass = profileFor(geometry);
+    clock.reset();
     foam = new FoamSim(glass, benchY, seed);
     particles = new VesselParticles(glass, benchY, seed);
     builtFor = geometry;
   }
 
-  function wanted(): boolean {
-    return Boolean(plan.foam || plan.gas.length || plan.vapour || plan.grains.length || plan.flame || plan.burst);
+  function needsFrame(): boolean {
+    return Boolean(plan.foam || plan.gas.length || plan.vapour || plan.grains.length || plan.flame || plan.burst
+      || live || foam?.count || particles?.idle === false);
   }
 
   function scale(): number {
@@ -113,7 +112,7 @@
     const ratio = Math.min(2, globalThis.devicePixelRatio || 1);
     const full = Math.min(MAX_SCALE, (width / FX_W) * ratio);
     // Snapped, so a one-pixel reflow does not reallocate two canvases.
-    return Math.max(0.75, Math.round(full * 0.8 ** relief * 8) / 8);
+    return Math.max(0.75, Math.round(full * 0.8 ** clock.relief * 8) / 8);
   }
 
   function clear(): void {
@@ -133,7 +132,7 @@
   /** Clip to the glass's interior, or to everything but it. */
   function clipGlass(context: CanvasRenderingContext2D, s: number, interior: boolean): void {
     context.beginPath();
-    pathToPolygon(geometry.inner).forEach(([x, y], index) => {
+    outline.forEach(([x, y], index) => {
       const px = (x - FX_X) * s;
       const py = (y - FX_Y) * s;
       if (index === 0) context.moveTo(px, py);
@@ -201,57 +200,52 @@
 
   function frame(now: number): void {
     raf = 0;
-    if (stopped || !onScreen) return;
-    const renderer = sharedFxRenderer();
-    if (!renderer || motionQuery?.matches) {
+    if (!onScreen) return;
+    const renderer = motionQuery?.matches ? null : sharedFxRenderer();
+    if (!renderer) {
+      clock.reset();
       clear();
       setLive(false);
       return;
     }
     build();
-    const gap = last === 0 ? 16.7 : now - last;
-    last = now;
-    debt = Math.min(0.05, debt + gap / 1000);
     const level = waterline?.y ?? plan.surfaceY;
     shown = level === plan.surfaceY ? plan : { ...plan, surfaceY: Math.min(level, plan.floorY) };
     if (plan.foam) {
-      foam = foam!.forReplay(plan.foam.replay);
+      const replay = foam!.forReplay(plan.foam.replay, plan.foam.pulseId);
+      if (replay !== foam) clock.reset();
+      foam = replay;
       foam.setTarget({ ...plan.foam, surfaceY: shown.surfaceY });
       lastTint = plan.foam.tint;
     } else if (foam!.count > 0) {
       foam!.setTarget({ surfaceY: shown.surfaceY, insideArea: 0, spillArea: 0, riseSeconds: 0.35, age: 1 });
     }
-    const started = performance.now();
-    while (debt >= FOAM_STEP_S) {
-      debt -= FOAM_STEP_S;
+    const ticks = clock.advance(now, () => {
       if (!foam!.settled) foam!.step(FOAM_STEP_S);
-      particles!.step(shown, FOAM_STEP_S);
-    }
+      particles!.step(shown!, FOAM_STEP_S);
+    });
+    // At high refresh rates a fresh burst or grain fall can still be waiting
+    // for its first step. Do not mistake the empty particle list for rest.
+    if (!ticks) { schedule(); return; }
+    const started = performance.now();
+    // Always paint the first and final pictures, even on a slow GPU.
+    if (live && busy() && !clock.paintDue(started)) { schedule(); return; }
     let painted = false;
     try { painted = paint(renderer); } catch { painted = false; }
     if (!painted) {
+      clock.reset();
       clear();
       setLive(false);
-      if (!renderer.lost) return;
-    } else setLive(true);
-
-    // The governor: shed resolution when the work itself runs long, and hand
-    // back to the SVG when even the coarse picture is too much for the host.
-    // Drawing is asynchronous, so a GPU that cannot keep up shows only as late
-    // frames; those may cost resolution but, having other possible causes,
-    // never the layer itself.
-    const heavy = performance.now() - started > 22;
-    const late = gap > 30 && gap < 250;
-    slowFrames = heavy || late ? slowFrames + 1 : Math.max(0, slowFrames - 0.25);
-    if (slowFrames > 8) {
-      slowFrames = 0;
-      if (!heavy && relief >= 3) { schedule(); return; }
-      relief += 1;
-      if (relief > 4) { stopped = true; clear(); setLive(false); return; }
+      if (renderer.lost) schedule();
+      return;
     }
+    clock.painted(started, performance.now());
+    setLive(true);
     if (busy()) schedule();
-    else if (foam!.count === 0) { clear(); setLive(false); last = 0; }
-    else last = 0;
+    else {
+      clock.reset();
+      if (foam!.count === 0) { clear(); setLive(false); }
+    }
   }
 
   /** Anything still moving, or still being ordered to move. */
@@ -262,7 +256,7 @@
   }
 
   function schedule(): void {
-    if (raf || stopped || typeof requestAnimationFrame === "undefined") return;
+    if (raf || !onScreen || typeof requestAnimationFrame === "undefined") return;
     raf = requestAnimationFrame(frame);
   }
 
@@ -272,7 +266,7 @@
     void plan;
     void geometry;
     void benchY;
-    if (wanted() || (foam && foam.count > 0) || live) schedule();
+    if (needsFrame()) schedule();
   });
 
   $effect(() => {
@@ -282,14 +276,14 @@
     if (typeof IntersectionObserver !== "undefined") {
       const seen = new IntersectionObserver((entries) => {
         onScreen = entries[entries.length - 1]!.isIntersecting;
-        last = 0;
-        if (onScreen) schedule();
+        if (!onScreen) clock.reset();
+        else if (needsFrame()) schedule();
       });
       seen.observe(front);
       cleanups.push(() => seen.disconnect());
     }
     if (typeof ResizeObserver !== "undefined") {
-      const sized = new ResizeObserver(() => { if (live) schedule(); });
+      const sized = new ResizeObserver(() => { if (needsFrame()) schedule(); });
       sized.observe(front);
       cleanups.push(() => sized.disconnect());
     }
@@ -298,7 +292,7 @@
       themed.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "style"] });
       cleanups.push(() => themed.disconnect());
     }
-    const onmotion = (): void => { last = 0; schedule(); };
+    const onmotion = (): void => { clock.reset(); if (needsFrame()) schedule(); };
     motionQuery?.addEventListener?.("change", onmotion);
     cleanups.push(() => motionQuery?.removeEventListener?.("change", onmotion));
     return () => {

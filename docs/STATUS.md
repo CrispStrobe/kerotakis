@@ -63,11 +63,54 @@ its last centimetre and gives the higher, narrower crest at equal flow.
 - Boiling bubbles follow the bore from the floor through the shoulders.
   During a pour, the moving outline determines how high to lift the glass,
   when to tip it and how far the stream falls into the receiver.
+- With two or more foaming vessels the bench compares the estimated mouth
+  diameter, the height of foam inside each glass and the current excess
+  outside. A well-spaced pair fits on a phone. After the starter's first
+  drainage tick the two flasks show 10.5 cm and 9.2 cm of standing foam,
+  with the same 886.2 mL outside each.
+- The rising head uses the volume of each section between the liquid and
+  the final foam level. The live solver converts that volume to bubble
+  area. The SVG view reveals the same front by height, so bubbles keep
+  their shape as the head crosses a shoulder. The ratio of internal to
+  excess volume sets arrival at the rim. Equal headroom and production
+  give the same timing in both starter flasks. Playback bounds keep a
+  sudden fill visible. Individual bubbles still need time to pack and
+  escape. The animation clock and crest are illustrative.
+- The live view keeps one pre-dose snapshot per vessel, including the
+  previous spill, bubble velocities and random generator state. Replaying
+  a second dose restores that motion. A late first paint uses the recorded
+  height and previous excess to reconstruct the head. Emptying a vessel
+  clears its baseline.
+- Outside the glass both views use the same wall clearance, including
+  sloped shoulders and rounded feet. In the live view only nearby films
+  cling to glass. Foam spreads on impact and settles again when a stand
+  moves. The SVG streams use up their share of the drawn spill along
+  each wall before any remainder pools on the bench. A small fixed
+  imbalance keeps their edges distinct. Even the first trickle below
+  one fiftieth of capacity contributes to the drawing.
+- Gas bubbles and suspended particles follow the local width of the
+  vessel and the moving sediment bed. A lid or a standing head suppresses
+  surface splashes. The SVG paths for fizz, fermentation and absorption
+  use the same wet region as the live view.
+- A phase transfer in an open vessel sends wisps through the mouth.
+  Both views carry warm wisps upward and route cold mist over the lip and
+  down the outside wall. The existing temperature cutoff is a visual
+  approximation. These paths do not model gas density or air currents.
+  Frost and dew follow the glass profile.
+- Slow frames can reduce detail and paint frequency. The bubble clock
+  keeps taking fixed steps within a time budget and recovers detail as
+  load falls. Very slow devices can still lag behind the screen clock.
 - The estimated flow divided by the opening area controls a bounded animation.
   Gas trapping and decay still come from the mixture. The drawings do not
   predict a physical jet height, a pressure or a safe working volume.
 
 ## Replaying aqueous results offline (2026-12-26)
+
+If Chromium reports a network error while streaming a WebAssembly file
+into offline storage, the installer retries with a complete buffer and
+checks the module before storing it. The offline browser test shuts down
+the server and verifies the engine's length and validity after reopening
+the bench. An empty shell alone cannot pass that check.
 
 The desktop engine and WebAssembly now use the same portable math for
 cold brines and for converting each solver reading of log water activity

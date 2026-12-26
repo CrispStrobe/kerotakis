@@ -5,8 +5,12 @@ import { effectFromEvent, vesselOf, type EngineEvent } from "./magnitudes";
 /** Only the increase in outside foam during one engine step can feed a jet.
  * Keep its timing with the head, independently of the shorter gas animation. */
 export interface FoamPulse {
+  /** Stable across redraws, automatic drainage and manual replays. */
+  id?: number;
   /** The previous head was completely removed within the same script. */
   restart?: number;
+  /** Standing head in the last displayed scene, retained with a replay. */
+  startHeightCm?: number;
   addedLiters: number;
   productionSeconds?: number;
   gasMs?: number;

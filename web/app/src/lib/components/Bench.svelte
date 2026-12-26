@@ -296,6 +296,15 @@
   const standing = (vessel: number) =>
     standingPosition(layout, vessel, scene?.vessels.length === 1);
 
+  // The full four-column counter scrolls on a phone. A well-spaced pair
+  // can share the visible width, including its outflow and labels. Use
+  // committed positions so a drag never moves its coordinate system.
+  const paired = $derived.by(() => {
+    if (scene?.vessels.length !== 2 || deployedTool) return false;
+    const [left, right] = scene.vessels.map(v => standing(v.id).x).sort((a, b) => a - b);
+    return left! >= .2 && right! <= .8 && right! - left! >= .4;
+  });
+
   const placement = (vessel: number) =>
     dragPreview?.vessel === vessel ? dragPreview : standing(vessel);
 
@@ -546,11 +555,12 @@
     {#if tidyable}
       <button
         class="tidy-toggle"
+        aria-label={t("tidy bench")}
         title={t("arrange the bench: full vessels first, empty ones last")}
         onclick={tidyBench}
       >
         <span aria-hidden="true">⇲</span>
-        {t("tidy bench")}
+        <span class="tidy-label">{t("tidy bench")}</span>
       </button>
     {/if}
   </div>
@@ -584,6 +594,7 @@
 
     <div
       class="work-surface"
+      class:paired
       bind:this={workSurface}
       role="group"
       aria-label={t("free-positioned laboratory bench")}
@@ -1063,6 +1074,37 @@
       /* Default vessel centres are 20% apart. Leave clearance for their borders. */
       --comparison-glass-max: calc(18cqw - 0.8rem - 2px);
     }
+    .bench:has(.work-surface.paired) {
+      container: paired-bench / inline-size;
+      min-height: 288px;
+      padding-block: .5rem 1.2rem;
+    }
+    .work-surface.paired {
+      min-width: 17rem;
+      min-height: 13rem;
+      container-type: size;
+      /* Leave the outer fifth on each side clear for foam and controls. */
+      --comparison-glass-max: min(23cqw, 30cqh, 150px);
+      --comparison-glass-preferred: 23cqw;
+      /* A caption can be wider than its glass here. Give both captions
+         two lines so differently sized names leave the bases level. */
+      --comparison-label-width: min(38cqw, 12rem);
+      --comparison-label-height: 2lh;
+    }
+  }
+  /* The suggestion button normally floats over the right corner. Here
+     that corner belongs to the second caption. Reserve a place for the
+     button next to the tools, also while its suggestion sheet is open. */
+  @container paired-bench (min-width: 0px) {
+    .wall-controls { padding-inline-end: 9rem; }
+    :global(.next-ideas:not(.open)) { top: .7rem; bottom: auto; right: .2rem; }
+  }
+  @container paired-bench (max-width: 36rem) {
+    .wall-controls { padding-inline-end: 3.25rem; gap: 3px; }
+    .wall-controls button { min-width: 44px; min-height: 44px; justify-content: center; padding-inline: 4px; }
+    .tidy-toggle { font-size: 1.1rem; }
+    .poster-copy, .tidy-label, :global(.next-ideas .ask span) { display: none; }
+    :global(.next-ideas .ask) { width: 44px; justify-content: center; padding: 0; }
   }
   .bench-deck {
     position: absolute;

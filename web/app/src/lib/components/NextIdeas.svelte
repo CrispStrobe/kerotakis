@@ -86,11 +86,11 @@
       </div>
     </section>
   {:else}
-    <button class="ask" onclick={() => (open = true)}>
+    <button class="ask" aria-label={t("What next?")} title={t("What next?")} onclick={() => (open = true)}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M9 17.500h6M10 20.500h4M12 3.500a6 6 0 0 0-3.6 10.800c.6.5.9 1 .9 1.700h5.400c0-.7.3-1.2.9-1.700A6 6 0 0 0 12 3.500Z" />
       </svg>
-      {t("What next?")}
+      <span>{t("What next?")}</span>
     </button>
   {/if}
 </div>
