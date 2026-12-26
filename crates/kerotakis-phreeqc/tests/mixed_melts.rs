@@ -5,7 +5,7 @@ use kerotakis_core::script::parse_op;
 use kerotakis_core::*;
 use kerotakis_phreeqc::PhreeqcEquilibrator;
 
-const MELTING_WITH: [&str; 10] = [
+const MELTING_WITH: [&str; 12] = [
     "NaCl",
     "KCl",
     "NH4Cl",
@@ -16,6 +16,8 @@ const MELTING_WITH: [&str; 10] = [
     "Ca(NO3)2·4H2O",
     "CaCl2·6H2O",
     "Al(NO3)3·9H2O",
+    "LiCl·H2O",
+    "LiCl",
 ];
 
 fn stack() -> SolverStack {

@@ -26,6 +26,17 @@ counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-
   on average, and was 1.69. Still far off: thin barium nitrate, potassium with
   calcium nitrate, sodium with copper nitrate.
 
+## Crystals at their transition (2026-12-26)
+
+- **Lithium chloride monohydrate** is on the shelf. Dry lithium chloride in little
+  water takes it up below 98 °C.
+- **A crystal in its own strong solution becomes the dry salt** where it would melt:
+  lithium chloride at 98 °C, manganese chloride at 58 °C, cobalt sulfate at 41 °C. The
+  temperature rests there until all of it has turned, and again on the way down.
+- Alone, without water, lithium chloride monohydrate is still heated as a crystal
+  until it dries at 155 °C. Strontium chloride and iron(II) sulfate still boil as
+  their wettest crystals, because the drier ones are not on the shelf.
+
 ## More hydrates dry (2026-12-26)
 
 - Iron(II) chloride, strontium hydroxide, potassium carbonate, sodium sulfide

@@ -587,7 +587,7 @@ It was compared with solubilities of two salts in one water: [International Crit
 
 Sodium chloride in magnesium chloride at 25 °C and magnesium nitrate beside sodium nitrate (0.09 to 0.21) came out a little worse. The mixtures above melt at 34.1 (Zn and Na, measured 32.7), 33.9 (Ca and Mg, 30) and 35.4 °C (Zn and K, 22.1); the others stay as they were. The nitrate of aluminium takes no part, because its stiffness is not known. Whether the difference should count for a mole of ion or of charge these tables cannot tell, since in all of them where the stiffnesses differ one metal has a single charge. Counted by charge, calcium with magnesium nitrate would melt at 23 °C. Per ion was taken because the term follows so from water being replaced.
 
-**Limits.** Mixtures of two nitrates are up to 25 K off. Double salts without a curve of their own do not form. The curve of dry lithium chloride belongs to its monohydrate, which is not on the shelf.
+**Limits.** Mixtures of two nitrates are up to 25 K off. Double salts without a curve of their own do not form.
 
 ## Hydrates that dry by their heat alone (2026-12-26)
 
@@ -617,3 +617,17 @@ Ammonium alum: solubility from Smithsonian 1920, Table 165, p. 169, from the pag
 **Two rules corrected with them.** A salt of three ions beside other salts is weighed with the stiffness its single ions bring. Before, dry potassium alum with sodium nitrate fell apart at 25 °C and cooled itself to −25 °C. And a salt that gives out heat as it dissolves cannot dissolve better in warmer water: where its curve says so, the curve is that of a drier hydrate (cobalt nitrate, trisodium phosphate, aluminium sulfate).
 
 **Limits.** The temperatures at which the alums begin to melt with other salts in them were not compared with measurements. Mixtures of an alum with chlorides or calcium salts are not worked out this way, because aluminium chloride and calcium sulfate have no curve here; they stay with the aqueous engine.
+
+## Lithium chloride monohydrate (2026-12-26)
+
+| Quantity | Value | Source |
+|---|---|---|
+| Heat of formation | -712.58 kJ/mol | [NBS tables 1982](https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf), p. 2-292 |
+| Gibbs energy of formation | -631.80 kJ/mol; dry salt -384.37 | the same, pp. 2-291 and 2-292 |
+| Solubility, 0 to 160 °C | 15.3 to 34.2 mol/kg of water | [International Critical Tables IV](https://archive.org/details/international-critical-tables_1928_4), p. 233, from the page image |
+| Transition to the dry salt | 98 °C | the same |
+| Density | 1.78 g/mL | CRC Handbook, as quoted |
+
+The new curve replaces the one of Seidell 1919, which ended at 100 °C. The tables name a crystal with two waters below 12.5 °C. It is not on the shelf, and its solubility stands for the monohydrate there.
+
+**Limits.** The heats of lithium chloride solutions end at 3 waters for a salt, and a melt of the monohydrate at 98 °C has 1.8. So the melting of the crystal by itself is not worked out, and the bench says so.

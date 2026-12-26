@@ -397,6 +397,7 @@ calcium = "Calcium"
 
 # BEGIN generated bulk reagent names (tools/registry_bulk.py)
 "lithium chloride" = "Lithiumchlorid"
+"lithium chloride monohydrate" = "Lithiumchlorid-Monohydrat"
 "lithium bromide" = "Lithiumbromid"
 "lithium hydroxide" = "Lithiumhydroxid"
 "lithium carbonate" = "Lithiumcarbonat"

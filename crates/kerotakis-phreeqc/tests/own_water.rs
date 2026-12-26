@@ -39,6 +39,43 @@ fn near(got: f64, want: f64, by: f64, what: &str) {
     assert!((got - want).abs() <= by, "{what}: {got}, not {want}");
 }
 
+/// A crystal lying in its strong solution does not outlive its transition: it
+/// rests there until all of it has become the dry salt, and on the way back
+/// the dry salt takes the water up again. More heat never leaves less of the
+/// dry salt, and nothing says that a melting was left out.
+#[test]
+fn a_wet_crystal_turns_into_the_dry_salt_and_back() {
+    for (hydrate, dry, transition, grams, water, joules, steps) in [
+        ("LiCl·H2O", "LiCl", 98.0, 60, 3, 2, 9),
+        ("MnCl2·4H2O", "MnCl2", 58.0, 60, 5, 2, 6),
+        ("CoSO4·7H2O", "CoSO4", 40.85, 60, 5, 2, 8),
+    ] {
+        let start = format!("new beaker\nadd v1 water {water}mL\nadd v1 {hydrate} {grams}g\n");
+        let warm = format!("heat v1 {joules}kJ\n").repeat(steps);
+        let (bench, read, said) = run(&(start.clone() + &warm));
+        assert!(solid(&bench, hydrate) < 1e-6 && solid(&bench, dry) > 0.05);
+        let there = |t: &&f64| (**t - transition).abs() < 0.6;
+        assert!(
+            read.iter().filter(there).count() >= 2,
+            "{hydrate}: {read:?}"
+        );
+        let rises = read[2..].windows(2).all(|pair| pair[1] > pair[0]);
+        assert!(rises, "{hydrate}: {read:?}");
+        let said = format!("{said:?}");
+        assert!(!said.contains("melting is not modelled"), "{said}");
+
+        let cold = format!("cool v1 {joules}kJ\n").repeat(steps);
+        let (bench, read, _) = run(&(start + &warm + &cold));
+        let back = &read[3 + steps..];
+        assert!(
+            back.iter().filter(there).count() >= 2,
+            "{hydrate}: {back:?}"
+        );
+        assert!(solid(&bench, dry) < 1e-6 && solid(&bench, hydrate) > 0.1);
+        near(back[steps - 1], read[2], 2.0, hydrate);
+    }
+}
+
 /// International Critical Tables V, p. 131, kJ/mol. The first was not used for
 /// the tables of the bench: there the heat follows from the heats of solution
 /// and dilution alone.

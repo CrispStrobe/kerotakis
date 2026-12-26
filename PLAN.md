@@ -3529,9 +3529,16 @@ listed for one experiment.
         Done: six of the eight within 3 K, with nothing set by the melting points.
       - [x] Trisodium phosphate and ammonium alum (2026-12-26), at 76 and 94 C. Left: the
         hexahydrate that trisodium phosphate leaves as it melts is not on the shelf.
-      - [ ] The monohydrate of lithium chloride is not on the shelf, and its curve is used
-        for the dry salt: some melts with lithium chloride have two temperatures for one
-        heat, by up to 1.6 kJ for a mole of the hydrate.
+      - [x] The monohydrate of lithium chloride (2026-12-26). Melts with lithium chloride have
+        one temperature for one heat. A crystal in its strong solution now turns into the
+        dry salt at its transition, and rests there until all of it has. Left: the crystal
+        by itself stays one until it dries at 155 C, since the heats of its solutions end
+        at 3 waters for a salt and the melt has 1.8; and the crystal with two waters that
+        lies below 12.5 C is not on the shelf.
+      - [ ] **Crystals that lose their water in steps.** Strontium chloride boils in its
+        solution at 117 C as the hexahydrate, and iron(II) sulfate at 101 C as the
+        heptahydrate: the drier crystals that take their place on the way are not on the
+        shelf. Done: each has its row, with solubility and heat, and the step is seen.
       - Rochelle salt, for want of a heat of melting. Chrome alum, aluminium and copper
         nitrate, sodium sulfide, lead acetate and the hydroxide of strontium stay crystals at any heat. Done for
         each when it has a solubility up to its melting point and that heat.

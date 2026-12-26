@@ -706,7 +706,17 @@ pub fn undissolvable_moles(vessel: &Vessel, solid: &str) -> Option<f64> {
     if crate::cryohydrate::holds_solid(vessel, solid) {
         return Some(there);
     }
-    let room = row.moles_to_saturation(vessel, solid).max(0.0);
+    let mut room = row.moles_to_saturation(vessel, solid).max(0.0);
+    // Both forms of a salt at its transition share one room, not one each:
+    // the dry salt goes in first, the crystal takes what that leaves.
+    if solid == row.crystal && row.crystal != row.dissolves {
+        let dry = solid_moles(vessel, &row.dissolves);
+        if dry > 0.0 && dry >= row.moles_to_saturation(vessel, &row.dissolves) {
+            room = 0.0;
+        } else if dry > 0.0 {
+            room *= 1.0 - dry / row.moles_to_saturation(vessel, &row.dissolves);
+        }
+    }
     if room < AT_REST * row.dissolved_moles(vessel) {
         return Some(there);
     }
@@ -961,6 +971,39 @@ fn take_up_crystal_water(vessel: &mut Vessel, row: &Row, out: &mut Vec<Crystals>
     book(out, hydrate, moles);
 }
 
+/// Whether this crystal, lying in water, becomes a drier one at its melting
+/// point instead of melting ([`give_up_crystal_water`]).
+pub(crate) fn dries_in_water(vessel: &Vessel, solid: &str) -> bool {
+    let its = |row: &&Row| row.crystal == solid && row.crystal_until_k.is_finite();
+    let dries = |row: &Row| crystal_water(&row.dissolves) < crystal_water(&row.crystal);
+    water_g(vessel) > 0.0 && rows().iter().find(its).is_some_and(dries)
+}
+
+/// The other way round: a hydrate that lies in a solution warmer than its
+/// melting point becomes the drier solid that the solution would let out
+/// there, and its water joins the rest. That takes heat, so the vessel rests
+/// there until all of it has turned, [`MELTING_SPAN_K`] further up.
+fn give_up_crystal_water(vessel: &mut Vessel, row: &Row, out: &mut Vec<Crystals>) {
+    let gives = crystal_water(&row.crystal) - crystal_water(&row.dissolves);
+    let above = vessel.temperature.0 - row.crystal_until_k;
+    if gives <= 0.0 || above <= 0.0 {
+        return;
+    }
+    let share = (1.0 - above / MELTING_SPAN_K).max(0.0);
+    let there = solid_moles(vessel, &row.crystal);
+    let all = there + solid_moles(vessel, &row.dissolves);
+    let moles = there - share * all;
+    if moles <= TRACE.max(AT_REST * all) {
+        return;
+    }
+    let (hydrate, dry) = (SpeciesId::new(&row.crystal), SpeciesId::new(&row.dissolves));
+    vessel.withdraw_phase(&hydrate, Moles(moles), Phase::Solid);
+    vessel.deposit(dry.clone(), Moles(moles), Phase::Solid);
+    vessel.deposit(SpeciesId::new("water"), Moles(moles * gives), Phase::Liquid);
+    book(out, hydrate, -moles);
+    book(out, dry, moles);
+}
+
 /// Whether a settled solution is past a measured limit: what has just
 /// dissolved can make crystals with what was there. A hydrate that is partly
 /// out at its melting point is at rest.
@@ -982,6 +1025,7 @@ pub fn crystallise(vessel: &mut Vessel) -> Vec<Crystals> {
     }
     for row in rows() {
         take_up_crystal_water(vessel, row, &mut out);
+        give_up_crystal_water(vessel, row, &mut out);
     }
     let mut partly_out: Vec<&str> = Vec::new();
     for _ in 0..rows().len() {
@@ -1262,6 +1306,50 @@ mod tests {
         let charge = of("Na+") - 3.0 * of("PO4-3") - 2.0 * of("HPO4-2");
         assert!((charge - of(species::BASE_EQUIVALENTS)).abs() < 1e-9);
         assert!(of("HPO4-2") < 0.15 && out > 0.05, "{out}");
+    }
+
+    /// At the transition the dry salt and the crystal lie in one solution.
+    /// Together they fill what room it has, once.
+    #[test]
+    fn both_forms_of_a_salt_share_one_room() {
+        let with = |dry: f64| {
+            let mut vessel = solution(&[("Co+2", 0.2), ("SO4-2", 0.2)], 41.0);
+            vessel.deposit(SpeciesId::new("CoSO4"), Moles(dry), Phase::Solid);
+            vessel.deposit(SpeciesId::new("CoSO4·7H2O"), Moles(1.0), Phase::Solid);
+            let goes =
+                |key: &str| solid_moles(&vessel, key) - undissolvable_moles(&vessel, key).unwrap();
+            (goes("CoSO4"), goes("CoSO4·7H2O"))
+        };
+        let (none, all) = with(0.0);
+        assert!(none == 0.0 && all > 0.1, "{all}");
+        let (dry, rest) = with(0.05);
+        assert!((dry - 0.05).abs() < 1e-9 && rest > 0.0 && rest < all);
+        let (dry, rest) = with(1.0);
+        assert!(dry > 0.05 && dry < all && rest == 0.0, "{dry} {rest}");
+    }
+
+    /// A hydrate in a solution warmer than its melting point becomes the dry
+    /// salt and sets its water free, once and with nothing lost; right above
+    /// the melting point only a share of it does.
+    #[test]
+    fn a_wet_hydrate_gives_up_its_water_where_it_would_melt() {
+        let at = |celsius: f64| {
+            let mut vessel = solution(&[("Li+", 0.1), ("Cl-", 0.1)], celsius);
+            vessel.deposit(SpeciesId::new("LiCl·H2O"), Moles(1.0), Phase::Solid);
+            crystallise(&mut vessel);
+            let [wet, dry] = ["LiCl·H2O", "LiCl"].map(|key| solid_moles(&vessel, key));
+            (vessel, wet, dry)
+        };
+        let (mut hot, wet, dry) = at(110.0);
+        assert!(wet < 1e-9 && (dry - 1.0).abs() < 1e-9, "{wet} {dry}");
+        assert!((water_g(&hot) - 100.0 - WATER_MOLAR_MASS_G_PER_MOL).abs() < 1e-6);
+        assert!(crystallise(&mut hot).is_empty());
+
+        let (_, wet, dry) = at(98.25);
+        assert!((dry - 0.5).abs() < 0.02, "{wet} {dry}");
+
+        let (_, wet, dry) = at(97.9);
+        assert!(wet == 1.0 && dry == 0.0, "{wet} {dry}");
     }
 
     /// Cobalt vitriol melts at 41 C. Hotter, the dry salt comes out; colder,

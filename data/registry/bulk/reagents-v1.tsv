@@ -17,6 +17,7 @@
 #  dhsol kJ/mol, value@source: heat taken up as a mole of the solid dissolves in much water near 25 C.
 key	name	de	fr	formula	phase	density	dtier	cp	dhf	mp	bp	dec	flame	appearance	sol20	dbphase	dhsol
 LiCl	lithium chloride	Lithiumchlorid	chlorure de lithium	LiCl	s	2.07	S		-408.61	883			crimson red	white	83.2	
+LiCl·H2O	lithium chloride monohydrate	Lithiumchlorid-Monohydrat	chlorure de lithium monohydraté	LiCl·H2O	s	1.78	S		-712.58@nbs-1982	371.15			crimson red	colourless to white crystals		
 LiBr	lithium bromide	Lithiumbromid	bromure de lithium	LiBr	s	3.46	S		-351.2	823			crimson red	white	166	
 LiOH	lithium hydroxide	Lithiumhydroxid	hydroxyde de lithium	LiOH	s	1.46	S	49.66	-484.93	735			crimson red	white	12.8	
 Li2CO3	lithium carbonate	Lithiumcarbonat	carbonate de lithium	Li2CO3	s	2.11	S	99.12	-1215.9	996			crimson red	white	1.33	

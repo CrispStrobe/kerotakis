@@ -78,6 +78,54 @@
    "database_phases": []
   },
   {
+   "key": "LiCl·H2O",
+   "name": "lithium chloride monohydrate",
+   "name_de": "Lithiumchlorid-Monohydrat",
+   "name_fr": "chlorure de lithium monohydraté",
+   "formula": "LiCl·H2O",
+   "phase": "solid",
+   "molar_mass": 60.405,
+   "density": 1.78,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -712.58,
+   "melting_k": 371.15,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "crimson red",
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   },
+   "database_phases": []
+  },
+  {
    "key": "LiBr",
    "name": "lithium bromide",
    "name_de": "Lithiumbromid",

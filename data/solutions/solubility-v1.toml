@@ -303,12 +303,13 @@ grams_per_kg = [[0, 795], [10, 845], [20, 903], [40, 1058], [50, 1160], [60, 117
 source = "smithsonian-1920-165"
 
 [[salt]]
-# The monohydrate, which is not on the shelf.
+# The monohydrate from 12.5 to 98 C. Below, a crystal with two waters, which
+# is not on the shelf; its curve stands here for the monohydrate.
 dissolves = "LiCl"
-crystal = "LiCl"
+crystal = "LiCl·H2O"
 ions = [["Li+", 1], ["Cl-", 1]]
-grams_per_kg = [[0, 670], [10, 720], [20, 785], [30, 845], [40, 905], [50, 970], [60, 1030], [80, 1150], [100, 1275]]
-source = "seidell-1919"
+moles_per_kg = [[0, 15.3], [10, 17.3], [12.5, 17.8], [20, 18.8], [40, 21.2], [60, 24.0], [80, 27.1], [98, 30.7], [100, 30.8], [120, 31.7], [140, 32.8], [160, 34.2]]
+source = "ict-1928-4"
 
 [[salt]]
 # Hydrates, which are not on the shelf.

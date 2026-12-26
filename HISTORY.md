@@ -77,6 +77,15 @@ rest left, before a metal or a base saw it: soda lye was half neutralised by twi
 sulfide it needs. Now the solver gets as much as the other matter could bind and lets the
 remainder bubble off. A gas that dissolves also warms the water, by the slope of its solubility.
 
+**A wet crystal does not outlive its transition.** Lithium chloride monohydrate came onto the
+shelf and stayed a crystal in its own brine at 154 C. The rule that gives a dry salt its water
+back had no counterpart; manganese and cobalt salts had the same fault unseen. With it three
+others showed. At a transition both forms were each given all the free room in the solution, so
+it was filled twice. A solution too strong for the equations let its crystals out at the
+temperature before their heat was counted, and 88 C fell to -10 C. And the note that melting is
+not modelled came up for crystals that had simply dissolved. What it taught: walk a new
+substance through its transition in small steps, up and down again.
+
 ## 2026-12-25
 
 **Four more crystals melt in their own water**: potassium alum, iron(III) chloride and
