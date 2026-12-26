@@ -1939,7 +1939,10 @@ pub(super) fn apply_numerical_water_activity(
         .and_then(|cell| cell.parse().ok())
         .filter(|value: &f64| value.is_finite())
         .ok_or_else(invalid)?;
-    let activity = 10.0_f64.powf(log_activity);
+    // This value drives the next ice split. A one-bit difference in the
+    // host's pow changes both the temperature and the remaining solvent
+    // in the next full-precision input. Use the same power on both hosts.
+    let activity = libm::pow(10.0, log_activity);
     if !activity.is_finite() || activity <= 0.0 {
         return Err(invalid());
     }

@@ -71,6 +71,14 @@ mod numerical_water_activity_tests {
     }
 
     #[test]
+    fn water_activity_from_the_cold_pitzer_row_replays_bit_for_bit() {
+        let precise = numerical_species_distribution(REPORT, &rows("-9.732469506761e-03"))
+            .expect("water activity before the second ice split");
+        let water = precise.iter().find(|s| s.name == "H2O").unwrap();
+        assert_eq!(water.activity.to_bits(), 4_606_982_813_824_157_564);
+    }
+
+    #[test]
     fn numerical_activity_keeps_distinct_states_with_the_same_rounded_report() {
         for activity in [0.950001234567_f64, 0.950004567891_f64] {
             let precise =

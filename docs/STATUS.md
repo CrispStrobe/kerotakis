@@ -70,8 +70,9 @@ its last centimetre and gives the higher, narrower crest at equal flow.
 ## Replaying aqueous results offline (2026-12-26)
 
 The desktop engine and WebAssembly now use the same portable math for
-cold brines. This keeps the full temperature and liquid mass in a partially
-frozen solution. The bubble boundary uses 12 decimal places for the derived
+cold brines and for converting each solver reading of log water activity
+back to activity. This keeps the full temperature and liquid mass in a
+partially frozen solution. The bubble boundary uses 12 decimal places for the derived
 log pressure, so tiny differences in vapour pressure and logarithms do not
 give the same gas dose different solver inputs. Replay still requires an
 exact match to the input that the native solver ran.
