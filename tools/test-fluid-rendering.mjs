@@ -48,10 +48,17 @@ const audit = () => page.evaluate(`JSON.stringify((() => {
   const at = (px, py) => [...context.getImageData(
     Math.floor((px - ${REGION.x}) / ${REGION.w} * canvas.width),
     Math.floor((py - ${REGION.y}) / ${REGION.h} * canvas.height), 1, 1).data];
+  // Swirl lines under a drawing unit wide pass over any one pixel while the
+  // liquid turns: the median of a patch is the liquid between them.
+  const patch = (px, py) => {
+    const seen = [];
+    for (let dx = -4; dx <= 4; dx += 1) for (let dy = -4; dy <= 4; dy += 1) seen.push(at(px + dx, py + dy));
+    return [0, 1, 2, 3].map((k) => seen.map((c) => c[k]).sort((a, b) => a - b)[seen.length >> 1]);
+  };
   return { sameCanvas: canvas === window.fluidCanvasBefore,
     colour: layer.getAttribute('data-srgb').split(',').map(Number),
     stillHidden: getComputedStyle(layer).opacity === "0",
-    liquid: at(34, y + height * 0.45), // away from the falling stream and the hollow
+    liquid: patch(34, y + height * 0.45), // away from the falling stream and the hollow
     air: at(34, y - 12),
     below: at(34, 133),
     liquidY: y };
