@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fillHeight, KINDS } from "../glassware";
+import { fillHeight, glassFor, KINDS } from "../glassware";
 import { LiquidMotion, type PourRun } from "./liquidMotion";
 import type { LiquidState, Srgb } from "./liquidState";
 import { CARRY_MS, fallMs, landed, pourPlan, poured, stream } from "./pourMotion";
@@ -21,6 +21,43 @@ describe("one flow from the source through the falling column into the receiver"
     expect(narrow.width ** 2 * narrow.runMs).toBeCloseTo(wide.width ** 2 * wide.runMs, 8);
     expect(poured(narrow, CARRY_MS + wide.runMs)).toBeLessThan(1);
     expect(landed(narrow, narrow.totalMs + 500, 140)).toBe(1);
+  });
+
+  it("resolves air admission with the actual neck, solvent and surface", () => {
+    const plan = (kind: string, viscosityCp = 1, tensionNm = .072) =>
+      pourPlan(glassFor(kind), .2, .5, 1, { viscosityCp, tensionNm });
+    const kind = "flask_18_30_45";
+    const baseline = plan(kind);
+    expect(baseline.runMs).toBeGreaterThan(plan("flask_18_10_45").runMs);
+    expect(plan(kind, 1.8).runMs).toBeGreaterThan(plan(kind, .3).runMs);
+    expect(baseline.pulses!.strength).toBeGreaterThan(plan(kind, 1, .03).pulses!.strength);
+    expect(plan(kind, NaN, Infinity)).toEqual(baseline);
+    for (const wide of ["flask_42_30_45", "beaker", "tube", "wide_flask"]) {
+      expect(plan(wide).pulses).toBeUndefined();
+    }
+  });
+
+  it("keeps the largest surge inside a 12 mm neck and every parcel in the balance", () => {
+    const g = glassFor("flask_12_45_60");
+    const plan = pourPlan(g, .25, 1, 1, { viscosityCp: .28, tensionNm: .06 });
+    let last = 0, low = 1, high = 0;
+    for (let i = 0; i <= 400; i++) {
+      const ms = plan.runMs * i / 400;
+      const progress = released(plan, ms);
+      const landed = released(plan, ms - fallMs(130));
+      const rate = flux(plan, ms);
+      expect(progress).toBeGreaterThanOrEqual(last);
+      expect(landed).toBeLessThanOrEqual(progress);
+      expect(plan.width * Math.sqrt(rate)).toBeLessThan(100 - g.rimInset * 2);
+      if (i > 100 && i < 300) {
+        low = Math.min(low, rate);
+        high = Math.max(high, rate);
+      }
+      last = progress;
+    }
+    expect(last).toBe(1);
+    expect(high).toBeGreaterThan(3 * low);
+    expect(released(plan, plan.runMs + 1000)).toBe(1);
   });
 
   it("matches the derivative of the volume leaving the lip at every height", () => {

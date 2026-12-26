@@ -334,17 +334,36 @@ fn bulk_withdrawals_take_their_share_of_the_head_only_after_acceptance() {
         replay_seed: 7,
     };
 
+    let gas_ratio = head.trapped_gas_liters / head.volume_liters;
+    let support = scene_vessel(&batch.vessels[0]).liquid.unwrap().volume_l;
+    let film = head.volume_liters - head.trapped_gas_liters;
+    let inside = head.volume_liters - head.overflow_liters;
+    let standing = inside.min(support * head.volume_liters / film);
+    assert!(standing > 0.0);
     for fraction in [0.0, 0.25, 1.0] {
         for op in [spill(fraction), Operator::Decant { from, to, fraction }] {
             let mut bench = batch.clone();
-            bench.step(op).unwrap();
+            let pour = matches!(&op, Operator::Decant { .. });
+            let events = bench.step(op).unwrap();
             let source = &bench.vessels[0];
-            let left = 1.0 - fraction;
-            assert!((source.foam.volume_liters - head.volume_liters * left).abs() < 1e-12);
-            let trapped = head.trapped_gas_liters * left;
+            // Only an intact wet head can cling to a wall or ride a stream.
+            // A spill destroys all withdrawn films as before.
+            let wet = if pour { standing * fraction } else { 0.0 };
+            let pinned = 0.20 * wet * (1.0 - fraction);
+            let left = head.volume_liters * (1.0 - fraction) + pinned;
+            assert!((source.foam.volume_liters - left).abs() < 1e-12);
+            let trapped = head.trapped_gas_liters * left / head.volume_liters;
             assert!((source.foam.trapped_gas_liters - trapped).abs() < 1e-12);
             assert_eq!(scene_vessel(source).foam.is_some(), left > 0.0);
-            assert!(scene_vessel(&bench.vessels[1]).foam.is_none());
+            let receiver = &bench.vessels[1];
+            let arrived = 0.75 * (wet - pinned);
+            assert_eq!(scene_vessel(receiver).foam.is_some(), arrived > 0.0);
+            assert!((receiver.foam.volume_liters - arrived).abs() < 1e-12);
+            assert!((receiver.foam.trapped_gas_liters - arrived * gas_ratio).abs() < 1e-12);
+            let readings = events.iter().filter(
+                |event| matches!(event, Event::FoamChanged { vessel, .. } if *vessel == to),
+            );
+            assert_eq!(readings.count(), usize::from(arrived > 0.0));
         }
     }
 
@@ -368,6 +387,114 @@ fn bulk_withdrawals_take_their_share_of_the_head_only_after_acceptance() {
         assert_eq!(bench.vessels[0].foam, Default::default());
         assert!(scene_vessel(&bench.vessels[0]).foam.is_none());
     }
+}
+
+fn wet_batch() -> Bench {
+    let mut bench = Bench::new();
+    for command in [
+        "add v1 water 100mL",
+        "add v1 dish_soap 10mL",
+        "stir v1 500rpm 10s",
+        "new beaker",
+        "new beaker",
+    ] {
+        bench.step(parse_op(command).unwrap().unwrap()).unwrap();
+    }
+    assert!(bench.vessels[0].foam.trapped_gas_liters > 0.0);
+    bench
+}
+
+#[test]
+fn repeated_pours_and_mix_conserve_liquid_and_drain_the_surviving_films() {
+    use kerotakis_core::Operator;
+
+    let mut bench = wet_batch();
+    let water = bench.vessels[0].reference_liquid_volume().0;
+    let gas = bench.vessels[0].foam.trapped_gas_liters;
+    let a = VesselId(0);
+    let b = VesselId(1);
+    let into = VesselId(2);
+    let pour = Operator::Decant {
+        from: a,
+        to: b,
+        fraction: 0.5,
+    };
+    let combine = Operator::Mix {
+        a,
+        b,
+        into,
+        fraction_a: 1.0,
+        fraction_b: 1.0,
+    };
+    let run = |bench: &mut Bench| {
+        bench.step(pour.clone()).unwrap();
+        bench.step(pour.clone()).unwrap();
+        let held = gas * 0.55 * 0.55;
+        let caught = 0.75 * (gas - held);
+        assert!((bench.vessels[0].foam.trapped_gas_liters - held).abs() < 1e-12);
+        assert!((bench.vessels[1].foam.trapped_gas_liters - caught).abs() < 1e-12);
+        bench.step(combine.clone()).unwrap();
+        for src in &bench.vessels[..2] {
+            assert_eq!(src.foam, Default::default());
+            assert_eq!(src.reference_liquid_volume().0, 0.0);
+        }
+        let dst = &bench.vessels[2];
+        assert!((dst.reference_liquid_volume().0 - water).abs() < 1e-12);
+        let survived = 0.75 * (held + caught);
+        assert!((dst.foam.trapped_gas_liters - survived).abs() < 1e-12);
+        bench.step(Operator::Wait { seconds: 180.0 }).unwrap();
+        let drained = &bench.vessels[2].foam;
+        assert!((drained.trapped_gas_liters - survived * 0.5).abs() < 1e-12);
+        assert!(drained.peak_volume_liters > drained.volume_liters);
+    };
+    run(&mut bench);
+    let mut replay = wet_batch();
+    run(&mut replay);
+    assert_eq!(bench.vessels[2].foam, replay.vessels[2].foam);
+}
+
+#[test]
+fn a_full_receiver_sheds_the_surviving_head_and_a_veto_moves_nothing() {
+    use kerotakis_core::{scene_vessel, MixingEquilibrator, Operator, SafetyScreen, SafetyVerdict};
+
+    struct Refuse;
+    impl SafetyScreen for Refuse {
+        fn assess(&self, _: &Vessel) -> SafetyVerdict {
+            SafetyVerdict::Veto {
+                reason: "transfer test".into(),
+            }
+        }
+    }
+
+    let mut bench = wet_batch();
+    bench
+        .step(parse_op("add v2 water 300mL").unwrap().unwrap())
+        .unwrap();
+    let before = bench.vessels[0].foam.clone();
+    let pour = Operator::Decant {
+        from: VesselId(0),
+        to: VesselId(1),
+        fraction: 1.0,
+    };
+    let events = bench
+        .step_with(pour.clone(), &mut MixingEquilibrator, &Refuse)
+        .unwrap();
+    assert!(events.iter().any(|e| matches!(e, Event::SafetyVeto { .. })));
+    assert_eq!(bench.vessels[0].foam, before);
+    assert_eq!(bench.vessels[1].foam, Default::default());
+    bench.step(pour.clone()).unwrap();
+    let arrived = scene_vessel(&bench.vessels[1]).foam.unwrap();
+    assert!((arrived.trapped_gas_liters - 0.75 * before.trapped_gas_liters).abs() < 1e-12);
+    assert_eq!(arrived.height_cm, 0.0);
+    assert_eq!(arrived.overflow_liters, arrived.volume_liters);
+
+    // Repeating the operation on the now-empty source cannot duplicate a head.
+    let first = bench.vessels[1].foam.clone();
+    let events = bench.step(pour).unwrap();
+    assert_eq!(bench.vessels[1].foam, first);
+    assert!(!events
+        .iter()
+        .any(|e| matches!(e, Event::FoamChanged { .. })));
 }
 
 #[test]

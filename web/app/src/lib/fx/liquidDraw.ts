@@ -7,6 +7,7 @@
 
 import { layerHeight, type Glassware } from "../glassware";
 import { profileFor } from "./glassProfile";
+import { glassLight } from "./glassLight";
 import { DYE_CELL, VEIL } from "./liquidMix";
 import type { LiquidPicture } from "./liquidMotion";
 import { below, downIn, liquidDepth, outlineOf, surfaceEnds, type Point } from "./liquidShape";
@@ -96,6 +97,18 @@ function outlineEdge(ctx: Ctx, look: LiquidLook, outline: readonly Point[]): voi
   withAlpha(ctx, 0.2, () => ctx.stroke());
 }
 
+/** Called inside the same wet clip as the edge, including the instantaneous
+ * wave and the plane in a tilted source. */
+function refraction(ctx: Ctx, g: Glassware, look: LiquidLook, cloudiness: number): void {
+  const light = glassLight(g);
+  ctx.fillStyle = look.specular;
+  const clarity = 1 - .85 * cloudiness;
+  closed(ctx, light.inner.points);
+  withAlpha(ctx, .145 * clarity, () => ctx.fill());
+  closed(ctx, light.outer.points);
+  withAlpha(ctx, .285 * clarity, () => ctx.fill());
+}
+
 function lens(ctx: Ctx, look: LiquidLook, near: readonly Point[], far: readonly Point[]): void {
   ctx.beginPath();
   trace(ctx, near);
@@ -143,6 +156,9 @@ export function drawLiquid(ctx: Ctx, geometry: Glassware, picture: LiquidPicture
     if (tilted) drawTilted(ctx, geometry, picture, look, outline);
     else drawUpright(ctx, geometry, picture, look, outline, image);
   }
+  if (picture.head && picture.head.volumeL > 0 && picture.height > 0) {
+    drawMovingHead(ctx, geometry, picture, look, outline, picture.head);
+  }
   if (picture.falling) drawFalling(ctx, picture, look);
   const colour = picture.dropColour;
   for (const drop of picture.drops) {
@@ -168,6 +184,46 @@ export function drawLiquid(ctx: Ctx, geometry: Glassware, picture: LiquidPicture
     ctx.stroke();
     ctx.restore();
   }
+}
+
+/** The two interfaces displace actual volumes in the turned solid of
+ * revolution. Keep the cells clipped at the walls and the liquid, including
+ * at angles beyond horizontal. A fixed sequence keeps them stable on replay. */
+function drawMovingHead(ctx: Ctx, g: Glassware, picture: LiquidPicture, look: LiquidLook,
+  outline: readonly Point[], head: NonNullable<LiquidPicture["head"]>): void {
+  const d = downIn(picture.tilt + picture.lag);
+  const fill = g.heightToVolume(picture.height / g.fh);
+  const bottom = liquidDepth(g, d, fill);
+  const top = liquidDepth(g, d, fill + head.volumeL / g.fullAtL);
+  const band = below(below(outline, d, top), [-d[0], -d[1]], -bottom);
+  if (band.length < 3 || bottom - top < .02) return;
+  ctx.save();
+  closed(ctx, band);
+  ctx.fillStyle = css(head.colour, .82);
+  ctx.fill();
+  ctx.clip();
+  const axis = band.map(([x, y]) => x * d[1] - y * d[0]);
+  const start = Math.min(...axis);
+  const span = Math.max(...axis) - start;
+  const count = Math.min(196, Math.ceil(span * (bottom - top) / 13));
+  ctx.strokeStyle = look.specular;
+  ctx.lineWidth = .37;
+  for (let i = 1; i <= count; i++) {
+    const s = start + span * ((i * .618034) % 1);
+    const u = (i * .414214) % 1;
+    const depth = top + u * (bottom - top);
+    const x = s * d[1] + depth * d[0], y = depth * d[1] - s * d[0];
+    const radius = .6 + ((i * .732051) % 1) * (2.1 - u);
+    ctx.beginPath();
+    ctx.ellipse(x, y, radius, radius, 0, 0, 2 * Math.PI);
+    ctx.fillStyle = fade(look.edge, .12);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(x, y, radius, radius, -picture.tilt, 3.45, 4.85);
+    ctx.stroke();
+  }
+  outlineEdge(ctx, look, outline);
+  ctx.restore();
 }
 
 function drawTilted(ctx: Ctx, geometry: Glassware, picture: LiquidPicture, look: LiquidLook, outline: readonly Point[]): void {
@@ -204,6 +260,7 @@ function drawTilted(ctx: Ctx, geometry: Glassware, picture: LiquidPicture, look:
   shade(ctx, look, along(top), along(deepest));
   ctx.clip();
   outlineEdge(ctx, look, outline);
+  refraction(ctx, geometry, look, picture.cloudiness);
   ctx.restore();
   for (const depth of surfaces) {
     const ends = surfaceEnds(outline, down, depth);
@@ -286,6 +343,7 @@ function drawUpright(ctx: Ctx, geometry: Glassware, picture: LiquidPicture, look
   ctx.save();
   ctx.clip();
   outlineEdge(ctx, look, outline);
+  refraction(ctx, geometry, look, picture.cloudiness);
   ctx.restore();
   picture.layers.forEach((layer, i) => {
     const top = i === picture.layers.length - 1;

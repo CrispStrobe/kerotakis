@@ -561,16 +561,18 @@ pub fn render_vessel_in(v: &Vessel, register: Register, locale: Locale) -> Vec<S
             " bar"
         )),
     };
+    let family = crate::vessel::glassware_family(&v.label);
+    let name = locale
+        .lookup(&format!("glassware.{family}"))
+        .unwrap_or_else(|| crate::vessel::glassware_name(family));
+    let bore = crate::vessel::flask_dimensions(&v.label)
+        .map(|[mouth, _, _]| format!(" Ø {mouth} mm"))
+        .unwrap_or_default();
     // The id keeps its point (v1.2 is a name, not a number), so the comma
     // swap is applied to the measured part only.
     out.push(format!(
-        "{} ({}) — {}",
+        "{} ({name}{bore}) — {}",
         v.id,
-        // A vessel absent from the catalogue keeps its English name: better
-        // a word we have than a word we do not.
-        locale
-            .lookup(&format!("glassware.{}", v.label))
-            .unwrap_or_else(|| crate::vessel::glassware_name(&v.label)),
         locale.number(format!(
             "{:.2} °C, {:.1} g, {:.1} mL {}{boundary}{solution}",
             v.temperature.to_celsius(),

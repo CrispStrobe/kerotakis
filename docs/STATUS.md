@@ -42,6 +42,14 @@ clock advances. Both hold 250 mL to the rim. Their estimated inside diameters
 at the mouth are 18 mm and 36 mm. The narrower neck takes less foam to fill
 its last centimetre and gives the higher, narrower crest at equal flow.
 
+**Design a flask** and **Compare two designs** let you set the inside
+diameter (12–42 mm), straight neck (10–45 mm) and vertical shoulder
+length (10–60 mm) separately. Each flask stands 125 mm high inside.
+The body diameter adjusts to keep capacity at 250 mL. The command
+`new flask_18_30_45` encodes those three dimensions in millimetres.
+The engine validates the same bounds on replay. A wider mouth can
+change the visible height and discharge without changing the dose.
+
 - The engine and the bench read [one set of profiles](../web/glassware.json).
   Each pair of adjacent diameters bounds a circular frustum. The volume under
   each surface sets its level, including the liquid beneath a second layer.
@@ -59,21 +67,41 @@ its last centimetre and gives the higher, narrower crest at equal flow.
   still shows both flasks from the last dose together. The journal compares
   the amount before and after the step so a shrinking head above the rim
   reads as settling foam.
-- Partial pours and spills remove the same fraction of the temporary foam
-  as of the liquid. This approximation assumes the withdrawn films break
-  in transit. Emptying, filtering or breaking the vessel clears the old
-  head. These changes leave the chemical inventory to the transfer model.
+- A pour can carry the supported wet head to the receiving glass. Exterior
+  runoff stays out of the stream. The moving head uses the volume between
+  two gravity-level surfaces. Bubbles accelerate with the falling liquid.
+  Spills still remove the proportional fraction. Emptying, filtering or
+  breaking the vessel clears the old head. The existing chemical inventory
+  accounts for the liquid in the films. For a poured fraction `f`, the
+  wall retains `0.20 × f × (1 − f)` of the mobile head, and up to 75% of
+  the released trapped gas survives. These are illustrative estimates.
+- Window reflections follow each section of glass. Two images of a rear
+  light strip follow a thin-wall ray calculation with a water reference
+  index. SVG and Canvas use the same vertices. The wet clip moves with
+  the liquid. Bubble rims show a faint interference colour as the head
+  drains. The assumed film thickness and reference index are visual
+  approximations, independent of the engine's colour readings.
 - Stirring marks follow the remaining depth and local width of the glass.
   Dye and cloudiness obscure the submerged arcs while surface glints remain
   visible. At a rounded floor, strokes fade out as space runs out.
 - Boiling bubbles follow the bore from the floor through the shoulders.
   During a pour, the moving outline determines how high to lift the glass,
   when to tip it and how far the stream falls into the receiver.
+- A contracting shoulder and long, narrow neck can admit air in pulses.
+  The source, falling stream and impact share the same discharge curve.
+  The timing uses the temperature-dependent water viscosity reference and
+  the liquid's surface tension when available. Missing properties use the
+  animation's reference pace. The pulse envelope and playback duration
+  are illustrative. No animated delay advances the chemistry clock.
 - With two or more foaming vessels the bench compares the estimated mouth
   diameter, the height of foam inside each glass and the current excess
   outside. A well-spaced pair fits on a phone. After the starter's first
   drainage tick the two flasks show 10.5 cm and 9.2 cm of standing foam,
   with the same 886.2 mL outside each.
+- **Foam over time** records up to 1,000 distinct vessel-clock readings
+  during this run. Compare an aligned recording and export the commands,
+  samples and signed residuals as JSON. See [recording format and
+  limits](FOAM-READINGS.md). No independent calibration is claimed.
 - The rising head uses the volume of each section between the liquid and
   the final foam level. The live solver converts that volume to bubble
   area. The SVG view reveals the same front by height, so bubbles keep
