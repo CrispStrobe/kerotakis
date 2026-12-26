@@ -57,6 +57,15 @@ pub const ODORS: &[Odor] = &[
         detect_molar: 1e-4,
     },
     Odor {
+        species: "hydrogen_sulfide",
+        description: "rotten eggs",
+        hazardous: true,
+        // Recognised from 4.7 ppb in air (Iowa State University Extension PM 1963a, as
+        // quoted by Wikipedia), which stands over 5e-10 mol/L; the air over a
+        // beaker thins that out, so the floor is higher.
+        detect_molar: 1e-6,
+    },
+    Odor {
         species: "NO2",
         description: "acrid, brown-fume sharpness",
         hazardous: true,
@@ -268,6 +277,14 @@ fn weakened_so2(vessel: &Vessel) -> bool {
     total > 1e-9 && neutral / total < 0.55
 }
 
+impl Odor {
+    /// The warning that goes with a hazardous one.
+    pub fn vapour_hazard(&self) -> String {
+        let name = self.species.replace('_', " ");
+        format!("{name} vapour is hazardous to inhale")
+    }
+}
+
 pub fn odor_of(species: &SpeciesId) -> Option<&'static Odor> {
     ODORS.iter().find(|o| o.species == species.0)
 }
@@ -283,7 +300,8 @@ pub fn waft(vessel: &Vessel) -> Vec<&'static Odor> {
         if p.moles.0 <= 0.0 {
             continue;
         }
-        let Some(odor) = odor_of(&p.species) else {
+        let gas = crate::volatility::gas_of_dissolved(&p.species.0);
+        let Some(odor) = odor_of(&SpeciesId::new(gas)) else {
             continue;
         };
         // KID-10b: a gas in the headspace has already reached the nose.

@@ -59,7 +59,7 @@ fn hazardous_vapours_are_all_translated() {
         if !odor.hazardous {
             continue;
         }
-        let english = format!("{} vapour is hazardous to inhale", odor.species);
+        let english = odor.vapour_hazard();
         let (hazard, _) = parts(&localize_event(&warn(&english, "…"), de));
         if hazard == english {
             missing.push(english);

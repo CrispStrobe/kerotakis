@@ -271,11 +271,12 @@ fn constant_k_donor_is_refused() {
 #[test]
 fn only_reviewed_exchange_gases_are_coupled_to_the_solve() {
     // SO2(g): finite headspaces on minteq.v4 (Goldberg-Parker slice).
-    for gas in ["NH3(g)", "CO2(g)", "HBr(g)", "SO2(g)"] {
+    // H2S(g): its S(-2) is a component of its own on all three.
+    for gas in ["NH3(g)", "CO2(g)", "HBr(g)", "SO2(g)", "H2S(g)"] {
         assert!(gas_phases::headspace_coupled(gas), "{gas}");
     }
     // #834 siblings: carried as inert headspace inventory, not equilibrated.
-    for gas in ["H2S(g)", "HCl(g)", "Cl2(g)"] {
+    for gas in ["HCl(g)", "Cl2(g)"] {
         assert!(!gas_phases::headspace_coupled(gas), "{gas}");
     }
 }

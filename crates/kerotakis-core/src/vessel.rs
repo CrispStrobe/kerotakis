@@ -1861,9 +1861,8 @@ pub struct Vessel {
     pub pending_co2_transfer_mol: f64,
     /// Signed moles of hydrogen sulfide the aqueous tail must move across
     /// the surface this step: the reduced-sulfur sibling of
-    /// [`Vessel::pending_co2_transfer_mol`]. Negative is outward. No clock
-    /// writes it; only the bounded acid/sulfide endpoint
-    /// (`carbonate_endpoint`, sulfide dose) does, and the aqueous adapter
+    /// [`Vessel::pending_co2_transfer_mol`]. Negative is outward. Written
+    /// only by [`crate::clock::GasExchangeClock`]; the aqueous adapter
     /// spends it against the vessel's S(-2) total and announces it as a
     /// `hydrogen_sulfide` gas crossing. Omitted from saved state while zero.
     #[serde(default, skip_serializing_if = "is_zero_mol")]

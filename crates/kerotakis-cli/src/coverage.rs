@@ -580,7 +580,6 @@ fn curated_event_routes(events: &[Event]) -> Vec<SolverRoute> {
         {
             let gas = match reason.key.as_str() {
                 "not-modeled.carbonate-fast-endpoint" => "CO2",
-                "not-modeled.sulfide-fast-endpoint" => "hydrogen_sulfide",
                 _ => continue,
             };
             if events.iter().any(|candidate| {

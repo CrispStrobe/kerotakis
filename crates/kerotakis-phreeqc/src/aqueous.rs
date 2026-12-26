@@ -265,6 +265,29 @@ fn activity_route_ceiling_caveat(
     )
 }
 
+/// Why the ion-interaction model answers a strong solution.
+fn concentrated_routing(problem: &Problem, potential_molality: f64, temperature_k: f64) -> Phrase {
+    // A measured quantity, not a word: German writes
+    // ~16,0 mol/kgw and the separator is the reader's.
+    let molality = Slot::number(format!("{potential_molality:.1}"));
+    if crate::activity_range::holds_an_unmeasured_trace(
+        &activity_route_totals(problem, temperature_k),
+        problem.kgw,
+    ) {
+        Phrase::new(
+                    "routing.concentrated-with-unmeasured-trace",
+                    "chosen because the solution is concentrated (~{molality} mol/kgw), where the ion-interaction model is the valid one; a small part of what is dissolved has no measured interaction coefficients, so its own acid strength is approximate here",
+                    vec![("molality".to_string(), molality)],
+                )
+    } else {
+        Phrase::new(
+                    "routing.concentrated-ion-interaction",
+                    "chosen because the solution is concentrated (~{molality} mol/kgw), where the ion-interaction model is the valid one",
+                    vec![("molality".to_string(), molality)],
+                )
+    }
+}
+
 /// Whether a forced replay may land on `tag`: the three reviewed primary
 /// routes (`wateq4f`, `minteq.v4`, `pitzer`), or a database selected by a
 /// reviewed [`crate::activity_routes`] row — and in every case only when the
@@ -1142,6 +1165,12 @@ impl PhreeqcEquilibrator {
         let mut calls = 0;
         let mut first_hint = FirstPoseHint::default();
         let mut secondary_replayed = false;
+        // Two models can each hand the step to the other: water saturated with
+        // hydrogen sulfide holds as much as the brines admit without
+        // coefficients, a little less by one model and a little more by the
+        // other. Then the one that is valid at the measured strength keeps it.
+        let mut abandoned = BTreeSet::<&'static str>::new();
+        let mut held_route: Option<&'static str> = None;
         'replay: loop {
             if calls >= MAX_CANONICAL_AQUEOUS_PASSES {
                 return Err(canonical_closure_error(
@@ -1380,7 +1409,10 @@ impl PhreeqcEquilibrator {
                     candidate: &mut trial,
                     past: &all_events,
                     owner: component_owner,
-                    hint: FirstPoseHint::default(),
+                    hint: FirstPoseHint {
+                        primary_route: held_route,
+                        ..FirstPoseHint::default()
+                    },
                     auxiliary_policy,
                 })?;
                 if !pass.component_certificate.is_certified()
@@ -1426,7 +1458,20 @@ impl PhreeqcEquilibrator {
                     if previous_pending || current_pending {
                         auxiliary_policy = AuxiliaryPolicy::Eager;
                     }
-                    first_hint.primary_route = Some(pass.db_tag);
+                    abandoned.insert(route);
+                    let next = if held_route.is_none() && abandoned.contains(pass.db_tag) {
+                        let measured = trial.solution.as_ref().map(|info| info.ionic_strength);
+                        let kept = if replay_answer_in_domain(pass.db_tag, measured) {
+                            pass.db_tag
+                        } else {
+                            route
+                        };
+                        held_route = Some(kept);
+                        kept
+                    } else {
+                        pass.db_tag
+                    };
+                    first_hint.primary_route = Some(next);
                     first_hint.secondary = SecondaryFirstHint::Auto;
                     continue 'replay;
                 }
@@ -5251,26 +5296,10 @@ impl PhreeqcEquilibrator {
             && problem.exchanges.is_empty()
             && problem.solid_solutions.is_empty()
         {
-            // A measured quantity, not a word: German writes
-            // ~16,0 mol/kgw and the separator is the reader's.
-            let molality = Slot::number(format!("{potential_molality:.1}"));
-            let routing = if crate::activity_range::holds_an_unmeasured_trace(
-                &activity_route_totals(&problem, vessel.temperature.0),
-                problem.kgw,
-            ) {
-                Phrase::new(
-                    "routing.concentrated-with-unmeasured-trace",
-                    "chosen because the solution is concentrated (~{molality} mol/kgw), where the ion-interaction model is the valid one; a small part of what is dissolved has no measured interaction coefficients, so its own acid strength is approximate here",
-                    vec![("molality".to_string(), molality)],
-                )
-            } else {
-                Phrase::new(
-                    "routing.concentrated-ion-interaction",
-                    "chosen because the solution is concentrated (~{molality} mol/kgw), where the ion-interaction model is the valid one",
-                    vec![("molality".to_string(), molality)],
-                )
-            };
-            ("pitzer", routing)
+            (
+                "pitzer",
+                concentrated_routing(&problem, potential_molality, vessel.temperature.0),
+            )
         } else if needs_extended {
             (
                 "minteq.v4",
@@ -5406,11 +5435,22 @@ impl PhreeqcEquilibrator {
                     "replay route cannot represent the original analytical and phase owners",
                 ));
             }
+            // A model that keeps the step (`solve_at_temperature_using`) gives
+            // the final answer, and says why it was chosen.
+            if requested == "pitzer" && potential_molality > 1.0 {
+                routing = concentrated_routing(&problem, potential_molality, vessel.temperature.0);
+            } else if requested == "wateq4f" {
+                routing = Phrase::bare(
+                    "routing.default-inorganic",
+                    "the default inorganic aqueous dataset",
+                );
+            } else if requested != db_tag {
+                routing = Phrase::bare(
+                    "routing.provisional-model-replay",
+                    "provisional model replay from the original material input; final routing is verified by a fresh ordinary aqueous pose",
+                );
+            }
             db_tag = requested;
-            routing = Phrase::bare(
-                "routing.provisional-model-replay",
-                "provisional model replay from the original material input; final routing is verified by a fresh ordinary aqueous pose",
-            );
         }
         let activity_model = derived::index_for(db_tag).activity_model;
         if potential_molality > 1.0
@@ -7492,9 +7532,8 @@ impl PhreeqcEquilibrator {
         // Reduced sulfur at an external boundary: the native namespace keeps
         // S(-2) a separate conserved component, so the room's O2 does not
         // turn it into sulfate inside a step (its slow kinetics are not
-        // modelled at all). Its escape is only the bubble/sweep endpoint of
-        // the posed boundary; slow diffusive loss over timed steps is not
-        // modelled either.
+        // modelled at all). What is above saturation bubbles off here; the
+        // rest leaves with the film clock over timed steps.
         if matches!(vessel.headspace, Headspace::Open | Headspace::Swept { .. })
             && problem
                 .totals
@@ -7506,7 +7545,7 @@ impl PhreeqcEquilibrator {
                 kerotakis_core::ops::NotModelledCause::RateNotModelled,
                 Phrase::bare(
                     "not-modeled.sulfide-open-air",
-                    "Dissolved sulfide is held as sulfide: its oxidation by air is slow on bench time scales (hours to days) and its rate is not modelled, so none is converted here. Hydrogen sulfide leaves only as bubbles above saturation or into an inert sweep; its slow escape to room air over time is not modelled either",
+                    "Dissolved sulfide is held as sulfide: its oxidation by air is slow on bench time scales (hours to days) and its rate is not modelled, so none is converted here. Dissolved hydrogen sulfide leaves over time through the still surface; that rate is an upper bound, not a calibrated one",
                 ),
             ));
         }

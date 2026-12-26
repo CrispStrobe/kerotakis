@@ -181,12 +181,16 @@ pub(super) fn add_gas_component_transfer(
     dissolved_delta: f64,
 ) -> bool {
     // H/O are owned by the basis and gas-boundary certificate; SO2(g)
-    // moves the `Sulfite` component, not bare S.
+    // moves the `Sulfite` component, not bare S. A gas that names its
+    // valence (`S(-2)`) means that component and no other.
     let Some(formula) = derived::gas_component_elements(phase) else {
         return false;
     };
     for (element, count) in formula {
-        let Some(key) = unique_keys.get(&element) else {
+        let Some(key) = unique_keys
+            .get(redox_base(&element))
+            .filter(|key| !element.contains('(') || **key == element)
+        else {
             return false;
         };
         *targets.entry(key.clone()).or_default() += dissolved_delta * count;
