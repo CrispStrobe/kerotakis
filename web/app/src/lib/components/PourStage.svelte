@@ -152,7 +152,7 @@
 </script>
 
 <span class="marker" bind:this={marker}></span>
-<svg class="pour-stage" aria-hidden="true" data-pour-from={run.source} data-pour-into={run.target} data-flow-ms={run.plan.runMs.toFixed(2)} data-flow-width={run.plan.width.toFixed(2)}>
+<svg class="pour-stage" aria-hidden="true" data-pour-from={run.source} data-pour-into={run.target} data-flow-ms={run.plan.runMs.toFixed(2)} data-flow-width={run.plan.width.toFixed(2)} data-air-pulses={run.plan.pulses?.cycles}>
   <g transform={`translate(${origin.x} ${origin.y}) scale(${origin.scale})`}>
     <path
       class="stream"

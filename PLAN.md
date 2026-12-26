@@ -18,7 +18,7 @@ separate fill-to-rim command below, stay with their existing scopes.
 2. [x] **GLASS-2 — Wet foam in motion.** Track what remains, moves,
    adheres and drains during a pour. Check repeated doses, an empty
    source, a full receiver and replay. Keep the chemical inventory intact.
-3. [ ] **GLASS-3 — Discharge.** Couple viscosity, surface tension and
+3. [x] **GLASS-3 — Discharge.** Couple viscosity, surface tension and
    intermittent air admission through a narrow neck to outflow. Verify
    the same delivered dose through wide and narrow openings.
 4. [ ] **GLASS-4 — Glass and films.** Carry the local profile into

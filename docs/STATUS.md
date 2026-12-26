@@ -81,6 +81,12 @@ change the visible height and discharge without changing the dose.
 - Boiling bubbles follow the bore from the floor through the shoulders.
   During a pour, the moving outline determines how high to lift the glass,
   when to tip it and how far the stream falls into the receiver.
+- A contracting shoulder and long, narrow neck can admit air in pulses.
+  The source, falling stream and impact share the same discharge curve.
+  The timing uses the temperature-dependent water viscosity reference and
+  the liquid's surface tension when available. Missing properties use the
+  animation's reference pace. The pulse envelope and playback duration
+  are illustrative. No animated delay advances the chemistry clock.
 - With two or more foaming vessels the bench compares the estimated mouth
   diameter, the height of foam inside each glass and the current excess
   outside. A well-spaced pair fits on a phone. After the starter's first

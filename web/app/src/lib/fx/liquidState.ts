@@ -1,5 +1,6 @@
 /** The engine's liquid in one vessel, as the moving picture needs it. */
 import type { SceneVessel } from "../host/EngineHost";
+import type { FlowMaterial } from "./streamFlow";
 
 export type Srgb = readonly [number, number, number];
 
@@ -14,6 +15,7 @@ export interface LiquidState {
   layers: LiquidLayer[];
   /** Foam still supported inside the glass. Runoff stays on the bench. */
   head?: { volumeL: number; colour: Srgb };
+  material?: FlowMaterial;
 }
 
 const WHITE: Srgb = [255, 255, 255];
@@ -60,7 +62,9 @@ export function liquidState(vessel: Pick<SceneVessel, "liquid" | "layers" | "sol
   const foam = vessel.foam;
   const inside = foam ? foam.volume_liters - foam.overflow_liters : 0;
   const head = inside > 0 ? { volumeL: inside, colour: foam?.srgb ?? WHITE } : undefined;
-  return { volumeL: liquid.volume_l, cloudiness: liquid.cloudiness ?? 0, cloud: cloudColour(vessel), layers, head };
+  const material = liquid.water_viscosity_cp || liquid.surface_tension_n_m
+    ? { viscosityCp: liquid.water_viscosity_cp, tensionNm: liquid.surface_tension_n_m } : undefined;
+  return { volumeL: liquid.volume_l, cloudiness: liquid.cloudiness ?? 0, cloud: cloudColour(vessel), layers, head, material };
 }
 
 const apart = (a: Srgb, b: Srgb): number => Math.max(...a.map((v, i) => Math.abs(v - b[i]!)));

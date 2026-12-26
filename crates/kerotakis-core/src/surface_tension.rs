@@ -39,7 +39,7 @@ fn reducer_fraction(vessel: &Vessel) -> f64 {
 }
 
 /// N/m, or `None` for a liquid without data.
-fn surface_gamma(vessel: &Vessel) -> Option<f64> {
+pub(crate) fn surface_gamma(vessel: &Vessel) -> Option<f64> {
     let clean = crate::liquid_tension::surface_tension_mn_m(vessel)? * 1e-3;
     let soap = reducer_fraction(vessel);
     Some(clean - (clean - SOAPY_GAMMA_N_PER_M).max(0.0) * soap)

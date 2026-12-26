@@ -54,7 +54,7 @@ export function pourRunFor(
   let side: 1 | -1 = from.x <= into.x ? 1 : -1;
   const other = alongside.find((run) => run.target === target && run.id.startsWith(`${effect.at}:`));
   if (other?.plan.side === side) side = side === 1 ? -1 : 1;
-  const plan = pourPlan(glassFor(from.kind), liquidBefore.source.volumeL, fraction, side);
+  const plan = pourPlan(glassFor(from.kind), liquidBefore.source.volumeL, fraction, side, liquidBefore.source.material);
   const wish = clock.frame - Math.max(0, age);
   const start = pourStart(wish, { source, target, side }, alongside);
   if (start - wish > MAX_WAIT_MS) return null;
