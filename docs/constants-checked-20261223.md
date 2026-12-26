@@ -630,4 +630,4 @@ Ammonium alum: solubility from Smithsonian 1920, Table 165, p. 169, from the pag
 
 The new curve replaces the one of Seidell 1919, which ended at 100 °C. The tables name a crystal with two waters below 12.5 °C. It is not on the shelf, and its solubility stands for the monohydrate there.
 
-**Limits.** The heats of lithium chloride solutions end at 3 waters for a salt, and a melt of the monohydrate at 98 °C has 1.8. So the melting of the crystal by itself is not worked out, and the bench says so.
+**Limits.** The heats of lithium chloride solutions end at 3 waters for a salt, and a melt of the monohydrate at 98 °C has 1.8. So the melting of the crystal by itself is not worked out, and the bench says so. The rule for transitions knows the crystal and the dry salt only: manganese chloride (58 °C, to the dihydrate; the same work, p. 224) and cobalt sulfate lose all their water in one step here.

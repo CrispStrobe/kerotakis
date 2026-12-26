@@ -33,6 +33,8 @@ counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-
 - **A crystal in its own strong solution becomes the dry salt** where it would melt:
   lithium chloride at 98 °C, manganese chloride at 58 °C, cobalt sulfate at 41 °C. The
   temperature rests there until all of it has turned, and again on the way down.
+- For manganese chloride and cobalt sulfate that is one step too far: they become
+  crystals with two and six waters first, which are not on the shelf.
 - Alone, without water, lithium chloride monohydrate is still heated as a crystal
   until it dries at 155 °C. Strontium chloride and iron(II) sulfate still boil as
   their wettest crystals, because the drier ones are not on the shelf.

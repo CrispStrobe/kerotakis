@@ -3538,7 +3538,11 @@ listed for one experiment.
       - [ ] **Crystals that lose their water in steps.** Strontium chloride boils in its
         solution at 117 C as the hexahydrate, and iron(II) sulfate at 101 C as the
         heptahydrate: the drier crystals that take their place on the way are not on the
-        shelf. Done: each has its row, with solubility and heat, and the step is seen.
+        shelf. Manganese chloride at 58 C and cobalt sulfate at 41 C turn into the dry salt
+        at once, and not into the crystals with two and six waters. The transitions stand
+        in International Critical Tables IV, pp. 219 to 230. **Taken next:** a row of the
+        solubility table names a chain of crystals, not one. Done: each has its
+        solubility and heat, and the steps are seen.
       - Rochelle salt, for want of a heat of melting. Chrome alum, aluminium and copper
         nitrate, sodium sulfide, lead acetate and the hydroxide of strontium stay crystals at any heat. Done for
         each when it has a solubility up to its melting point and that heat.
