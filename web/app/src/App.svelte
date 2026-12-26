@@ -37,6 +37,7 @@
   import Catalog from "./lib/components/Catalog.svelte";
   import ReadingInset from "./lib/components/ReadingInset.svelte";
   import FoamComparison from "./lib/components/FoamComparison.svelte";
+  import FoamReadings from "./lib/components/FoamReadings.svelte";
   import Toolbox from "./lib/components/Toolbox.svelte";
   import CompleteIonicLine from "./lib/components/CompleteIonicLine.svelte";
   import BalanceDrill from "./lib/components/BalanceDrill.svelte";
@@ -2047,6 +2048,7 @@
     />
     {#if session.scene}
       <FoamComparison vessels={session.scene.vessels} />
+      <FoamReadings vessels={session.scene.vessels} commands={session.commandLog} position={session.position} />
     {/if}
     {#if apparatusSpec}
       {#key `${apparatusSpec.verb}:${apparatusTarget}`}

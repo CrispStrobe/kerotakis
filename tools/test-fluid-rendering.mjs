@@ -417,6 +417,11 @@ try {
     await requirePage(`document.querySelectorAll('[data-visual-backend="webgl2"]').length === 2`,
       "supported WebGL2 silently fell back to static foam");
   }
+  await requirePage(`document.querySelectorAll(".open-trace").length === 2`, "missing per-vessel clock traces");
+  await page.evaluate(`document.querySelector(".open-trace").click()`);
+  await requirePage(`document.querySelectorAll("dialog[open] .samples tbody tr").length >= 2`,
+    "both the accepted head and the first drainage tick must be recorded");
+  await page.evaluate(`document.querySelector("dialog[open] .save-trace").closest("dialog").close()`);
   const adjusted = await readFlasks();
   assert.deepEqual(adjusted.map(r => r.bore), [16, 32]);
   assert(adjusted[0].head > adjusted[1].head && adjusted[0].speed > adjusted[1].speed, JSON.stringify(adjusted));

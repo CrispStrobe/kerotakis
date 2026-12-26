@@ -98,6 +98,10 @@ change the visible height and discharge without changing the dose.
   outside. A well-spaced pair fits on a phone. After the starter's first
   drainage tick the two flasks show 10.5 cm and 9.2 cm of standing foam,
   with the same 886.2 mL outside each.
+- **Foam over time** records up to 1,000 distinct vessel-clock readings
+  during this run. Compare an aligned recording and export the commands,
+  samples and signed residuals as JSON. See [recording format and
+  limits](FOAM-READINGS.md). No independent calibration is claimed.
 - The rising head uses the volume of each section between the liquid and
   the final foam level. The live solver converts that volume to bubble
   area. The SVG view reveals the same front by height, so bubbles keep

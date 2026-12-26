@@ -191,6 +191,7 @@ pub(crate) fn withdraw(vessel: &mut Vessel, fraction: f64) {
 fn supports_wet_films(vessel: &Vessel) -> bool {
     vessel.liquid_volume().0 > 0.0
         && vessel.soap_scum.is_none()
+        && crate::layers::layers(vessel).is_none()
         && material::immiscible_liquid_layers(vessel).is_empty()
 }
 

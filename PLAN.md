@@ -3,7 +3,7 @@
 Current integration state and ordered next work: [STATUS](docs/STATUS.md).
 Dated historical entries retain their original evidence scope.
 
-## Glassware and foam work in progress (2026-12-26)
+## Glassware and foam (2026-12-26)
 
 Codex owns the following five tasks on `improve/glassware-lab`, in this
 order. Coordinate changes to the shared glass profile, pour, foam and
@@ -24,15 +24,22 @@ separate fill-to-rim command below, stay with their existing scopes.
 4. [x] **GLASS-4 — Glass and films.** Carry the local profile into
    refraction, reflected light and the appearance of bubble films. Check
    light and dark backgrounds, small screens and reduced motion.
-5. [ ] **GLASS-5 — Validation.** Compare timed observations with model
+5. [x] **GLASS-5 — Validation tools.** Compare timed observations with model
    traces for rim arrival, peak and drainage. Record provenance, units
    and residuals. Keep synthetic regression fixtures separate from
    measured experiments. Only independent observations can support a
    physical calibration claim.
 
-See [current glassware behaviour](docs/STATUS.md#glassware-and-foam-2026-12-26)
-and [delivery policy](docs/PR-WORKFLOW.md). Batch the implementation for
-one review and keep this list current as each task lands.
+The five checkboxes track implementation. See [current glassware
+behaviour](docs/STATUS.md#glassware-and-foam-2026-12-26) and the
+[recording format](docs/FOAM-READINGS.md). Keep the five commits in one
+review under the [delivery policy](docs/PR-WORKFLOW.md).
+
+- [ ] **Independent calibration.** Still open. Obtain timed measurements
+  with recorded dose, temperature, scale and vessel dimensions. Reserve
+  separate test runs before changing the illustrative retention, survival,
+  discharge or film coefficients. A recording that starts after the head
+  has crossed the rim cannot establish its time of arrival.
 
 A virtual chemistry laboratory that computes real chemistry, accompanied by a
 codex of a few hundred curriculum reactions and every concept that explains
