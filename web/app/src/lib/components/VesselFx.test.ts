@@ -54,3 +54,30 @@ describe("the animated layer over the vessel (GUI-134)", () => {
     expect(html).not.toContain("data-flame-height");
   });
 });
+
+describe("one outlet for the static and moving pictures", () => {
+  const view = (label: string, boundary = "open", seconds = 1) => draw({
+    label, boundary,
+    liquid: { ...vessel.liquid!, volume_l: 0.11 },
+    foam: { ...vessel.foam!, volume_liters: 1.03, overflow_liters: 0.89 },
+  }, [{ kind: "vent", reading: 0.04, at: Date.now(), magnitude: 1,
+    gasProduction: { molesPerSecond: 0.04 / seconds } }]);
+
+  it("same excess, smaller exit area, faster and higher crest", () => {
+    const narrow = view("flask");
+    const wide = view("wide_flask");
+    expect(number(narrow, "data-mouth-mm")).toBeLessThan(number(wide, "data-mouth-mm"));
+    expect(number(narrow, "data-foam-spill-area")).toBe(number(wide, "data-foam-spill-area"));
+    for (const attribute of ["data-foam-exit-speed", "data-foam-crest"]) {
+      expect(number(narrow, attribute)).toBeGreaterThan(number(wide, attribute));
+      expect(number(narrow, attribute)).toBeGreaterThan(number(view("flask", "open", 60), attribute));
+    }
+  });
+
+  it.each(["sealed", "pressure_controlled", "swept"])("contains even old overflow reports under %s", boundary => {
+    const html = view("flask", boundary);
+    expect(number(html, "data-foam-spill-area")).toBe(0);
+    expect(number(html, "data-foam-exit-speed")).toBe(0);
+    expect(html).not.toContain("foam-overflow");
+  });
+});

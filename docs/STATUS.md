@@ -20,6 +20,35 @@ counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-
   made; of the five compared afterwards two hold. Mixtures of two nitrates are 3
   to 25 K off. They stand in the tests as known gaps.
 
+## More hydrates dry (2026-12-26)
+
+- Iron(II) chloride, strontium hydroxide, potassium carbonate, sodium sulfide
+  and manganese sulfate give off their crystal water at 116 to 198 °C. They used
+  to be heated to hundreds of degrees as hydrates.
+- The temperatures follow from the heat of drying and the entropy that crystal
+  water gains in other hydrates. They were not compared with measurements.
+
+## Glassware and foam (2026-12-26)
+
+On an empty bench choose **Compare both flasks** under **Try one**, then
+**Elephant toothpaste**. Each flask gets the same portions before the shared
+clock advances. Both hold 250 mL to the rim. Their estimated inside diameters
+at the mouth are 18 mm and 36 mm. The narrower neck takes less foam to fill
+its last centimetre and gives the higher, narrower crest at equal flow.
+
+- The engine and the bench read [one set of profiles](../web/glassware.json).
+  Each pair of adjacent diameters bounds a circular frustum. The volume under
+  each surface sets its level, including the liquid beneath a second layer.
+  The low beaker holds 330 mL to the rim. The foam height in the journal
+  measures the standing head inside the glass. Overflow measures the excess
+  present at that instant and never counts overfilled liquid as extra foam.
+- Stirring reports one final head after drainage. A covered vessel retains
+  its foam. Open vessels feed only newly arrived excess into the moving crest,
+  which spreads down the walls. The SVG view also follows the mouth and shoulders.
+- The estimated flow divided by the opening area controls a bounded animation.
+  Gas trapping and decay still come from the mixture. The drawings do not
+  predict a physical jet height, a pressure or a safe working volume.
+
 ## Crystals that melt in their own water (2026-12-25)
 
 - **A heat pack works from beginning to end.** Sodium acetate trihydrate melts

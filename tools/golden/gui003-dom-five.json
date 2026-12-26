@@ -19,14 +19,14 @@
       },
       {
         "boiling-k": "373.17",
-        "temperature-k": "298.27",
+        "temperature-k": "298.26",
         "vessel-id": "1",
         "label": "beaker v2: The liquid is red-violet and clear, bubbles of gas are rising through it, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days.",
         "liquids": [
           {
             "species": "solution",
             "srgb": "60,0,51",
-            "volume-l": "0.109880"
+            "volume-l": "0.109875"
           }
         ],
         "solids": [],

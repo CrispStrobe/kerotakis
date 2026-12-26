@@ -4,8 +4,9 @@
 
 The account's hosted-runner pool is shared across many repositories. Kerotakis
 CI queued for hours (one PR push was about 28 CI jobs plus a 33-job chemistry
-fleet), which stalled every merge. Since 2026-12-22 a full run is eight jobs, one
-of them on macOS, and the chemistry fleet is one job
+fleet), which stalled every merge. A full run is now seven jobs, one of them on
+macOS. Each decides as its first step what there is to test
+(`.github/actions/what-to-test`), so none waits for another. The chemistry fleet is one job
 (`tools/chemistry-audit/run_fleets.py`, which also runs locally). A push to
 `main` whose tree a green pull request already tested only publishes the site
 (`tools/ci_validated_tree.py`). The owner directed: validate locally (or on a
@@ -18,7 +19,10 @@ Hosted CI still runs on `main` after the merge.
    (serialise on a shared build lock, `CARGO_BUILD_JOBS=2`, shared target dir;
    check load and free memory first):
    - `cargo fmt --check` (not `--all`; that also checks vendored submodules)
-   - `cargo clippy --workspace --all-targets -- -D warnings`
+   - `cargo clippy --workspace --all-targets -- -D warnings`, after
+     `rustup update stable`: CI takes the newest stable compiler, whose clippy
+     knows more. On 2026-12-26 main went red on two lints that a gate with an
+     older one had passed.
    - `CARGO_PROFILE_DEV_OPT_LEVEL=1 cargo test --workspace --no-fail-fast`
      (fail-fast stops per test binary and hides later failures). Level 1 runs
      the solvers about four times as fast; overflow checks and debug assertions

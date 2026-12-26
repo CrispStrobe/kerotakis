@@ -938,6 +938,12 @@ pub const GLASSWARE_THERMAL: &[GlasswareThermal] = &[
 /// The geometry for a vessel label; an unknown label reads as the classic
 /// beaker, exactly as `vessel::path_cm_for` does for the light path.
 pub fn glassware_thermal(label: &str) -> &'static GlasswareThermal {
+    // The flask pair varies the bore while holding the thermal model fixed.
+    let label = if label == "wide_flask" {
+        "flask"
+    } else {
+        label
+    };
     GLASSWARE_THERMAL
         .iter()
         .find(|row| row.kind == label)

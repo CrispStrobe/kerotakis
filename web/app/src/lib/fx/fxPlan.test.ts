@@ -106,3 +106,17 @@ describe("what moves is what the plan ordered", () => {
     expect(p.fragments.length).toBe(0);
   });
 });
+
+it("computes the actual headroom before mapping a fill to drawing area", () => {
+  for (const g of Object.values(KINDS)) {
+    const glass = profileFor(g);
+    const surface = g.by - g.fh * g.volumeToHeight(0.35);
+    const plan = foamTarget({
+      volumeLiters: g.fullAtL * 0.4, overflowLiters: 0,
+      srgb: [255, 255, 255], liquidLiters: g.fullAtL * 0.35, ageSeconds: 0,
+    }, g, glass, surface)!;
+    expect(plan.insideArea).toBeCloseTo(glass.areaBetween(g.by - g.fh * g.volumeToHeight(0.75), surface), 6);
+    expect(plan.exitSpeed).toBe(0);
+    expect(plan.spillArea).toBe(0);
+  }
+});

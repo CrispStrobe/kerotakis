@@ -1,0 +1,141 @@
+//! Upright glassware, in the same coordinates as the bench. Each consecutive
+//! pair of [y, inner diameter] stations bounds a circular frustum. The table
+//! runs from floor to rim, with y decreasing. Capacity and height set the
+//! physical scales independently so changing the drawing scale has no effect.
+//!
+//! The beaker is the 250 mL low form of ISO 3819:2015, table 1: 70 mm across
+//! with a 1.1 mm wall, 95 mm high. That gives 36 cm², and 0.33 L to the rim
+//! after the base and its rounded edge. Other pieces are teaching estimates.
+
+use std::collections::BTreeMap;
+use std::sync::LazyLock;
+
+use crate::vessel::{MouthClosure, Vessel};
+
+#[derive(serde::Deserialize)]
+struct Glass {
+    capacity_ml: f64,
+    height_cm: f64,
+    profile: Vec<[f64; 2]>,
+}
+
+static GLASSES: LazyLock<BTreeMap<String, Glass>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../../../web/glassware.json"))
+        .expect("built-in glassware profiles")
+});
+
+// Common factor π/12 cancels when a volume is divided by rim capacity.
+fn section(a: f64, b: f64) -> f64 {
+    a * a + a * b + b * b
+}
+
+fn segment_volume(pair: &[[f64; 2]]) -> f64 {
+    let [bottom, a] = pair[0];
+    let [top, b] = pair[1];
+    (bottom - top) * section(a, b)
+}
+
+impl Glass {
+    fn level_cm(&self, liters: f64) -> f64 {
+        let fraction = liters * 1000.0 / self.capacity_ml;
+        if fraction <= 0.0 {
+            return 0.0;
+        }
+        if fraction >= 1.0 {
+            return self.height_cm;
+        }
+        let floor = self.profile[0][0];
+        let rim = self.profile[self.profile.len() - 1][0];
+        let mut left = fraction * self.profile.windows(2).map(segment_volume).sum::<f64>();
+        for pair in self.profile.windows(2) {
+            let volume = segment_volume(pair);
+            if left > volume {
+                left -= volume;
+                continue;
+            }
+            let [bottom, a] = pair[0];
+            let [top, b] = pair[1];
+            let x = left / volume;
+            // In a frustum, diameter cubed is linear in volume. Divide the
+            // filled volume by its own mean area to get the filled length,
+            // avoiding subtraction of nearly equal diameters at a slight taper.
+            let t = if a == b || x == 0.0 {
+                x
+            } else {
+                let d = ((1.0 - x) * a.powi(3) + x * b.powi(3)).cbrt();
+                x * section(a, b) / section(a, d)
+            };
+            return self.height_cm * (floor - bottom + t * (bottom - top)) / (floor - rim);
+        }
+        self.height_cm
+    }
+}
+
+/// The foam layer *in* the glass, and the excess that can leave its mouth.
+/// Excess is a snapshot of the foam inventory, never cumulative liquid loss.
+pub(crate) fn project(vessel: &Vessel, liquid_l: f64) -> (f64, f64) {
+    let foam_l = vessel.foam.volume_liters;
+    if foam_l <= 0.0 {
+        return (0.0, 0.0);
+    }
+    let glass = GLASSES.get(&vessel.label).unwrap_or(&GLASSES["beaker"]);
+    let height = (glass.level_cm(liquid_l + foam_l) - glass.level_cm(liquid_l)).max(0.0);
+    let overflow = if vessel.uses_atmospheric_reservoir() && vessel.closure == MouthClosure::Open {
+        // A liquid already above the rim must not be reported as extra foam.
+        (liquid_l + foam_l - glass.capacity_ml / 1000.0).clamp(0.0, foam_l)
+    } else {
+        0.0
+    };
+    (height, overflow)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::vessel::VesselId;
+
+    #[test]
+    fn invert_the_volume_of_a_cone_from_both_ends() {
+        let mut cone = Glass {
+            capacity_ml: 100.0,
+            height_cm: 10.0,
+            profile: vec![[100.0, 0.0], [0.0, 20.0]],
+        };
+        assert!((cone.level_cm(0.0125) - 5.0).abs() < 1e-12);
+        cone.profile = vec![[100.0, 20.0], [0.0, 0.0]];
+        assert!((cone.level_cm(0.0875) - 5.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn every_glass_fills_monotonically_from_floor_to_rim() {
+        for (kind, glass) in GLASSES.iter() {
+            assert!(glass.profile.len() > 1);
+            for pair in glass.profile.windows(2) {
+                assert!(pair[0][0] > pair[1][0]);
+                assert!(pair.iter().all(|station| station[1] >= 0.0));
+                assert!(segment_volume(pair) > 0.0);
+            }
+            let mut last = glass.level_cm(0.0);
+            assert_eq!(last, 0.0);
+            for i in 1..=100 {
+                let next = glass.level_cm(glass.capacity_ml * f64::from(i) / 100_000.0);
+                assert!(next > last, "{kind} at {i}%");
+                last = next;
+            }
+            assert_eq!(last, glass.height_cm);
+        }
+    }
+
+    #[test]
+    fn equal_volume_in_a_narrower_neck_stands_taller() {
+        let mut glass = Vessel::new(VesselId(0), "flask");
+        glass.foam.volume_liters = 0.002;
+        let narrow = project(&glass, 0.248);
+        glass.label = "wide_flask".into();
+        let wide = project(&glass, 0.248);
+        assert!(narrow.0 > 2.0 * wide.0);
+        assert_eq!((narrow.1, wide.1), (0.0, 0.0));
+        glass.label = "beaker".into();
+        assert!((project(&glass, 0.1).0 - 2.0 / 36.0).abs() < 1e-12);
+    }
+}

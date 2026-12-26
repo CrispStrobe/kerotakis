@@ -156,16 +156,10 @@ impl Bench {
             )
         });
         if !gas_event_this_step {
-            if let Some(foam) = crate::foam::agitate_air(vessel, *seconds) {
-                events.push(Event::FoamChanged {
-                    vessel: vessel.id,
-                    trapped_gas_liters: foam.trapped_gas_liters,
-                    volume_liters: foam.volume_liters,
-                    height_cm: foam.height_cm,
-                    overflow_liters: foam.overflow_liters,
-                    half_life_seconds: foam.half_life_seconds,
-                });
-            }
+            // The common post-solve foam pass emits the final observation
+            // after this stir's drainage. A pre-drainage event would give
+            // the same operation two different heads.
+            let _ = crate::foam::agitate_air(vessel, *seconds);
         }
         Ok(events)
     }

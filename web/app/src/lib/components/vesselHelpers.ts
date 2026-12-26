@@ -1,5 +1,5 @@
 import type { SceneVessel } from "../host/EngineHost";
-import { fillHeight, type Glassware } from "../glassware";
+import { headHeight, layerHeight, type Glassware } from "../glassware";
 import type { Effect } from "../magnitudes";
 import { profileFor } from "../fx/glassProfile";
 import type { Rgb } from "../fx/fxPlan";
@@ -56,20 +56,7 @@ export function computeFoamHeight(
   liquidVolume: number,
   foam: SceneVessel["foam"],
 ): number {
-  if (!foam || foam.volume_liters <= 0) return 0;
-  const heightToRim = Math.max(0, geom.by - liquidH - geom.rimY);
-  if (foam.overflow_liters > 0) return heightToRim;
-  const combined = fillHeight(
-    geom,
-    Math.min(geom.fullAtL, liquidVolume + foam.volume_liters),
-    0,
-  );
-  // The usual fill drawing reserves freeboard for a clear meniscus.
-  // Use it as the modeled foam approaches capacity; a spill starts at the rim.
-  const freeboard = geom.by - geom.fh - geom.rimY;
-  const foamShare = Math.min(1, foam.volume_liters / Math.max(1e-9, geom.fullAtL - liquidVolume));
-  const levelIncrease = combined - fillHeight(geom, liquidVolume, 0) + freeboard * foamShare;
-  return Math.max(0, Math.min(heightToRim, levelIncrease));
+  return foam ? headHeight(geom, geom.by - liquidH, liquidVolume, foam.volume_liters, foam.overflow_liters > 0) : 0;
 }
 
 /**
@@ -105,6 +92,7 @@ export function computeStackedLayers(
   liquidH: number,
   bottomY: number,
   fallbackName: string,
+  geometry?: Glassware,
 ): StackedLiquidLayer[] {
   if (!liquid || liquidH <= 0) return [];
   const source =
@@ -121,9 +109,12 @@ export function computeStackedLayers(
         ];
   const total = source.reduce((s, l) => s + l.volume_l, 0) || 1;
   let bottom = bottomY;
+  let held = 0;
   return source.map((l) => {
-    const h = (l.volume_l / total) * liquidH;
-    bottom -= h;
+    held += l.volume_l / total;
+    const y = bottomY - (geometry ? layerHeight(geometry, liquidH, held) : held * liquidH);
+    const h = bottom - y;
+    bottom = y;
     return { ...l, y: bottom, h };
   });
 }
@@ -222,4 +213,28 @@ export function buildSurfaceLip(geom: Glassware, y: number, h: number): { lens: 
   const dip = Math.min(2.6, h * 0.45, (r - l) * 0.09);
   const near = `M ${l} ${y} Q ${(l + r) / 2} ${y + dip * 2} ${r} ${y}`;
   return { near, lens: `${near} Q ${(l + r) / 2} ${y - dip * 1.2} ${l} ${y} Z` };
+}
+
+/** A ribbon first rolls out over the lip and then wets the outer wall.
+ * Sample every shoulder so the centreline cannot cut across the flask. */
+export function runoffPath(g: Glassware, side: number, fall: number, width: number, lift: number) {
+  const glass = profileFor(g);
+  const lip = side < 0 ? glass.rimLeft : glass.rimRight;
+  const wall = side < 0 ? glass.left : glass.right;
+  const rim = glass.rimY;
+  const samples = Math.ceil(fall / 3);
+  const offset = width * 0.46 + 0.8;
+  const arc = Math.max(2, Math.min(7, width * 0.6));
+  const path = [`M${lip - side * width * 0.46} ${rim}`,
+    `C${lip - side * width * 0.46} ${rim - arc - lift}
+     ${lip + side * offset} ${rim - arc - lift} ${lip + side * offset} ${rim}`];
+  // Hold the last broad span around a rounded foot.
+  let edge = lip;
+  for (let i = 1; i <= samples; i++) {
+    const y = rim + fall * i / samples;
+    const x = wall(Math.min(y, glass.floorY - 5));
+    if (y < glass.floorY - 8 || side * (x - edge) > 0) edge = x;
+    path.push(`L${(edge + side * offset).toFixed(2)} ${y.toFixed(2)}`);
+  }
+  return { curve: path.join(" "), endX: edge + side * offset };
 }

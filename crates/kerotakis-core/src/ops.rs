@@ -125,7 +125,7 @@ impl Endpoint {
 pub enum Operator {
     /// Create a new empty vessel on the bench.
     NewVessel {
-        /// Glassware kind ("beaker", "flask", "tube", "cylinder",
+        /// Glassware kind ("beaker", "flask", "wide_flask", "tube", "cylinder",
         /// "crucible"); absent means beaker. Optional so every log written
         /// before kinds existed still replays.
         #[serde(default, skip_serializing_if = "Option::is_none")]

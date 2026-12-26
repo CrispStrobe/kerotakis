@@ -1,3 +1,4 @@
+import dimensions from "../../../glassware.json";
 import type { SceneSolid } from "./host/EngineHost";
 
 /**
@@ -28,9 +29,12 @@ export type Glassware = {
   fullAtL: number;
   /** Real capacity of this kind, in millilitres. */
   capacity_ml: number;
+  heightCm: number;
+  mouthAreaCm2: number;
+  mouthMm: number;
   /**
    * Maps a volume fraction (0–1 of capacity) to a fill-height fraction (0–1
-   * of fh). Linear for prismatic vessels; cubic-root for cones. The inverse
+   * of fh). Integrated over the varying width of the vessel. The inverse
    * is `heightToVolume`.
    */
   volumeToHeight: (vFrac: number) => number;
@@ -41,87 +45,99 @@ export type Glassware = {
   svgW: number;
 };
 
-const linear = (f: number) => f;
+/** The dimensions used in the core foam observable and the bench. Each row
+ * is [y, bore] in drawing units from floor to lip. The integral of D² dy
+ * gives volume up to one constant, fixed by the volume at the rim. */
+export function glassware(spec: (typeof dimensions)[keyof typeof dimensions], svgW = 150, foot = ""): Glassware {
+  const { profile, capacity_ml, height_cm } = spec;
+  const by = profile[0]![0]!;
+  const rimY = profile.at(-1)![0]!;
+  const mouth = profile.at(-1)![1]!;
+  const fh = by - rimY;
+  const iw = Math.max(...profile.map(point => point[1]!));
+  // Volume of a circular frustum, omitting the common factor π/12.
+  const weight = (a: number, b: number) => a * a + a * b + b * b;
+  let volume = 0;
+  const sections = profile.slice(1).map((point, index) => {
+    const bottom = profile[index]!;
+    const a = bottom[1]!, b = point[1]!;
+    const base = by - bottom[0]!, height = bottom[0]! - point[0]!;
+    const start = volume;
+    volume += height * weight(a, b);
+    return { a, b, base, height, start, end: volume };
+  });
+  const volumeToHeight = (fraction: number) => {
+    if (fraction <= 0 || fraction >= 1) return Math.max(0, Math.min(1, fraction));
+    const v = fraction * volume;
+    const { a, b, base, height, start, end } = sections.find(s => s.end >= v)!;
+    const x = (v - start) / (end - start);
+    // Interpolate diameter cubed, then recover height from the partial
+    // volume. This form stays well conditioned even for a straight wall.
+    const d = Math.cbrt((1 - x) * a ** 3 + x * b ** 3);
+    return (base + height * x * weight(a, b) / weight(a, d)) / fh;
+  };
+  const heightToVolume = (fraction: number) => {
+    if (fraction <= 0 || fraction >= 1) return Math.max(0, Math.min(1, fraction));
+    const h = fraction * fh;
+    const { a, b, base, height, start } = sections.find(s => s.base + s.height >= h)!;
+    const d = a + (b - a) * (h - base) / height;
+    return (start + (h - base) * weight(a, d)) / volume;
+  };
 
-/**
- * Conical profile: V ∝ h³ in a cone, so h = V^(1/3). The flask's body is
- * conical from the base up to ~78% of its fill height, then transitions to
- * the narrow cylindrical neck. A smooth two-segment approximation:
- *   - 0–85% of volume fills the conical body (maps to 0–78% of height)
- *   - 85–100% fills the narrow neck linearly (maps to 78–100% of height)
- */
-function flaskVolumeToHeight(vFrac: number): number {
-  if (vFrac <= 0) return 0;
-  if (vFrac >= 1) return 1;
-  const vBody = 0.85;
-  const hBody = 0.78;
-  if (vFrac <= vBody) {
-    return Math.cbrt(vFrac / vBody) * hBody;
-  }
-  return hBody + ((vFrac - vBody) / (1 - vBody)) * (1 - hBody);
-}
-
-function flaskHeightToVolume(hFrac: number): number {
-  if (hFrac <= 0) return 0;
-  if (hFrac >= 1) return 1;
-  const vBody = 0.85;
-  const hBody = 0.78;
-  if (hFrac <= hBody) {
-    const norm = hFrac / hBody;
-    return norm * norm * norm * vBody;
-  }
-  return vBody + ((hFrac - hBody) / (1 - hBody)) * (1 - vBody);
-}
-
-/**
- * Crucible profile: a truncated cone (wider at top than bottom). The width
- * grows linearly with height, so V ∝ h(w_bottom² + w_top² + w_bottom·w_top).
- * Approximated as quadratic: h ≈ sqrt(V).
- */
-function crucibleVolumeToHeight(vFrac: number): number {
-  if (vFrac <= 0) return 0;
-  if (vFrac >= 1) return 1;
-  return Math.sqrt(vFrac);
-}
-
-function crucibleHeightToVolume(hFrac: number): number {
-  if (hFrac <= 0) return 0;
-  if (hFrac >= 1) return 1;
-  return hFrac * hFrac;
+  const outline = (wall: number) => {
+    const side = (sign: number) => profile.map(([y, d], i) =>
+      `${50 + sign * (d! / 2 + wall)} ${y! + (i === 0 ? wall : 0)}`);
+    return "M " + [...side(-1).reverse(), ...side(1)].join(" L ");
+  };
+  const mouthAreaCm2 = capacity_ml / height_cm * (3 * fh * mouth ** 2 / volume);
+  return {
+    ix: 50 - iw / 2, iw, by, rimY, rimInset: 50 - mouth / 2, fh,
+    fullAtL: capacity_ml / 1000, capacity_ml, svgW, heightCm: height_cm,
+    mouthAreaCm2, mouthMm: 20 * Math.sqrt(mouthAreaCm2 / Math.PI),
+    volumeToHeight, heightToVolume, glass: outline(1) + foot, inner: outline(0) + " Z",
+  };
 }
 
 export const KINDS: Record<string, Glassware> = {
-  beaker: {
-    ix: 14, iw: 72, by: 127, rimY: 14, rimInset: 13, fh: 89, fullAtL: 0.4, capacity_ml: 400, svgW: 150,
-    volumeToHeight: linear, heightToVolume: linear,
-    glass: "M 12 14 L 12 122 Q 12 128 20 128 L 80 128 Q 88 128 88 122 L 88 14",
-    inner: "M 13 14 L 13 127 L 87 127 L 87 14 Z",
-  },
-  flask: {
-    ix: 14, iw: 72, by: 127, rimY: 8, rimInset: 43, fh: 97, fullAtL: 0.3, capacity_ml: 300, svgW: 150,
-    volumeToHeight: flaskVolumeToHeight, heightToVolume: flaskHeightToVolume,
-    glass: "M 42 8 L 42 44 L 14 118 Q 12 128 22 128 L 78 128 Q 88 128 86 118 L 58 44 L 58 8",
-    inner: "M 43 8 L 43 45 L 15 120 Q 14 127 22 127 L 78 127 Q 86 127 85 120 L 57 45 L 57 8 Z",
-  },
-  tube: {
-    ix: 38, iw: 24, by: 127, rimY: 10, rimInset: 39, fh: 109, fullAtL: 0.05, capacity_ml: 50, svgW: 90,
-    volumeToHeight: linear, heightToVolume: linear,
-    glass: "M 38 10 L 38 114 Q 38 128 50 128 Q 62 128 62 114 L 62 10",
-    inner: "M 39 10 L 39 114 Q 39 127 50 127 Q 61 127 61 114 L 61 10 Z",
-  },
-  cylinder: {
-    ix: 38, iw: 24, by: 123, rimY: 8, rimInset: 39, fh: 107, fullAtL: 0.1, capacity_ml: 100, svgW: 90,
-    volumeToHeight: linear, heightToVolume: linear,
-    glass: "M 38 8 L 38 124 L 62 124 L 62 8 M 30 130 L 70 130",
-    inner: "M 39 8 L 39 123 L 61 123 L 61 8 Z",
-  },
-  crucible: {
-    ix: 24, iw: 52, by: 127, rimY: 93, rimInset: 20, fh: 39, fullAtL: 0.08, capacity_ml: 80, svgW: 150,
-    volumeToHeight: crucibleVolumeToHeight, heightToVolume: crucibleHeightToVolume,
-    glass: "M 18 92 L 26 126 Q 27 128 30 128 L 70 128 Q 73 128 74 126 L 82 92",
-    inner: "M 20 93 L 27 127 L 73 127 L 80 93 Z",
-  },
+  beaker: glassware(dimensions.beaker),
+  flask: glassware(dimensions.flask),
+  wide_flask: glassware(dimensions.wide_flask),
+  tube: glassware(dimensions.tube, 90),
+  cylinder: glassware(dimensions.cylinder, 90, " M 30 130 L 70 130"),
+  crucible: glassware(dimensions.crucible),
 };
+
+export const VESSEL_NAMES = {
+  beaker: "beaker",
+  flask: "Narrow-neck flask",
+  wide_flask: "Wide-neck flask",
+  tube: "test tube",
+  cylinder: "cylinder",
+  crucible: "crucible",
+} as const;
+
+/** Built-in kinds have readable names. Preserve a learner's own label. */
+export function vesselName(label: string): string {
+  return Object.hasOwn(VESSEL_NAMES, label) ? VESSEL_NAMES[label as keyof typeof VESSEL_NAMES] : label;
+}
+
+/** Height below a layer boundary, given its cumulative share by volume.
+ * Normalise to the visible fill so trace magnification and overfill clips
+ * leave the top of the last layer exactly at the drawn meniscus. */
+export function layerHeight(g: Glassware, fill: number, share: number): number {
+  if (share <= 0 || fill <= 0) return 0;
+  if (share >= 1) return fill;
+  return g.fh * g.volumeToHeight(share * g.heightToVolume(fill / g.fh));
+}
+
+/** Both renderers use the same head, including the minimum visible film. */
+export function headHeight(g: Glassware, surfaceY: number, liquidL: number, foamL: number, overflowing: boolean): number {
+  if (!(foamL > 0)) return 0;
+  const room = Math.max(0, surfaceY - g.rimY);
+  if (overflowing) return room;
+  const top = g.by - fillHeight(g, liquidL + foamL, 0);
+  return Math.min(room, Math.max(1.6, surfaceY - top));
+}
 
 /**
  * Pixel fill height for a given volume in litres, respecting the kind's

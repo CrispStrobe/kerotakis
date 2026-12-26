@@ -175,8 +175,9 @@ pub struct CrystalForm {
 /// The temperature at which a hydrate's water vapour reaches one atmosphere
 /// over it, K: the tabulated one, or else where the free energy of drying
 /// passes zero, `T0*dH/(dH - dG)` with both at 298.15 K (a constant heat of
-/// drying, good to some ten kelvin). Chlorides and nitrates of trivalent
-/// metals give off acid before they are dry and are left out.
+/// drying, good to some ten kelvin; to thirty where only the heat is known).
+/// Chlorides and nitrates of trivalent metals, copper nitrate and tin(II)
+/// chloride give off acid before they are dry and are left out.
 fn dries_at_k(
     species: &crate::species::SpeciesData,
     anhydrous: &crate::species::SpeciesData,
@@ -186,13 +187,21 @@ fn dries_at_k(
     if let Some(k) = t.and_then(|t| t.dehydration_k.or(t.decomposition_k)) {
         return Some(k);
     }
-    if anhydrous.formula.ends_with("Cl3") || anhydrous.formula.ends_with("(NO3)3") {
+    let gives_off_acid = |end: &&str| anhydrous.formula.ends_with(*end);
+    if ["Cl3", "(NO3)3", "Cu(NO3)2", "SnCl2"]
+        .iter()
+        .any(gives_off_acid)
+    {
         return None;
     }
     let heat = drying_j(species.key, anhydrous.key, waters)?;
-    let work = 1000.0
-        * (crate::formation::gibbs_kj(anhydrous.key)? + waters * crate::formation::STEAM_GIBBS_KJ
-            - crate::formation::gibbs_kj(species.key)?);
+    let standard = crate::units::Kelvin::STANDARD.0;
+    let gibbs = crate::formation::gibbs_kj;
+    let work = match (gibbs(anhydrous.key), gibbs(species.key)) {
+        (Some(dry), Some(wet)) => 1000.0 * (dry + waters * crate::formation::STEAM_GIBBS_KJ - wet),
+        // The water of every hydrate gains about the same entropy.
+        _ => heat - standard * waters * crate::formation::CRYSTAL_WATER_TO_STEAM_J_PER_K,
+    };
     let k = crate::units::Kelvin::STANDARD.0 * heat / (heat - work);
     (heat > work && work > 0.0 && k.is_finite()).then_some(k)
 }
@@ -2404,6 +2413,58 @@ mod tests {
         assert!(crate::species::lookup_key("lactose_monohydrate").is_some());
         assert!(!hydrating_salts().iter().any(|f| f[0].key == "sucrose"));
         assert!(!hydrate_pairs().iter().any(|p| p.anhydrous == "sucrose"));
+    }
+
+    /// The entropy that stands in for a missing Gibbs energy is the mean of
+    /// those that are known. The temperature it gives is within 20 K of the
+    /// one from the Gibbs energy, but for copper chloride, 28 K off.
+    #[test]
+    fn crystal_water_gains_the_same_entropy_everywhere() {
+        use crate::formation::{gibbs_kj, CRYSTAL_WATER_TO_STEAM_J_PER_K, STEAM_GIBBS_KJ};
+        let standard = crate::units::Kelvin::STANDARD.0;
+        let mut found = Vec::new();
+        for forms in hydrating_salts() {
+            let dry = forms[0].key;
+            for form in &forms[1..] {
+                let (Some(wet_kj), Some(dry_kj)) = (gibbs_kj(form.key), gibbs_kj(dry)) else {
+                    continue;
+                };
+                let heat = drying_j(form.key, dry, form.waters).unwrap() / form.waters;
+                let work = 1000.0 * ((dry_kj - wet_kj) / form.waters + STEAM_GIBBS_KJ);
+                let entropy = (heat - work) / standard;
+                let off = heat / CRYSTAL_WATER_TO_STEAM_J_PER_K - heat / entropy;
+                assert!(
+                    off.abs()
+                        < if form.key == "CuCl2·2H2O" {
+                            29.0
+                        } else {
+                            20.0
+                        },
+                    "{}: {entropy:.1} J/K, {off:.0} K off",
+                    form.key
+                );
+                found.push(entropy);
+            }
+        }
+        assert!(found.len() > 12, "{}", found.len());
+        let mean = found.iter().sum::<f64>() / found.len() as f64;
+        assert!(
+            (mean - CRYSTAL_WATER_TO_STEAM_J_PER_K).abs() < 1.0,
+            "{mean}"
+        );
+    }
+
+    #[test]
+    fn a_hydrate_with_only_a_heat_dries_too() {
+        // What the rule gives, 30 K to either side. Not measured values.
+        for (salt, low, high) in [
+            ("FeCl2", 100.0, 160.0),
+            ("Sr(OH)2", 82.0, 142.0),
+            ("MnSO4", 163.0, 223.0),
+        ] {
+            let dries = forms_of(salt).last().unwrap().dries_k.unwrap() - 273.15;
+            assert!((low..high).contains(&dries), "{salt}: {dries}");
+        }
     }
 
     #[test]

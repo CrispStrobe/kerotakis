@@ -403,6 +403,7 @@ pub struct SceneGel {
 pub struct SceneFoam {
     pub trapped_gas_liters: f64,
     pub volume_liters: f64,
+    /// Height between the liquid surface and the foam top, capped at the rim.
     pub height_cm: f64,
     pub overflow_liters: f64,
     /// Tint carried into the bubble films by the computed liquid mixture.
@@ -848,14 +849,15 @@ pub fn scene_vessel(v: &Vessel) -> SceneVessel {
     let enzyme_hydrolysis = crate::enzyme_activity::observe(v);
     let partition = standing_partition(v);
     let material_volume_l: f64 = material_layers.iter().map(|layer| layer.volume_l).sum();
-    let homogeneous_material_volume_l = crate::material::homogeneous_unresolved_liquid_volume_l(v);
     let resolved_volume_l = v.liquid_volume().0;
+    let mixed_l = resolved_volume_l + crate::material::homogeneous_unresolved_liquid_volume_l(v);
+    let occupied_l = mixed_l + material_volume_l;
 
     let mut liquid = seen
         .liquid
         .as_ref()
         .map(|c| SceneLiquid {
-            volume_l: resolved_volume_l + homogeneous_material_volume_l + material_volume_l,
+            volume_l: occupied_l,
             srgb: [c.r, c.g, c.b],
             colour_word: crate::solution_optics::indicator_colour_word(v)
                 .unwrap_or_else(|| appearance::liquid_colour_word(c, seen.cloudiness))
@@ -902,7 +904,7 @@ pub fn scene_vessel(v: &Vessel) -> SceneVessel {
                 SceneLayer {
                     species: "water".to_string(),
                     name: name("water"),
-                    volume_l: resolved_volume_l - pair.organic_l,
+                    volume_l: mixed_l - pair.organic_l,
                     srgb: l.srgb,
                     colour_word: l.colour_word.clone(),
                 },
@@ -923,7 +925,7 @@ pub fn scene_vessel(v: &Vessel) -> SceneVessel {
         (Some(l), None) if resolved_volume_l > 0.0 => vec![SceneLayer {
             species: "solution".to_string(),
             name: "solution".to_string(),
-            volume_l: resolved_volume_l + homogeneous_material_volume_l,
+            volume_l: mixed_l,
             srgb: l.srgb,
             colour_word: l.colour_word.clone(),
         }],
@@ -1159,12 +1161,12 @@ pub fn scene_vessel(v: &Vessel) -> SceneVessel {
         }
     }
     let foam = (v.foam.volume_liters > 1e-9).then(|| {
-        let (capacity_l, area_cm2) = crate::foam::geometry(&v.label);
+        let (height_cm, overflow_liters) = crate::foam::project(v, occupied_l);
         SceneFoam {
             trapped_gas_liters: v.foam.trapped_gas_liters,
             volume_liters: v.foam.volume_liters,
-            height_cm: v.foam.volume_liters * 1000.0 / area_cm2,
-            overflow_liters: (v.liquid_volume().0 + v.foam.volume_liters - capacity_l).max(0.0),
+            height_cm,
+            overflow_liters,
             srgb: liquid
                 .as_ref()
                 .map(|liquid| liquid.srgb)
