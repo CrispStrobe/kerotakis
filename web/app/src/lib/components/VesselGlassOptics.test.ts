@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { render } from "svelte/server";
 import type { SceneVessel } from "../host/EngineHost";
 import Vessel from "./Vessel.svelte";
+import { glassFor } from "../glassware";
+import { filmColour, glassLight, rearAngle } from "../fx/glassLight";
 
 const base: SceneVessel = {
   id: 3,
@@ -83,6 +85,34 @@ describe("turbidity is the engine's number, drawn", () => {
 });
 
 describe("glass optics survive both themes and the larger vessel", () => {
+  it.each(["beaker", "tube", "flask_12_10_60", "flask_42_45_10"])(
+    "projects both window images on every section of %s", (kind) => {
+      const g = glassFor(kind);
+      const light = glassLight(g);
+      const html = draw({ ...base, label: kind });
+      for (const band of [light.window, light.inner, light.outer]) {
+        expect(html).toContain(band.path);
+        expect(band.points).toHaveLength(2 * (g.sections.length + 1));
+      }
+      for (const [i, section] of g.sections.entries()) {
+        const a = light.inner.points[i + 1]!, b = light.outer.points[i + 1]!;
+        expect(a[1]).toBeCloseTo(g.by - section.base - section.height);
+        expect(a[0]).toBeLessThan(b[0]);
+        expect(b[0]).toBeLessThan(50 + section.b / 2);
+        expect(rearAngle((a[0] - 50) * 2 / section.b)).toBeCloseTo(.312, 8);
+        expect(rearAngle((b[0] - 50) * 2 / section.b)).toBeCloseTo(.312, 8);
+      }
+    });
+
+  it("ages the film reflection without changing the engine colour", () => {
+    expect(filmColour(0, true)).not.toBe(filmColour(1, true));
+    expect(filmColour(.5, true)).not.toBe(filmColour(.5, false));
+    const foam = { trapped_gas_liters: .03, volume_liters: .04, height_cm: 1.2, overflow_liters: 0 };
+    const html = draw({ ...base, foam });
+    expect(html).toContain("vfilm-3");
+    expect(html).toContain('data-srgb="180,210,240"');
+  });
+
   it("takes its glass colours from theme tokens, never a fixed hex", () => {
     const glass = source.slice(source.indexOf("vglass-"), source.lastIndexOf("</linearGradient>"));
     expect(glass).not.toMatch(/stop-color="#/);

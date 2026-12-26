@@ -266,6 +266,9 @@
   // has settled is one still picture and costs nothing until it changes.
   $effect(() => {
     void plan;
+    // The tilted liquid canvas has handed back the head. Repaint even
+    // when the simulator has already come to rest during the pour.
+    void aloft;
     void geometry;
     void benchY;
     if (needsFrame()) schedule();

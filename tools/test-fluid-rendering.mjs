@@ -409,6 +409,14 @@ try {
     document.querySelector('[data-starter="toothpaste"]').click();
   })()`);
   await requirePage("window.drained", "both adjustable flasks must overflow and drain", 30000);
+  const supportsFoam = await page.evaluate(`(() => {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    return Boolean(gl && (gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float')));
+  })()`);
+  if (supportsFoam) {
+    await requirePage(`document.querySelectorAll('[data-visual-backend="webgl2"]').length === 2`,
+      "supported WebGL2 silently fell back to static foam");
+  }
   const adjusted = await readFlasks();
   assert.deepEqual(adjusted.map(r => r.bore), [16, 32]);
   assert(adjusted[0].head > adjusted[1].head && adjusted[0].speed > adjusted[1].speed, JSON.stringify(adjusted));
@@ -419,6 +427,19 @@ try {
   const restored = await readFlasks();
   assert.deepEqual(restored.map(r => r.bore), [16, 32]);
   assert.deepEqual(restored.map(r => r.head), adjusted.map(r => r.head));
+  for (const theme of ["light", "dark"]) {
+    await page.cdp.send("Emulation.setEmulatedMedia", { features: [
+      { name: "prefers-reduced-motion", value: "reduce" },
+      { name: "prefers-color-scheme", value: theme },
+    ] }, page.sessionId);
+    await requirePage(`document.querySelectorAll('[data-visual-backend="svg"]').length === 2 &&
+      [...document.querySelectorAll(".glassbtn")].every(btn => {
+        const light = btn.querySelector(".window-reflection");
+        const wet = btn.querySelector(".transmitted-light path");
+        return light?.getTotalLength() > 0 && wet?.getTotalLength() > 0 &&
+          getComputedStyle(light).fill !== "none" && getComputedStyle(wet).fill !== "none";
+      })`, theme + " reduced motion lost the glass or film");
+  }
   console.log("Fluid rendering: custom shapes survive engine restore with equal capacity");
 
 } finally {

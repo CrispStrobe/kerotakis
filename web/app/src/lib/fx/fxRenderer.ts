@@ -8,6 +8,7 @@
  */
 
 import {
+  FILM_INDEX,
   FOAM_CELL_FRAGMENT,
   FOAM_DENSITY_FRAGMENT,
   FOAM_SHADE_FRAGMENT,
@@ -38,6 +39,16 @@ export interface FoamLook {
 }
 
 export type Rgb = readonly [number, number, number];
+
+/** Normal-incidence phase (radians) for a round trip through a wet
+ * film. The optical thickness scale is illustrative. Reuse the foam's
+ * drainage age so pausing and replaying never changes its colours. */
+export function foamFilmPhase(age: number): Rgb {
+  const drained = Number.isFinite(age) ? Math.min(1, Math.max(0, age)) : 0;
+  const thicknessNm = 480 / (1 + 3 * drained);
+  const phaseNm = 4 * Math.PI * FILM_INDEX * thicknessNm;
+  return [phaseNm / 650, phaseNm / 530, phaseNm / 460];
+}
 
 /** Vapour is lit against the room, so its two tones follow the theme. */
 export interface VapourLook {
@@ -292,6 +303,7 @@ export class FxRenderer {
     gl.uniform1f(u("uPx"), view.scale);
     gl.uniform3f(u("uTint"), look.tint[0], look.tint[1], look.tint[2]);
     gl.uniform1f(u("uAge"), look.age);
+    gl.uniform3f(u("uFilmPhase"), ...foamFilmPhase(look.age));
     gl.uniform3f(u("uShade"), shade[0], shade[1], shade[2]);
     gl.uniform1f(u("uBench"), look.benchY);
     gl.bindVertexArray(this.screenArray);

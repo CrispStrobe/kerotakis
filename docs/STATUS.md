@@ -75,6 +75,12 @@ change the visible height and discharge without changing the dose.
   accounts for the liquid in the films. For a poured fraction `f`, the
   wall retains `0.20 × f × (1 − f)` of the mobile head, and up to 75% of
   the released trapped gas survives. These are illustrative estimates.
+- Window reflections follow each section of glass. Two images of a rear
+  light strip follow a thin-wall ray calculation with a water reference
+  index. SVG and Canvas use the same vertices. The wet clip moves with
+  the liquid. Bubble rims show a faint interference colour as the head
+  drains. The assumed film thickness and reference index are visual
+  approximations, independent of the engine's colour readings.
 - Stirring marks follow the remaining depth and local width of the glass.
   Dye and cloudiness obscure the submerged arcs while surface glints remain
   visible. At a rounded floor, strokes fade out as space runs out.

@@ -57,6 +57,7 @@
   import { profileFor, WALL_THICKNESS } from "../fx/glassProfile";
   import { vapourTrace } from "../fx/vapourPath";
   import { fitDisc } from "../fx/wetProfile";
+  import { filmColour, glassLight } from "../fx/glassLight";
   import { frontTiming } from "../fx/foamFront";
   import { foamHistory, type FoamHistory } from "../foamPulse";
   import { foamCellScale } from "../fx/foamSim";
@@ -729,6 +730,7 @@
   });
   /** Highlights run down the drawn wall, so a flask's follow its shoulders. */
   const sheenPaths = $derived(buildSheenPaths(geom, BOTTOM_Y));
+  const light = $derived(glassLight(geom));
   /** The mouth of the glass, as the ring it is. */
   const rim = $derived(buildRim(geom));
   /** A layer's surface between the walls at its own height. */
@@ -972,9 +974,9 @@
            read as flat bands, so the falloff is now sampled closely
            enough to stay a curve, and the light has a direction: a
            specular streak near the left quarter and a darker turned-away
-           wall on the right. This is PRESENTATION of the shape the scene
-           already fixes — no refractive index is modelled and none is
-           claimed. Colours are theme tokens, because a pale blue fixed
+           wall on the right. The transmitted window below uses the local
+           radius and a reference index for water. Colours are theme
+           tokens, because a pale blue fixed
            in the markup reads as glass on the light bench and as a smear
            on the dark one. -->
       <linearGradient id={`vglass-${vessel.id}`} x1="0" y1="0" x2="1" y2="0">
@@ -1007,11 +1009,14 @@
           <stop class="foam-gradient-cell" offset="0.45" />
           <stop class="foam-gradient-base" offset="1" />
         </linearGradient>
-        <radialGradient id={`vfilm-${vessel.id}`} cx=".32" cy=".24" r=".8">
+        <radialGradient id={`vfilm-${vessel.id}`} cx=".5" cy=".5" fx=".26" fy=".2" r=".5">
           <stop offset="0" stop-color="white" />
-          <stop offset=".37" stop-color="white" stop-opacity=".4" />
-          <stop offset=".76" stop-color={rgb(foamColour)} stop-opacity=".6" />
-          <stop offset="1" stop-color="var(--ink)" stop-opacity=".16" />
+          <stop offset=".16" stop-color="white" stop-opacity=".62" />
+          <stop offset=".47" stop-color={rgb(foamColour)} stop-opacity=".33" />
+          <stop offset=".75" stop-color="var(--ink)" stop-opacity=".11" />
+          <stop offset=".85" stop-color={filmColour(fxPlan.foam?.age ?? 0, false)} stop-opacity=".43" />
+          <stop offset=".94" stop-color={filmColour(fxPlan.foam?.age ?? 0, true)} stop-opacity=".65" />
+          <stop offset="1" stop-color="var(--ink)" stop-opacity=".19" />
         </radialGradient>
         {#if cascade}
           <!-- Rounded ends and sliding beads stop at the same floor as the live layer. -->
@@ -1188,6 +1193,11 @@
       <g class="liquid-edge" clip-path={`url(#vwet-${vessel.id})`} aria-hidden="true">
         <path class="wide" d={geom.inner} />
         <path class="fine" d={geom.inner} />
+      </g>
+      <g class="transmitted-light" clip-path={`url(#vwet-${vessel.id})`} aria-hidden="true"
+        fill="var(--glass-specular)" opacity={1 - .85 * (vessel.liquid?.cloudiness ?? 0)}>
+        <path d={light.inner.path} fill-opacity=".145" />
+        <path d={light.outer.path} fill-opacity=".285" />
       </g>
       {#if temperatureMotion}
         {@const warming = temperatureMotion.delta > 0}
@@ -3217,8 +3227,13 @@
          read as glass rather than wireframe. -->
     <path class="glass" d={geom.glass} />
     <path class="glass-shine" d={geom.glass} />
+    <path class="window-reflection" d={light.window.path} fill="var(--glass-specular)"
+      opacity=".16" pointer-events="none" />
     {#if vessel.boundary === "open"}
       <ellipse class="glass-rim" cx={rim.cx} cy={rim.y} rx={rim.rx} ry={rim.ry} />
+      <ellipse cx={rim.cx} cy={rim.y} rx={rim.rx} ry={rim.ry} fill="none" pathLength="100"
+        stroke="var(--glass-shine)" stroke-width="1.25" stroke-linecap="round"
+        stroke-dasharray="6 31 16 31 5 11" stroke-opacity=".82" pointer-events="none" />
     {/if}
     <path class="sheen" d={sheenPaths.left} />
     <path class="sheen faint" d={sheenPaths.right} />
@@ -3898,6 +3913,7 @@
   .fx-liquid .meniscus-shade,
   .fx-liquid .liquid-depth,
   .fx-liquid .liquid-edge,
+  .fx-liquid .transmitted-light,
   .fx-liquid .turbidity-veil,
   .fx-liquid .spectral-gap,
   .fx-liquid .partition-marker,

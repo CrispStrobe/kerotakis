@@ -7,6 +7,7 @@
 
 import { layerHeight, type Glassware } from "../glassware";
 import { profileFor } from "./glassProfile";
+import { glassLight } from "./glassLight";
 import { DYE_CELL, VEIL } from "./liquidMix";
 import type { LiquidPicture } from "./liquidMotion";
 import { below, downIn, liquidDepth, outlineOf, surfaceEnds, type Point } from "./liquidShape";
@@ -94,6 +95,18 @@ function outlineEdge(ctx: Ctx, look: LiquidLook, outline: readonly Point[]): voi
   withAlpha(ctx, 0.1, () => ctx.stroke());
   ctx.lineWidth = 4.2;
   withAlpha(ctx, 0.2, () => ctx.stroke());
+}
+
+/** Called inside the same wet clip as the edge, including the instantaneous
+ * wave and the plane in a tilted source. */
+function refraction(ctx: Ctx, g: Glassware, look: LiquidLook, cloudiness: number): void {
+  const light = glassLight(g);
+  ctx.fillStyle = look.specular;
+  const clarity = 1 - .85 * cloudiness;
+  closed(ctx, light.inner.points);
+  withAlpha(ctx, .145 * clarity, () => ctx.fill());
+  closed(ctx, light.outer.points);
+  withAlpha(ctx, .285 * clarity, () => ctx.fill());
 }
 
 function lens(ctx: Ctx, look: LiquidLook, near: readonly Point[], far: readonly Point[]): void {
@@ -247,6 +260,7 @@ function drawTilted(ctx: Ctx, geometry: Glassware, picture: LiquidPicture, look:
   shade(ctx, look, along(top), along(deepest));
   ctx.clip();
   outlineEdge(ctx, look, outline);
+  refraction(ctx, geometry, look, picture.cloudiness);
   ctx.restore();
   for (const depth of surfaces) {
     const ends = surfaceEnds(outline, down, depth);
@@ -329,6 +343,7 @@ function drawUpright(ctx: Ctx, geometry: Glassware, picture: LiquidPicture, look
   ctx.save();
   ctx.clip();
   outlineEdge(ctx, look, outline);
+  refraction(ctx, geometry, look, picture.cloudiness);
   ctx.restore();
   picture.layers.forEach((layer, i) => {
     const top = i === picture.layers.length - 1;

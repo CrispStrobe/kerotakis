@@ -21,7 +21,7 @@ separate fill-to-rim command below, stay with their existing scopes.
 3. [x] **GLASS-3 — Discharge.** Couple viscosity, surface tension and
    intermittent air admission through a narrow neck to outflow. Verify
    the same delivered dose through wide and narrow openings.
-4. [ ] **GLASS-4 — Glass and films.** Carry the local profile into
+4. [x] **GLASS-4 — Glass and films.** Carry the local profile into
    refraction, reflected light and the appearance of bubble films. Check
    light and dark backgrounds, small screens and reduced motion.
 5. [ ] **GLASS-5 — Validation.** Compare timed observations with model
