@@ -15,10 +15,16 @@ counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-
 - The state is the same however the heat is dosed and whichever salt goes in
   first, and heat that went in comes out again.
 - **Bischofite (magnesium chloride with six waters) melts** too, at 117 °C.
-- **How good it is:** of eight mixtures whose melting was measured, four begin to
+- **How good it is:** of eight mixtures whose melting was measured, five begin to
   melt within 3 K of it. Three of the eight were looked at while the model was
-  made; of the five compared afterwards two hold. Mixtures of two nitrates are 3
-  to 25 K off. They stand in the tests as known gaps.
+  made; of the five compared afterwards three hold. The other three, all of two
+  nitrates, are 4 to 25 K off. They stand in the tests as known gaps.
+- **Two metals in one melt act on each other** (`mixed_melt.rs`): one that water
+  holds loosely takes the place of water around one that it holds tightly. The
+  strength of it comes from the two salts by themselves. Against 127 measured
+  solubilities of two salts in one water the logarithm of the product is 1.16 off
+  on average, and was 1.69. Still far off: thin barium nitrate, potassium with
+  calcium nitrate, sodium with copper nitrate.
 
 ## More hydrates dry (2026-12-26)
 
