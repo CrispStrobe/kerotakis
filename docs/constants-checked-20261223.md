@@ -642,7 +642,7 @@ Heats and Gibbs energies of formation, kJ/mol, from the [NBS tables of 1982](htt
 | MnCl2·2H2O | 58.09 | 224 | -1092.0 | -942.1 | 2-191 | 2.27, [Merck](https://www.merckmillipore.com/INTL/en/product/ManganeseII-chloride-dihydrate,MDA_CHEM-105934) |
 | CoCl2·2H2O | 56, in brackets there | 225 | -923.0 | -764.7 | 2-170 | 2.477, [WebElements](https://winter.group.shef.ac.uk/webelements/compounds/cobalt/cobalt_dichloride_dihydrate.html) |
 | FeCl2·2H2O | 65 | 224 | -953.1 | none | 2-177 | 2.35, [rokuhnite](https://webmineral.com/data/Rokuhnite.shtml) |
-| FeSO4·4H2O | 56.6 | 224 | -2129.2 | none | 2-179 | 2.29, [rozenite](https://webmineral.com/data/Rozenite.shtml) |
+| FeSO4·4H2O | 56.6 | 225 | -2129.2 | none | 2-179 | 2.29, [rozenite](https://webmineral.com/data/Rozenite.shtml) |
 | FeSO4·H2O | 64 | 225 | -1243.69 | none | 2-179 | 3.05, [szomolnokite](https://webmineral.com/data/Szomolnokite.shtml) |
 | CoSO4·6H2O | 40.7 | 225 | -2683.6 | -2235.36 | 2-171 | 1.97, [moorhouseite](https://webmineral.com/data/Moorhouseite.shtml) |
 | ZnSO4·6H2O | 39 | Seidell 754 | -2777.46 | -2324.44 | 2-140 | 2.03, [bianchite](https://webmineral.com/data/Bianchite.shtml) |

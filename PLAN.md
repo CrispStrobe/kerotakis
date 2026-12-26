@@ -3540,9 +3540,10 @@ listed for one experiment.
         are on the shelf, for the chlorides of strontium, manganese, cobalt and iron and the
         sulfates of iron, cobalt, zinc and manganese.
       - [ ] **Steps still missing.** Magnesium sulfate (12, 7, 6 and 1 waters; at 1.8, 48.2 and
-        68 C) belongs to the equilibrium databases, which know no crystal between epsomite
-        and the dry salt. Nickel sulfate with seven waters and nickel chloride above 72 C
-        are not on the shelf. **Taken next.** Done: each goes through its measured steps,
+        68 C) belongs to the equilibrium databases. They know the crystals with six waters
+        (hexahydrite) and one (kieserite), but the shelf does not. Nickel sulfate with seven waters (up to 31.5 C)
+        is not on the shelf, nor is what nickel chloride becomes above 72 C, which the
+        tables leave open. **Taken next.** Done: each goes through its measured steps,
         and a database phase and a row of the table never both claim one crystal.
       - [ ] Without liquid water a hydrate still dries in one step, all the way to the dry salt.
         Done: it stops at the crystal whose own vapour pressure is next.
