@@ -7,7 +7,7 @@ import { DYE_CELL, LiquidMix, liquidOpacity, LUT_STEPS, palette, pathColour, VEI
 import { LiquidMotion, type LiquidPicture } from "./liquidMotion";
 import { areaAtHeight, below, downIn, outlineOf, polygonArea, shownHeight, surfaceDepth } from "./liquidShape";
 import { cameFrom, cloudColour, liquidState, sameLiquid, type LiquidState, type Srgb } from "./liquidState";
-import { CARRY_MS, fallMs, landed, POUR_MS, poured, pourPlan, resting, stream, tilt } from "./pourMotion";
+import { CARRY_MS, drift, fallMs, landed, POUR_MS, poured, pourPlan, pourRoute, resting, stream, tilt } from "./pourMotion";
 import { MAX_WAIT_MS, pourRunFor } from "./pourRun";
 import { SurfaceWaves } from "./surfaceWaves";
 import { EFFECT_WINDOW_MS } from "../magnitudes";
@@ -90,6 +90,94 @@ describe("one pour", () => {
     const small = pourPlan(KINDS.beaker!, 0.2, 0.1, 1);
     expect(plan.width).toBeGreaterThan(small.width * 1.4);
     expect(plan.runMs).toBeGreaterThan(small.runMs);
+  });
+});
+
+describe("carrying the glass over a rim", () => {
+  it.each([
+    ["beaker", "beaker", 0.6],
+    ["beaker", "flask", 0.85],
+    ["wide_flask", "tube", 0.98],
+    ["flask", "tube", 1],
+    ["flask", "wide_flask", 1],
+    ["tube", "beaker", 0.4],
+    ["crucible", "cylinder", 0.75],
+  ] as const)("keeps the %s clear of the %s on both approaches", (source, target, fill) => {
+    const from = KINDS[source]!, into = KINDS[target]!;
+    const receiver = profileFor(into);
+    const scale = from.svgW / into.svgW;
+    for (const side of [1, -1] as const) {
+      const plan = pourPlan(from, from.fullAtL * fill, 0.5, side);
+      const start = 50 - side * 130;
+      const route = pourRoute(plan, into, [start, 10], scale, into.by - 1, -85);
+      for (const ms of [0, plan.totalMs]) {
+        expect(route.frame(ms).x).toBeCloseTo(start, 6);
+        expect(route.frame(ms).y).toBeCloseTo(10, 6);
+      }
+      // Check points along each wall, including the long, straight edges
+      // whose endpoints can both miss the target even when the wall hits.
+      const walls = outlineOf(from);
+      const hits = (ms: number) => {
+        const { x, y, angle } = route.frame(ms);
+        const c = Math.cos(angle) * scale, s = Math.sin(angle) * scale;
+        return walls.some(([ax, ay], i) => {
+          const [bx, by] = walls[(i + 1) % walls.length]!;
+          const count = Math.ceil(Math.hypot(ax - bx, ay - by) * scale);
+          for (let k = 0; k < count; k += 1) {
+            const u = ax + (bx - ax) * k / count - plan.lip[0];
+            const v = ay + (by - ay) * k / count - plan.lip[1];
+            const px = x + c * u - s * v, py = y + s * u + c * v;
+            if (py >= receiver.rimY && py <= receiver.floorY && px >= receiver.left(py) && px <= receiver.right(py)) return true;
+          }
+          return false;
+        });
+      };
+      for (let ms = 0; ms <= plan.totalMs; ms += 16) expect(hits(ms)).toBe(false);
+      for (const ms of [CARRY_MS, CARRY_MS + plan.runMs / 2, CARRY_MS + plan.runMs]) {
+        expect(route.frame(ms)).toMatchObject(route.lipAt);
+      }
+      const drop = into.by - 1 - route.lipAt.y;
+      const landing = CARRY_MS + fallMs(drop);
+      const head = stream(plan, landing, drop).at(-1)!;
+      expect(head.x).toBeCloseTo(side * drift(drop), 6);
+      expect(head.y + route.lipAt.y).toBeCloseTo(into.by - 1, 6);
+      expect(landed(plan, landing - 1, drop)).toBe(0);
+      expect(landed(plan, landing + 1, drop)).toBeGreaterThan(0);
+      const points = stream(plan, CARRY_MS + plan.runMs * 0.9, drop);
+      for (const point of points) {
+        const y = route.lipAt.y + point.y, x = route.lipAt.x + point.x;
+        if (y < receiver.rimY) continue;
+        expect(x - point.half).toBeGreaterThan(receiver.left(y));
+        expect(x + point.half).toBeLessThan(receiver.right(y));
+      }
+    }
+  });
+
+  it("uses the nearer part of the mouth if a central pour would clip the raised glass", () => {
+    const g = KINDS.beaker!;
+    const plan = pourPlan(g, g.fullAtL * 0.6, 0.5, 1);
+    const tall = pourRoute(plan, g, [-80, 14], 1, g.by - 1, -200);
+    const short = pourRoute(plan, g, [-80, 14], 1, g.by - 1, -85);
+    expect(tall.lipAt.y).toBeLessThan(g.rimY - 25);
+    expect(short.lipAt.y).toBeGreaterThan(tall.lipAt.y);
+    expect(short.lipAt.x).toBeLessThan(tall.lipAt.x);
+    expect(short.lipAt.x - plan.width / 2).toBeGreaterThan(g.rimInset);
+  });
+
+  it("slides a glass from the lower row alongside the one above before lifting", () => {
+    const g = KINDS.beaker!;
+    const plan = pourPlan(g, 0.2, 0.5, 1);
+    const route = pourRoute(plan, g, [plan.lip[0], 160], 1, 100, -150);
+    for (const ms of [50, plan.totalMs - 50]) {
+      const pose = route.frame(ms);
+      expect(pose.y).toBe(160);
+      expect(pose.x).toBeLessThan(plan.lip[0]);
+      expect(pose.angle).toBe(0);
+    }
+    for (let ms = 0; ms <= plan.totalMs; ms += 8) {
+      const pose = route.frame(ms);
+      if (pose.y < g.by && pose.y > g.rimY) expect(pose.x).toBeLessThan(g.rimInset);
+    }
   });
 });
 

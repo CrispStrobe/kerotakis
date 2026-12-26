@@ -45,9 +45,37 @@ its last centimetre and gives the higher, narrower crest at equal flow.
 - Stirring reports one final head after drainage. A covered vessel retains
   its foam. Open vessels feed only newly arrived excess into the moving crest,
   which spreads down the walls. The SVG view also follows the mouth and shoulders.
+- A second burst uses only the increase in overflow during its own step.
+  Its rate survives replay and the end of the bubble animation. Drainage and
+  restored scenes keep their standing foam without launching a fresh crest.
+  If the automatic clock sees drainage before a crest reaches the rim,
+  the loss reduces the remaining burst without resetting its clock. Replay
+  still shows both flasks from the last dose together. The journal compares
+  the amount before and after the step so a shrinking head above the rim
+  reads as settling foam.
+- Partial pours and spills remove the same fraction of the temporary foam
+  as of the liquid. This approximation assumes the withdrawn films break
+  in transit. Emptying, filtering or breaking the vessel clears the old
+  head. These changes leave the chemical inventory to the transfer model.
+- Stirring marks follow the remaining depth and local width of the glass.
+  Dye and cloudiness obscure the submerged arcs while surface glints remain
+  visible. At a rounded floor, strokes fade out as space runs out.
+- Boiling bubbles follow the bore from the floor through the shoulders.
+  During a pour, the moving outline determines how high to lift the glass,
+  when to tip it and how far the stream falls into the receiver.
 - The estimated flow divided by the opening area controls a bounded animation.
   Gas trapping and decay still come from the mixture. The drawings do not
   predict a physical jet height, a pressure or a safe working volume.
+
+## Replaying aqueous results offline (2026-12-26)
+
+The desktop engine and WebAssembly now use the same portable math for
+cold brines and for converting each solver reading of log water activity
+back to activity. This keeps the full temperature and liquid mass in a
+partially frozen solution. The bubble boundary uses 12 decimal places for the derived
+log pressure, so tiny differences in vapour pressure and logarithms do not
+give the same gas dose different solver inputs. Replay still requires an
+exact match to the input that the native solver ran.
 
 ## Crystals that melt in their own water (2026-12-25)
 

@@ -71,6 +71,14 @@ mod numerical_water_activity_tests {
     }
 
     #[test]
+    fn water_activity_from_the_cold_pitzer_row_replays_bit_for_bit() {
+        let precise = numerical_species_distribution(REPORT, &rows("-9.732469506761e-03"))
+            .expect("water activity before the second ice split");
+        let water = precise.iter().find(|s| s.name == "H2O").unwrap();
+        assert_eq!(water.activity.to_bits(), 4_606_982_813_824_157_564);
+    }
+
+    #[test]
     fn numerical_activity_keeps_distinct_states_with_the_same_rounded_report() {
         for activity in [0.950001234567_f64, 0.950004567891_f64] {
             let precise =
@@ -306,6 +314,19 @@ mod numerical_water_activity_tests {
 
         assert!((nh3 - 5e-13).abs() < 1e-27);
         assert!((reconstructed_n - total_n).abs() < 1e-17);
+    }
+
+    #[test]
+    fn bubble_target_ignores_roundoff_but_resolves_a_pressure_change() {
+        let mut vessel = Vessel::new(VesselId(0), "open glass");
+        vessel.deposit(SpeciesId::new("water"), Moles(55.51), Phase::Liquid);
+        let target = super::effervescence_log_partial_pressure(&vessel);
+        let pressure = kerotakis_core::gas_boundary::bubble_pressure_atm(&vessel);
+        assert!((10_f64.powf(target) / pressure - 1.0).abs() < 1.2e-12);
+        vessel.pressure.0 += 1e-10;
+        assert_eq!(super::effervescence_log_partial_pressure(&vessel), target);
+        vessel.pressure.0 += 1e-3;
+        assert!(super::effervescence_log_partial_pressure(&vessel) > target);
     }
 
     #[test]

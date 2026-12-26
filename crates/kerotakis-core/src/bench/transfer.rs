@@ -100,6 +100,7 @@ impl Bench {
         let (portions, aqueous_snapshot, moved_protein, moved_protein_denatured) = {
             let src = self.vessel_mut(*from)?;
             let aqueous_snapshot = AqueousTransferSnapshot::take(src, *fraction)?;
+            crate::foam::withdraw(src, *fraction);
             for p in src.contents.iter_mut() {
                 if matches!(p.phase, Phase::Liquid | Phase::Aqueous) {
                     p.moles = Moles(p.moles.0 * (1.0 - fraction));
@@ -292,6 +293,7 @@ impl Bench {
         // Withdraw fractions from sources.
         {
             let src_a = self.vessel_mut(*a)?;
+            crate::foam::withdraw(src_a, *fraction_a);
             for p in src_a.contents.iter_mut() {
                 if matches!(p.phase, Phase::Liquid | Phase::Aqueous) {
                     p.moles = Moles(p.moles.0 * (1.0 - fraction_a));
@@ -310,6 +312,7 @@ impl Bench {
         }
         {
             let src_b = self.vessel_mut(*b)?;
+            crate::foam::withdraw(src_b, *fraction_b);
             for p in src_b.contents.iter_mut() {
                 if matches!(p.phase, Phase::Liquid | Phase::Aqueous) {
                     p.moles = Moles(p.moles.0 * (1.0 - fraction_b));

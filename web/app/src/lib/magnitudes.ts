@@ -1,3 +1,4 @@
+import type { FoamPulse } from "./foamPulse";
 import type { EmulsionPlayback } from "./emulsionMotion";
 
 /**
@@ -924,6 +925,7 @@ export interface Effect {
   gasProduction?: GasProductionRun;
   /** Engine-owned foam half-life, for collapse timing. */
   foam?: FoamRun;
+  foamPulse?: FoamPulse;
   /** Only a manual replay restarts standing foam from the liquid line. */
   foamReplay?: number;
   /** What heat did to a polymer object, and whether it can come back. */
