@@ -3163,19 +3163,22 @@ fn litres_per_second_to_extent(reaction: &KineticReaction<'_>, litres: f64) -> f
 }
 
 /// Dissolved O2 (mol/L) in equilibrium with the gas over the liquid: room
-/// air for an open vessel, otherwise `booked_moles` in its own headspace.
+/// air for an open vessel, damp from the water below it, otherwise
+/// `booked_moles` in its own headspace.
 fn dissolved_oxygen_molar(vessel: &Vessel, temperature_k: f64, booked_moles: f64) -> f64 {
-    const PA_PER_ATM: f64 = 101_325.0;
-    let pressure_pa = if matches!(vessel.headspace, crate::vessel::Headspace::Open) {
-        AIR_OXYGEN_FRACTION * vessel.pressure.0
+    let pressure_atm = if matches!(vessel.headspace, crate::vessel::Headspace::Open) {
+        AIR_OXYGEN_FRACTION
+            * crate::gas_boundary::pressure_beside_vapour_atm(vessel.pressure.0, temperature_k, 1.0)
     } else {
         let Some(volume) = vessel.headspace_volume().filter(|v| v.0 > 0.0) else {
             return 0.0;
         };
-        booked_moles * crate::constants::GAS_CONSTANT * temperature_k / (volume.0 * 1e-3)
+        booked_moles * crate::constants::GAS_CONSTANT * temperature_k
+            / (volume.0 * 1e-3)
+            / (crate::dryness::ATMOSPHERE_KPA * 1000.0)
     };
     crate::properties::henry_lookup("O2").map_or(0.0, |coefficient| {
-        crate::properties::henry_at_t(coefficient, temperature_k).value * pressure_pa / PA_PER_ATM
+        crate::properties::henry_at_t(coefficient, temperature_k).value * pressure_atm
     })
 }
 

@@ -48,7 +48,7 @@
   // The four classical gas tests (EXP-31): applied to the headspace, and
   // each button is exactly the grammar line — `test v1 pop`.
   /**
-   * The four gas tests, as wire tokens and as the English a reader sees.
+   * The gas tests, as wire tokens and as the English a reader sees.
    *
    * The tokens used to go straight to `t()`, which made `limewater` the
    * dictionary key for BOTH the substance and the test for it — and the
@@ -61,7 +61,7 @@
    * compound identifier is not a sentence, and handing one to the
    * dictionary is how two unrelated things end up sharing a key.
    */
-  const GAS_TESTS = ["pop", "splint", "limewater", "litmus"] as const;
+  const GAS_TESTS = ["pop", "splint", "limewater", "litmus", "blue_litmus"] as const;
 </script>
 
 <section class="inspector" aria-label={t("vessel v{vessel} detail", { vessel: vessel + 1 })}>

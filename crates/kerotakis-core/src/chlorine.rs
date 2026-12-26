@@ -210,8 +210,8 @@ fn reaction(events: &mut Vec<Event>, vessel: &Vessel, equation: &str) {
 }
 
 /// Write chlorine made by a reaction: an owned headspace keeps it; an
-/// open vessel keeps what its liquid holds at one atmosphere and the rest
-/// escapes.
+/// open vessel keeps what its liquid holds under bubbles of it
+/// ([`crate::gas_boundary::bubble_pressure_atm`]) and the rest escapes.
 pub(crate) fn emit_chlorine(vessel: &mut Vessel, n: f64, events: &mut Vec<Event>) {
     if n <= 0.0 {
         return;
@@ -219,7 +219,9 @@ pub(crate) fn emit_chlorine(vessel: &mut Vessel, n: f64, events: &mut Vec<Event>
     let keep = match vessel.headspace {
         Headspace::Sealed { .. } | Headspace::PressureControlled { .. } => n,
         Headspace::Open => {
-            let cap = henry(vessel.temperature.0) * vessel.solvent_volume().0;
+            let cap = henry(vessel.temperature.0)
+                * vessel.solvent_volume().0
+                * crate::gas_boundary::bubble_pressure_atm(vessel);
             (cap - chlorine_pool(vessel)).clamp(0.0, n)
         }
         Headspace::Swept { .. } => 0.0,

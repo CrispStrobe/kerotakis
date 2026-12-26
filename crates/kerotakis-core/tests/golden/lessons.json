@@ -2144,9 +2144,9 @@
       "v1: not yet modelled — the pH meter reads nothing — no aqueous solution has been characterised in this vessel",
       "v1: The liquid is white and so cloudy you cannot see through it, there is grey zinc at the bottom.",
       "v1: 100% of the suspended particles settle in 60 s",
-      "v1: zinc-corrosion released 3.88 J",
-      "v1: 5.45 µmol reacted in 60 s  —  2 Zn + O₂ + 2 H₂O → 2 Zn(OH)₂↓",
-      "v1: 5.45 µmol oxygen absorbed from the gas boundary",
+      "v1: zinc-corrosion released 3.76 J",
+      "v1: 5.27 µmol reacted in 60 s  —  2 Zn + O₂ + 2 H₂O → 2 Zn(OH)₂↓",
+      "v1: 5.27 µmol oxygen absorbed from the gas boundary",
       "v1: not yet modelled — zinc hydroxide in contact with liquid: no wired solver models this dissolution/reaction",
       "v1: The liquid is colourless and clear, there is grey zinc and white copper sulfate at the bottom.",
       "v1 balance: 204.40 g"
@@ -2161,24 +2161,24 @@
             "species": "CuSO4"
           },
           {
-            "moles": 0.04587469,
+            "moles": 0.04587504,
             "phase": "Solid",
             "species": "Zn"
           },
           {
-            "moles": 0.0000109,
+            "moles": 0.00001055,
             "phase": "Solid",
             "species": "Zn(OH)2"
           },
           {
-            "moles": 11.06854308,
+            "moles": 11.06854343,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.1546
+        "temperature_k": 298.1545
       },
       {
         "contents": [],

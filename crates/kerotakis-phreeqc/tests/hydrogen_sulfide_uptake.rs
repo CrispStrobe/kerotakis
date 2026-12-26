@@ -155,7 +155,13 @@ fn lead_acetate_meets_hydrogen_sulfide_without_a_solver_failure() {
         "add v1 hydrogen_sulfide 0.0005mol",
     ]);
     assert!(!failed(&steps), "{steps:#?}");
-    assert!(moles(&bench, "PbS", Phase::Solid) > 5e-5);
+    // The water holds half of what the lead binds; the lead takes the rest out
+    // of the bubbles, all but what the acid it frees keeps dissolved.
+    let sulfide = moles(&bench, "PbS", Phase::Solid);
+    assert!((sulfide - 1e-4).abs() < 1e-6, "{sulfide}");
+    let kept = moles(&bench, "H2S(aq)", Phase::Aqueous);
+    let out = evolved(&steps[3], "hydrogen_sulfide");
+    assert!((sulfide + kept + out - 5e-4).abs() < 1e-8, "{kept} + {out}");
 }
 
 #[test]

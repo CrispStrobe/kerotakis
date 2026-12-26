@@ -153,16 +153,10 @@ pub(super) const ATMOSPHERIC_LOG_PO2: &str = "-0.68";
 /// It is small rather than zero because equilibrium constants are logarithmic.
 pub(super) const SWEPT_LOG_PARTIAL_PRESSURE: f64 = -12.0;
 
-/// Saturation index at which a dissolved gas can form bubbles against the
-/// vessel's total pressure: log10(P_total / 1 atm). Falls back to 1 atm for
-/// a non-finite or non-positive recorded pressure.
+/// Saturation index at which a dissolved gas can form bubbles: log10 of
+/// [`kerotakis_core::gas_boundary::bubble_pressure_atm`].
 pub(super) fn effervescence_log_partial_pressure(vessel: &Vessel) -> f64 {
-    let atm = vessel.pressure.0 / 101_325.0;
-    if atm.is_finite() && atm > 0.0 {
-        atm.log10()
-    } else {
-        0.0
-    }
+    kerotakis_core::gas_boundary::bubble_pressure_atm(vessel).log10()
 }
 
 /// What the electrons in a vessel add up to, and the input that lets

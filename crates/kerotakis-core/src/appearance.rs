@@ -194,12 +194,7 @@ pub fn observe(vessel: &Vessel) -> Appearance {
         .flatten();
     let mut liquid = pigment_colour
         .or_else(|| has_liquid.then(|| crate::spectrum::transmitted_colour(&absorbance)))
-        .map(|rgb| Colour {
-            r: rgb.r,
-            g: rgb.g,
-            b: rgb.b,
-            strength: 0.0,
-        });
+        .map(Colour::from);
     if let Some(trace) = crate::food::liquid_colour_trace(vessel) {
         // Bounded Beer-Lambert-like tint: blending away from white toward
         // the declared trace sRGB as concentration rises, so dilution fades

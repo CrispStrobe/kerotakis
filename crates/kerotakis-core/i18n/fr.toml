@@ -1529,7 +1529,7 @@ condensed = "s'est condensé"
 "unknown-ingredient-did-you-mean" = "espèce ou matériau inconnu « {name} » — voulais-tu dire « {hit} » ? ('species' liste les corps purs, 'materials' les flacons domestiques et scolaires, 'find {name}' cherche dans les deux)"
 "unknown-closure" = "fermeture inconnue « {other} » — possibles : cotton, stopper"
 "unknown-vessel-kind" = "type de récipient inconnu « {kind} » — connus : {known}"
-"unknown-gas-test" = "test de gaz inconnu « {name} » — possibles : pop, splint, limewater, litmus"
+"unknown-gas-test" = "test de gaz inconnu « {name} » — possibles : pop, splint, limewater, litmus, blue_litmus"
 "not-a-comparison" = "« {word} » n'est pas une comparaison — écris `until pe > 8`, `>=`, `<` ou `<=` (ou les mots `above`/`below`)"
 "not-an-endpoint" = "« {word} » n'est pas un point d'arrivée — cette paillasse titre jusqu'à `ph <target>`, `pe <op> <value>`, `colour persists` ou `colour disappears`"
 "usage" = "utilisation : {form}"
@@ -1875,6 +1875,7 @@ sugar-soda-carbon-snake = "le mélange sucre-bicarbonate de soude en combustion 
 
 "litmus-paper-red" = "le papier de tournesol bleu humide devient rouge dans la solution acide"
 "litmus-paper-blue" = "le papier de tournesol rouge humide devient bleu dans la solution alcaline"
+"indicator-paper" = "le papier humide est {colour} avec {name}"
 "litmus-paper-neutral" = "le papier de tournesol humide reste violet-bleu dans la solution neutre"
 "litmus-paper-dry" = "le papier test imbibé de tournesol séché est prêt à être trempé ou humidifié"
 "anthocyanin-paper-bleached" = "le papier imprégné d'anthocyanine est décoloré : l'hydrogénosulfite retient le colorant sous une forme incolore, dont un acide fort le libère"
@@ -2149,7 +2150,8 @@ boiling_point = "point d'ébullition, point d ebullition, ébullition, ebullitio
 pop = "test à la flamme, detonation, aboiement"
 splint = "bûchette incandescente, buchette incandescente, buchette"
 limewater = "eau de chaux"
-litmus = "tournesol, papier de tournesol"
+litmus = "tournesol, papier de tournesol, tournesol rouge"
+blue_litmus = "tournesol bleu, papier de tournesol bleu"
 
 [script-source]
 burner = "bec, bec bunsen, brûleur, bruleur"
@@ -2394,6 +2396,7 @@ no-nucleophile = "aucun nucléophile reconnu dans le récipient — la table de 
 no-selectivity-rule = "aucune règle de sélectivité pour un substrat {substrate} + un nucléophile {nucleophile} à {temperature} °C — hors de la table curatée"
 no-product-table = "la sélectivité prédit {mechanism} pour {substrate} + {nucleophile}, mais aucune entrée de la table des produits n'existe — c'est une lacune d'implémentation"
 nothing-for-verb = "rien sur quoi {verb} puisse agir — il lui faut {needs} ensemble dans le récipient"
+gas-reacts-with-damp-paper = "{gas} réagit avec l'eau du papier humide, et cette paillasse n'a pas de modèle de la quantité d'acide formée pendant ce court instant"
 gas-already-gone = "rien à tester — un récipient ouvert ne garde aucun gaz, celui qui se forme part aussitôt ; recueille-le d'abord dans un récipient fermé, puis fais {test}"
 boundary-does-not-retain-gas = "la paroi de ce récipient ne retient pas le gaz — ferme-le d'abord, puis fais {test}"
 no-henry-path-to-headspace = "{test} lit le ciel gazeux, et cette paillasse n'a aucun chemin qui y mène depuis {target} dissous (pas de coefficient de Henry vérifié) — {dissolved} mol sont présentes dans le liquide, et `smell` les rapporte de là, mais le ciel gazeux que lit le test reste vide"
@@ -2511,6 +2514,7 @@ weak = "faible"
 "glowing splint" = "test de la bûchette incandescente"
 "limewater" = "test à l'eau de chaux"
 "damp red litmus" = "papier de tournesol rouge humide"
+"damp blue litmus" = "papier de tournesol bleu humide"
 
 [unspeciated-acid]
 ascorbic_acid = "aucune base de données livrée ne définit d'espèce ascorbate, ses protons acides ne sont donc pas comptés dans ce pH"

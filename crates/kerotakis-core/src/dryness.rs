@@ -262,7 +262,7 @@ const TROUTON_J_PER_MOL_K: f64 = 88.0;
 const LEAVES_WITH_WATER_RATIO: f64 = 0.01;
 
 const GAS_CONSTANT_J: f64 = 8.314_462_618;
-const ATMOSPHERE_KPA: f64 = 101.325;
+pub(crate) const ATMOSPHERE_KPA: f64 = 101.325;
 
 fn registry_boiling_k(key: &str) -> Option<f64> {
     species::lookup(&SpeciesId::new(key))?

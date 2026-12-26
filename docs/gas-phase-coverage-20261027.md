@@ -53,7 +53,7 @@ both from wateq4f; NH3 link Δlog K 2.2e-4, ΔΔH 0.21 kJ/mol; H2 link identical
 | `Cl2(g)` | refused (no-reviewed-donor-definition) | refused (no-reviewed-donor-definition) | refused (no-reviewed-donor-definition) |
 | `H2(g)` | native | **imported** from wateq4f | refused (wateq4f: linking-species-absent `H2`; phreeqc: linking-species-absent `H2`) |
 | `H2O(g)` | native | refused (wateq4f: no-linking-aqueous-species; phreeqc: no-linking-aqueous-species; pitzer: no-linking-aqueous-species) | native |
-| `H2S(g)` | native | native | **imported** from phreeqc |
+| `H2S(g)` | native, curve from phreeqc | native, curve from phreeqc | **imported** from phreeqc |
 | `H2Se(g)` | refused (minteq.v4: linking-log-k-outside-tolerance `HSe-`) | native | refused (minteq.v4: linking-species-absent `HSe-`) |
 | `H2Sg(g)` | refused (phreeqc: linking-species-absent `HSg-`; pitzer: linking-species-absent `HSg-`) | refused (phreeqc: linking-species-absent `HSg-`; pitzer: linking-species-absent `HSg-`) | native |
 | `HBr(g)` | native | native | native |
@@ -70,7 +70,7 @@ both from wateq4f; NH3 link Δlog K 2.2e-4, ΔΔH 0.21 kJ/mol; H2 link identical
 | `HgI(g)` | refused (minteq.v4: linking-species-absent `Hg2+2`) | native | refused (minteq.v4: linking-species-absent `Hg2+2`) |
 | `HgI2(g)` | refused (minteq.v4: linking-species-absent `Hg(OH)2`) | native | refused (minteq.v4: linking-species-absent `Hg(OH)2`) |
 | `Mtg(g)` | refused (phreeqc: linking-species-absent `Mtg`; pitzer: linking-species-absent `Mtg`) | refused (phreeqc: linking-species-absent `Mtg`; pitzer: linking-species-absent `Mtg`) | native |
-| `N2(g)` | native | refused (wateq4f: linking-species-absent `N2`; phreeqc: linking-species-absent `N2`) | refused (wateq4f: linking-species-absent `N2`; phreeqc: linking-species-absent `N2`) |
+| `N2(g)` | native, curve from phreeqc | refused (wateq4f: linking-species-absent `N2`; phreeqc: linking-species-absent `N2`) | refused (wateq4f: linking-species-absent `N2`; phreeqc: linking-species-absent `N2`) |
 | `NH2Cl(g)` | refused (no-reviewed-donor-definition) | refused (no-reviewed-donor-definition) | refused (no-reviewed-donor-definition) |
 | `NH3(g)` | native | **imported** from wateq4f | native |
 | `NO(g)` | refused (no-reviewed-donor-definition) | refused (no-reviewed-donor-definition) | refused (no-reviewed-donor-definition) |

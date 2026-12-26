@@ -258,6 +258,21 @@ pub const INDICATORS: &[Indicator] = &[
         base_colour: "blue",
         provenance: "visual transition pH 4.5–8.3 (red → blue) as quoted in handbook indicator tables (CRC Handbook / Lange's Handbook 'Acid-Base Indicators'), consistent with USP 35–NF 30 'Indicators and Indicator Test Papers' (approximately pH 4.5 to 8, red to blue); pKIn 6.4 is the centre of that range, derived because litmus is a mixture with no single published pKa; band positions and ε are EDITORIAL (Kerotakis), chosen only to give the sourced red and blue, and are not a measured spectrum; Gaussian band shapes are ours",
     },
+    Indicator {
+        key: "curcumin",
+        // Turmeric paper: yellow in acid and neutral water, brown to
+        // reddish-brown in alkali.
+        pkas: &[8.3],
+        transition: (7.4, 9.2),
+        // The registry's own yellow band.
+        acid: || bands(&[(425.0, 55_000.0, 30.0)]),
+        // EDITORIAL: broadened and moved towards the green, which is what
+        // reddish-brown requires; no spectrum of the anion was read.
+        base: || bands(&[(470.0, 45_000.0, 55.0)]),
+        acid_colour: "yellow",
+        base_colour: "reddish-brown",
+        provenance: "transition pH 7.4–9.2, yellow → brown to reddish-brown: S. Berger and D. Sicker, Classics in Spectroscopy (Wiley, 2009), p. 208, as quoted by Wikipedia 'Turmeric' (read 2026-12-26; the book itself was not read); pKIn 8.3 is the centre of that range, derived; the yellow band is the registry's, the band of the alkaline form is EDITORIAL (Kerotakis); Gaussian band shapes are ours",
+    },
 ];
 
 /// KID-8: a pigment whose colour passes through more than two forms.

@@ -14,17 +14,21 @@ pub enum GasTest {
     Pop,
     GlowingSplint,
     Limewater,
+    /// Red paper: shows alkaline gases.
     DampLitmus,
+    /// Blue paper: shows acid gases, and chlorine by losing its colour.
+    DampBlueLitmus,
 }
 
 impl GasTest {
-    /// The registry key this test looks for in the headspace.
-    pub fn target_species(self) -> &'static str {
+    /// The registry key this test looks for in the headspace. The litmus papers
+    /// look for no one gas ([`crate::damp_paper`]).
+    pub fn target_species(self) -> Option<&'static str> {
         match self {
-            GasTest::Pop => "H2",
-            GasTest::GlowingSplint => "O2",
-            GasTest::Limewater => "CO2",
-            GasTest::DampLitmus => "NH3",
+            GasTest::Pop => Some("H2"),
+            GasTest::GlowingSplint => Some("O2"),
+            GasTest::Limewater => Some("CO2"),
+            GasTest::DampLitmus | GasTest::DampBlueLitmus => None,
         }
     }
 }
@@ -36,6 +40,7 @@ impl std::fmt::Display for GasTest {
             GasTest::GlowingSplint => write!(f, "glowing splint"),
             GasTest::Limewater => write!(f, "limewater"),
             GasTest::DampLitmus => write!(f, "damp red litmus"),
+            GasTest::DampBlueLitmus => write!(f, "damp blue litmus"),
         }
     }
 }
@@ -55,9 +60,6 @@ pub const O2_RELIGHT_FLOOR: f64 = 0.25;
 // fraction suffices; 0.1% is well above instrument noise and below
 // the atmospheric 0.04%.
 pub const CO2_TRACE_FLOOR: f64 = 0.001;
-
-// NH₃ above trace turns damp red litmus blue. Same floor as CO₂.
-pub const NH3_TRACE_FLOOR: f64 = 0.001;
 
 // Curated Ca(OH)₂ consumed per mole of CO₂ in the limewater test.
 // The real reaction is CO₂ + Ca(OH)₂ → CaCO₃↓ + H₂O, 1:1
@@ -102,6 +104,15 @@ fn dense_gas_moles(vessel: &Vessel, key: &str) -> f64 {
 pub fn dispatch(vessel: &mut Vessel, vessel_id: VesselId, test: GasTest) -> Vec<Event> {
     let mut events = Vec::new();
 
+    let Some(target) = test.target_species() else {
+        if matches!(vessel.headspace, Headspace::Open) || vessel.owns_headspace_gas() {
+            events.push(litmus_reading(vessel, vessel_id, test));
+        } else {
+            events.push(gas_not_kept(vessel_id, test));
+        }
+        return events;
+    };
+
     if matches!(vessel.headspace, Headspace::Open) {
         if dense_gas_moles(vessel, "CO2") > 1e-7 {
             match test {
@@ -133,7 +144,7 @@ pub fn dispatch(vessel: &mut Vessel, vessel_id: VesselId, test: GasTest) -> Vec<
                     });
                     return events;
                 }
-                GasTest::DampLitmus => {}
+                GasTest::DampLitmus | GasTest::DampBlueLitmus => {}
             }
         }
         if let Some(event) = open_vessel_reading(vessel, vessel_id, test) {
@@ -161,50 +172,20 @@ pub fn dispatch(vessel: &mut Vessel, vessel_id: VesselId, test: GasTest) -> Vec<
     }
 
     if !vessel.owns_headspace_gas() {
-        let reason = Phrase::new(
-            "not-modeled.boundary-does-not-retain-gas",
-            "the vessel's boundary does not retain gas — \
-             seal it first, then run the {test}",
-            vec![("test".to_string(), Slot::term("gas-test", test.to_string()))],
-        );
-        events.push(Event::not_modeled(
-            vessel_id,
-            crate::ops::NotModelledCause::BoundaryMismatch,
-            reason,
-        ));
+        events.push(gas_not_kept(vessel_id, test));
         return events;
     }
 
     // A dissolved gas the headspace has no path from must not be reported
     // as absent.
     //
-    // Damp litmus was the live case. `NH3` in this registry is *ammonia
-    // solution* — household ammonia, standard phase Liquid — and there is
-    // no gaseous ammonia species, so `add v1 NH3` puts 0.01 mol in the
-    // liquid. Until `volatility.rs` existed nothing moved it into the
-    // headspace, and the test answered "litmus stays red — NH₃ mole
-    // fraction 0.00% is below the detection floor": a confident negative
-    // about a gas the bench never had a way to put in the headspace, and
-    // the opposite of the chemistry (holding damp red litmus over the
-    // bottle is the school demonstration). `smell v1` on the same vessel
-    // meanwhile reported "sharp, pungent ammonia", because `senses::waft`
-    // reads the liquid directly. Two paths, one physical fact, two answers.
+    // `volatility::HeadspacePartitionEquilibrator` moves any dissolved species
+    // with a reviewed Henry's-law coefficient to its share of an owned
+    // headspace. This guard is the net under it: a species with no coefficient,
+    // held only in the liquid, must not be called absent. A vessel with none at
+    // all still reads negative, which is true.
     //
-    // Today `volatility::HeadspacePartitionEquilibrator` moves any
-    // dissolved species with a reviewed Henry's-law coefficient to its
-    // equilibrium share of an owned headspace, so the litmus reads what the
-    // nose smells and `dissolved_ammonia_reaches_the_litmus` pins the
-    // agreement. This guard stays as the net under it: a species with no
-    // coefficient, held only in the liquid, must still not be called
-    // absent. All three must hold: the registry does not carry the target
-    // as a gas, none is in the headspace, and some IS present dissolved. A
-    // vessel with no ammonia at all still reads negative, because that is
-    // a true statement about the world rather than a gap in the model.
-    //
-    // Keyed on the registry's own `standard_phase` rather than a list kept
-    // here, so a gaseous ammonia added later opens this path by existing
-    // rather than by someone remembering to edit two places.
-    let target = test.target_species();
+    // Keyed on the registry's own `standard_phase` rather than a list kept here.
     let carried_as_gas = species::lookup_key(target)
         .map(|data| data.standard_phase == Phase::Gas)
         .unwrap_or(false);
@@ -245,7 +226,7 @@ pub fn dispatch(vessel: &mut Vessel, vessel_id: VesselId, test: GasTest) -> Vec<
         GasTest::Pop => dispatch_pop(vessel, vessel_id, &mut events),
         GasTest::GlowingSplint => dispatch_splint(vessel, vessel_id, &mut events),
         GasTest::Limewater => dispatch_limewater(vessel, vessel_id, &mut events),
-        GasTest::DampLitmus => dispatch_litmus(vessel, vessel_id, &mut events),
+        GasTest::DampLitmus | GasTest::DampBlueLitmus => {}
     }
 
     events
@@ -257,19 +238,15 @@ fn floor(test: GasTest) -> f64 {
         GasTest::Pop => H2_IGNITION_FLOOR,
         GasTest::GlowingSplint => O2_RELIGHT_FLOOR,
         GasTest::Limewater => CO2_TRACE_FLOOR,
-        GasTest::DampLitmus => NH3_TRACE_FLOOR,
+        GasTest::DampLitmus | GasTest::DampBlueLitmus => 0.0,
     }
 }
 
 /// An open vessel keeps no headspace, but a test held at its mouth still
-/// meets gas: the gas streaming out of it while it bubbles
-/// ([`crate::gas_boundary::mouth_fraction`]), or — for damp litmus — the
-/// vapour in equilibrium with a dissolved volatile
-/// ([`crate::gas_boundary::vapour_over_solution_atm`]), which is the
-/// classroom test of holding damp red litmus over ammonia solution.
-/// `None` when neither exists: then there is nothing to test.
+/// meets the gas streaming out of it while it bubbles
+/// ([`crate::gas_boundary::mouth_fraction`]). `None` when there is none.
 fn open_vessel_reading(vessel: &Vessel, id: VesselId, test: GasTest) -> Option<Event> {
-    let target = test.target_species();
+    let target = test.target_species()?;
     let threshold = floor(test);
     if let Some(frac) = crate::gas_boundary::mouth_fraction(vessel, target) {
         let ml = crate::gas_boundary::evolved_volume_ml(vessel);
@@ -292,10 +269,7 @@ fn open_vessel_reading(vessel: &Vessel, id: VesselId, test: GasTest) -> Option<E
                  CO₂ + Ca(OH)₂ → CaCO₃↓ + H₂O",
                 frac * 100.0
             ),
-            (GasTest::DampLitmus, true) => format!(
-                "damp red litmus turns blue — the gas bubbling out is {:.1}% NH₃",
-                frac * 100.0
-            ),
+            (GasTest::DampLitmus | GasTest::DampBlueLitmus, _) => return None,
             (_, false) => format!(
                 "negative — the {ml:.1} mL of gas bubbling out holds {:.2}% {target}, \
                  below the {:.1}% the {test} needs",
@@ -309,30 +283,6 @@ fn open_vessel_reading(vessel: &Vessel, id: VesselId, test: GasTest) -> Option<E
             positive,
             notes,
         });
-    }
-    if test == GasTest::DampLitmus {
-        if let Some(p) = crate::gas_boundary::vapour_over_solution_atm(vessel, target) {
-            let positive = p >= threshold;
-            return Some(Event::GasTested {
-                vessel: id,
-                test,
-                positive,
-                notes: if positive {
-                    format!(
-                        "damp red litmus held over the solution turns blue — dissolved NH₃ \
-                         keeps {:.2}% NH₃ in the air at its surface (Henry's law)",
-                        p * 100.0
-                    )
-                } else {
-                    format!(
-                        "litmus stays red — the dissolved NH₃ keeps only {:.3}% NH₃ at the \
-                         surface, below the {:.1}% detection floor",
-                        p * 100.0,
-                        threshold * 100.0
-                    )
-                },
-            });
-        }
     }
     None
 }
@@ -453,30 +403,99 @@ fn dispatch_limewater(vessel: &mut Vessel, id: VesselId, events: &mut Vec<Event>
     });
 }
 
-fn dispatch_litmus(vessel: &Vessel, id: VesselId, events: &mut Vec<Event>) {
-    let frac = gas_mole_fraction(vessel, "NH3");
-    if frac >= NH3_TRACE_FLOOR {
-        events.push(Event::GasTested {
-            vessel: id,
-            test: GasTest::DampLitmus,
-            positive: true,
-            notes: format!(
-                "damp red litmus turns blue — NH₃ detected \
-                 (mole fraction {:.1}%)",
-                frac * 100.0
+/// Damp litmus held in the gas of the vessel, at its mouth or over its liquid:
+/// the pH of the water in the paper decides ([`crate::damp_paper`]).
+fn litmus_reading(vessel: &Vessel, id: VesselId, test: GasTest) -> Event {
+    let film = crate::damp_paper::film(vessel);
+    if let Some(gas) = film.unknown {
+        return Event::not_modeled(
+            id,
+            crate::ops::NotModelledCause::ModelBoundary,
+            Phrase::new(
+                "not-modeled.gas-reacts-with-damp-paper",
+                "{gas} reacts with the water in the damp paper, and this bench has no \
+                 model of how much acid that makes in the moment the paper is held there",
+                vec![("gas".to_string(), Slot::text(gas))],
             ),
-        });
-    } else {
-        events.push(Event::GasTested {
-            vessel: id,
-            test: GasTest::DampLitmus,
-            positive: false,
-            notes: format!(
-                "litmus stays red — NH₃ mole fraction {:.2}% \
-                 is below the {:.1}% detection floor",
-                frac * 100.0,
-                NH3_TRACE_FLOOR * 100.0
-            ),
-        });
+        );
     }
+    let (red_below, blue_above) = crate::damp_paper::litmus();
+    let red_paper = test == GasTest::DampLitmus;
+    let started = if red_paper { "red" } else { "blue" };
+    let turned = if red_paper {
+        film.ph > blue_above
+    } else {
+        film.ph < red_below
+    };
+    let from = film.from.map_or_else(
+        || "only the room's air reaches it".to_string(),
+        |(gas, atm)| format!("{gas} at {} reaches it", share(atm)),
+    );
+    let ph = film.ph;
+    let (positive, notes) = if let Some(chlorine) = film.chlorine {
+        (
+            !red_paper,
+            format!(
+                "damp {started} litmus loses its colour and turns white — Cl₂ at {} bleaches the dye",
+                share(chlorine)
+            ),
+        )
+    } else if turned {
+        let (colour, kind) = if red_paper {
+            ("blue", "alkaline")
+        } else {
+            ("red", "acid")
+        };
+        (
+            true,
+            format!(
+                "damp {started} litmus turns {colour} — {from} and makes the water in the paper {kind}, pH {ph:.1}"
+            ),
+        )
+    } else {
+        let other = if red_paper && ph < red_below {
+            "; damp blue litmus shows this acid"
+        } else if !red_paper && ph > blue_above {
+            "; damp red litmus shows this alkali"
+        } else {
+            ""
+        };
+        (
+            false,
+            format!(
+                "litmus stays {started} — {from}, and the water in the paper is at pH {ph:.1}{other}"
+            ),
+        )
+    };
+    Event::GasTested {
+        vessel: id,
+        test,
+        positive,
+        notes,
+    }
+}
+
+/// A partial pressure in the words of the gas tests: a share of 1 atm.
+fn share(atm: f64) -> String {
+    let percent = atm * 100.0;
+    if percent >= 1.0 {
+        format!("{percent:.0}% of an atmosphere")
+    } else if percent >= 0.01 {
+        format!("{percent:.2}% of an atmosphere")
+    } else {
+        format!("{:.1} millionths of an atmosphere", atm * 1e6)
+    }
+}
+
+fn gas_not_kept(id: VesselId, test: GasTest) -> Event {
+    Event::not_modeled(
+        id,
+        crate::ops::NotModelledCause::BoundaryMismatch,
+        Phrase::new(
+            "not-modeled.boundary-does-not-retain-gas",
+            "the vessel's boundary does not retain gas — \
+             seal it first, then run the {test}",
+            vec![("test".to_string(), Slot::term("gas-test", test.to_string()))],
+        ),
+    )
 }

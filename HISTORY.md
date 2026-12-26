@@ -25,6 +25,33 @@ salt mends that for chlorides but not for nitrates. And compare with mixtures th
 looked at before: the three used on the way looked fine by a kind measure, and of five fresh
 ones only two held.
 
+**Damp test paper has a pH of its own.** The litmus test knew ammonia and nothing else: over
+vinegar or sulfur dioxide it had nothing to say. Now the water in the paper takes up every gas that
+reaches it, from a bubbling vessel, a headspace or the vapour over a solution, and a charge balance
+gives its pH (`damp_paper`). Solubilities and acid constants follow from one set of formation data
+(NBS tables 1982) and agree with the measured Henry and acid constants used elsewhere. What arrives
+in half a minute is limited by diffusion, so dilute hydrochloric acid does not turn the paper and
+concentrated acid does. `test v1 blue_litmus` holds blue paper there, which shows acid gases and is
+bleached by chlorine; `litmus` is still the red one.
+
+**Turmeric is an indicator**, yellow to reddish-brown at pH 7.4 to 9.2, and paper soaked in any
+indicator now names its colour. A liquid poured on paper that no name rule knows is acid or alkaline
+by its own pH, not by that of the wet paper. A liquid with two dyes has the word of the mixture: an
+indicator gives the word only when the other dye leaves its hue as it is.
+
+**A bubble holds water vapour too.** A gas began to bubble once its own pressure reached that of
+the room, and warm water kept too much of it: a tenth at 45 C, twice as much at 82 C. The
+threshold is now the room's pressure less the vapour of the water, one rule for every gas that
+bubbles off, for doses and for the oxygen that air gives to water. Measured amounts of hydrogen
+sulfide between 20 and 60 C (Winkler) and of the oxygen of air between 5 and 25 C are met.
+Hydrogen sulfide and nitrogen got the temperature curves of phreeqc.dat where a dataset had only
+one constant heat for them; at 60 C that heat was 15 % off (`gas_phases::MEASURED_CURVES`).
+
+**A gas led into a solution reaches what binds it.** Water first took what it could hold and the
+rest left, before a metal or a base saw it: soda lye was half neutralised by twice the hydrogen
+sulfide it needs. Now the solver gets as much as the other matter could bind and lets the
+remainder bubble off. A gas that dissolves also warms the water, by the slope of its solubility.
+
 ## 2026-12-25
 
 **Four more crystals melt in their own water**: potassium alum, iron(III) chloride and
