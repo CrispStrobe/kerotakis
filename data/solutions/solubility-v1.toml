@@ -9,6 +9,8 @@
 # magnesium, ammonium sulfate, soda and a few more are left to PHREEQC's Pitzer
 # database, which knows their brines and mixtures, and ammonium hydrogen
 # carbonate to its crystal in the other two, which knows the gas it gives off.
+# Their curves by themselves stand further down, as `beside`, for the melts of
+# hydrates.
 # Below the first temperature a row runs on to the lowest freezing point of the
 # solution, where cryohydrate.rs has one. Past the last it runs on as it was
 # going, for the solution that boils above 100 C.
@@ -436,6 +438,82 @@ ions = [["Na+", 2], ["H3BO3", 2], ["H2BO3-", 2]]
 takes_up_water = 5
 grams_per_kg = [[0, 10.61], [5, 13.15], [10, 16.57], [15, 20.4], [20, 25.43], [25, 31.57], [30, 39.49], [35, 49.97], [40, 62.92], [45, 81.05], [50, 104.4], [55, 139.6], [60, 190.4], [65, 217.7], [70, 242.1], [75, 269], [80, 305.1], [85, 344.1], [90, 390], [95, 451.3], [100, 529.7]]
 source = "us-borax-2024"
+
+# Salts that the Pitzer database keeps in all weaker solutions, by themselves.
+# Read only for the melt of a hydrate that has them in it, which is stronger
+# than that database reaches (crates/kerotakis-core/src/mixed_melt.rs).
+
+[[beside]]
+dissolves = "NaCl"
+crystal = "NaCl"
+ions = [["Na+", 1], ["Cl-", 1]]
+grams_per_kg = [[0, 356], [10, 357], [20, 358], [30, 360], [40, 363], [50, 367], [60, 371], [70, 375], [80, 380], [90, 385], [100, 391]]
+source = "smithsonian-1920-165"
+
+[[beside]]
+dissolves = "KCl"
+crystal = "KCl"
+ions = [["K+", 1], ["Cl-", 1]]
+grams_per_kg = [[0, 285], [10, 312], [20, 343], [30, 373], [40, 401], [50, 429], [60, 455], [70, 483], [80, 510], [90, 538], [100, 566]]
+source = "smithsonian-1920-165"
+
+[[beside]]
+dissolves = "NH4Cl"
+crystal = "NH4Cl"
+ions = [["NH4+", 1], ["Cl-", 1]]
+grams_per_kg = [[0, 297], [10, 333], [20, 372], [30, 414], [40, 458], [50, 504], [60, 552], [70, 602], [80, 656], [90, 713], [100, 773]]
+source = "smithsonian-1920-165"
+
+[[beside]]
+dissolves = "MgCl2"
+crystal = "bischofite"
+ions = [["Mg+2", 1], ["Cl-", 2]]
+grams_per_kg = [[0, 528], [10, 535], [20, 545], [40, 575], [60, 610], [80, 660], [100, 730]]
+source = "smithsonian-1920-165"
+
+[[beside]]
+dissolves = "K2SO4"
+crystal = "K2SO4"
+ions = [["K+", 2], ["SO4-2", 1]]
+grams_per_kg = [[0, 74], [10, 92], [20, 111], [30, 130], [40, 148], [50, 165], [60, 182], [70, 198], [80, 214], [90, 228], [100, 241]]
+source = "smithsonian-1920-165"
+
+[[beside]]
+dissolves = "(NH4)2SO4"
+crystal = "(NH4)2SO4"
+ions = [["NH4+", 2], ["SO4-2", 1]]
+grams_per_kg = [[0, 706], [10, 730], [20, 754], [30, 780], [40, 810], [50, 844], [60, 880], [70, 916], [80, 953], [90, 992], [100, 1033]]
+source = "smithsonian-1920-165"
+
+[[beside]]
+# From 50 C on the crystals are the hexahydrate, which is not on the shelf.
+dissolves = "MgSO4"
+crystal = "epsomite"
+ions = [["Mg+2", 1], ["SO4-2", 1]]
+grams_per_kg = [[0, 260], [10, 309], [20, 356], [30, 409], [40, 456], [50, 504], [60, 550], [70, 596], [80, 642], [90, 689], [100, 738]]
+source = "smithsonian-1920-165"
+
+[[beside]]
+dissolves = "Na2SO4"
+crystal = "Na2SO4·10H2O"
+ions = [["Na+", 2], ["SO4-2", 1]]
+grams_per_kg = [[0, 50], [10, 90], [20, 194], [30, 400], [40, 482], [50, 468], [60, 455], [70, 445], [80, 437], [90, 429], [100, 427]]
+source = "smithsonian-1920-165"
+
+[[beside]]
+# From 50 C on under the monohydrate.
+dissolves = "Na2CO3"
+crystal = "Na2CO3·10H2O"
+ions = [["Na+", 2], ["CO3-2", 1]]
+grams_per_kg = [[0, 71], [10, 126], [20, 214], [30, 409], [50, 475], [60, 464], [70, 458], [80, 452], [90, 452], [100, 452]]
+source = "smithsonian-1920-165"
+
+[[beside]]
+dissolves = "NaHCO3"
+crystal = "NaHCO3"
+ions = [["Na+", 1], ["HCO3-", 1]]
+grams_per_kg = [[0, 69], [10, 82], [20, 96], [30, 111], [40, 127], [50, 145], [60, 164]]
+source = "smithsonian-1920-165"
 
 # Molecules that dissolve whole. Between two readings, and beyond the last one,
 # the logarithm of the mole fraction runs with 1/T; crates/kerotakis-core/src/

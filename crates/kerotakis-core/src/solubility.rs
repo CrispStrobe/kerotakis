@@ -43,6 +43,8 @@ struct DataFile {
     schema: u32,
     source: Vec<Source>,
     salt: Vec<Row>,
+    /// Salts of the aqueous engine, for the melts it does not reach.
+    beside: Vec<Row>,
     molecule: Vec<Molecule>,
 }
 
@@ -113,7 +115,7 @@ fn file() -> &'static DataFile {
             toml::from_str(include_str!("../../../data/solutions/solubility-v1.toml"))
                 .expect("the solubility table parses");
         assert_eq!(file.schema, 1, "solubility schema");
-        for row in &file.salt {
+        for row in file.salt.iter().chain(&file.beside) {
             for work in std::iter::once(&row.source).chain(&row.also_from) {
                 assert!(
                     file.source.iter().any(|source| source.id == *work),
@@ -132,7 +134,7 @@ fn file() -> &'static DataFile {
             }
         }
         file.salt.extend(measured_curves());
-        for row in &mut file.salt {
+        for row in file.salt.iter_mut().chain(&mut file.beside) {
             assert!(
                 row.grams_per_kg.is_empty() != row.moles_per_kg.is_empty(),
                 "{}: grams or moles",
@@ -177,6 +179,12 @@ pub fn sources() -> &'static [Source] {
 
 pub fn rows() -> &'static [Row] {
     &file().salt
+}
+
+/// All of them, and the salts whose solutions the aqueous engine keeps: for a
+/// melt that is stronger than it reaches.
+pub fn rows_for_melts() -> impl Iterator<Item = &'static Row> {
+    rows().iter().chain(&file().beside)
 }
 
 /// The row for a solid, dry or with its crystal water.
