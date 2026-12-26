@@ -172,6 +172,9 @@
         renderer.drawFoam(foam, view, { tint: plan.foam?.tint ?? lastTint, age: plan.foam?.age ?? 1, benchY }, theme.shade);
         if (renderer.lost) return false;
         for (const [context, interior] of [[behind, true], [ahead, false]] as const) {
+          // A sub-rim head is entirely behind the glass. Clip even soft
+          // highlights and density fringes to the silhouette.
+          if (!interior && !plan.foam?.spillArea) continue;
           context.save();
           clipGlass(context, s, interior);
           renderer.blit(context, view, FX_X, FX_Y);
@@ -212,7 +215,8 @@
     const level = waterline?.y ?? plan.surfaceY;
     shown = level === plan.surfaceY ? plan : { ...plan, surfaceY: Math.min(level, plan.floorY) };
     if (plan.foam) {
-      foam!.setTarget({ ...plan.foam, surfaceY: shown.surfaceY });
+      foam = foam!.forReplay(plan.foam.replay);
+      foam.setTarget({ ...plan.foam, surfaceY: shown.surfaceY });
       lastTint = plan.foam.tint;
     } else if (foam!.count > 0) {
       foam!.setTarget({ surfaceY: shown.surfaceY, insideArea: 0, spillArea: 0, riseSeconds: 0.35, age: 1 });
@@ -314,6 +318,7 @@
   aria-hidden="true"
   data-visual-backend={live ? "webgl2" : "svg"}
   data-foam-inside-area={plan.foam?.insideArea.toFixed(1)}
+  data-foam-exit-speed={plan.foam?.exitSpeed?.toFixed(2)}
   data-foam-spill-area={plan.foam?.spillArea.toFixed(1)}
   data-gas-bubbles-per-second={plan.gas.reduce((sum, source) => sum + source.perSecond, 0).toFixed(1)}
   data-vapour-puffs-per-second={plan.vapour?.perSecond.toFixed(1)}

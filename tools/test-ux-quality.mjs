@@ -2126,8 +2126,8 @@ try {
   // the kits stopped being a shelf. A missing one means an entry lost its
   // group; a sixth means one was added without a decision.
   check("the cupboard groups its equipment on five shelves", cupboard.shelves === 5, `${cupboard.shelves} shelves`);
-  check("the equipment cupboard offers all five vessels on its first shelf",
-    cupboard.vesselKinds?.join(",") === "beaker,flask,tube,cylinder,crucible");
+  check("the equipment cupboard offers all six vessels on its first shelf",
+    cupboard.vesselKinds?.join(",") === "beaker,flask,wide_flask,tube,cylinder,crucible");
   check("every instrument shelf says what lives on it", cupboard.unexplainedShelves === 0, `${cupboard.unexplainedShelves} unexplained`);
   // 12 instruments + 12 apparatus + 6 transfer verbs + burette, mixer,
   // and column train. Kits are names for existing instruments and are not counted twice.

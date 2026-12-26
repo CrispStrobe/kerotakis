@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Glassware } from "../glassware";
   import { i18n, t } from "../i18n.svelte";
+  import { profileFor } from "../fx/glassProfile";
   import { bubblePeriodS } from "../magnitudes";
 
   let { id, glass, liquidHeight, strength, rate, running, surfaceDisturbed }: {
@@ -13,6 +14,7 @@
     surfaceDisturbed: boolean;
   } = $props();
 
+  const walls = $derived(profileFor(glass));
   const surface = $derived(glass.by - liquidHeight);
   const count = $derived(Math.round(3 + 39 * strength));
   const visiblePeriod = $derived(rate === undefined ? undefined : bubblePeriodS(rate));
@@ -26,14 +28,16 @@
     : 0);
   const fraction = (i: number, step: number) => ((i + 1) * step) % 1;
   const tracks = $derived(Array.from({ length: count }, (_, i) => {
-    const radius = Math.min(liquidHeight * 0.28, (1.05 + 2.5 * strength) * (0.46 + 0.65 * fraction(i, 0.56984029)));
+    const radius = Math.min(liquidHeight * 0.28, (.82 + 1.3 * strength) * (0.46 + 0.65 * fraction(i, 0.41421356)));
     const sway = .55 + strength * 2.5;
     const margin = radius + sway;
-    const x = glass.ix + margin + fraction(i, 0.75487766) * Math.max(0, glass.iw - 2 * margin);
+    // A track reaching a neck must still be inside the glass at the top.
+    const span = walls.right(surface) - walls.left(surface);
+    const x = 50 + (fraction(i, 0.75487766) - .5) * Math.max(0, span - 2 * margin);
     const y = glass.by - radius - .5;
     const rise = Math.max(.5, y - surface - radius * .36);
     const speed = period * (.75 + .5 * fraction(i, 0.81917251));
-    const phase = fraction(i, 0.61803399);
+    const phase = fraction(i, 0.56984029);
     return { x, y, radius, rise, sway, phase, speed, clock: `--speed:${speed}s;--phase:${-phase * speed}s` };
   }));
 </script>
@@ -88,13 +92,14 @@
   }
   .bubble circle {
     fill: color-mix(in srgb, white 28%, transparent);
-    stroke: color-mix(in srgb, var(--ink) 58%, var(--cool));
-    stroke-width: 0.72;
+    stroke: color-mix(in srgb, var(--ink) 33%, var(--cool));
+    stroke-width: 0.31;
+    stroke-opacity: .68;
   }
   .bubble path {
     fill: none;
     stroke: white;
-    stroke-width: 0.48;
+    stroke-width: 0.31;
     stroke-linecap: round;
   }
   .running .bubble {

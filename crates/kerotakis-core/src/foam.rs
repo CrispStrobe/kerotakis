@@ -6,6 +6,10 @@
 //! exponential half-life, deliberately short of CFD or a universal detergent
 //! claim.
 
+mod geometry;
+
+pub(crate) use geometry::project;
+
 use crate::material::{self, MaterialRole};
 use crate::vessel::Vessel;
 
@@ -15,6 +19,7 @@ const ROOM_MOLAR_GAS_VOLUME_L: f64 = 24.465;
 pub struct FoamObservation {
     pub trapped_gas_liters: f64,
     pub volume_liters: f64,
+    /// Height of the standing head inside the vessel, excluding spill.
     pub height_cm: f64,
     pub overflow_liters: f64,
     pub half_life_seconds: f64,
@@ -52,22 +57,14 @@ fn catalase_foam_stabilizer(vessel: &Vessel) -> Option<(f64, f64, f64, f64, f64)
     Some((0.35, 0.80, 90.0, 1.0, amount))
 }
 
-/// Decay existing foam over `seconds`, then trap a bounded fraction of the
-/// gas made in the vessel this step. Returns `None` for the no-soap control.
-///
-/// KID-11: the parameter used to be called `oxygen_moles`, and the caller
-/// fed it from exactly one reaction id. Nothing in the arithmetic below
-/// ever looked at which gas it was — carbon dioxide from a volcano lifts a
-/// soap film exactly as oxygen from peroxide does — so the name was the
-/// only thing claiming otherwise, and it was the name that came true: a
-/// baking-soda volcano with dish soap in it made no foam at all, because
-/// its gas came from the aqueous solver rather than from that one reaction.
-pub fn advance(vessel: &mut Vessel, seconds: f64, gas_moles: f64) -> Option<FoamObservation> {
-    let stabilizer = vessel
+/// Mechanical and reaction foam must use the same film properties for a
+/// mixture, even when more than one recipe supplies a surfactant.
+fn declared_stabilizer(vessel: &Vessel) -> Option<(f64, f64, f64, f64, f64)> {
+    vessel
         .unresolved_materials
         .iter()
         .filter_map(|portion| {
-            let recipe = material::lookup(&portion.material, None)?;
+            let recipe = material::lookup_versioned(&portion.recipe_id, portion.recipe_version)?;
             recipe.roles.into_iter().find_map(|role| match role {
                 MaterialRole::FoamStabilizer {
                     trapping_efficiency,
@@ -114,8 +111,21 @@ pub fn advance(vessel: &mut Vessel, seconds: f64, gas_moles: f64) -> Option<Foam
                 | MaterialRole::SealedCell { .. } => None,
             })
         })
-        .max_by(|a, b| a.0.total_cmp(&b.0));
-    let stabilizer = stabilizer.or_else(|| catalase_foam_stabilizer(vessel));
+        .max_by(|a, b| a.0.total_cmp(&b.0))
+}
+
+/// Decay existing foam over `seconds`, then trap a bounded fraction of the
+/// gas made in the vessel this step. Returns `None` for the no-soap control.
+///
+/// KID-11: the parameter used to be called `oxygen_moles`, and the caller
+/// fed it from exactly one reaction id. Nothing in the arithmetic below
+/// ever looked at which gas it was — carbon dioxide from a volcano lifts a
+/// soap film exactly as oxygen from peroxide does — so the name was the
+/// only thing claiming otherwise, and it was the name that came true: a
+/// baking-soda volcano with dish soap in it made no foam at all, because
+/// its gas came from the aqueous solver rather than from that one reaction.
+pub fn advance(vessel: &mut Vessel, seconds: f64, gas_moles: f64) -> Option<FoamObservation> {
+    let stabilizer = declared_stabilizer(vessel).or_else(|| catalase_foam_stabilizer(vessel));
     let Some((efficiency, gas_fraction, half_life, saturation, amount)) = stabilizer else {
         vessel.foam = Default::default();
         return None;
@@ -124,28 +134,42 @@ pub fn advance(vessel: &mut Vessel, seconds: f64, gas_moles: f64) -> Option<Foam
     let decay = (-std::f64::consts::LN_2 * seconds.max(0.0) / half_life).exp();
     vessel.foam.trapped_gas_liters *= decay;
     let dose = (amount / saturation).clamp(0.0, 1.0);
-    if gas_moles > 0.0 && dose > 0.0 {
+    let trapped_l = gas_moles.max(0.0) * ROOM_MOLAR_GAS_VOLUME_L * efficiency * dose;
+    Some(add_gas(vessel, trapped_l, gas_fraction, half_life))
+}
+
+fn add_gas(
+    vessel: &mut Vessel,
+    trapped_l: f64,
+    gas_fraction: f64,
+    half_life_seconds: f64,
+) -> FoamObservation {
+    if trapped_l > 0.0 {
         vessel.foam.removed_with_spoon = false;
     }
-    vessel.foam.trapped_gas_liters +=
-        gas_moles.max(0.0) * ROOM_MOLAR_GAS_VOLUME_L * efficiency * dose;
+    vessel.foam.trapped_gas_liters += trapped_l;
     vessel.foam.volume_liters = vessel.foam.trapped_gas_liters / gas_fraction;
     vessel.foam.peak_volume_liters = vessel
         .foam
         .peak_volume_liters
         .max(vessel.foam.volume_liters);
 
-    let (capacity_l, cross_section_cm2) = geometry(&vessel.label);
-    let height_cm = vessel.foam.volume_liters * 1000.0 / cross_section_cm2;
-    let overflow_liters =
-        (vessel.liquid_volume().0 + vessel.foam.volume_liters - capacity_l).max(0.0);
-    Some(FoamObservation {
+    // Every visible liquid layer, including the unresolved fraction of
+    // dish soap, occupies space. It stays out of the concentration ledger.
+    let liquid_l = vessel.liquid_volume().0
+        + material::homogeneous_unresolved_liquid_volume_l(vessel)
+        + material::immiscible_liquid_layers(vessel)
+            .iter()
+            .map(|layer| layer.volume_l)
+            .sum::<f64>();
+    let (height_cm, overflow_liters) = project(vessel, liquid_l);
+    FoamObservation {
         trapped_gas_liters: vessel.foam.trapped_gas_liters,
         volume_liters: vessel.foam.volume_liters,
         height_cm,
         overflow_liters,
-        half_life_seconds: half_life,
-    })
+        half_life_seconds,
+    }
 }
 
 /// Bounded mechanical air entrainment: stirring/shaking a surfactant
@@ -158,67 +182,16 @@ pub fn agitate_air(vessel: &mut Vessel, seconds: f64) -> Option<FoamObservation>
     if seconds <= 0.0 || vessel.liquid_volume().0 <= 0.0 {
         return None;
     }
-    let stabilizer = vessel
-        .unresolved_materials
-        .iter()
-        .filter_map(|portion| {
-            let recipe = material::lookup(&portion.material, None)?;
-            recipe.roles.into_iter().find_map(|role| match role {
-                MaterialRole::FoamStabilizer {
-                    gas_volume_fraction,
-                    half_life_seconds,
-                    saturation_amount,
-                    ..
-                } => Some((
-                    gas_volume_fraction,
-                    half_life_seconds,
-                    saturation_amount,
-                    portion.amount,
-                )),
-                _ => None,
-            })
-        })
-        .max_by(|a, b| a.0.total_cmp(&b.0))?;
+    let (_, gas_fraction, half_life, saturation, amount) = declared_stabilizer(vessel)?;
     if vessel.soap_scum.is_some() || !crate::material::immiscible_liquid_layers(vessel).is_empty() {
         return None;
     }
-    let (gas_fraction, half_life, saturation, amount) = stabilizer;
     let dose = (amount / saturation).clamp(0.0, 1.0);
     let ceiling_l = 0.012 * dose;
     let pressure_gain = (1.0 - (-seconds / 5.0).exp()).clamp(0.0, 1.0);
-    vessel.foam.trapped_gas_liters +=
-        (ceiling_l * pressure_gain).min(ceiling_l - vessel.foam.trapped_gas_liters.min(ceiling_l));
-    vessel.foam.trapped_gas_liters = vessel.foam.trapped_gas_liters.clamp(0.0, ceiling_l);
-    vessel.foam.volume_liters = vessel.foam.trapped_gas_liters / gas_fraction;
-    vessel.foam.peak_volume_liters = vessel
-        .foam
-        .peak_volume_liters
-        .max(vessel.foam.volume_liters);
-    let (capacity_l, cross_section_cm2) = geometry(&vessel.label);
-    let height_cm = vessel.foam.volume_liters * 1000.0 / cross_section_cm2;
-    let overflow_liters =
-        (vessel.liquid_volume().0 + vessel.foam.volume_liters - capacity_l).max(0.0);
-    Some(FoamObservation {
-        trapped_gas_liters: vessel.foam.trapped_gas_liters,
-        volume_liters: vessel.foam.volume_liters,
-        height_cm,
-        overflow_liters,
-        half_life_seconds: half_life,
-    })
-}
-
-/// Capacity to the rim (L) and cross-section (cm2).
-///
-/// The beaker is the 250 mL low form of ISO 3819:2015, table 1: 70 mm across with
-/// a wall of 1.1 mm, 95 mm high (97 at most). That is 36 cm2, and 0.33 L to the
-/// rim after the base and its rounded edge; the 250 mL are only a mark. The other
-/// pieces are estimates.
-pub(crate) fn geometry(label: &str) -> (f64, f64) {
-    match label {
-        "tube" => (0.030, 3.0),
-        "cylinder" => (0.100, 8.0),
-        "flask" => (0.250, 20.0),
-        "crucible" => (0.050, 18.0),
-        _ => (0.330, 36.0),
-    }
+    // This ceiling limits mechanical *addition*. It cannot burst the
+    // existing foam made by a much larger chemical gas source.
+    let room = (ceiling_l - vessel.foam.trapped_gas_liters).max(0.0);
+    let trapped_l = (ceiling_l * pressure_gain).min(room);
+    Some(add_gas(vessel, trapped_l, gas_fraction, half_life))
 }

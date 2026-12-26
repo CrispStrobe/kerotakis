@@ -758,6 +758,8 @@ export class Session {
   latestResult = $state<ResultSummary | null>(null);
   private latestAnimation = $state.raw<{ position: number; effects: { vessel: number; effect: Effect }[] } | null>(null);
 
+  private replaySequence = 0;
+
   get canReplayAnimation(): boolean {
     return !this.busy && this.latestResult !== null && this.latestAnimation?.position === this.position;
   }
@@ -783,7 +785,10 @@ export class Session {
       remaining[vessel] = (remaining[vessel] ?? []).filter((effect) => !kinds.has(effect.kind));
     }
     this.vesselEffects = remaining;
-    for (const { vessel, effect } of recorded.effects) this.showEffect(vessel, { ...effect, at });
+    const replay = ++this.replaySequence;
+    for (const { vessel, effect } of recorded.effects) {
+      this.showEffect(vessel, effect.kind === "foam" ? { ...effect, at, foamReplay: replay } : { ...effect, at });
+    }
     return focus.vessel;
   }
   /** Routing evidence captured at the card's own step, for its vessel. */
@@ -934,6 +939,7 @@ export class Session {
         await new Promise((r) => setTimeout(r, 2000));
         this.scene = await this.host.scene();
       }
+      this.reconcileSelection();
       const species = (await this.host.species()) as ShelfItem[];
       // Everything the engine said, plus defaults for an older one. Listing
       // the fields here twice dropped new ones without a sign: first the
@@ -1484,13 +1490,7 @@ export class Session {
       }
       if (result.scene) {
         this.scene = result.scene;
-        if (
-          result.scene.vessels.length > 0 &&
-          !result.scene.vessels.some((vessel) => vessel.id === this.selected)
-        ) {
-          this.selected = result.scene.vessels[0]?.id ?? 0;
-          this.closeInspector();
-        }
+        this.reconcileSelection();
       }
       // GUI-140: a second of the live clock adds to the open card, it does
       // not replace it.
@@ -2214,6 +2214,7 @@ export class Session {
           this.scene = await this.host.scene();
         }
       }
+      this.reconcileSelection();
       const was = this.position;
       this.position = target;
       this.latestResult = null;
@@ -2607,6 +2608,17 @@ export class Session {
   /** One trial from the engine's menu; the bench does not move. */
   async suggest(vessel: number, index: number): Promise<SuggestReply> {
     return (await this.host.suggest?.(vessel, index)) ?? { done: true, suggestion: null };
+  }
+
+  /** Removing a vessel preserves the others' IDs. A restored or replayed
+   * bench can therefore start at v2 or lose the current shelf target. */
+  private reconcileSelection(): void {
+    const vessels = this.scene?.vessels;
+    const first = vessels?.[0];
+    if (!vessels || !first) return;
+    const present = (id: number) => vessels.some((vessel) => vessel.id === id);
+    if (!present(this.selected)) this.selected = first.id;
+    if (this.inspector && !present(this.inspector.vessel)) this.closeInspector();
   }
 
   /** Open the register-dependent detail for one vessel. */

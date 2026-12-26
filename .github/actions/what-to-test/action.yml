@@ -1,0 +1,48 @@
+name: What this change needs tested
+description: >-
+  Classify the exact range of the event: `full`, `docs` (reviewed summaries
+  only, nothing to build) or `none` (`ci:none` label). Each job asks for itself
+  as its first step. One job that answered for all of them ran for 12 seconds
+  and waited 5 to 58 minutes for a runner, and only then did the others queue.
+  Needs a checkout with `fetch-depth: 0`; fetches the submodules when something
+  is built.
+outputs:
+  mode:
+    description: full, docs or none
+    value: ${{ steps.label.outputs.mode || steps.validated.outputs.mode || steps.classify.outputs.mode }}
+  site:
+    description: "'true' when the site is to be rebuilt though nothing is tested"
+    value: ${{ steps.validated.outputs.site }}
+runs:
+  using: composite
+  steps:
+    - name: Classify exact event range
+      id: classify
+      shell: bash
+      env:
+        EVENT_NAME: ${{ github.event_name }}
+      run: python3 tools/ci_changes.py --event-name "$EVENT_NAME" --event-path "$GITHUB_EVENT_PATH" --output "$GITHUB_OUTPUT"
+    # `ci:none` on a pull request: skip every heavy job for this push (to
+    # batch several pushes). The required gate then FAILS on purpose, so
+    # nothing merges untested: remove the label and push (or re-run).
+    - name: Honour the ci:none label
+      id: label
+      if: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci:none') }}
+      shell: bash
+      run: echo "mode=none" >> "$GITHUB_OUTPUT"
+    # A squash merge of an up-to-date pull request gives main the very tree
+    # the pull request's own run tested. Testing it again only holds
+    # runners, so such a push rebuilds and publishes the site and nothing
+    # else. Any doubt (no pull request, another tree, a red, missing or
+    # admin-bypassed check, an API error) leaves the classifier's answer.
+    - name: Skip what the pull request already tested
+      id: validated
+      if: ${{ github.event_name == 'push' && steps.classify.outputs.mode == 'full' }}
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: python3 tools/ci_validated_tree.py --output "$GITHUB_OUTPUT"
+    - name: Fetch the submodules
+      if: ${{ steps.label.outputs.mode != 'none' && ((steps.validated.outputs.mode || steps.classify.outputs.mode) == 'full' || steps.validated.outputs.site == 'true') }}
+      shell: bash
+      run: git submodule update --init --recursive --depth 1

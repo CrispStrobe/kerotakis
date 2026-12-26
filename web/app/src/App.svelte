@@ -60,7 +60,7 @@
   import { parseKidsCatalog, type KidsExperiment } from "./lib/kidsCatalog";
   import { NO_STEP_PROSE, parseStepProse, type StepProseIndex } from "./lib/stepProse";
   import { briefFor, kidsEquipmentVerbs, kidsShelfKeys, storePendingKidsSandbox, takePendingKidsSandbox, type KidsSandboxBrief } from "./lib/kidsSandbox";
-  import { startersFor, type Starter } from "./lib/starters";
+  import { startersFor, starterDoses, type Starter, type StarterGlass } from "./lib/starters";
   import type { Suggestion } from "./lib/host/EngineHost";
   import { commandCount, completedCommandCount } from "./lib/lesson";
   import { loadLessonProse } from "./lib/lessonProse";
@@ -79,6 +79,7 @@
     labWithBenchLayout,
     parseBenchLayout,
     placeNewVessel,
+    positionVessel,
     type BenchLayout,
   } from "./lib/benchLayout";
   import {
@@ -264,6 +265,7 @@
     ));
     session.selected = created.id;
     pane = "bench";
+    return created.id;
   }
   $effect(() => {
     if (typeof document !== "undefined") document.documentElement.dataset.theme = theme;
@@ -322,46 +324,72 @@
    * computed scene is bubbling or its foam is growing. Every tick remains a
    * normal command, so elapsed time is replayable and visible in the notebook.
    */
-  async function dispense(line: string) {
+  async function dispense(dose: string | readonly string[]) {
     const benchGeneration = journalGeneration;
-    if (!(await session.submit(line))) return;
-    let previousFoam = (session.scene?.vessels ?? []).reduce(
-      (total, vessel) => total + (vessel.foam?.volume_liters ?? 0),
-      0,
-    );
+    for (const line of typeof dose === "string" ? [dose] : dose) {
+      if (journalGeneration !== benchGeneration || !(await session.submit(line))) return false;
+    }
+    const previousFoam = new Map((session.scene?.vessels ?? []).map(
+      vessel => [vessel.id, vessel.foam?.volume_liters ?? 0],
+    ));
     for (let second = 0; second < 10; second += 1) {
-      if (journalGeneration !== benchGeneration) break;
-      if (!(await session.submit("wait 1s", { clock: true }))) break;
+      if (journalGeneration !== benchGeneration) return false;
+      if (!(await session.submit("wait 1s", { clock: true }))) return false;
       await tick();
       const vessels = session.scene?.vessels ?? [];
-      const nextFoam = vessels.reduce(
-        (total, vessel) => total + (vessel.foam?.volume_liters ?? 0),
-        0,
-      );
-      const visiblyReacting =
-        nextFoam > previousFoam + VISIBLE_FOAM_LITERS || vessels.some((vessel) => vessel.bubbling);
-      if (!visiblyReacting) break;
-      previousFoam = nextFoam;
+      // A draining head in a second vessel cannot cancel the rise in this one.
+      let reacting = false;
+      for (const vessel of vessels) {
+        const volume = vessel.foam?.volume_liters ?? 0;
+        reacting ||= vessel.bubbling || volume > (previousFoam.get(vessel.id) ?? 0) + VISIBLE_FOAM_LITERS;
+        previousFoam.set(vessel.id, volume);
+      }
+      if (!reacting) break;
       // Pace computed state changes so a child sees a rise rather than a
       // teleport. This does not enter engine time or alter reduced-motion state.
+      const position = session.position;
       await new Promise((resolve) => setTimeout(resolve, 90));
+      // Yield to an intervening operation or undo. A fresh clock command
+      // here would silently replace the rest of the learner's history.
+      if (session.position !== position || session.busy) return false;
     }
+    return journalGeneration === benchGeneration;
   }
 
   /** A starter plays bottle by bottle, and gives way to the learner: any
    * other change to the bench ends it. */
   let starting = $state(false);
-  async function runStarter(starter: Starter) {
-    if (starting) return;
+  async function runStarter(starter: Starter, choice: StarterGlass) {
+    if (starting || session.commandLog.length || session.busy) return;
     starting = true;
+    const generation = journalGeneration;
     try {
-      for (const [index, line] of starter.lines.entries()) {
+      const targets: number[] = [];
+      if (choice === "beaker") targets.push(0);
+      else {
+        for (const kind of choice === "pair" ? ["flask", "wide_flask"] : [choice]) {
+          const id = await addVessel(kind);
+          if (id === undefined || journalGeneration !== generation) return;
+          targets.push(id);
+        }
+        // Only the pristine, empty default beaker is retired. The engine
+        // rejects removal of a nonempty vessel and preserves all other ids.
+        if (!(await session.submit("remove v1")) || journalGeneration !== generation) return;
+        // Keep both mouths and their runoff clear of each other and the
+        // centre of the bench. Ordinary additions retain free placement.
+        if (targets.length === 2) {
+          const left = positionVessel(benchLayout, targets[0]!, .26, .63);
+          saveBenchLayout(positionVessel(left, targets[1]!, .74, .63));
+        }
+        session.selected = targets[0]!;
+      }
+      for (const [index, dose] of starterDoses(starter, targets).entries()) {
         const before = session.position;
         if (index > 0) {
           await new Promise((resolve) => setTimeout(resolve, STARTER_PAUSE_MS));
           if (session.position !== before || session.busy) return;
         }
-        await dispense(line);
+        if (generation !== journalGeneration || !(await dispense(dose))) return;
         if (session.position === before) return;
       }
     } finally {
@@ -1873,7 +1901,7 @@
         items={session.shelf}
         register={session.register}
         target={session.selected}
-        targetCapacityMl={KINDS[selectedVessel?.label ?? "beaker"]?.capacity_ml ?? 400}
+        targetCapacityMl={KINDS[selectedVessel?.label ?? "beaker"]?.capacity_ml ?? KINDS.beaker!.capacity_ml}
         kit={session.lesson?.kit ?? (kidsSandboxBrief ? kidsShelfKeys(kidsSandboxBrief.ingredients) : null)}
         scope={catalogScope}
         mode={labMode}
@@ -1956,7 +1984,7 @@
       onselect={(id) => vesselTapped(id)}
       starters={startersFor(session.shelf)}
       starterBusy={session.busy || !session.engineReady}
-      onstarter={session.labMode === "story" ? undefined : (starter) => void runStarter(starter)}
+      onstarter={session.labMode === "story" ? undefined : (starter, choice) => void runStarter(starter, choice)}
       onlessons={() => (catalogOpen = true)}
       nextIdeas={ideasFor}
       pristine={session.commandLog.length === 0 && !session.lesson && !apparatusOut && !buretteOut}
@@ -2011,7 +2039,7 @@
       ondropspecies={(id, payload) => {
         const item = session.shelf.find((entry) => entry.key === payload.key) ?? payload;
         const vessel = session.scene?.vessels.find((entry) => entry.id === id);
-        const capacityMl = KINDS[vessel?.label ?? "beaker"]?.capacity_ml ?? 400;
+        const capacityMl = KINDS[vessel?.label ?? "beaker"]?.capacity_ml ?? KINDS.beaker!.capacity_ml;
         void dispense(reagentDoseCommand(id, item, capacityMl, session.register));
       }}
     />

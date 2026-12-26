@@ -226,6 +226,7 @@ pub enum Headspace {
 pub const VESSEL_KINDS: &[(&str, f64)] = &[
     ("beaker", 4.0),
     ("flask", 3.5),
+    ("wide_flask", 3.5),
     ("tube", 1.2),
     ("cylinder", 2.2),
     ("crucible", 3.0),
@@ -272,6 +273,14 @@ pub fn wall_heat_capacity(label: &str) -> f64 {
     match label {
         "crucible" => CRUCIBLE_WALL_HEAT_CAPACITY_J_PER_K,
         _ => 0.0,
+    }
+}
+
+/// Keep command and save-file identifiers out of the default English text.
+pub(crate) fn glassware_name(kind: &str) -> &str {
+    match kind {
+        "wide_flask" => "wide-neck flask",
+        _ => kind,
     }
 }
 

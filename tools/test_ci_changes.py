@@ -119,34 +119,76 @@ class ChangesTest(unittest.TestCase):
         path=pathlib.Path(__file__).resolve().parents[1]/'.github/workflows/ci.yml'
         return path.read_text(encoding='utf-8')
 
-    def test_actual_required_gate_rejects_classifier_and_build_failures(self):
-        gate=self.workflow().split('  preflight-gate:\n',1)[1].split('\n  test:\n',1)[0]
+    def jobs(self):
+        parts=re.split(r'^  ([a-z-]+):\n',self.workflow().split('\njobs:\n',1)[1],flags=re.M)[1:]
+        return dict(zip(parts[::2],parts[1::2]))
+
+    def steps(self, job):
+        return re.split(r'(?=^      - )',self.jobs()[job].split('    steps:\n',1)[1],flags=re.M)[1:]
+
+    def test_every_job_asks_for_itself_and_waits_for_no_other(self):
+        # A classifier of its own ran for 12 seconds, and every job queued a
+        # second time behind it.
+        jobs=self.jobs()
+        self.assertEqual(set(jobs),{'light-checks','preflight-gate','test','engine-msvc','wasm-lab','demo','publish'})
+        for name,job in jobs.items():
+            self.assertEqual('    needs:' in job,name=='publish',name)
+            if name=='publish':
+                continue
+            steps=self.steps(name)
+            asks=next(i for i,step in enumerate(steps) if './.github/actions/what-to-test' in step)
+            before=steps[:asks]
+            self.assertIn('actions/checkout@v6',before[0])
+            self.assertIn('fetch-depth: 0',before[0])
+            self.assertLessEqual(len(before),2,name)
+            self.assertIn('        id: what\n',steps[asks])
+            self.assertNotIn(' if:',''.join(steps[:asks+1]))
+            for step in steps[asks+1:]:
+                if 'Require an answer' in step:
+                    continue
+                # An unanswered question has already failed the job, and an
+                # empty mode starts nothing.
+                self.assertRegex(step,r"(?m)^        if: \$\{\{ .*steps\.what\.outputs\.mode == 'full'",step)
+            self.assertNotIn('continue-on-error',job)
+
+    def test_what_to_test_fails_closed(self):
+        action=(pathlib.Path(__file__).resolve().parents[1]/'.github/actions/what-to-test/action.yml').read_text(encoding='utf-8')
+        self.assertIn('steps.label.outputs.mode || steps.validated.outputs.mode || steps.classify.outputs.mode',action)
+        self.assertNotIn('continue-on-error',action)
+        self.assertNotIn('|| true',action)
+
+    def test_actual_required_gate_rejects_an_unknown_answer_and_build_failures(self):
+        gate=self.jobs()['preflight-gate']
         self.assertIn('    name: Full preflight gate\n',gate)
-        script=re.search(r'          test "\$CHANGES_RESULT" = success\n(?:          .*\n)+?          esac', gate).group()
-        for classification in ['success','failure','cancelled','skipped','']:
-            for mode in ['docs','full','none','','unknown']:
-                env=dict(os.environ,CHANGES_RESULT=classification,CHANGE_MODE=mode)
-                result=subprocess.run(['bash','-e','-c',script],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-                expected=classification=='success' and mode in ('docs','full')
-                self.assertEqual(result.returncode==0,expected,(classification,mode))
+        self.assertNotRegex(gate,r'(?m)^    if:')
+        script=re.search(r'          case "\$CHANGE_MODE" in\n(?:          .*\n)+?          esac', gate).group()
+        for mode in ['docs','full','none','','unknown']:
+            result=subprocess.run(['bash','-e','-c',script],env=dict(os.environ,CHANGE_MODE=mode),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+            self.assertEqual(result.returncode==0,mode in ('docs','full'),mode)
         # In full mode every step of the preflight runs, and none may fail
         # quietly: the job, which is the required check, fails with it.
-        first,*heavy=re.split(r'(?=^      - )',gate.split('    steps:\n',1)[1],flags=re.M)[1:]
-        self.assertIn(script,first)
-        self.assertNotIn(' if:',first)
-        self.assertGreater(len(heavy),5)
+        steps=self.steps('preflight-gate')
+        verdict=next(i for i,step in enumerate(steps) if script in step)
+        self.assertEqual(verdict,2)
+        self.assertNotIn(' if:',steps[verdict])
+        heavy=steps[verdict+1:]
+        self.assertGreater(len(heavy),4)
         for step in heavy:
-            self.assertEqual(re.findall(r'^        if: (.*)$',step,re.M),["${{ needs.changes.outputs.mode == 'full' }}"],step)
+            self.assertEqual(re.findall(r'^        if: (.*)$',step,re.M),["${{ steps.what.outputs.mode == 'full' }}"],step)
         self.assertIn('run: bash tools/preflight.sh --no-clippy --no-tests',heavy[-1])
-        self.assertNotIn('continue-on-error',gate)
 
     def test_a_cancelled_run_leaves_no_job_behind(self):
         # `always()` on a job ignores the cancelling: its jobs stayed queued for
         # hours, and the newest run of main behind them.
-        text=self.workflow()
-        self.assertEqual(re.findall(r'^    if: .*always\(\).*$',text,re.M),[])
-        for job in ['  preflight-gate:\n','  test:\n']:
-            self.assertIn('    if: ${{ !cancelled() }}\n',text.split(job,1)[1].split('    steps:\n',1)[0])
+        self.assertEqual(re.findall(r'^    if: .*always\(\).*$',self.workflow(),re.M),[])
+
+    def test_the_label_that_skips_ci_takes_one_runner(self):
+        # The gate alone, which fails: nothing merges untested.
+        for name,job in self.jobs().items():
+            if name=='publish':
+                continue
+            skips="    if: ${{ !contains(github.event.pull_request.labels.*.name, 'ci:none') }}\n" in job
+            self.assertEqual(skips,name!='preflight-gate',name)
 
     def test_a_closed_pull_request_ends_its_run_and_main_is_never_cancelled(self):
         text=self.workflow()
@@ -157,20 +199,11 @@ class ChangesTest(unittest.TestCase):
         self.assertIn('  group: CI-${{ github.event.pull_request.number }}\n  cancel-in-progress: true\n',close)
         self.assertIn('    types: [closed]\n',close)
 
-    def test_native_matrix_preserves_protected_names_and_guards_every_heavy_step(self):
-        workflow=pathlib.Path(__file__).resolve().parents[1]/'.github/workflows/ci.yml'
-        native=workflow.read_text(encoding='utf-8').split('  test:\n',1)[1].split('  engine-msvc:',1)[0]
-        self.assertIn('    if: ${{ !cancelled() }}',native)
+    def test_native_matrix_preserves_protected_names(self):
+        native=self.jobs()['test']
         self.assertIn('    name: Test (native)',native)
         self.assertIn('os: [ubuntu-latest, macos-latest]',native)
-        steps=re.split(r'(?=^      - )',native,flags=re.M)[1:]
-        self.assertGreater(len(steps),10)
-        for step in steps:
-            if 'Reviewed documentation needs no native build' in step:
-                self.assertIn("needs.changes.result == 'success' && needs.changes.outputs.mode == 'docs'",step)
-            else:
-                self.assertIn("needs.changes.result != 'success' || (needs.changes.outputs.mode != 'docs' && needs.changes.outputs.mode != 'none')",step)
-        artifact=next(step for step in steps if 'actions/upload-artifact' in step)
+        artifact=next(step for step in self.steps('test') if 'actions/upload-artifact' in step)
         self.assertIn('always() &&',artifact)
 
     def test_cli_bad_event_json_outputs_full(self):

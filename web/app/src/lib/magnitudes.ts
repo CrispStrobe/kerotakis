@@ -924,6 +924,8 @@ export interface Effect {
   gasProduction?: GasProductionRun;
   /** Engine-owned foam half-life, for collapse timing. */
   foam?: FoamRun;
+  /** Only a manual replay restarts standing foam from the liquid line. */
+  foamReplay?: number;
   /** What heat did to a polymer object, and whether it can come back. */
   polymer?: PolymerRun;
   /** The staged split a solvent extraction computed. */

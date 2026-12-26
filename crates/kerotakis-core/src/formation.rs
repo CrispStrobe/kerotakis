@@ -82,6 +82,11 @@ const SOLID_GIBBS: &[(&str, f64)] = &[
     ("MnCl2", -440.5),
 ];
 
+/// Entropy that a mole of crystal water takes up as it leaves as vapour of one
+/// atmosphere, J/(mol K): the mean over the hydrates of [`SOLID_GIBBS`], which
+/// lie between 141 and 159. For a hydrate whose Gibbs energy is not there.
+pub const CRYSTAL_WATER_TO_STEAM_J_PER_K: f64 = 147.3;
+
 /// Gibbs energy of formation of a solid, kJ/mol.
 pub fn gibbs_kj(key: &str) -> Option<f64> {
     SOLID_GIBBS.iter().find(|r| r.0 == key).map(|r| r.1)

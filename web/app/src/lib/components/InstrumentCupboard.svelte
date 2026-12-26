@@ -22,7 +22,7 @@
   import type { CatalogScope } from "../catalogScope";
   import type { LabMode } from "../worldState";
   import type { TwoVesselAction } from "../directActions";
-  import { KINDS } from "../glassware";
+  import { KINDS, VESSEL_NAMES } from "../glassware";
   import {
     EQUIPMENT_GROUPS,
     GATED_IDS,
@@ -166,14 +166,7 @@
       )),
   );
   const inGroup = (group: EquipmentGroup) => shown.filter((entry) => entry.group === group);
-  const vesselNames = {
-    beaker: "beaker",
-    flask: "Erlenmeyer flask",
-    tube: "test tube",
-    cylinder: "cylinder",
-    crucible: "crucible",
-  };
-  const vessels = $derived(Object.entries(vesselNames).filter(([kind, name]) =>
+  const vessels = $derived(Object.entries(VESSEL_NAMES).filter(([kind, name]) =>
     equipmentMatches({ verb: kind, title: name, blurb: "vessels" }, filter, t(name), t("vessels")),
   ));
   const deployment = $derived({ apparatusOut, buretteOut, transferVerb, mixActive });
@@ -246,6 +239,7 @@
                   <path d={KINDS[kind]?.glass} />
                 </svg>
                 <span>{t(name)}</span>
+                <small>{KINDS[kind]!.capacity_ml} mL · Ø {Math.round(KINDS[kind]!.mouthMm)} mm</small>
               </button>
             {/each}
           </div>

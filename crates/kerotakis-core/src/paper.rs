@@ -49,9 +49,9 @@ pub struct PaperSpot {
     pub index: usize,
     /// Reagent name as dispensed (species key or material recipe id).
     pub reagent: String,
-    /// Bounded role used by the observation rules: `acid`, `alkaline`,
-    /// `oxidant`, `copper`, `developer`, `ammonia`, `ink`, `indicator` or
-    /// `solution`.
+    /// Role used by the observation rules: `acid`, `alkaline`, `ink`,
+    /// `indicator` or `solution`. Older saves also hold `oxidant`, `copper`
+    /// and `developer`, which no rule reads.
     pub role: String,
     /// Dyes carried by an ink or indicator application, if any.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -109,65 +109,37 @@ pub fn hides_solid_deposit(vessel: &Vessel, species: &str) -> bool {
     is_paper(vessel) && matches!(species, "CuSO4" | "Fe2(SO4)3")
 }
 
-fn spot_role(reagent: &str, ph: Option<f64>) -> &'static str {
-    let lower = reagent.to_lowercase();
-    if lower.contains("vinegar")
-        || lower.contains("acetic")
-        || lower.contains("citric")
-        || lower.contains("malic")
-        || lower.contains("lactic")
-        || lower.contains("tartaric")
-        || lower.contains("acid")
-    {
-        "acid"
-    } else if lower.contains("na2co3")
-        || lower.contains("carbonate")
-        || lower.contains("baking")
-        || lower.contains("ammonia")
-        || lower.contains("nh3")
-        || lower.contains("naoh")
-        || lower.contains("hydroxide")
-    {
-        "alkaline"
-    } else if lower.contains("naocl")
-        || lower.contains("hypochlor")
-        || lower.contains("bleach")
-        || lower.contains("clo")
-        || lower.contains("peroxide")
-        || lower.contains("h2o2")
-        || lower.contains("chlorine")
-    {
-        "oxidant"
-    } else if lower.contains("cuso4")
-        || lower.contains("copper sulfate")
-        || lower.contains("copper")
-    {
-        "copper"
-    } else if lower.contains("fe(cn)6")
-        || lower.contains("ferrocyan")
-        || lower.contains("ferricyan")
-        || lower.contains("hexacyanoferr")
-    {
-        "developer"
-    } else if lower.contains("ink") || lower.contains("marker") || lower.contains("felt-tip") {
-        "ink"
-    } else if matches!(
-        lower.as_str(),
-        "litmus" | "anthocyanin" | "betanin" | "curcumin" | "indigo_carmine"
-    ) || lower.contains("litmus")
-        || lower.contains("anthocyanin")
-    {
-        "indicator"
-    } else if let Some(ph) = ph {
-        if ph <= 5.0 {
-            "acid"
-        } else if ph >= 8.5 {
-            "alkaline"
+/// How far a drop has to move the pH to count as acid or alkaline.
+const MOVES_THE_PH: f64 = 0.3;
+
+/// What a drop is to the paper, from what it does and holds, not from its name:
+/// a colour that runs, an indicator, or an acid or alkaline drop by the way it
+/// moves the pH. `from` and `to` are the pH before and with it.
+fn spot_role(
+    recipe: Option<&str>,
+    dyes: &[String],
+    from: Option<f64>,
+    to: Option<f64>,
+) -> &'static str {
+    if let Some(recipe) = recipe.filter(|_| !dyes.is_empty()) {
+        // An ink may hold nothing but an indicator; the registry calls it ink.
+        let only_shows_the_ph = dyes
+            .iter()
+            .all(|dye| crate::indicator::is_ph_dependent(dye));
+        return if only_shows_the_ph && !recipe.contains("-ink") {
+            "indicator"
         } else {
-            "solution"
-        }
-    } else {
-        "solution"
+            "ink"
+        };
+    }
+    if !dyes.is_empty() {
+        return "indicator";
+    }
+    // Paper that was dry or only wet with water starts out neutral.
+    match to.map(|to| to - from.unwrap_or(7.0)) {
+        Some(moved) if moved < -MOVES_THE_PH => "acid",
+        Some(moved) if moved > MOVES_THE_PH => "alkaline",
+        _ => "solution",
     }
 }
 
@@ -191,37 +163,33 @@ fn recipe_dyes(recipe_id: &str, recipe_version: u32) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// Where the pH that sorts a drop comes from.
+#[derive(Clone, Copy)]
+enum Drop {
+    /// A liquid from another vessel, with its pH there.
+    Poured(Option<f64>),
+    /// Matter added to the paper, which had this pH before.
+    Dosed { onto: Option<f64> },
+}
+
 fn record_spot(
     vessel: &mut Vessel,
     reagent: &str,
     recipe_id: Option<(&str, u32)>,
     species_key: Option<&str>,
-    poured_ph: Option<f64>,
+    drop: Drop,
 ) {
-    // A poured liquid has its own pH; a dose has the one it gives the paper.
-    let role = spot_role(reagent, poured_ph.or_else(|| solved_ph(vessel)));
-    let mut dyes = Vec::new();
-    if role == "ink" {
-        if let Some((id, version)) = recipe_id {
-            dyes = recipe_dyes(id, version);
-        }
-    } else if role == "indicator" {
-        if let Some(key) = species_key.filter(|key| dye_key(key)) {
-            dyes.push((*key).to_string());
-        } else {
-            for component in [
-                "anthocyanin",
-                "litmus",
-                "betanin",
-                "curcumin",
-                "indigo_carmine",
-            ] {
-                if reagent.eq_ignore_ascii_case(component) {
-                    dyes.push(component.to_string());
-                }
-            }
-        }
-    }
+    let dyes = match (recipe_id, species_key) {
+        (Some((id, version)), _) => recipe_dyes(id, version),
+        (None, Some(key)) if dye_key(key) => vec![key.to_string()],
+        _ => Vec::new(),
+    };
+    let recipe = recipe_id.map(|(id, _)| id);
+    let role = match drop {
+        // A poured liquid has a pH of its own.
+        Drop::Poured(ph) => spot_role(recipe, &dyes, None, ph),
+        Drop::Dosed { onto } => spot_role(recipe, &dyes, onto, solved_ph(vessel)),
+    };
     let index = vessel.paper_state.spots.len() + 1;
     let ph = solved_ph(vessel);
     vessel.paper_state.spots.push(PaperSpot {
@@ -259,6 +227,9 @@ pub fn after_step(vessels: &mut [Vessel], op: &Operator, before: &[(VesselId, Ve
             .find(|(candidate, _)| *candidate == id)
             .map(|(_, vessel)| vessel)
     };
+    let dosed = |id: VesselId| Drop::Dosed {
+        onto: before_of(id).and_then(solved_ph),
+    };
     match op {
         Operator::Heat { vessel, .. } => {
             if let Some(v) = vessels.iter_mut().find(|v| v.id == *vessel) {
@@ -276,7 +247,7 @@ pub fn after_step(vessels: &mut [Vessel], op: &Operator, before: &[(VesselId, Ve
                     && species.0 != "oxygen"
                 {
                     let key = species.0.clone();
-                    record_spot(v, &key, None, Some(&key), None);
+                    record_spot(v, &key, None, Some(&key), dosed(v.id));
                 }
             }
         }
@@ -284,7 +255,7 @@ pub fn after_step(vessels: &mut [Vessel], op: &Operator, before: &[(VesselId, Ve
             if let Some(v) = vessels.iter_mut().find(|v| v.id == *vessel) {
                 if is_paper(v) && !matches!(solute.0.as_str(), "water" | "H2O") {
                     let key = solute.0.clone();
-                    record_spot(v, &key, None, Some(&key), None);
+                    record_spot(v, &key, None, Some(&key), dosed(v.id));
                 }
             }
         }
@@ -303,7 +274,13 @@ pub fn after_step(vessels: &mut [Vessel], op: &Operator, before: &[(VesselId, Ve
                         material.clone()
                     };
                     if !label.to_lowercase().contains("water") {
-                        record_spot(v, &label, Some((recipe_id, *recipe_version)), None, None);
+                        record_spot(
+                            v,
+                            &label,
+                            Some((recipe_id, *recipe_version)),
+                            None,
+                            dosed(v.id),
+                        );
                     }
                 }
             }
@@ -324,7 +301,13 @@ pub fn after_step(vessels: &mut [Vessel], op: &Operator, before: &[(VesselId, Ve
             };
             if let Some(v) = vessels.iter_mut().find(|v| v.id == *to) {
                 if is_paper(v) {
-                    record_spot(v, source_label, None, None, source.and_then(solved_ph));
+                    record_spot(
+                        v,
+                        source_label,
+                        None,
+                        None,
+                        Drop::Poured(source.and_then(solved_ph)),
+                    );
                 }
             }
         }

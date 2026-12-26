@@ -594,6 +594,41 @@ describe("Session", () => {
     expect(host.calls).toHaveLength(6);
   });
 
+  it("keeps the shelf target and inspector on existing vessels across reload and history", async () => {
+    const host = new FakeHost();
+    const storage = new FakeStorage();
+    storage.setItem("kero.session.v1", JSON.stringify({
+      log: ["new flask", "new wide_flask", "remove v1"], position: 3, snapshot: "pair",
+    }));
+    const bench = (...ids: number[]) => ({ scene: 1, vessels: ids.map((id) => ({ id })) }) as Scene;
+    vi.spyOn(host, "scene")
+      .mockResolvedValueOnce(bench(1, 2)) // loaded pair
+      .mockResolvedValueOnce(bench(0)) // initial state
+      .mockResolvedValueOnce(bench(1, 2)); // restored snapshot
+    vi.spyOn(host, "runScript")
+      .mockResolvedValueOnce({ steps: [], scene: bench(0, 1, 2) })
+      .mockResolvedValueOnce({ steps: [], scene: bench(0, 1) });
+
+    const s = new Session(host, storage);
+    await s.connect();
+    expect(s.selected).toBe(1);
+    await s.inspect(2);
+    await s.jumpTo(0);
+    expect(s.selected).toBe(0);
+    expect(s.inspector).toBeNull();
+
+    await s.jumpTo(3);
+    expect(s.selected).toBe(1);
+    await s.inspect(2);
+    await s.undo(); // replay restores the default beaker, v3 still exists
+    expect(s.selected).toBe(2);
+    expect(s.inspector?.vessel).toBe(2);
+    await s.undo(); // before v3 was created
+    expect(s.selected).toBe(0);
+    expect(s.inspector).toBeNull();
+    expect(host.calls.filter((call) => call === "inspect:2")).toHaveLength(3);
+  });
+
   it("an engine without snapshots keeps the replay path", async () => {
     const host = new FakeHost();
     host.noSnapshots = true;
@@ -1733,6 +1768,28 @@ describe("Session", () => {
       quantities: [],
     });
     expect(s.canReplayAnimation).toBe(false);
+  });
+
+  it("marks each explicit foam replay once without advancing the experiment", async () => {
+    const host = new FakeHost();
+    const run = vi.spyOn(host, "runScript").mockResolvedValue({
+      steps: [{ operator: {}, events: [
+        { event: "mixed", vessel: 1 },
+        { event: "foam_changed", vessel: 1, height_cm: 8, half_life_seconds: 90 },
+      ], rendered: ["v2: foam rose"] }],
+      scene: { scene: 1, vessels: [{ id: 1, foam: { volume_liters: .4, overflow_liters: .2 } }] } as Scene,
+    });
+    const s = new Session(host);
+    const foam = () => s.vesselEffects[1]?.find((effect) => effect.kind === "foam");
+    await s.submit("stir v2 1s");
+    expect(foam()?.foamReplay).toBeUndefined();
+    expect(s.replayLatestAnimation()).toBe(1);
+    const replay = foam()?.foamReplay;
+    expect(replay).toBeDefined();
+    expect(s.replayLatestAnimation()).toBe(1);
+    expect(foam()?.foamReplay).not.toBe(replay);
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(s.position).toBe(1);
   });
 
   it("replays a result's recorded visuals without running another command", async () => {

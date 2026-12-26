@@ -3065,3 +3065,18 @@ add v1 indigo_carmine 0.000005mol
 look v1
 """
 text = ["green"]
+
+[[case]]
+id = "bleached-paper-with-a-sour-and-an-alkaline-salt"
+status = "holds"
+why = "Sodium hydrogen sulfate has no acid in its name but gives pH 1 to 2, and trisodium phosphate no base in its but pH 12: on paper whose dye chlorine destroyed neither brings a colour back."
+script = """
+new filter_paper_strip
+add v2 litmus 0.0000002mol
+add v2 water 1mL
+add v2 NaOCl 0.00002mol
+add v2 NaHSO4 0.0001mol
+add v2 Na3PO4 0.0003mol
+look v2
+"""
+text = ["neither a red nor a blue"]

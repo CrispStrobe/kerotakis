@@ -34,13 +34,14 @@ ph = "pH-Wert"
 [glassware]
 beaker = "Becherglas"
 flask = "Kolben"
+wide_flask = "Weithalskolben"
 "conical flask" = "Erlenmeyerkolben"
 "volumetric flask" = "Messkolben"
 "round-bottom flask" = "Rundkolben"
 "test tube" = "Reagenzglas"
 "measuring cylinder" = "Messzylinder"
 burette = "Bürette"
-# The five kinds `Vessel::new` actually draws are `beaker`, `flask`,
+# The drawn kinds include `beaker`, `flask`, `wide_flask`,
 # `tube`, `cylinder` and `crucible` — the short labels, not the long names
 # below them. `every_glassware_kind_the_bench_draws_has_german` walks
 # `vessel::VESSEL_KINDS`; before it did, a tube read "tube" in German.
@@ -1848,6 +1849,7 @@ white = "weiß"
 # inflects with the noun.
 [in-vessel]
 "in the flask" = "im Kolben"
+"in the wide-neck flask" = "im Weithalskolben"
 "in the tube" = "im Reagenzglas"
 "in the cylinder" = "im Messzylinder"
 "in the crucible" = "im Tiegel"

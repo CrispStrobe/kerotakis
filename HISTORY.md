@@ -17,6 +17,22 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-26
 
+**More hydrates give up their water** (`phase_route.rs`). A hydrate dries where its heat and
+entropy of drying balance. Without a Gibbs energy the entropy was missing, and the crystal went to
+hundreds of degrees with its water in it. The water of the fifteen hydrates with both numbers gains
+147 J/(mol K), 141 to 159, so the heat is enough: iron(II) chloride, strontium hydroxide,
+potassium carbonate, sodium sulfide and manganese sulfate now dry. Copper nitrate and tin(II)
+chloride give off acid first and stay out. What it taught: a first mean, 149, came from ten of
+the fifteen; the test over all of them found it.
+
+**Melted hydrates with other salts in them** (`mixed_melt.rs`). The solids are those that
+make the Gibbs energy the least, found by the same search as for brines below 0 °C
+(`least_energy.rs`); what each crystal is worth comes from its own solubility and heat of
+melting. What it taught: ideal mixing puts the melting points far too low, and one number a
+salt mends that for chlorides but not for nitrates. And compare with mixtures that nobody
+looked at before: the three used on the way looked fine by a kind measure, and of five fresh
+ones only two held.
+
 **Damp test paper has a pH of its own.** The litmus test knew ammonia and nothing else: over
 vinegar or sulfur dioxide it had nothing to say. Now the water in the paper takes up every gas that
 reaches it, from a bubbling vessel, a headspace or the vapour over a solution, and a charge balance
@@ -28,8 +44,8 @@ concentrated acid does. For ammonia the old floor of 0.1 % stays until a measure
 bleached by chlorine; `litmus` is still the red one.
 
 **Turmeric is an indicator**, yellow to reddish-brown at pH 7.4 to 9.2, and paper soaked in any
-indicator now names its colour. A liquid poured on paper that no name rule knows is acid or alkaline
-by its own pH, not by that of the wet paper. A liquid with two dyes has the word of the mixture: an
+indicator now names its colour. A drop on paper is acid or alkaline by the way it moves the pH,
+and a poured liquid by its own; the lists of names that decided it are gone. A liquid with two dyes has the word of the mixture: an
 indicator gives the word only when the other dye leaves its hue as it is.
 
 **A bubble holds water vapour too.** A gas began to bubble once its own pressure reached that of
@@ -44,14 +60,6 @@ one constant heat for them; at 60 C that heat was 15 % off (`gas_phases::MEASURE
 rest left, before a metal or a base saw it: soda lye was half neutralised by twice the hydrogen
 sulfide it needs. Now the solver gets as much as the other matter could bind and lets the
 remainder bubble off. A gas that dissolves also warms the water, by the slope of its solubility.
-
-**Melted hydrates with other salts in them** (`mixed_melt.rs`). The solids are those that
-make the Gibbs energy the least, found by the same search as for brines below 0 °C
-(`least_energy.rs`); what each crystal is worth comes from its own solubility and heat of
-melting. What it taught: ideal mixing puts the melting points far too low, and one number a
-salt mends that for chlorides but not for nitrates. And compare with mixtures that nobody
-looked at before: the three used on the way looked fine by a kind measure, and of five fresh
-ones only two held.
 
 ## 2026-12-25
 

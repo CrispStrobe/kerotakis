@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { vesselName } from "../glassware";
   import type { SceneVessel } from "../host/EngineHost";
   import { formatLocale, t } from "../i18n.svelte";
 
@@ -72,7 +73,7 @@
     <section class:ready={empty && !onlyVessel} class:blocked={!empty || onlyVessel}>
       <div class="vessel-mark" aria-hidden="true">⌄</div>
       <div>
-        <strong>{t(vessel.label)} · v{vessel.id + 1}</strong>
+        <strong>{t(vesselName(vessel.label))} · v{vessel.id + 1}</strong>
         {#if empty}
           <p>{onlyVessel
             ? t("Keep at least one vessel on the bench so there is always a workspace.")

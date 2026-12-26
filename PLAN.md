@@ -3300,9 +3300,17 @@ is removed, each stays out of the other's area and merges small and often.
 
 - **`claude/hydrates-*`:** boiling, heat capacity and heats of solutions, solubility and
   crystallising, volumes, melts and freezing. Next there, in this order:
-  1. [ ] **Melts of two hydrates nearer to the measured ones, and the hydrates that still
-        do not melt**, below ("The strong melts of hydrates"). A melt with a second salt
-        melts since 2026-12-26.
+  1. [ ] **Melts of two hydrates nearer to the measured ones**, below ("The strong melts
+        of hydrates"). Wants solubilities in three-part systems; another form of the
+        liquid was tried and does not help.
+  1b. [ ] **The hydrates that still do not melt** (taken 2026-12-26), the same section: those with a measured
+        heat of melting first (disodium phosphate's neighbour trisodium phosphate, ammonium
+        alum), then the ones that want a source.
+  1c. [x] **Hydrates that dry by their heat alone** (2026-12-26): where no Gibbs energy is
+        known, the mean entropy of the others stands in. Left: the salts whose dry form is
+        not on the shelf or has no formation enthalpy (magnesium, calcium and cobalt among
+        them), and those that give off acid as they dry (trivalent chlorides and nitrates,
+        copper nitrate, tin(II) chloride).
   2. [x] **The dihydrate of table salt and the lowest point of a mixture** (2026-12-25), below
         ("Lowest freezing points, third part").
 - **Everything else:** strong mixtures and traces in them (`feat/strong-*`), metals in
@@ -3416,8 +3424,7 @@ listed for one experiment.
       of the film on paper, to every indicator's colour. Sulfite on anthocyanin
       is done (`anthocyanin_sulfite`); damp paper in a gas is done since 2026-12-26
       (`damp_paper`). Open there: nitrogen dioxide and sulfur trioxide react with the water in
-      the paper and are refused, and `paper::spot_role` still sorts what is dropped on paper by
-      its name before it looks at the pH. Done when both follow from the solver. Red litmus keeps a
+      the paper and are refused. Done when the acid they make in it is worked out. Red litmus keeps a
       floor of 0.1 % ammonia (`gas_tests::NH3_TRACE_FLOOR`) that nobody measured; the paper's own
       water is alkaline from a few millionths on. Needs a measured sensitivity of litmus paper in
       ammonia, then the floor, a lesson and audit cases 462 and 463 follow it. Still to read: Brouillard and El Hage
@@ -3466,12 +3473,11 @@ listed for one experiment.
       manganese(II) rate's dependence on hydroxide is an assumption between pH 1 and 7. In
       acid, thiosulfate gives sulfate and tetrathionate in unknown shares, so it is named
       and not taken. Done when each has a source.
-- [ ] **Faster checks, second part.** Since 2026-12-25 the tests run at optimisation level
-      1 on CI and in the gate, cancelled runs no longer hold the queue, and the preflight
-      and its verdict are one job. Left: every run waits twice for a runner, once for the
-      classifier and once for the work (17 to 58 minutes each on 2026-12-25). Done: the
-      work starts without waiting for the classifier, and a documentation change still
-      builds nothing.
+- [x] **Faster checks, second part** (2026-12-26). Every run waited twice for a runner, once
+      for a classifier that ran 12 seconds (5 to 58 minutes of waiting) and once for the
+      work. Now each job asks for itself as its first step
+      (`.github/actions/what-to-test`). A documentation change still builds nothing, and
+      the label `ci:none` takes one runner and no longer four.
 - [ ] **The browser snapshot is not in the Kaggle gate.** #1012 moved one last digit in
       `tools/golden/gui003-dom-five.json` and main went red. Done when the gate compares it,
       or a merge checks the lesson golden for changes first.
@@ -3507,10 +3513,16 @@ listed for one experiment.
         melt within 3 K, and four are 3 to 25 K off (`tests/mixed_melts.rs`): zinc nitrate
         with sodium or potassium nitrate, calcium with magnesium nitrate, magnesium with
         aluminium nitrate. One number for each salt says how hard its ions hold on to the
-        water, and that drives a second nitrate out of the melt too strongly. To try: the
-        adsorption model of Stokes and Robinson, in which the ions share the places for
-        water, known to fit such melts. Done: six of the eight within 3 K, and a few
-        mixtures not looked at before.
+        water, and that drives a second nitrate out of the melt too strongly.
+        **Tried on 2026-12-26 and not taken:** places for water on the cations (Stokes and
+        Robinson; Ally and Braunstein), alone and with a term for the free water, both
+        numbers of a salt from its heat of melting and from the vapour over its saturated
+        solution. It agrees with each salt by itself and with one or two of the eight
+        mixtures. So the single salts do not settle it. What is missing is how two salts
+        act on each other: measured solubilities in three-part systems (potassium nitrate
+        in zinc nitrate, magnesium with aluminium nitrate), as Seidell and the
+        International Critical Tables IV print them. Done: one number for a pair of salts
+        from such a table, not from the melting points, and six of the eight within 3 K.
       - [ ] The monohydrate of lithium chloride is not on the shelf, and its curve is used
         for the dry salt: some melts with lithium chloride have two temperatures for one
         heat, by up to 1.6 kJ for a mole of the hydrate.

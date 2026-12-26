@@ -103,7 +103,7 @@ export interface LiquidPicture {
   aloft: boolean;
 }
 
-/** One drawing unit is about a millimetre of a 400 mL beaker. */
+/** One drawing unit is about a millimetre of a beaker. */
 const UNITS_PER_M = 1000;
 const STEP = 1 / 60;
 const ADD_TOP = -30;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { vesselName } from "../glassware";
   import { scrollCue } from "../scrollCue";
   import { formatLocale, t } from "../i18n.svelte";
   import { vesselQuickActions } from "../directActions";
@@ -75,7 +76,7 @@
     <span class="selection-dot" aria-hidden="true"></span>
     <span class="selection-copy">
       <small>{t("selected target")}</small>
-      <strong>{t(label)} · {v}</strong>
+      <strong>{t(vesselName(label))} · {v}</strong>
       <span class="vitals">{volumeMl.toLocaleString(formatLocale(), { maximumFractionDigits: 1 })} mL · {temperatureC.toLocaleString(formatLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} °C</span>
       <span class="contents" title={contentLabel}>{contentLabel}</span>
     </span>

@@ -16,59 +16,18 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
 
-jobs:
-  changes:
-    name: Classify complete change range
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-      pull-requests: read
-      checks: read
-    outputs:
-      site: ${{ steps.validated.outputs.site }}
-      mode: ${{ steps.label.outputs.mode || steps.validated.outputs.mode || steps.classify.outputs.mode }}
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          # Classify exact PR base/head (not the synthetic merge commit), with
-          # complete local history: no API path-count limits or shallow guess.
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          fetch-depth: 0
-      - name: Test conservative classifier
-        run: |
-          python3 tools/test_ci_changes.py
-          python3 tools/test_ci_validated_tree.py
-      - name: Classify exact event range
-        id: classify
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-        run: python3 tools/ci_changes.py --event-name "$EVENT_NAME" --event-path "$GITHUB_EVENT_PATH" --output "$GITHUB_OUTPUT"
-      # `ci:none` on a pull request: skip every heavy job for this push (to
-      # batch several pushes without queueing ~28 jobs each). The required
-      # gate then FAILS on purpose, so nothing merges untested: remove the
-      # label and push (or re-run) to validate.
-      - name: Honour the ci:none label
-        id: label
-        if: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci:none') }}
-        run: echo "mode=none" >> "$GITHUB_OUTPUT"
-      # A squash merge of an up-to-date pull request gives main the very tree
-      # the pull request's own run tested. Testing it again only holds
-      # runners, so such a push rebuilds and publishes the site and nothing
-      # else. Any doubt (no pull request, another tree, a red, missing or
-      # admin-bypassed check, an API error) leaves the classifier's answer.
-      - name: Skip what the pull request already tested
-        id: validated
-        if: ${{ github.event_name == 'push' && steps.classify.outputs.mode == 'full' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 tools/ci_validated_tree.py --output "$GITHUB_OUTPUT"
+# The last two let a push to main ask whether a pull request tested its tree.
+permissions:
+  contents: read
+  pull-requests: read
+  checks: read
 
+jobs:
   light-checks:
     # Eight former jobs of about a minute each, nearly all of it queueing.
     # Every step runs even after another has failed, so one run reports all.
-    needs: changes
-    if: needs.changes.outputs.mode == 'full'
     name: Light checks
+    if: ${{ !contains(github.event.pull_request.labels.*.name, 'ci:none') }}
     runs-on: ubuntu-24.04
     steps:
       # With submodules: aboutNotice.test.ts hashes the USGS notice at its
@@ -76,8 +35,12 @@ jobs:
       # states the licence bytes actually shipped.
       - uses: actions/checkout@v6
         with:
-          submodules: recursive
+          fetch-depth: 0
+      - name: What this change needs tested
+        id: what
+        uses: ./.github/actions/what-to-test
       - uses: actions/setup-node@v6
+        if: ${{ steps.what.outputs.mode == 'full' }}
         with:
           node-version: "22"
           cache: npm
@@ -85,28 +48,37 @@ jobs:
             spikes/brd080/package-lock.json
             web/app/package-lock.json
       - uses: actions/setup-python@v5
+        if: ${{ steps.what.outputs.mode == 'full' }}
         with:
           python-version: "3.12"
       - uses: dtolnay/rust-toolchain@stable
+        if: ${{ steps.what.outputs.mode == 'full' }}
         with:
           targets: wasm32-unknown-unknown,aarch64-linux-android
       - uses: Swatinem/rust-cache@v2
+        if: ${{ steps.what.outputs.mode == 'full' }}
         with:
           workspaces: |
             .
             spikes/brd-030-feos
       - name: Fetch SUNDIALS (not vendored; pinned by checksum)
+        if: ${{ steps.what.outputs.mode == 'full' }}
         uses: ./.github/actions/sundials-source
+      - name: Test conservative classifier
+        if: ${{ !cancelled() && steps.what.outputs.mode == 'full' }}
+        run: |
+          python3 tools/test_ci_changes.py
+          python3 tools/test_ci_validated_tree.py
       # Physical WebGPU measurements and the five-host evidence matrix are
       # release-lab gates; CI only verifies their deterministic tooling.
       - name: GPU release tools (deterministic)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.what.outputs.mode == 'full' }}
         run: bash tools/test-gpu-release-tools.sh
       - name: Theme contrast tokens (WCAG AA pairs)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.what.outputs.mode == 'full' }}
         run: node tools/test-theme-contrast.mjs
       - name: BRD-080 viewer decision spike
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.what.outputs.mode == 'full' }}
         working-directory: spikes/brd080
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
@@ -116,24 +88,24 @@ jobs:
       # Every vitest file under web/app, not a hand-kept list of them: a new
       # .test.ts is in the gate the moment it is committed.
       - name: Every vitest file in the app runs
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.what.outputs.mode == 'full' }}
         working-directory: web/app
         run: |
           npm ci
           npx vitest run --reporter=dot
       - name: Core, data and scene physics compile to wasm32
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.what.outputs.mode == 'full' }}
         run: >-
           cargo check -p kerotakis-core -p kerotakis-data
           -p kerotakis-scene-physics --target wasm32-unknown-unknown
       # `cargo test --workspace` already runs this crate's field-by-field diff.
       - name: Generated registry source document is checked in exactly
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.what.outputs.mode == 'full' }}
         run: |
           cargo run -p kerotakis-registry-export -- "$RUNNER_TEMP/registry-source-v1.json"
           cmp data/registry/registry-source-v1.json "$RUNNER_TEMP/registry-source-v1.json"
       - name: feos adapter (wasm and Android)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.what.outputs.mode == 'full' }}
         run: |
           for target in wasm32-unknown-unknown aarch64-linux-android; do
             cargo check --manifest-path spikes/brd-030-feos/Cargo.toml --locked --lib --target "$target"
@@ -142,15 +114,15 @@ jobs:
       # job must not, or a script that forgets its encoding passes here and
       # breaks for whoever runs it on Windows without that variable.
       - name: Which interpreter is this, exactly
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.what.outputs.mode == 'full' }}
         shell: bash
         run: python3 -VV
       - name: The Python half of the shell payload
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.what.outputs.mode == 'full' }}
         shell: bash
         run: bash tools/build-shell-payload.sh --without-codex
       - name: The payload is not empty, and the accents survived
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.what.outputs.mode == 'full' }}
         shell: bash
         run: |
           # Every script above exits 0 over an empty input, so an exit code is
@@ -169,7 +141,7 @@ jobs:
           print("accented prose survived the round trip")
           EOF
       - name: Every workflow that reaches a tomllib tool names its Python
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.what.outputs.mode == 'full' }}
         shell: bash
         # The Linux half of v0.1.0 died because release.yml ran this on a
         # runner whose python3 was 3.10. Pinning it fixed that one workflow;
@@ -178,7 +150,7 @@ jobs:
         # `tauri build`, and build-web.sh through no payload script at all.
         run: python3 tools/payload-toolchain-lint.py --check --verbose
       - name: npm cannot run a shell script on Windows
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.what.outputs.mode == 'full' }}
         shell: bash
         run: |
           # `"payload": "../../tools/build-shell-payload.sh"` works on every
@@ -210,7 +182,7 @@ jobs:
           print("every npm script naming a .sh runs it through bash")
           EOF
       - name: Nothing that ships may pass --without-codex
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.what.outputs.mode == 'full' }}
         shell: bash
         run: |
           # The flag above skips a step. A skipped step that reports success is
@@ -231,46 +203,42 @@ jobs:
     # `if` skips; the preflight runs inside it, because a second job for the
     # verdict waited for a second runner, up to an hour when they are scarce.
     name: Full preflight gate
-    needs: changes
-    # Not `always()`: that ignores a cancelled run, whose jobs then hold the
-    # queue and the newer run waiting for it.
-    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     env:
       # Nothing built here ships, so it need not be linked as if it did.
       CARGO_PROFILE_RELEASE_LTO: "off"
       CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
     steps:
-      - name: Require the classifier's answer
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: What this change needs tested
+        id: what
+        uses: ./.github/actions/what-to-test
+      - name: Require an answer
         env:
-          CHANGES_RESULT: ${{ needs.changes.result }}
-          CHANGE_MODE: ${{ needs.changes.outputs.mode }}
+          CHANGE_MODE: ${{ steps.what.outputs.mode }}
         run: |
-          test "$CHANGES_RESULT" = success
           case "$CHANGE_MODE" in
             docs) echo "Reviewed documentation only; full preflight explicitly skipped." ;;
             none) echo "::error::ci:none label set: heavy CI skipped, so this revision is NOT validated. Remove the label and push or re-run."; exit 1 ;;
             full) echo "Full preflight follows." ;;
             *) echo "Classifier failed, was cancelled, or returned an unknown result."; exit 1 ;;
           esac
-      - uses: actions/checkout@v6
-        if: ${{ needs.changes.outputs.mode == 'full' }}
-        with:
-          submodules: recursive
       - uses: dtolnay/rust-toolchain@stable
-        if: ${{ needs.changes.outputs.mode == 'full' }}
+        if: ${{ steps.what.outputs.mode == 'full' }}
         with:
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
-        if: ${{ needs.changes.outputs.mode == 'full' }}
+        if: ${{ steps.what.outputs.mode == 'full' }}
       - name: Fetch SUNDIALS (not vendored; pinned by checksum)
-        if: ${{ needs.changes.outputs.mode == 'full' }}
+        if: ${{ steps.what.outputs.mode == 'full' }}
         uses: ./.github/actions/sundials-source
       - name: Install cargo-deny
-        if: ${{ needs.changes.outputs.mode == 'full' }}
+        if: ${{ steps.what.outputs.mode == 'full' }}
         run: cargo install cargo-deny --locked
       - name: librsvg and Pillow, so the icon check actually runs
-        if: ${{ needs.changes.outputs.mode == 'full' }}
+        if: ${{ steps.what.outputs.mode == 'full' }}
         # Both, because the gate needs both and had been silent about
         # each of them: installing librsvg let it run for the first time
         # and it got as far as `No module named 'PIL'`.
@@ -286,7 +254,7 @@ jobs:
           }
           python3 -m pip install --quiet --upgrade Pillow
       - name: Run tools/preflight.sh
-        if: ${{ needs.changes.outputs.mode == 'full' }}
+        if: ${{ steps.what.outputs.mode == 'full' }}
         # --no-clippy: the `Test (native)` matrix above already runs the
         # identical clippy command on ubuntu and macOS, so this would be
         # a third full workspace lint for no extra coverage.
@@ -294,11 +262,8 @@ jobs:
         run: bash tools/preflight.sh --no-clippy --no-tests
 
   test:
-    needs: changes
-    # Not `always()`, which outlives a cancelled run; a failed classifier still
-    # runs everything.
-    if: ${{ !cancelled() }}
     name: Test (native)
+    if: ${{ !contains(github.event.pull_request.labels.*.name, 'ci:none') }}
     runs-on: ${{ matrix.os == 'ubuntu-latest' && 'ubuntu-24.04' || matrix.os }}
     strategy:
       # The same reason `--no-fail-fast` is passed to cargo below: a macOS-only
@@ -312,21 +277,23 @@ jobs:
       CARGO_PROFILE_DEV_OPT_LEVEL: "1"
     steps:
       - uses: actions/checkout@v6
-        if: ${{ needs.changes.result != 'success' || (needs.changes.outputs.mode != 'docs' && needs.changes.outputs.mode != 'none') }}
         with:
-          submodules: recursive
+          fetch-depth: 0
+      - name: What this change needs tested
+        id: what
+        uses: ./.github/actions/what-to-test
       - uses: dtolnay/rust-toolchain@stable
-        if: ${{ needs.changes.result != 'success' || (needs.changes.outputs.mode != 'docs' && needs.changes.outputs.mode != 'none') }}
+        if: ${{ steps.what.outputs.mode == 'full' }}
       - uses: Swatinem/rust-cache@v2
-        if: ${{ needs.changes.result != 'success' || (needs.changes.outputs.mode != 'docs' && needs.changes.outputs.mode != 'none') }}
+        if: ${{ steps.what.outputs.mode == 'full' }}
       - name: Fetch SUNDIALS (not vendored; pinned by checksum)
-        if: ${{ needs.changes.result != 'success' || (needs.changes.outputs.mode != 'docs' && needs.changes.outputs.mode != 'none') }}
+        if: ${{ steps.what.outputs.mode == 'full' }}
         uses: ./.github/actions/sundials-source
       - name: Format
-        if: ${{ needs.changes.result != 'success' || (needs.changes.outputs.mode != 'docs' && needs.changes.outputs.mode != 'none') }}
+        if: ${{ steps.what.outputs.mode == 'full' }}
         run: cargo fmt --check
       - name: Clippy
-        if: ${{ needs.changes.result != 'success' || (needs.changes.outputs.mode != 'docs' && needs.changes.outputs.mode != 'none') }}
+        if: ${{ steps.what.outputs.mode == 'full' }}
         run: cargo clippy --workspace --all-targets -- -D warnings
       # `--no-fail-fast` because cargo's fail-fast is per test BINARY, not
       # per workspace: without it the first crate whose suite fails ends
@@ -336,15 +303,15 @@ jobs:
       # rebuild. It cannot turn a red run green — it only makes a red one
       # say everything it knows in one go.
       - name: Test
-        if: ${{ needs.changes.result != 'success' || (needs.changes.outputs.mode != 'docs' && needs.changes.outputs.mode != 'none') }}
+        if: ${{ steps.what.outputs.mode == 'full' }}
         run: cargo test --workspace --no-fail-fast
       - name: Aqueous continuation cache-only adapter
-        if: ${{ needs.changes.result != 'success' || (needs.changes.outputs.mode != 'docs' && needs.changes.outputs.mode != 'none') }}
+        if: ${{ steps.what.outputs.mode == 'full' }}
         # Native builds do not dispatch through SolveHook. Exercise the
         # browser's no-engine adapter configuration as a separate test binary.
         run: cargo test -p kerotakis-phreeqc --no-default-features --test aqueous_continuation_cache_only --test acid_permanganate_cache_only
       - name: Codex — every claim must still compute
-        if: ${{ needs.changes.result != 'success' || (needs.changes.outputs.mode != 'docs' && needs.changes.outputs.mode != 'none') }}
+        if: ${{ steps.what.outputs.mode == 'full' }}
         run: cargo run -p kerotakis-cli -- codex lint
       # The curiosity baseline records the route every prompt actually takes.
       # It existed as a manual tool and drifted on four rows unnoticed,
@@ -353,13 +320,13 @@ jobs:
       # step above it, and a drift is a scientific claim someone has to
       # explain rather than a number someone regenerates.
       - name: Curiosity coverage — the recorded route is still the route
-        if: ${{ needs.changes.result != 'success' || (needs.changes.outputs.mode != 'docs' && needs.changes.outputs.mode != 'none') }}
+        if: ${{ steps.what.outputs.mode == 'full' }}
         run: cargo run -p kerotakis-cli -- coverage curiosity --check
       # A snapshot test that fails prints a diff, but the whole regenerated
       # file is what someone actually needs to judge whether the new value is
       # right. The suites already write it beside the golden; keep it.
       - name: Preserve regenerated snapshots for review
-        if: ${{ always() && (needs.changes.result != 'success' || (needs.changes.outputs.mode != 'docs' && needs.changes.outputs.mode != 'none')) }}
+        if: ${{ always() && steps.what.outputs.mode == 'full' }}
         uses: actions/upload-artifact@v6
         with:
           name: snapshot-differences-${{ runner.os }}-${{ github.sha }}
@@ -370,33 +337,27 @@ jobs:
       # macOS runners are the scarcest, so what else needs one runs here
       # instead of queueing for four more.
       - uses: actions/setup-node@v6
-        if: ${{ !cancelled() && matrix.os == 'macos-latest' && (needs.changes.result != 'success' || (needs.changes.outputs.mode != 'docs' && needs.changes.outputs.mode != 'none')) }}
+        if: ${{ !cancelled() && matrix.os == 'macos-latest' && steps.what.outputs.mode == 'full' }}
         with:
           node-version: "22"
       # `kerotakis-app` is its own workspace root, so `cargo check --workspace`
       # never touches it. #729 broke five call sites there and only an App
       # Store build noticed. `cargo check`: this is about the call sites.
       - name: The native host still compiles
-        if: ${{ !cancelled() && matrix.os == 'macos-latest' && (needs.changes.result != 'success' || (needs.changes.outputs.mode != 'docs' && needs.changes.outputs.mode != 'none')) }}
+        if: ${{ !cancelled() && matrix.os == 'macos-latest' && steps.what.outputs.mode == 'full' }}
         run: |
           npm --prefix web/app ci --no-audit --no-fund
           bash tools/build-shell-payload.sh
           cd web/app/src-tauri && cargo check --all-targets
       - name: feos adapter (macOS and iOS)
-        if: ${{ !cancelled() && matrix.os == 'macos-latest' && (needs.changes.result != 'success' || (needs.changes.outputs.mode != 'docs' && needs.changes.outputs.mode != 'none')) }}
+        if: ${{ !cancelled() && matrix.os == 'macos-latest' && steps.what.outputs.mode == 'full' }}
         run: |
           rustup target add aarch64-apple-ios
           for target in aarch64-apple-darwin aarch64-apple-ios; do
             cargo check --manifest-path spikes/brd-030-feos/Cargo.toml --locked --lib --target "$target"
           done
 
-      - name: Reviewed documentation needs no native build
-        if: needs.changes.result == 'success' && needs.changes.outputs.mode == 'docs'
-        run: echo "Reviewed documentation only; native matrix context retained without building."
-
   engine-msvc:
-    needs: changes
-    if: needs.changes.outputs.mode == 'full'
     # IPhreeqc's C++ had never been compiled by MSVC anywhere in this repo. The
     # Windows release build was the only thing that tried, and it had been
     # failing earlier — at the shell payload — for long enough that nothing
@@ -412,21 +373,29 @@ jobs:
     #
     # The Windows shell payload and the Windows feos adapter share the runner.
     name: Windows (MSVC engine, payload, feos)
+    if: ${{ !contains(github.event.pull_request.labels.*.name, 'ci:none') }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v6
         with:
-          submodules: recursive
+          fetch-depth: 0
+      # Before the question, which is asked in Python.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: What this change needs tested
+        id: what
+        uses: ./.github/actions/what-to-test
       - uses: dtolnay/rust-toolchain@stable
+        if: ${{ steps.what.outputs.mode == 'full' }}
       - uses: Swatinem/rust-cache@v2
+        if: ${{ steps.what.outputs.mode == 'full' }}
         with:
           workspaces: |
             .
             spikes/brd-030-feos
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
       - name: cargo test --no-run -p kerotakis-phreeqc
+        if: ${{ steps.what.outputs.mode == 'full' }}
         # `--no-run` and not `check`, because **check does not link**. This job
         # started life as `cargo check --all-targets`, which compiled all of
         # IPhreeqc happily and could never have caught the failure that came
@@ -445,7 +414,7 @@ jobs:
         # and pass.
         run: cargo test --no-run -p kerotakis-phreeqc
       - name: feos adapter (x86_64-pc-windows-msvc)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.what.outputs.mode == 'full' }}
         run: >-
           cargo check --manifest-path spikes/brd-030-feos/Cargo.toml
           --locked --lib --target x86_64-pc-windows-msvc
@@ -455,15 +424,15 @@ jobs:
       # job must not, or a script that forgets its encoding passes here and
       # breaks for whoever runs it on Windows without that variable.
       - name: Which interpreter is this, exactly
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.what.outputs.mode == 'full' }}
         shell: bash
         run: python3 -VV
       - name: The Python half of the shell payload
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.what.outputs.mode == 'full' }}
         shell: bash
         run: bash tools/build-shell-payload.sh --without-codex
       - name: The payload is not empty, and the accents survived
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.what.outputs.mode == 'full' }}
         shell: bash
         run: |
           # Every script above exits 0 over an empty input, so an exit code is
@@ -482,7 +451,7 @@ jobs:
           print("accented prose survived the round trip")
           EOF
       - name: Every workflow that reaches a tomllib tool names its Python
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.what.outputs.mode == 'full' }}
         shell: bash
         # The Linux half of v0.1.0 died because release.yml ran this on a
         # runner whose python3 was 3.10. Pinning it fixed that one workflow;
@@ -491,7 +460,7 @@ jobs:
         # `tauri build`, and build-web.sh through no payload script at all.
         run: python3 tools/payload-toolchain-lint.py --check --verbose
       - name: npm cannot run a shell script on Windows
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.what.outputs.mode == 'full' }}
         shell: bash
         run: |
           # `"payload": "../../tools/build-shell-payload.sh"` works on every
@@ -523,7 +492,7 @@ jobs:
           print("every npm script naming a .sh runs it through bash")
           EOF
       - name: Nothing that ships may pass --without-codex
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.what.outputs.mode == 'full' }}
         shell: bash
         run: |
           # The flag above skips a step. A skipped step that reports success is
@@ -540,71 +509,91 @@ jobs:
           echo "no shipping build passes --without-codex"
 
   wasm-lab:
-    needs: changes
-    if: needs.changes.outputs.mode == 'full'
     name: The bench in WebAssembly
+    if: ${{ !contains(github.event.pull_request.labels.*.name, 'ci:none') }}
     runs-on: ubuntu-24.04
     env:
       IPHREEQC_BASIC_MODE: my-basic
     steps:
       - uses: actions/checkout@v6
         with:
-          submodules: recursive
+          fetch-depth: 0
+      - name: What this change needs tested
+        id: what
+        uses: ./.github/actions/what-to-test
       - uses: dtolnay/rust-toolchain@stable
+        if: ${{ steps.what.outputs.mode == 'full' }}
         with:
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
+        if: ${{ steps.what.outputs.mode == 'full' }}
       - uses: actions/setup-node@v6
+        if: ${{ steps.what.outputs.mode == 'full' }}
         with:
           node-version: "22"
       # Workspace native checks unify the engine feature and can hide errors
       # in the browser's cache-only configuration. Keep this invocation separate.
       - name: Lint the cache-only browser host
+        if: ${{ steps.what.outputs.mode == 'full' }}
         run: cargo clippy -p kerotakis-wasm --all-targets -- -D warnings
       - name: Test the cache-only browser host
+        if: ${{ steps.what.outputs.mode == 'full' }}
         run: cargo test -p kerotakis-wasm --lib
       - name: Install wasm-bindgen
+        if: ${{ steps.what.outputs.mode == 'full' }}
         run: cargo install wasm-bindgen-cli --version 0.2.127
       - name: Build the wasm lab
+        if: ${{ steps.what.outputs.mode == 'full' }}
         run: |
           cargo build -p kerotakis-wasm --target wasm32-unknown-unknown --release
           wasm-bindgen --target nodejs --out-dir "$RUNNER_TEMP/kero-wasm" \
             target/wasm32-unknown-unknown/release/kerotakis_wasm.wasm
       - name: Pre-warm the lessons
+        if: ${{ steps.what.outputs.mode == 'full' }}
         run: cargo run -p kerotakis-cli -- prewarm lessons/*.lab -o "$RUNNER_TEMP/lessons.postcard"
       - name: Run the bench in a wasm runtime
+        if: ${{ steps.what.outputs.mode == 'full' }}
         run: node tools/test-wasm-lab.mjs "$RUNNER_TEMP/kero-wasm" "$RUNNER_TEMP/lessons.postcard"
       - name: Protocol conformance against the wasm host
+        if: ${{ steps.what.outputs.mode == 'full' }}
         run: node tools/test-protocol-conformance.mjs "$RUNNER_TEMP/kero-wasm" "$RUNNER_TEMP/lessons.postcard"
       # The engine half and the bridge use the bench just built.
       - uses: mymindstorm/setup-emsdk@v14
+        if: ${{ steps.what.outputs.mode == 'full' }}
       - name: Build IPhreeqc to wasm
+        if: ${{ steps.what.outputs.mode == 'full' }}
         run: ./tools/build-iphreeqc-wasm.sh "$RUNNER_TEMP/iphreeqc-wasm"
       - name: AgCl end-to-end in wasm
+        if: ${{ steps.what.outputs.mode == 'full' }}
         run: node tools/test-iphreeqc-wasm.mjs "$RUNNER_TEMP/iphreeqc-wasm" vendor/iphreeqc/database/wateq4f.dat
       # The desktop build's answer to the identical question, so the web can
       # be checked against it rather than merely checked for plausibility.
       - name: Record the desktop answer
+        if: ${{ steps.what.outputs.mode == 'full' }}
         run: |
           printf 'add v1 water 137mL\nadd v1 NaCl 0.037mol\n' > "$RUNNER_TEMP/bridge.lab"
           cargo run -p kerotakis-cli -- run "$RUNNER_TEMP/bridge.lab" --json \
             | python3 tools/extract-solution.py > "$RUNNER_TEMP/expected.json"
           cat "$RUNNER_TEMP/expected.json"
       - name: Solve in the browser and compare
+        if: ${{ steps.what.outputs.mode == 'full' }}
         run: |
           node tools/test-wasm-bridge.mjs "$RUNNER_TEMP/kero-wasm" \
             "$RUNNER_TEMP/iphreeqc-wasm" "$RUNNER_TEMP/expected.json"
       - name: The browser tells a script as the desktop does
+        if: ${{ steps.what.outputs.mode == 'full' }}
         run: |
           cargo build -p kerotakis-cli
           node tools/test-browser-parity.mjs "$RUNNER_TEMP/kero-wasm" \
             "$RUNNER_TEMP/iphreeqc-wasm" target/debug/kero
 
   demo:
-    needs: changes
-    if: needs.changes.outputs.mode == 'full' || needs.changes.outputs.site == 'true'
     name: The demo page, in a real browser
+    if: ${{ !contains(github.event.pull_request.labels.*.name, 'ci:none') }}
     runs-on: ubuntu-24.04
+    outputs:
+      mode: ${{ steps.what.outputs.mode }}
+      site: ${{ steps.what.outputs.site }}
     env:
       # Publish the same reviewed live interpreter as the required bridge
       # gates and Vercel; the builder's standalone default disables BASIC.
@@ -612,27 +601,39 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          submodules: recursive
+          fetch-depth: 0
+      - name: What this change needs tested
+        id: what
+        uses: ./.github/actions/what-to-test
       - uses: dtolnay/rust-toolchain@stable
+        if: ${{ steps.what.outputs.mode == 'full' || steps.what.outputs.site == 'true' }}
         with:
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
+        if: ${{ steps.what.outputs.mode == 'full' || steps.what.outputs.site == 'true' }}
       - uses: mymindstorm/setup-emsdk@v14
+        if: ${{ steps.what.outputs.mode == 'full' || steps.what.outputs.site == 'true' }}
       - uses: actions/setup-node@v6
+        if: ${{ steps.what.outputs.mode == 'full' || steps.what.outputs.site == 'true' }}
         with:
           node-version: "22"
       - name: Install wasm-bindgen
+        if: ${{ steps.what.outputs.mode == 'full' || steps.what.outputs.site == 'true' }}
         run: cargo install wasm-bindgen-cli --version 0.2.127
       - name: Build the site
+        if: ${{ steps.what.outputs.mode == 'full' || steps.what.outputs.site == 'true' }}
         run: ./tools/build-web.sh "$RUNNER_TEMP/site"
       - name: The packaged Pages engine executes the reviewed BASIC profile
+        if: ${{ steps.what.outputs.mode == 'full' || steps.what.outputs.site == 'true' }}
         run: node tools/test-iphreeqc-wasm.mjs "$RUNNER_TEMP/site" vendor/iphreeqc/database/wateq4f.dat
       # Node cannot catch what only a browser does. The first browser run of
       # this page failed on Chrome refusing TextDecoder over a resizable
       # ArrayBuffer, which Node does not reproduce at all.
       - name: Run the page headlessly
+        if: ${{ steps.what.outputs.mode == 'full' || steps.what.outputs.site == 'true' }}
         run: node tools/test-web-demo.mjs "$RUNNER_TEMP/site"
       - name: Five lesson scenes match their semantic DOM goldens
+        if: ${{ steps.what.outputs.mode == 'full' || steps.what.outputs.site == 'true' }}
         run: node tools/test-gui003-dom.mjs "$RUNNER_TEMP/site"
       # The 2026-08 gap days proved a type gate nothing runs will drift:
       # main accumulated 32 svelte-check errors invisibly because no npm
@@ -640,6 +641,7 @@ jobs:
       # required check, and after the site build so the generated exports
       # the components import all exist.
       - name: Types hold (svelte-check)
+        if: ${{ steps.what.outputs.mode == 'full' || steps.what.outputs.site == 'true' }}
         working-directory: web/app
         run: npm run check
       # Served from a SUBPATH, because that is how Pages serves it and a
@@ -647,26 +649,31 @@ jobs:
       # facts only a browser knows: the worker's scope, where start_url
       # actually resolves, and whether /app/ boots with the network cut.
       - name: The bench is an installable, offline-first PWA
+        if: ${{ steps.what.outputs.mode == 'full' || steps.what.outputs.site == 'true' }}
         run: node tools/test-pwa.mjs "$RUNNER_TEMP/site"
       # A coverage count cannot see this. Both t() and tEngine() fall back
       # to English per string, by design, so a key the component asks for
       # under a name nobody translated renders English while every lint
       # reports 100%. Only a browser knows which names it actually asks for.
       - name: The German build renders German
+        if: ${{ steps.what.outputs.mode == 'full' || steps.what.outputs.site == 'true' }}
         run: node tools/test-i18n-render.mjs "$RUNNER_TEMP/site"
       - name: The responsive bench meets UX invariants
+        if: ${{ steps.what.outputs.mode == 'full' || steps.what.outputs.site == 'true' }}
         run: node tools/test-ux-quality.mjs "$RUNNER_TEMP/site"
       - name: Fluid animation keeps accepted fill bounds and scene colours
+        if: ${{ steps.what.outputs.mode == 'full' || steps.what.outputs.site == 'true' }}
         run: node tools/test-fluid-rendering.mjs "$RUNNER_TEMP/site"
       - name: Package the site
+        if: ${{ steps.what.outputs.mode == 'full' || steps.what.outputs.site == 'true' }}
         uses: actions/upload-pages-artifact@v5
         with:
           path: ${{ runner.temp }}/site
 
   publish:
     name: Publish the demo
-    needs: [changes, demo]
-    if: github.ref == 'refs/heads/main' && (needs.changes.outputs.mode == 'full' || needs.changes.outputs.site == 'true')
+    needs: demo
+    if: github.ref == 'refs/heads/main' && (needs.demo.outputs.mode == 'full' || needs.demo.outputs.site == 'true')
     runs-on: ubuntu-24.04
     # One Pages deployment at a time, queued not cancelled — two racing
     # deployers is exactly the 400 "in progress deployment" failure.
