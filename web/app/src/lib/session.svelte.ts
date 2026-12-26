@@ -13,6 +13,7 @@
  * command log exactly, so the session never snapshots chemistry itself.
  */
 
+import { migrateSavedLog, resumeLesson, SnapshotHistory, type SavedLesson } from "./sessionHistory";
 import type { EngineHost, ParticleCensus, Scene, SceneVessel, ScriptResult, SuggestReply } from "./host/EngineHost";
 import { EngineError } from "./host/EngineHost";
 import { KINDS, solidBed } from "./glassware";
@@ -230,14 +231,6 @@ export interface StorageLike {
 }
 
 const SAVE_KEY = "kero.session.v1";
-type SavedLesson = {
-  name: string;
-  source: string;
-  cursor: number;
-  baseline: number;
-  secured: string[];
-  evidence: string[];
-};
 /** Learner progress: ids of codex entries whose run checked out. Kept
  * apart from the bench save — clearing the bench must not unlearn. */
 const DONE_KEY = "kero.codex.done.v1";
@@ -306,6 +299,7 @@ export class Session {
   canSolve = $state(false);
   /** Engine identity from hello (GUI-001): "0.0.1 @ abc1234" or null. */
   engineIdentity = $state<string | null>(null);
+  packVersions = $state<string[]>([]);
   /** Codex entries this learner has run to a green check (GUI-053). */
   completedExperiments = $state<ReadonlySet<string>>(new Set());
   /** Guided missions completed through their final engine-backed command. */
@@ -597,8 +591,7 @@ export class Session {
    * therefore NEVER outlive the prefix it was taken after — truncation
    * and clear drop the affected entries. Not reactive, not persisted.
    */
-  private snapshots = new Map<number, string>();
-  private static readonly SNAPSHOT_CAP = 40;
+  private snapshots = new SnapshotHistory();
 
   async readComparisonSnapshot(): Promise<string | null> {
     try {
@@ -611,11 +604,6 @@ export class Session {
   private async takeSnapshot(position: number): Promise<void> {
     try {
       this.snapshots.set(position, await this.host.snapshot());
-      // Evict oldest-inserted beyond the cap; replay covers the rest.
-      while (this.snapshots.size > Session.SNAPSHOT_CAP) {
-        const oldest = this.snapshots.keys().next().value as number;
-        this.snapshots.delete(oldest);
-      }
     } catch {
       // An engine without snapshots simply keeps the replay path.
     }
@@ -909,6 +897,9 @@ export class Session {
       this.stopWatchingLocale = i18n.onChange((code) => void this.applyEngineLocale(code));
       this.canSolve = hello.can_solve ?? false;
       this.precipitationEngine = hello.git_rev ?? null;
+      // A built-in pack can have a manifest version without a separate hash.
+      this.packVersions = (hello.packs ?? []).map(({ pack_id, version, content_hash }) =>
+        [pack_id, version, content_hash].filter(Boolean).join(" · "));
       if (hello.engine_version) {
         this.engineIdentity = hello.git_rev
           ? `${hello.engine_version} @ ${hello.git_rev}`
@@ -990,29 +981,6 @@ export class Session {
     }
   }
 
-  /** Preflight the entire history, including commands beyond the current cursor.
-   * Recipe names and revisions belong to the engine, never a client alias table. */
-  private async migrateSavedLog(log: unknown[]): Promise<string[]> {
-    if (log.length === 0) return [];
-    const parseLegacy = this.host.parseLegacy;
-    if (typeof parseLegacy !== "function") {
-      throw new Error(t("the engine cannot safely migrate saved commands"));
-    }
-    const canonical: string[] = [];
-    for (const line of log) {
-      if (typeof line !== "string" || !line.trim() || /[\r\n\0]/.test(line)) {
-        throw new Error(t("the saved history contains an invalid command"));
-      }
-      const parsed = await parseLegacy.call(this.host, line);
-      if (!parsed || parsed.ok !== true || typeof parsed.canonical !== "string"
-        || !parsed.canonical.trim() || /[\r\n\0]/.test(parsed.canonical)) {
-        throw new Error(parsed?.error || t("the engine could not migrate a saved command"));
-      }
-      canonical.push(parsed.canonical);
-    }
-    return canonical;
-  }
-
   /** Rebuild the bench from the autosaved log — a reloaded tab comes back
    * exactly where it was, by replay, never by trusting a cached scene. */
   private async restore(): Promise<void> {
@@ -1039,7 +1007,7 @@ export class Session {
       if (saved.log.length === 0 && notes.length === 0 && !saved.lesson) return;
       let migratedLog: string[];
       try {
-        migratedLog = await this.migrateSavedLog(saved.log);
+        migratedLog = await migrateSavedLog(this.host, saved.log);
       } catch (error) {
         // A historical command refusal is not a corrupt JSON save. Keep its
         // original bytes and prevent later automatic saves from replacing it.
@@ -1131,24 +1099,14 @@ export class Session {
   }
 
   private restoreLesson(saved: SavedLesson | undefined): boolean {
-    if (!saved || typeof saved.name !== "string" || !saved.name || typeof saved.source !== "string"
-      || !Number.isInteger(saved.cursor) || saved.cursor < 0
-      || !Number.isInteger(saved.baseline) || saved.baseline < 0 || saved.baseline > this.commandLog.length) return false;
-    const lesson = parseLesson(saved.name, saved.source);
-    if (lesson.steps[saved.cursor]?.kind !== "command") return false;
-    const contract = outcomeMissionContract(saved.name);
-    const criteria = new Set(contract?.routes.flatMap((route) => route.criteria.map(({ id }) => id)));
-    const secured = Array.isArray(saved.secured)
-      ? [...new Set(saved.secured.filter((id) => criteria.has(id)))]
-      : [];
-    if (contract && outcomeComplete(contract, secured)) return false;
-    this.lesson = { lesson, source: saved.source, cursor: saved.cursor, kit: [] };
+    const restored = resumeLesson(saved, this.commandLog.length);
+    if (!restored) return false;
+    const { lesson, contract, secured, source, cursor, baseline, evidence } = restored;
+    this.lesson = { lesson, source, cursor, kit: [] };
     this.missionOutcome = contract ? { contract, secured } : null;
-    this.lessonBaseline = saved.baseline;
+    this.lessonBaseline = baseline;
     this.lessonFeedStart = this.feed.length;
-    this.restoredLessonEvidence = Array.isArray(saved.evidence)
-      ? saved.evidence.filter((entry) => typeof entry === "string").slice(-6)
-      : [];
+    this.restoredLessonEvidence = evidence;
     return true;
   }
 
@@ -1571,9 +1529,7 @@ export class Session {
       // A command issued mid-history truncates the undone future first.
       if (this.position < this.commandLog.length) {
         this.commandLog = this.commandLog.slice(0, this.position);
-        for (const k of [...this.snapshots.keys()]) {
-          if (k > this.position) this.snapshots.delete(k);
-        }
+        this.snapshots.truncate(this.position);
         for (const k of Object.keys(this.precipitationHistory).map(Number)) {
           if (k > this.position) delete this.precipitationHistory[k];
         }

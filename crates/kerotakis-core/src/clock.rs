@@ -502,6 +502,25 @@ impl Clock for CuratedKineticsClock {
                     reason,
                 ));
             }
+            // The proton activity alone cannot establish that the anion
+            // and exposed zinc area match the weight-loss experiment.
+            if observable
+                && reaction.id == "zinc-acid-dissolution"
+                && vessel.contents.iter().any(|p| {
+                    p.phase == crate::species::Phase::Aqueous
+                        && matches!(p.species.0.as_str(), "SO4-2" | "HSO4-" | "H2SO4")
+                        && p.moles.0 >= crate::OBSERVABLE_MOLES
+                })
+            {
+                events.push(Event::not_modeled(
+                    vessel.id,
+                    crate::ops::NotModelledCause::ModelBoundary,
+                    Phrase::bare(
+                        "not-modeled.zinc-sulfate-rate",
+                        "The hydrogen yield is an estimate. The zinc rate comes from coupons in 1 M hydrochloric acid. Sulfate is present here and the exposed zinc area is modelled.",
+                    ),
+                ));
+            }
             if let Some((h, floor)) =
                 crate::kinetics::pathway_owner_below_measured_acid(reaction.id, vessel)
                     .filter(|_| observable)

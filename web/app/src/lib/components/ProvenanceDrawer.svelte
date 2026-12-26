@@ -25,7 +25,11 @@
     onclose: () => void;
   } = $props();
 
-  const detailed = $derived(showFullDetails || register !== "lv1");
+  let expanded = $state(false);
+  const detailed = $derived(showFullDetails || register !== "lv1" || expanded);
+  const contributions = $derived([...new Set(report.routes
+    .filter((route) => route.outcome === "answered" && route.eventCount > 0)
+    .map((route) => route.kind))]);
 
   /**
    * `NotModelledCause`, as words. The kebab id is what a reader groups by
@@ -208,6 +212,12 @@
         </section>
       {/if}
 
+      {#if contributions.length}
+        <p class="basis">{t("Basis of the result")} · {contributions.map((kind) => t(kind)).join(" + ")}</p>
+      {/if}
+      {#if register === "lv1" && !showFullDetails && report.routes.length}
+        <button type="button" aria-expanded={expanded} onclick={() => expanded = !expanded}>{t("the solver chain")}</button>
+      {/if}
       {#if detailed}
         <section aria-labelledby="provenance-chain">
           <h3 id="provenance-chain">

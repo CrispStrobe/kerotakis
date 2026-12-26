@@ -121,6 +121,10 @@ COMPOSERS = [
     ROOT / "crates/kerotakis-core/src/states.rs",
     ROOT / "crates/kerotakis-core/src/volatility.rs",
     ROOT / "crates/kerotakis-phreeqc/src/aqueous.rs",
+    ROOT / "crates/kerotakis-phreeqc/src/aqueous/pass.rs",
+    ROOT / "crates/kerotakis-phreeqc/src/aqueous/setup.rs",
+    ROOT / "crates/kerotakis-phreeqc/src/aqueous/readback.rs",
+    ROOT / "crates/kerotakis-phreeqc/src/aqueous/rebuild.rs",
     ROOT / "crates/kerotakis-phreeqc/src/aqueous/closure.rs",
     ROOT / "crates/kerotakis-phreeqc/src/aqueous/crystal.rs",
     ROOT / "crates/kerotakis-phreeqc/src/aqueous/input.rs",
@@ -442,7 +446,8 @@ def load_catalogue(path: pathlib.Path) -> dict[str, str]:
 
 
 def main() -> int:
-    src = RENDER.read_text(encoding="utf-8")
+    src = "\n".join(path.read_text(encoding="utf-8")
+                    for path in [*sorted(RENDER.with_suffix("").glob("*.rs")), RENDER])
     # Stop at the test module. Its fixtures and expected strings are prose
     # by every measure this script applies — "Some of the magnesium in v1
     # is used up." — but nobody reads them on a screen, and counting them
@@ -659,6 +664,7 @@ def main() -> int:
     # in ONE crate. This is the workspace-wide half, and it is the half
     # that was missing.
     listed = {p.resolve() for p in COMPOSERS + [RENDER, SCRIPT, BENCH]}
+    listed.update(p.resolve() for p in RENDER.with_suffix("").glob("*.rs"))
     listed.add((ROOT / "crates/kerotakis-core/src/phrase.rs").resolve())
     undeclared = []
     for path in sorted(ROOT.glob("crates/*/src/**/*.rs")):

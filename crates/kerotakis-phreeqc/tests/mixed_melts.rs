@@ -177,11 +177,14 @@ const MEASURED: [Together; 8] = [
 fn mixtures_begin_to_melt_where_they_were_measured_to_or_are_known_gaps() {
     PhreeqcEquilibrator::new().expect("engine");
     let mut wrong = Vec::new();
-    for Together {
-        grams,
-        melts,
-        holds,
-    } in &MEASURED
+    for (
+        i,
+        Together {
+            grams,
+            melts,
+            holds,
+        },
+    ) in MEASURED.iter().enumerate()
     {
         let mixture = grams.map(|(key, grams)| {
             let molar = species::lookup_key(key).expect("on the shelf").molar_mass;
@@ -189,7 +192,13 @@ fn mixtures_begin_to_melt_where_they_were_measured_to_or_are_known_gaps() {
         });
         let found = liquid_at(&mixture, 0.02);
         let near = (found - melts).abs() <= NEAR_K;
-        println!("{grams:?}: {found:.1}, measured {melts}");
+        println!(
+            "MELT {}",
+            serde_json::json!({
+                "mixture": grams, "measured": melts, "found": found,
+                "development": i < 3, "near": near,
+            })
+        );
         if near != *holds {
             let what = if near {
                 "a known gap that holds now"
@@ -706,7 +715,7 @@ const SATURATED: &[Saturated] = &[
 impl Saturated {
     /// How far the logarithm of the solid's product lies from where it is for
     /// that salt alone, for each mixture: none if the model were right.
-    fn misses(&self) -> Vec<f64> {
+    fn misses(&self) -> (Vec<f64>, Vec<f64>) {
         let product = |&(first, second): &(f64, f64)| {
             let molar = |i: usize| self.cations[i].2 + self.cations[i].1 * self.anion.1;
             let moles = [first / molar(0), second / molar(1)];
@@ -722,13 +731,29 @@ impl Saturated {
             let (active, of_water) = ln_activities(&ions, water).expect("salts it knows");
             let its = self.cations[self.solid].0;
             let place = ions.iter().position(|(ion, _)| *ion == its).expect("there");
-            active[place] + charge(self.solid) * active[0] + self.waters * of_water
+            let z = charge(self.solid);
+            let base = active[place] + z * active[0] + self.waters * of_water;
+            // Sensitivity study only. Add the long-range term at fixed
+            // short-range coefficients. See docs/scientific-dashboard.md.
+            let particles = water + anion + moles.iter().sum::<f64>();
+            let ionic = (anion + moles[0] * charge(0).powi(2) + moles[1] * charge(1).powi(2))
+                / (2.0 * particles);
+            let root = ionic.sqrt();
+            let rho = 14.9;
+            let ax = 0.3915 / 0.018015_f64.sqrt();
+            let common = 2.0 * ax * ionic * root / (1.0 + rho * root);
+            let charged = ax * (root / (1.0 + rho * root) + 2.0 / rho * (rho * root).ln_1p());
+            let correction = (1.0 + z + self.waters) * common - (z * z + z) * charged;
+            (base, base + correction)
         };
         let alone = product(&self.percent[0]);
         self.percent[1..]
             .iter()
-            .map(|both| product(both) - alone)
-            .collect()
+            .map(|both| {
+                let (base, trial) = product(both);
+                (base - alone.0, trial - alone.1)
+            })
+            .unzip()
     }
 }
 
@@ -746,13 +771,16 @@ fn salts_hold_each_other_in_solution_as_measured() {
     };
     let mut all = Vec::new();
     for system in SATURATED {
-        let misses = system.misses();
+        let (misses, trial) = system.misses();
         let [one, other] = system.cations.map(|cation| cation.0);
         let lies = system.cations[system.solid].0;
         let (anion, celsius) = (system.anion.0, system.celsius);
+        let id = format!("{one} {other} {anion} {celsius} {lies}");
         println!(
-            "{one} {other} {anion} {celsius} °C, {lies} lies: {:.2}",
-            far(&misses)
+            "SALT {}",
+            serde_json::json!({
+                "id": id, "errors": misses, "trial": trial,
+            })
         );
         all.extend(misses);
     }

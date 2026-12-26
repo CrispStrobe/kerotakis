@@ -48,7 +48,9 @@ schema is normative; summary:
   lesson/example/curiosity prompt that already covers it, or `null`),
   `script`, `binary` (version + SHA), `run_log`, `exit`.
 - `verdicts[]` — `expectation`, `verdict`, `evidence` (short quote of engine output).
-- `gaps[]` — `class`, `detail`, `gap_list_id`.
+- `gaps[]` — `expectation`, `class`, `detail`, `gap_list_id`.
+
+Outlines may omit run data. Once a record has verdicts, include the script, binary identity, run log and exit status. Use unique expectation IDs within each record. Link each discrepancy to its own expectation, even when several share one gap-list entry.
 
 ### Support grading
 
@@ -77,7 +79,7 @@ reports the two together:
 
 - `predicted` — the core observation follows from a general model on sourced
   data, **and** at least one held-out variant of it passes. `kero.heldout`
-  lists the ids from [`tests/heldout/cases.toml`](../tests/heldout/README.md).
+  lists IDs from [the held-out suite](../tests/heldout/README.md). Bare IDs refer to `cases.toml`. Prefix other IDs with `independent:` or `foundations:`. Only `holds` cases qualify. The validator checks eligibility. The grader still verifies the actual result on the recorded binary and relevance to this observation.
 - `editorial` — a declared rule or an unsourced estimate decides the core
   observation, within its stated domain.
 - `scripted` — it matches only because a name, label or amount from this

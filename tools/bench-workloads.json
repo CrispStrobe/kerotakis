@@ -1,0 +1,5 @@
+{
+  "session": { "setup": "add v1 water 100mL", "repeat": "add v1 water 0.1mL", "count": 100 },
+  "mixture": { "setup": "add v1 water 100mL\nadd v1 NaCl 0.1g\nadd v1 KCl 0.1g\nadd v1 NaNO3 0.1g\nadd v1 KNO3 0.1g\nadd v1 CaCl2 0.1g\nadd v1 MgCl2 0.1g", "repeat": "add v1 water 0.1mL", "count": 20 },
+  "eight_vessels": { "setup": "new\nnew\nnew\nnew\nnew\nnew\nnew\nadd v1 water 10mL\nadd v2 water 10mL\nadd v3 water 10mL\nadd v4 water 10mL\nadd v5 water 10mL\nadd v6 water 10mL\nadd v7 water 10mL\nadd v8 water 10mL", "repeat": "wait 1s", "count": 10 }
+}

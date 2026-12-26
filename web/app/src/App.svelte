@@ -1256,6 +1256,8 @@
     return notebookMarkdown(session.feed, {
       date: new Date().toISOString().slice(0, 10),
       register: session.register,
+      engine: session.engineIdentity,
+      packs: session.packVersions,
       labWork,
     });
   }
@@ -2199,6 +2201,10 @@
         />
         {/key}
       {/snippet}
+      <div class="print-versions">
+        {#if session.engineIdentity}<p>{t("engine {identity}", { identity: session.engineIdentity })}</p>{/if}
+        {#if session.packVersions.length}<p>{t("Model pack versions")} · {session.packVersions.join(" / ")}</p>{/if}
+      </div>
       <LabReportPrint work={labWork} />
       <JournalSections storage={appStorage} bind:collapsed={journalSectionsCollapsed} resultOpen={resultBodyOpen}
         details={session.inspector || readingsScene ? detailsSection : undefined}
@@ -2560,7 +2566,9 @@
   .work-area[data-guide="right"] { flex-direction: row; }
   .work-area[data-guide="bottom"] > main,
   .work-area[data-guide="right"] > main { order: -1; }
+  .print-versions { display: none; }
   @media print {
+    .print-versions { display: block; overflow-wrap: anywhere; font-size: 9pt; }
     .work-area { display: block; }
   }
   main {

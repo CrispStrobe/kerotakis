@@ -127,9 +127,10 @@
             class="dot"
             class:overlay={distinguishSeries}
             class:alternate={distinguishSeries && i === 1}
+            class:third={distinguishSeries && i === 2}
             cx={sx(px)}
             cy={sy(py)}
-            r={distinguishSeries && i === 1 ? 4 : 2.2}
+            r={distinguishSeries && i === 2 ? 6 : distinguishSeries && i === 1 ? 4 : 2.2}
             style={`animation-delay:${Math.min(pointIndex * 90, 1800)}ms`}
           />
         {/each}
@@ -145,7 +146,7 @@
   {#if distinguishSeries}
     <ul class="legend">
       {#each spec.series as series, i (series.name)}
-        <li><span class:alternate={i === 1} class:marker={series.kind === "scatter"} aria-hidden="true"></span>{engineText(series.name)}</li>
+        <li><span class:alternate={i === 1} class:third={i === 2} class:marker={series.kind === "scatter"} aria-hidden="true"></span>{engineText(series.name)}</li>
       {/each}
     </ul>
   {/if}
@@ -258,6 +259,8 @@
     animation: dot-pop 0.25s ease-out forwards;
   }
   .dot.overlay { animation: none; opacity: 1; }
+  .dot.third { fill: none; stroke: var(--cool); stroke-width: 1.5; stroke-dasharray: 4 2; }
+  .legend span.marker.third { width: .9em; height: .9em; border: 2px dashed var(--cool); background: transparent; }
   .dot.alternate { fill: none; stroke: var(--ink); stroke-width: 1.5; }
   @keyframes dot-pop {
     from {

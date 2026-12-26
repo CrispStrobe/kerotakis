@@ -1520,3 +1520,27 @@ fn hydrogen_that_has_left_is_not_missing_from_the_heat() {
         "{events:?}"
     );
 }
+
+#[test]
+fn zinc_in_sulfate_discloses_the_rate_extrapolation_only_on_reaction() {
+    let notice = |events: &[Event]| {
+        events.iter().any(|e| {
+            matches!(e,
+        Event::NotYetModeled { reason: Some(r), cause: ops::NotModelledCause::ModelBoundary, .. }
+        if r.key == "not-modeled.zinc-sulfate-rate")
+        })
+    };
+    let mut stack = stack();
+    let mut bench = Bench::new();
+    add(&mut bench, &mut stack, "water", 5.55);
+    add(&mut bench, &mut stack, "H2SO4", 0.01);
+    assert!(!notice(&wait(&mut bench, &mut stack, 60.0)));
+    assert!(!notice(&add(&mut bench, &mut stack, "Zn", 0.05)));
+    let waited = wait(&mut bench, &mut stack, 600.0);
+    assert!(notice(&waited), "{waited:?}");
+    assert!(waited.iter().any(|event| matches!(event,
+        Event::GasProduced { species, reaction, moles, .. }
+        if species.0 == "H2" && reaction == "zinc-acid-dissolution" && moles.0 > 0.0)));
+    let (_, _, chloride) = metal_in_dilute_hcl("Zn", 0.05, 600.0);
+    assert!(!notice(&chloride));
+}

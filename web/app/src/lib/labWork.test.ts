@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_BENCH_LAYOUT } from "./benchLayout";
-import { emptyLabWork, readLabWork, reportMarkdown, savedStudyComparison, studyChart, studyCsv, type LabWork } from "./labWork";
+import { emptyLabWork, readLabWork, reportMarkdown, studyOverlay, savedStudyComparison, studyChart, studyCsv, type LabWork } from "./labWork";
 import { exportPortableLab, readPortableLab } from "./portableLab";
 import type { Session } from "./session.svelte";
 
@@ -53,4 +53,15 @@ describe("portable lab evidence", () => {
     work.studies[0]!.source = [];
     expect(() => readLabWork(work)).toThrow("Invalid report or saved study.");
   });
+});
+
+it("overlays three distinct, compatible samples without inventing endpoints", () => {
+  const first = workSample().studies[0]!;
+  const studies = [first, { ...first, id: "two" }, { ...first, id: "three" }];
+  const labels = ["A", "B", "C"];
+  expect(studyOverlay(studies, labels)?.series).toEqual(labels.map(name =>
+    ({ name, kind: "scatter", points: [[0.5, 8]] })));
+  expect(studyOverlay(studies, ["A", "B", "A"])).toBeNull();
+  expect(studyOverlay([first, studies[1]!, first], labels)).toBeNull();
+  expect(studyOverlay([first, studies[1]!, { ...studies[2]!, variable: "molarity" }], labels)).toBeNull();
 });

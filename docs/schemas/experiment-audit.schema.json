@@ -71,12 +71,12 @@
       "properties": {
         "expectation": { "type": "string", "pattern": "^X[0-9]+$" },
         "verdict": { "enum": ["MATCH", "ENGINE_DISCREPANCY", "SCRIPT_DISCREPANCY", "NOT_APPLICABLE", "UNSUPPORTED"] },
-        "evidence": { "type": "string" },
+        "evidence": { "type": "string", "minLength": 1 },
         "binary": { "type": "string" }
       }
     },
     "gap": {
-      "type": "object", "required": ["class", "detail"], "additionalProperties": false,
+      "type": "object", "required": ["class", "detail", "expectation"], "additionalProperties": false,
       "properties": {
         "class": { "enum": ["missing-species", "missing-device", "missing-reaction", "wrong-observation", "wrong-quantity", "crash", "syntax"] },
         "detail": { "type": "string", "minLength": 1 },

@@ -39,6 +39,7 @@ mod prepared;
 mod separation;
 mod spill;
 mod titrate;
+mod transaction;
 mod transfer;
 
 use crate::gas_boundary::vent_headspace;
@@ -500,61 +501,9 @@ impl Bench {
         for vessel in &mut self.vessels {
             vessel.aqueous_heat = crate::vessel::AqueousHeatOwnership::WholeStep;
         }
-        // Protect physical state and stock while keeping the append-only
-        // journal cheap to restore. Solver-private state is outside this scope.
-        let checkpoint = (
-            self.vessels.clone(),
-            self.spills.clone(),
-            self.broken_vessels.clone(),
-            self.stock.clone(),
-            self.log.len(),
-        );
-        let result =
-            self.step_with_inner(op.clone(), solver, screen)
-                .and_then(|(events, disposition)| {
-                    if disposition == ApplyDisposition::Unchanged
-                        || events
-                            .iter()
-                            .any(|event| matches!(event, Event::SafetyVeto { .. }))
-                    {
-                        self.vessels = checkpoint.0.clone();
-                        self.spills = checkpoint.1.clone();
-                        self.broken_vessels = checkpoint.2.clone();
-                        self.stock = checkpoint.3.clone();
-                        self.log.truncate(checkpoint.4);
-                        let vetoed = events
-                            .iter()
-                            .any(|event| matches!(event, Event::SafetyVeto { .. }));
-                        let events: Vec<_> = events
-                            .into_iter()
-                            .filter(|event| !vetoed || matches!(event, Event::SafetyVeto { .. }))
-                            .collect();
-                        self.log.push(LogEntry {
-                            step: self.log.len(),
-                            operator: op,
-                            events: events.clone(),
-                        });
-                        return Ok(events);
-                    }
-                    self.validate_numeric_state()?;
-                    // What crossed the open boundary this step is what the
-                    // eye sees bubbling and what a splint at the mouth meets.
-                    let advanced = self
-                        .vessels
-                        .iter()
-                        .zip(checkpoint.0.iter())
-                        .map(|(now, before)| now.elapsed_seconds - before.elapsed_seconds)
-                        .fold(0.0f64, f64::max);
-                    crate::gas_boundary::record(&mut self.vessels, &events, advanced);
-                    Ok(events)
-                });
-        if result.is_err() {
-            self.vessels = checkpoint.0;
-            self.spills = checkpoint.1;
-            self.broken_vessels = checkpoint.2;
-            self.stock = checkpoint.3;
-            self.log.truncate(checkpoint.4);
-        }
+        let checkpoint = transaction::Checkpoint::capture(self);
+        let result = self.step_with_inner(op.clone(), solver, screen, &checkpoint.vessels);
+        let result = checkpoint.finish(self, op, result);
         for vessel in &mut self.vessels {
             vessel.aqueous_heat = crate::vessel::AqueousHeatOwnership::WholeStep;
         }
@@ -588,12 +537,31 @@ impl Bench {
         op: Operator,
         solver: &mut dyn Equilibrator,
         screen: &dyn SafetyScreen,
+        original: &[Vessel],
     ) -> Result<(Vec<Event>, ApplyDisposition), BenchError> {
         if let Operator::Titrate { .. } = &op {
             return self
                 .titrate_loop(op, solver, screen)
                 .map(|events| (events, ApplyDisposition::Reequilibrate));
         }
+        // A wait advances every clock, but is not a direct dose or contact.
+        // Keep the distinction for observers that only see direct operators.
+        let direct = op_touches(&op);
+        let before = |id| original.iter().find(|v| v.id == id);
+        let all;
+        let (touched, local_before): (&[VesselId], Vec<_>) = if matches!(op, Operator::Wait { .. })
+        {
+            all = original.iter().map(|v| v.id).collect::<Vec<_>>();
+            (&all, original.iter().map(|v| (v.id, v)).collect())
+        } else {
+            (
+                &direct,
+                direct
+                    .iter()
+                    .filter_map(|&id| before(id).map(|v| (id, v)))
+                    .collect(),
+            )
+        };
         let dose_before = if matches!(
             &op,
             Operator::Add { .. }
@@ -601,26 +569,13 @@ impl Bench {
                 | Operator::AddMaterial { .. }
                 | Operator::Dilute { .. }
         ) {
-            op_touches(&op)
-                .into_iter()
-                .filter_map(|id| self.vessel(id).ok().map(|vessel| (id, vessel.clone())))
-                .collect::<Vec<_>>()
+            local_before.as_slice()
         } else {
-            Vec::new()
+            &[]
         };
         let temperature_before = match &op {
             Operator::Ignite { vessel } => self.vessel(*vessel)?.temperature,
             _ => Kelvin::STANDARD,
-        };
-        // Pre-operator snapshots for bounded local/apparatus observations.
-        // `wait` touches the whole bench; other operators touch their own
-        // named vessels.
-        let local_before: Vec<(VesselId, Vessel)> = match &op {
-            Operator::Wait { .. } => self.vessels.iter().map(|v| (v.id, v.clone())).collect(),
-            _ => op_touches(&op)
-                .into_iter()
-                .filter_map(|id| self.vessel(id).ok().map(|v| (id, v.clone())))
-                .collect(),
         };
         // Snapshot source vessels before apply for MIX routing.
         let mix_sources = match &op {
@@ -631,14 +586,15 @@ impl Bench {
                 fraction_a,
                 fraction_b,
             } => {
-                let snap_a = self.vessel(*a)?.clone();
-                let snap_b = self.vessel(*b)?.clone();
+                let snap_a = before(*a).ok_or(BenchError::NoSuchVessel(*a))?;
+                let snap_b = before(*b).ok_or(BenchError::NoSuchVessel(*b))?;
                 Some((*into, snap_a, *fraction_a, snap_b, *fraction_b))
             }
             _ => None,
         };
-        let curdling_before = op_touches(&op)
-            .into_iter()
+        let curdling_before = direct
+            .iter()
+            .copied()
             .filter_map(|id| {
                 self.vessel(id).ok().map(|vessel| {
                     (
@@ -650,8 +606,9 @@ impl Bench {
                 })
             })
             .collect::<Vec<_>>();
-        let gel_before = op_touches(&op)
-            .into_iter()
+        let gel_before = direct
+            .iter()
+            .copied()
             .filter_map(|id| {
                 self.vessel(id).ok().map(|vessel| {
                     (
@@ -685,38 +642,17 @@ impl Bench {
         // vessel" — EXP-39's self-indicating endpoint reads it and
         // nothing else — so this asks the same question the titration
         // already asks, rather than inventing a second notion of visible.
-        let seen_before = match &op {
-            // A `wait` advances the whole bench, so every vessel is a
-            // vessel this step may have changed the look of — the same
-            // widening `touched` makes below, made here because the
-            // "before" has to be read before `apply` runs.
-            Operator::Wait { .. } => self.vessels.iter().map(|v| v.id).collect::<Vec<_>>(),
-            _ => op_touches(&op),
-        }
-        .into_iter()
-        .filter_map(|id| {
-            self.vessel(id)
-                .ok()
-                .map(|vessel| (id, liquid_colour_word_of(vessel)))
-        })
-        .collect::<Vec<_>>();
-        let named_before = seen_before
+        let seen_before = local_before
             .iter()
-            .filter_map(|(id, _)| {
-                let word = crate::appearance::seen_liquid_word(self.vessel(*id).ok()?)?;
-                Some((*id, word))
-            })
+            .map(|&(id, vessel)| (id, liquid_colour_word_of(vessel)))
             .collect::<Vec<_>>();
-        // For the hazards that only the solved liquid can show.
-        let unsettled = match &op {
-            Operator::Wait { .. } => self.vessels.clone(),
-            _ => op_touches(&op)
-                .into_iter()
-                .filter_map(|id| self.vessel(id).ok().cloned())
-                .collect::<Vec<_>>(),
-        };
-        let swelling_before = op_touches(&op)
-            .into_iter()
+        let named_before = local_before
+            .iter()
+            .filter_map(|&(id, v)| crate::appearance::seen_liquid_word(v).map(|word| (id, word)))
+            .collect::<Vec<_>>();
+        let swelling_before = direct
+            .iter()
+            .copied()
             .filter_map(|id| {
                 self.vessel(id).ok().map(|v| {
                     (
@@ -728,8 +664,9 @@ impl Bench {
                 })
             })
             .collect::<Vec<_>>();
-        let glow_before = op_touches(&op)
-            .into_iter()
+        let glow_before = direct
+            .iter()
+            .copied()
             .filter_map(|id| {
                 self.vessel(id).ok().map(|v| {
                     (
@@ -793,7 +730,7 @@ impl Bench {
                 crate::iron_ferrocyanide::settle(vessel, &mut mixed_in);
             }
         }
-        let mut events = self.apply(&op, solver, screen, &mut disposition)?;
+        let mut events = self.apply(&op, &direct, solver, screen, &mut disposition)?;
         if !mixed_in.is_empty() {
             mixed_in.append(&mut events);
             events = mixed_in;
@@ -822,11 +759,7 @@ impl Bench {
             _ => None,
         };
         if let Some(phase) = ambient_phase {
-            let ids: Vec<VesselId> = match &op {
-                Operator::Wait { .. } => self.vessels.iter().map(|v| v.id).collect(),
-                _ => op_touches(&op),
-            };
-            for id in ids {
+            for &id in touched {
                 let mut local = Vec::new();
                 if let Ok(vessel) = self.vessel_mut(id) {
                     crate::electrochem::ambient_step(vessel, phase, &mut local);
@@ -841,12 +774,6 @@ impl Bench {
                 events.extend(solver.time_boundaries(vessel));
             }
         }
-        // Waiting advances the whole bench, so every vessel is re-settled.
-        let touched: Vec<VesselId> = match &op {
-            Operator::Wait { .. } => self.vessels.iter().map(|v| v.id).collect(),
-            _ => op_touches(&op),
-        };
-
         // Classical alkaline discharge of Prussian blue before the aqueous
         // solve (paper spot tests and the iron-cyanide sequence).
         for id in touched.iter().copied() {
@@ -896,7 +823,7 @@ impl Bench {
             vessel.zero_time_dose = zero_time;
             vessel.co2_film_boundary = matches!(vessel.headspace, Headspace::Open);
             // For MIX, try native solver mixing on the target vessel.
-            if let Some((mix_into, ref snap_a, frac_a, ref snap_b, frac_b)) = mix_sources {
+            if let Some((mix_into, snap_a, frac_a, snap_b, frac_b)) = mix_sources {
                 if id == mix_into {
                     if let Some(result) = solver.mix(vessel, snap_a, frac_a, snap_b, frac_b) {
                         match result {
@@ -1078,7 +1005,7 @@ impl Bench {
             }
         }
 
-        for before in &unsettled {
+        for &(_, before) in &local_before {
             let Ok(after) = self.vessel(before.id) else {
                 continue;
             };
@@ -1143,7 +1070,7 @@ impl Bench {
             }
         }
 
-        crate::apparatus_geometry::update_luminol_acid_quench(
+        crate::apparatus_geometry::update_luminol_acid_quench_from(
             &mut self.vessels,
             &op,
             &local_before,
@@ -1631,8 +1558,13 @@ impl Bench {
             }
         }
 
-        crate::apparatus_geometry::after_step(&mut self.vessels, &op, &local_before, &mut events);
-        crate::paper::after_step(&mut self.vessels, &op, &local_before);
+        crate::apparatus_geometry::after_step_from(
+            &mut self.vessels,
+            &op,
+            &local_before,
+            &mut events,
+        );
+        crate::paper::after_step_from(&mut self.vessels, &op, &local_before);
         // Local drop plumes and poured density streaks are recorded from the
         // pre-step and final state; they are transient visual geometry only.
         if matches!(
@@ -1643,7 +1575,6 @@ impl Bench {
                 | Operator::Dilute { .. }
                 | Operator::Decant { .. }
         ) {
-            let mut touched: Vec<(VesselId, Vessel)> = Vec::new();
             for (id, pre) in &local_before {
                 let is_drop_target = match &op {
                     Operator::Decant { to, .. } => *to == *id,
@@ -1666,7 +1597,6 @@ impl Bench {
                     });
                     if let (Some(a), Some(b)) = (pre_ph, post_ph) {
                         if indicator && (b - a).abs() > 0.08 {
-                            touched.push((*id, post.clone()));
                             if let Some(v) = self.vessels.iter_mut().find(|v| v.id == *id) {
                                 crate::locality::add_drop_plume(v, b < a);
                             }
@@ -1697,7 +1627,6 @@ impl Bench {
                     }
                 }
             }
-            let _ = touched;
         }
         // Said once per vessel and only for a liquid that was there before.
         for (id, before) in named_before {
@@ -2175,6 +2104,7 @@ impl Bench {
     fn apply(
         &mut self,
         op: &Operator,
+        direct: &[VesselId],
         solver: &mut dyn Equilibrator,
         screen: &dyn SafetyScreen,
         disposition: &mut ApplyDisposition,
@@ -2184,7 +2114,7 @@ impl Bench {
             vessel.thermal_state.hot_contact = None;
         }
         if !matches!(op, Operator::Impact { .. } | Operator::RemoveVessel { .. }) {
-            if let Some(vessel) = op_touches(op).into_iter().find(|id| self.is_broken(*id)) {
+            if let Some(vessel) = direct.iter().copied().find(|id| self.is_broken(*id)) {
                 return Err(BenchError::BrokenVessel(vessel));
             }
         }

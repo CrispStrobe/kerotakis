@@ -110,11 +110,17 @@ export function savedStudyComparison(
   second: TitrationStudy,
   labels: readonly [string, string],
 ): ChartSpec | null {
-  if (first.id === second.id || first.variable !== second.variable) return null;
-  const series = [first, second].map((study, index) => ({
-    kind: "scatter" as const,
-    name: labels[index]!,
-    points: studyPoints(study),
+  return studyOverlay([first, second], labels);
+}
+
+/** Keep trials that miss the endpoint in their study tables only. */
+export function studyOverlay(studies: readonly TitrationStudy[], labels: readonly string[]): ChartSpec | null {
+  const first = studies[0];
+  if (!first || studies.length < 2 || studies.length > 3 || labels.length !== studies.length
+    || new Set(labels).size !== labels.length || new Set(studies.map(({ id }) => id)).size !== studies.length
+    || studies.some(({ variable }) => variable !== first.variable)) return null;
+  const series = studies.map((study, index) => ({
+    kind: "scatter" as const, name: labels[index]!, points: studyPoints(study),
   }));
   if (series.every(({ points }) => points.length === 0)) return null;
   return {
@@ -122,9 +128,8 @@ export function savedStudyComparison(
     x: studyAxis(first.variable),
     y: { label: t("Endpoint volume"), unit: "mL" },
     series,
-    provenance: t("Computed from the samples at timeline steps {first} and {second}.", {
-      first: first.position, second: second.position,
-    }),
+    provenance: studies.map((study, i) =>
+      labels[i] + " · " + t("Step {step}", { step: study.position })).join(" / "),
   };
 }
 

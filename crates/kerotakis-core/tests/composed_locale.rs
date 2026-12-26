@@ -84,6 +84,22 @@ const COMPOSERS: &[(&str, &str)] = &[
         include_str!("../../kerotakis-phreeqc/src/aqueous.rs"),
     ),
     (
+        "kerotakis-phreeqc/pass.rs",
+        include_str!("../../kerotakis-phreeqc/src/aqueous/pass.rs"),
+    ),
+    (
+        "kerotakis-phreeqc/setup.rs",
+        include_str!("../../kerotakis-phreeqc/src/aqueous/setup.rs"),
+    ),
+    (
+        "kerotakis-phreeqc/readback.rs",
+        include_str!("../../kerotakis-phreeqc/src/aqueous/readback.rs"),
+    ),
+    (
+        "kerotakis-phreeqc/rebuild.rs",
+        include_str!("../../kerotakis-phreeqc/src/aqueous/rebuild.rs"),
+    ),
+    (
         "kerotakis-phreeqc/closure.rs",
         include_str!("../../kerotakis-phreeqc/src/aqueous/closure.rs"),
     ),
@@ -150,6 +166,47 @@ const COMPOSERS: &[(&str, &str)] = &[
     ("honesty.rs", include_str!("../src/solve/honesty.rs")),
     ("nonaqueous.rs", include_str!("../src/nonaqueous.rs")),
     ("render.rs", include_str!("../src/render.rs")),
+    (
+        "render/supplies.rs",
+        include_str!("../src/render/supplies.rs"),
+    ),
+    (
+        "render/materials.rs",
+        include_str!("../src/render/materials.rs"),
+    ),
+    (
+        "render/temperature.rs",
+        include_str!("../src/render/temperature.rs"),
+    ),
+    (
+        "render/apparatus.rs",
+        include_str!("../src/render/apparatus.rs"),
+    ),
+    (
+        "render/observations.rs",
+        include_str!("../src/render/observations.rs"),
+    ),
+    (
+        "render/separations.rs",
+        include_str!("../src/render/separations.rs"),
+    ),
+    (
+        "render/reactions.rs",
+        include_str!("../src/render/reactions.rs"),
+    ),
+    (
+        "render/combustion.rs",
+        include_str!("../src/render/combustion.rs"),
+    ),
+    (
+        "render/solution.rs",
+        include_str!("../src/render/solution.rs"),
+    ),
+    (
+        "render/instruments.rs",
+        include_str!("../src/render/instruments.rs"),
+    ),
+    ("render/gas.rs", include_str!("../src/render/gas.rs")),
     ("halogen_redox.rs", include_str!("../src/halogen_redox.rs")),
     // I18N-11. The scene's own sentences, which reach the reader without
     // passing through `render.rs`: the web bench paints its caption and
