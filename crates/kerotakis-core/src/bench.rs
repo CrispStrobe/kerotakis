@@ -1030,23 +1030,9 @@ impl Bench {
                             to: vessel.temperature,
                         });
                     }
-                    // What is dissolved settles in the water that is left.
-                    if solver.applies(vessel) {
-                        vessel.step_start = Some(crate::vessel::StepStart::capture(vessel));
-                        vessel.zero_time_dose = true;
-                        match solver.equilibrate(vessel) {
-                            Ok(mut more) => events.append(&mut more),
-                            Err(e) => events.push(Event::SolverFailed {
-                                reason: e.owned_reason().cloned().map(Box::new),
-                                vessel: id,
-                                solver: solver.name().to_string(),
-                                detail: e.to_string(),
-                            }),
-                        }
-                        vessel.zero_time_dose = false;
-                        vessel.step_start = None;
-                        vessel.refresh_pressure();
-                    }
+                    // No second solve: it would be a second round of
+                    // chemistry. The next step settles what is dissolved
+                    // in the water that is left, a few millionths of it.
                 }
             }
             // Water that was held liquid by the pressure flashes the moment
