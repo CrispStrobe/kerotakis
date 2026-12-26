@@ -365,6 +365,13 @@ fn the_oxalate_titration_conserves_every_element() {
             _ => None,
         })
         .sum();
+    let vapour: f64 = events
+        .iter()
+        .filter_map(|e| match e {
+            Event::VapourCarried { moles, .. } => Some(moles.0),
+            _ => None,
+        })
+        .sum();
     // Adding 0.001 mol MnO4- brings 0.001 Mn and 0.004 O in with it;
     // 10 CO2 per 2 MnO4- leave, carrying 0.005 C and 0.010 O.
     let after: Vec<f64> = ["H", "C", "O", "Mn"]
@@ -373,7 +380,7 @@ fn the_oxalate_titration_conserves_every_element() {
         .collect();
     assert!((escaped - 0.005).abs() < 1e-9, "CO2 evolved: {escaped}");
     assert!(
-        (after[0] - before[0]).abs() < 1e-9,
+        (after[0] - (before[0] - 2.0 * vapour)).abs() < 1e-9,
         "H: {before:?} {after:?}"
     );
     assert!(
@@ -381,7 +388,7 @@ fn the_oxalate_titration_conserves_every_element() {
         "C: {before:?} {after:?}"
     );
     assert!(
-        (after[2] - (before[2] + 0.004 - 2.0 * escaped)).abs() < 1e-9,
+        (after[2] - (before[2] + 0.004 - 2.0 * escaped - vapour)).abs() < 1e-9,
         "O: {before:?} {after:?}"
     );
     assert!(

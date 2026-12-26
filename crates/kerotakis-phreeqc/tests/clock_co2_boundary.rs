@@ -144,6 +144,7 @@ fn strict_ledger(vessel: &Vessel, context: &str) -> ConservedLedger {
 /// formal charge against the actual gas crossings emitted by this operation.
 fn assert_boundary_closed(before: &Vessel, after: &Vessel, events: &[Event], context: &str) {
     let mut expected = strict_ledger(before, context);
+    let water = SpeciesId::new("water");
     for event in events {
         if let Event::VesselSealed {
             vessel,
@@ -193,6 +194,7 @@ fn assert_boundary_closed(before: &Vessel, after: &Vessel, events: &[Event], con
                 species,
                 moles,
             } => (species, moles.0, -1.0, *vessel),
+            Event::VapourCarried { vessel, moles } => (&water, moles.0, -1.0, *vessel),
             _ => continue,
         };
         assert_eq!(owner, before.id, "{context}: gas event has wrong owner");
