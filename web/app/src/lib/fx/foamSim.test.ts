@@ -189,6 +189,27 @@ describe("flow through the opening", () => {
     expect(peak).toBeGreaterThan(20);
   });
 
+  it("finishes a burst on slow frames even when the wall-clock effect expires before the rim", () => {
+    const glass = bottle(12);
+    const still = { ...target(glass.areaBetween(glass.rimY, surfaceY), 930),
+      surfaceY, exitSpeed: 0, pulseArea: 0 };
+    const burst = { ...still, exitSpeed: 120, pulseArea: 930, riseSeconds: .88 };
+    const peak = (liveFrames: number) => {
+      const sim = new FoamSim(glass, 134, 3);
+      let height = 0;
+      for (let frame = 0; frame < 150; frame++) {
+        sim.setTarget(frame < liveFrames ? burst : still);
+        sim.step();
+        height = Math.max(height, glass.rimY - sim.headTop());
+      }
+      return height;
+    };
+    const full = peak(150);
+    expect(full).toBeGreaterThan(20);
+    expect(peak(10)).toBeCloseTo(full, 5);
+    expect(peak(0)).toBeLessThan(full - 12);
+  }, 30_000);
+
   it("a settled pool does not sap the next pulse's momentum", () => {
     const peak = (old: number) => {
       const glass = bottle(12);

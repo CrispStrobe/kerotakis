@@ -159,6 +159,15 @@ export class FoamSim {
       || insideArea !== this.target.insideArea || spillArea !== this.target.spillArea
     ) { this.quiet = 0; this.calm = 0; }
     const change = spillArea - this.target.spillArea;
+    // On a slow display the UI effect can expire while the front is still
+    // below the rim. Only the simulation knows how much has actually gone
+    // through. An identical inventory keeps that motion until it is spent.
+    // A restored scene starts with no feed, and any withdrawal still wins.
+    if (change === 0 && insideArea === this.target.insideArea
+      && this.feedArea > 0 && target.pulseArea === 0) {
+      target = { ...target, pulseArea: this.target.pulseArea,
+        exitSpeed: this.target.exitSpeed, riseSeconds: this.target.riseSeconds };
+    }
     if (change > 0) {
       // A settled pool supplies neither thrust nor drag to a new burst.
       // Re-rendering the same plan must never refill a spent pulse.
