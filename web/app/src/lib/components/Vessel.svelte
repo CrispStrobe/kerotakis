@@ -3617,6 +3617,7 @@
   />
   <VesselFx
     plan={fxPlan}
+    aloft={liquidPhase.aloft}
     geometry={geom}
     benchY={BENCH_Y}
     seed={vessel.id + 1}
@@ -3875,6 +3876,8 @@
      and their animations are paused because nobody can see them. */
   /* Hide the whole fallback head. Individual popping cells animate their
      own opacity, which otherwise wins over a hidden cell's base opacity. */
+  .aloft .foam-state,
+  .aloft .foam-overflow,
   .fx-foam .foam-state,
   .fx-foam .foam-overflow,
   .fx-gas :global(.gas-production),

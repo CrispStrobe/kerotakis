@@ -154,15 +154,7 @@ fn add_gas(
         .peak_volume_liters
         .max(vessel.foam.volume_liters);
 
-    // Every visible liquid layer, including the unresolved fraction of
-    // dish soap, occupies space. It stays out of the concentration ledger.
-    let liquid_l = vessel.liquid_volume().0
-        + material::homogeneous_unresolved_liquid_volume_l(vessel)
-        + material::immiscible_liquid_layers(vessel)
-            .iter()
-            .map(|layer| layer.volume_l)
-            .sum::<f64>();
-    let (height_cm, overflow_liters) = project(vessel, liquid_l);
+    let (height_cm, overflow_liters) = project(vessel, occupied_liters(vessel));
     FoamObservation {
         trapped_gas_liters: vessel.foam.trapped_gas_liters,
         volume_liters: vessel.foam.volume_liters,
@@ -172,16 +164,75 @@ fn add_gas(
     }
 }
 
-/// A bulk withdrawal takes the same share of the temporary bubble structure
-/// as of the liquid supporting it. Assume those films break in transit. Gas
-/// moles and liquid mass are already accounted for by the chemistry ledger.
-/// The peak is historical until the last of this batch has left the glass.
+// Every visible liquid layer, including the unresolved fraction of
+// dish soap, occupies space. It stays out of the concentration ledger.
+fn occupied_liters(vessel: &Vessel) -> f64 {
+    vessel.liquid_volume().0
+        + material::homogeneous_unresolved_liquid_volume_l(vessel)
+        + material::immiscible_liquid_layers(vessel)
+            .iter()
+            .map(|layer| layer.volume_l)
+            .sum::<f64>()
+}
+
+/// A bulk loss (e.g. a spill) removes a share of the temporary structure.
+/// Gas moles and liquid mass are already accounted for by the chemistry
+/// ledger. The peak is historical until the last of this batch has left.
 pub(crate) fn withdraw(vessel: &mut Vessel, fraction: f64) {
     if fraction >= 1.0 {
         vessel.foam = Default::default();
     } else if fraction > 0.0 {
         vessel.foam.trapped_gas_liters *= 1.0 - fraction;
         vessel.foam.volume_liters *= 1.0 - fraction;
+    }
+}
+
+// A wet film needs a carrier. Match the mechanical lather exclusions.
+fn supports_wet_films(vessel: &Vessel) -> bool {
+    vessel.liquid_volume().0 > 0.0
+        && vessel.soap_scum.is_none()
+        && material::immiscible_liquid_layers(vessel).is_empty()
+}
+
+/// Return surviving trapped gas in litres, never new chemical gas. Only
+/// the wet, in-glass part of the head can ride a stream. The outside
+/// froth lost during tilting collapses where it is. A partial pour pins
+/// some films to the wetted wall until they drain with the source head.
+/// Both coefficients are bounded teaching estimates. No extra clock time
+/// elapses just because the renderer animates a pour.
+pub(crate) fn pour(vessel: &mut Vessel, fraction: f64) -> f64 {
+    const WALL_RETENTION: f64 = 0.20;
+    const SURVIVAL: f64 = 0.75;
+    let volume = vessel.foam.volume_liters;
+    let gas = vessel.foam.trapped_gas_liters;
+    if fraction <= 0.0 || volume <= 0.0 || gas <= 0.0 || !supports_wet_films(vessel) {
+        withdraw(vessel, fraction);
+        return 0.0;
+    }
+    let liquid = occupied_liters(vessel);
+    let (_, outside) = project(vessel, liquid);
+    // If even the liquid in the vessel would not suffice to wet the
+    // entire foam, cap the mobile share by the available film liquid.
+    let film = volume - gas;
+    let wet = if film > liquid {
+        (volume - outside).min(volume * (liquid / film))
+    } else {
+        volume - outside
+    };
+    let pinned = WALL_RETENTION * wet * fraction * (1.0 - fraction);
+    withdraw(vessel, fraction - pinned / volume);
+    SURVIVAL * (wet * fraction - pinned) * (gas / volume)
+}
+
+/// Accept only films the final mixture can sustain. Reuse its usual gas
+/// fraction and drainage law without applying trapping efficiency twice.
+pub(crate) fn receive(vessel: &mut Vessel, trapped_l: f64) {
+    if trapped_l <= 0.0 || !supports_wet_films(vessel) {
+        return;
+    }
+    let stabilizer = declared_stabilizer(vessel).or_else(|| catalase_foam_stabilizer(vessel));
+    if let Some((_, gas_fraction, half_life, _, _)) = stabilizer {
+        add_gas(vessel, trapped_l, gas_fraction, half_life);
     }
 }
 
@@ -192,13 +243,10 @@ pub(crate) fn withdraw(vessel: &mut Vessel, fraction: f64) {
 /// approaches a small ceiling on the lesson timescale rather than claiming a
 /// universal foam-volume rate.
 pub fn agitate_air(vessel: &mut Vessel, seconds: f64) -> Option<FoamObservation> {
-    if seconds <= 0.0 || vessel.liquid_volume().0 <= 0.0 {
+    if seconds <= 0.0 || !supports_wet_films(vessel) {
         return None;
     }
     let (_, gas_fraction, half_life, saturation, amount) = declared_stabilizer(vessel)?;
-    if vessel.soap_scum.is_some() || !crate::material::immiscible_liquid_layers(vessel).is_empty() {
-        return None;
-    }
     let dose = (amount / saturation).clamp(0.0, 1.0);
     let ceiling_l = 0.012 * dose;
     let pressure_gain = (1.0 - (-seconds / 5.0).exp()).clamp(0.0, 1.0);

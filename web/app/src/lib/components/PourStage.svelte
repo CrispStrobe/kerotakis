@@ -22,6 +22,7 @@
   let body: SVGPathElement | undefined = $state();
   let gleam: SVGPathElement | undefined = $state();
   let glint: SVGPathElement | undefined = $state();
+  let film: SVGPathElement | undefined = $state();
   let origin = $state({ x: 0, y: 0, scale: 0 });
 
   onMount(() => {
@@ -95,15 +96,30 @@
       const endCap = tail && tail.y > .001 ? ` Q ${tail.x} ${tail.y - tail.half} ${left[0]}` : "";
       body?.setAttribute("d", points.length ? `M ${left.join(" L ")} ${tip}${right.join(" L ")}${endCap} Z` : "");
       gleam?.setAttribute("d", points.length ? `M ${points.map((p) => `${(p.x - p.half * .42).toFixed(2)} ${p.y.toFixed(2)}`).join(" L ")}` : "");
+      // Films ride material parcels. Use their time of release at the
+      // lip so the bubbles accelerate and thin with the local stream.
+      const bubbles = [];
+      const foam = run.before.source.head;
+      const coverage = foam ? Math.min(1, foam.volumeL / run.plan.beforeL * 3) : 0;
       const sheen = [];
       for (let i = 1; i < points.length; i++) {
         const p = points[i]!, prev = points[i - 1]!;
         const birth = ms - CARRY_MS - fallMs(p.y);
+        if (coverage > 0 && p.half > .28) {
+          const interval = 26 / Math.sqrt(coverage);
+          const phase = birth / interval;
+          if (Math.floor(phase) !== Math.floor((ms - CARRY_MS - fallMs(prev.y)) / interval)) {
+            const r = Math.min(1.7, p.half * (.48 + .2 * Math.sin(phase * 2.4)));
+            const x = p.x + .26 * p.half * Math.cos(phase * 4.1);
+            bubbles.push(`M${x - r} ${p.y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`);
+          }
+        }
         if (Math.sin(birth * .041) + .4 * Math.sin(birth * .073) > .3) {
           sheen.push(`M${prev.x + prev.half * .51} ${prev.y} L${p.x + p.half * .51} ${p.y}`);
         }
       }
       glint?.setAttribute("d", sheen.join(" "));
+      film?.setAttribute("d", bubbles.join(" "));
       raf = requestAnimationFrame(frame);
     };
 
@@ -119,6 +135,7 @@
       body?.setAttribute("d", "");
       gleam?.setAttribute("d", "");
       glint?.setAttribute("d", "");
+      film?.setAttribute("d", "");
     };
 
     measure();
@@ -146,6 +163,10 @@
     />
     <path class="gleam" bind:this={gleam} d="" />
     <path class="gleam glint" bind:this={glint} d="" />
+    {#if run.before.source.head}
+      <path class="stream-film" bind:this={film} d="" stroke="var(--glass-shine)" stroke-width=".34"
+        fill={`rgb(${run.before.source.head.colour.join(" ")})`} fill-opacity=".72" />
+    {/if}
   </g>
 </svg>
 

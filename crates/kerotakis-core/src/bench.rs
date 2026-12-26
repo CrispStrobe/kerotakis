@@ -1206,18 +1206,19 @@ impl Bench {
         let mut foam_events: Vec<(usize, Event)> = Vec::new();
         for id in touched.iter().copied() {
             let (gas, after) = gas_made_this_step(&events, id);
-            // Nothing new to trap and no time to drain is not a foam
-            // event. Without this, a vessel that had once foamed would
-            // report its unchanged foam again on every later `look`,
-            // which is noise in the log and churn in the goldens — the
-            // old call site got this for free by running only on `stir`
-            // and `wait`.
-            if gas <= 0.0 && foam_seconds <= 0.0 {
-                continue;
-            }
             let Ok(vessel) = self.vessel_mut(id) else {
                 continue;
             };
+            // A transfer can deliver intact films without making any gas.
+            // Report one final reading, even if mixing also caused a reaction.
+            // An unchanged head on a later `look` still produces no event.
+            let prior = local_before.iter().find(|(prior, _)| *prior == id);
+            let prior_gas = prior.map_or(0.0, |(_, v)| v.foam.trapped_gas_liters);
+            let received = matches!(&op, Operator::Decant { .. } | Operator::Mix { .. })
+                && vessel.foam.trapped_gas_liters > prior_gas;
+            if gas <= 0.0 && foam_seconds <= 0.0 && !received {
+                continue;
+            }
             let Some(foam) = crate::foam::advance(vessel, foam_seconds, gas) else {
                 continue;
             };
@@ -1225,10 +1226,8 @@ impl Bench {
                 let at = after.map(|index| index + 1).unwrap_or(events.len());
                 // Compare with the start of the operation. Stirring has already
                 // entrained air by the time the drainage calculation runs.
-                let subsiding = local_before
-                    .iter()
-                    .find(|(prior, _)| *prior == id)
-                    .is_some_and(|(_, prior)| prior.foam.volume_liters > foam.volume_liters);
+                let before = prior.map_or(0.0, |(_, v)| v.foam.volume_liters);
+                let subsiding = before > foam.volume_liters;
                 foam_events.push((
                     at,
                     Event::FoamChanged {

@@ -11,11 +11,11 @@ bench comparison code here before starting another branch. The baseline
 includes #1033 through #1039. The active hydrate and steam work, and the
 separate fill-to-rim command below, stay with their existing scopes.
 
-1. [ ] **GLASS-1 — Adjustable geometry.** Compare equal doses at fixed
+1. [x] **GLASS-1 — Adjustable geometry.** Compare equal doses at fixed
    capacity. Vary inside mouth diameter, neck length and shoulder shape.
    Keep the drawing, fill height, foam and outflow tied to one volume
    profile. Test extremes, volume inversion and restoring a comparison.
-2. [ ] **GLASS-2 — Wet foam in motion.** Track what remains, moves,
+2. [x] **GLASS-2 — Wet foam in motion.** Track what remains, moves,
    adheres and drains during a pour. Check repeated doses, an empty
    source, a full receiver and replay. Keep the chemical inventory intact.
 3. [ ] **GLASS-3 — Discharge.** Couple viscosity, surface tension and

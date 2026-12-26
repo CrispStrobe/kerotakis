@@ -143,6 +143,9 @@ export function drawLiquid(ctx: Ctx, geometry: Glassware, picture: LiquidPicture
     if (tilted) drawTilted(ctx, geometry, picture, look, outline);
     else drawUpright(ctx, geometry, picture, look, outline, image);
   }
+  if (picture.head && picture.head.volumeL > 0 && picture.height > 0) {
+    drawMovingHead(ctx, geometry, picture, look, outline, picture.head);
+  }
   if (picture.falling) drawFalling(ctx, picture, look);
   const colour = picture.dropColour;
   for (const drop of picture.drops) {
@@ -168,6 +171,46 @@ export function drawLiquid(ctx: Ctx, geometry: Glassware, picture: LiquidPicture
     ctx.stroke();
     ctx.restore();
   }
+}
+
+/** The two interfaces displace actual volumes in the turned solid of
+ * revolution. Keep the cells clipped at the walls and the liquid, including
+ * at angles beyond horizontal. A fixed sequence keeps them stable on replay. */
+function drawMovingHead(ctx: Ctx, g: Glassware, picture: LiquidPicture, look: LiquidLook,
+  outline: readonly Point[], head: NonNullable<LiquidPicture["head"]>): void {
+  const d = downIn(picture.tilt + picture.lag);
+  const fill = g.heightToVolume(picture.height / g.fh);
+  const bottom = liquidDepth(g, d, fill);
+  const top = liquidDepth(g, d, fill + head.volumeL / g.fullAtL);
+  const band = below(below(outline, d, top), [-d[0], -d[1]], -bottom);
+  if (band.length < 3 || bottom - top < .02) return;
+  ctx.save();
+  closed(ctx, band);
+  ctx.fillStyle = css(head.colour, .82);
+  ctx.fill();
+  ctx.clip();
+  const axis = band.map(([x, y]) => x * d[1] - y * d[0]);
+  const start = Math.min(...axis);
+  const span = Math.max(...axis) - start;
+  const count = Math.min(196, Math.ceil(span * (bottom - top) / 13));
+  ctx.strokeStyle = look.specular;
+  ctx.lineWidth = .37;
+  for (let i = 1; i <= count; i++) {
+    const s = start + span * ((i * .618034) % 1);
+    const u = (i * .414214) % 1;
+    const depth = top + u * (bottom - top);
+    const x = s * d[1] + depth * d[0], y = depth * d[1] - s * d[0];
+    const radius = .6 + ((i * .732051) % 1) * (2.1 - u);
+    ctx.beginPath();
+    ctx.ellipse(x, y, radius, radius, 0, 0, 2 * Math.PI);
+    ctx.fillStyle = fade(look.edge, .12);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(x, y, radius, radius, -picture.tilt, 3.45, 4.85);
+    ctx.stroke();
+  }
+  outlineEdge(ctx, look, outline);
+  ctx.restore();
 }
 
 function drawTilted(ctx: Ctx, geometry: Glassware, picture: LiquidPicture, look: LiquidLook, outline: readonly Point[]): void {

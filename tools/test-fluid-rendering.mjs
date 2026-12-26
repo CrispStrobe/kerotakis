@@ -264,6 +264,21 @@ try {
   assert.equal(await page.evaluate(`window.moved`), false, "reduced motion still moved the liquid or the glass");
   console.log("Fluid rendering: reduced motion shows the result and moves nothing");
 
+  await page.cdp.send("Emulation.setEmulatedMedia", { features: [] }, page.sessionId);
+  await freshBench();
+  await command("new beaker");
+  await requirePage(canvas(1), "missing receiver");
+  await command("add v1 water 100mL");
+  await command("add v1 dish_soap 10mL");
+  await command("stir v1 500rpm 2s");
+  await requirePage(`document.querySelector('[data-vessel-id="0"] .foam-state')`, "stirring did not produce a head");
+  await command("decant v1 v2 0.5");
+  await requirePage(`document.querySelector(".aloft") &&
+    document.querySelector(".pour-stage .stream-film")?.getAttribute("d")`, "wet bubbles did not travel on the stream");
+  await requirePage(`!document.querySelector(".pour-stage") &&
+    document.querySelectorAll(".foam-state").length === 2`, "the receiver or source lost the entire head");
+  console.log("Fluid rendering: stirred foam travels with the dose and remains in both glasses");
+
   const watchFirstDrain = `
     const watch = new MutationObserver(() => {
       const heads = [...document.querySelectorAll("[data-foam-overflow-l]")];

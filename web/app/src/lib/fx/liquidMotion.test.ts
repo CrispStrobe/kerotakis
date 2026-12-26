@@ -244,6 +244,25 @@ describe("the liquid runs from the engine's old state to its new one", () => {
     expect(aloft.every(([, picture]) => picture.layers[0]?.colour === BLUE)).toBe(true);
   });
 
+  it("uses only the supported head and reaches the retained film volume on return", () => {
+    const source = liquidState({
+      liquid: { volume_l: .2, srgb: [20, 40, 220], colour_word: "blue", cloudiness: 0, path_length_cm: 1 },
+      solids: [], layers: [],
+      foam: { volume_liters: .13, overflow_liters: .03, trapped_gas_liters: .11, height_cm: 5 },
+    });
+    expect(source.head?.volumeL).toBeCloseTo(.1);
+    const run = pourRunFor(transfer(source, wet(.1)), beside, [], clock)!;
+    const motion = new LiquidMotion(geometry, 1, source);
+    motion.pourOut([run]);
+    motion.setState({ ...wet(.1), head: { volumeL: .055, colour: CLEAR } }, 0, [], false);
+    const moving = play(motion).pictures.filter(([, picture]) => picture.aloft);
+    expect(moving.length).toBeGreaterThan(10);
+    for (const [ms, picture] of moving) {
+      expect(picture.head?.volumeL).toBeCloseTo(.1 - .045 * poured(run.plan, ms), 8);
+    }
+    expect(moving.at(-1)![1].head?.volumeL).toBeCloseTo(.055);
+  });
+
   it("volume is conserved between the two at every moment", () => {
     const run = pourRunFor(transfer(wet(0.2, BLUE), wet(0.1)), beside, [], clock)!;
     for (let ms = 0; ms <= run.plan.totalMs + 500; ms += 50) {

@@ -12,6 +12,8 @@ export interface LiquidState {
   cloud: Srgb;
   /** Bottom first, as the engine orders them. */
   layers: LiquidLayer[];
+  /** Foam still supported inside the glass. Runoff stays on the bench. */
+  head?: { volumeL: number; colour: Srgb };
 }
 
 const WHITE: Srgb = [255, 255, 255];
@@ -49,13 +51,16 @@ export function cloudColour(vessel: Pick<SceneVessel, "liquid" | "layers" | "sol
   return [0, 1, 2].map((k) => Math.round((moles > 0 ? (sum[k]! / moles) * share : 0) + own[k]! * (1 - share))) as unknown as Srgb;
 }
 
-export function liquidState(vessel: Pick<SceneVessel, "liquid" | "layers" | "solids"> | undefined): LiquidState {
+export function liquidState(vessel: Pick<SceneVessel, "liquid" | "layers" | "solids" | "foam"> | undefined): LiquidState {
   const liquid = vessel?.liquid;
   if (!liquid || !(liquid.volume_l > 0) || !Number.isFinite(liquid.volume_l)) return DRY;
   const layers = vessel.layers?.length
     ? vessel.layers.map((layer) => ({ species: layer.species, volumeL: layer.volume_l, srgb: layer.srgb }))
     : [{ species: "solution", volumeL: liquid.volume_l, srgb: liquid.srgb }];
-  return { volumeL: liquid.volume_l, cloudiness: liquid.cloudiness ?? 0, cloud: cloudColour(vessel), layers };
+  const foam = vessel.foam;
+  const inside = foam ? foam.volume_liters - foam.overflow_liters : 0;
+  const head = inside > 0 ? { volumeL: inside, colour: foam?.srgb ?? WHITE } : undefined;
+  return { volumeL: liquid.volume_l, cloudiness: liquid.cloudiness ?? 0, cloud: cloudColour(vessel), layers, head };
 }
 
 const apart = (a: Srgb, b: Srgb): number => Math.max(...a.map((v, i) => Math.abs(v - b[i]!)));

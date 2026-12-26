@@ -170,6 +170,7 @@ export function outlineOf(geometry: Pick<Glassware, "inner">): Point[] {
   let outline = outlines.get(geometry.inner);
   if (!outline) {
     outline = pathToPolygon(geometry.inner, 8);
+    if (outlines.size >= 64) outlines.delete(outlines.keys().next().value!);
     outlines.set(geometry.inner, outline);
   }
   return outline;
