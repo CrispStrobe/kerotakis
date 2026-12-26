@@ -347,6 +347,13 @@ impl Melt {
             }
         }
         let all: f64 = ions.iter().map(|(_, moles)| moles).sum();
+        // Where water split, one of these ions is no salt of its own but
+        // what became of another: phosphate that took up a proton goes back as
+        // its crystals form. That is the aqueous engine's.
+        let split = moles(vessel, crate::species::BASE_EQUIVALENTS, Phase::Aqueous);
+        if split.abs() > 0.1 * FOREIGN * all {
+            return None;
+        }
         // A pinch of an ion is no salt of its own.
         ions.retain(|(_, moles)| {
             let salt = *moles > 0.1 * FOREIGN * all;
