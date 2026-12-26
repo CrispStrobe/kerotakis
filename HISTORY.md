@@ -17,6 +17,14 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-26
 
+**Two metals in one melt act on each other** (`mixed_melt.rs`). A metal that water holds loosely
+takes the place of water around one that it holds tightly, by the difference of the two
+stiffnesses; no number was added. 127 measured solubilities of two salts in one water, from the
+International Critical Tables, bear it out: 1.16 off in the logarithm in place of 1.69. Zinc with
+sodium nitrate now melts where it was measured to, so five of eight mixtures hold. What it
+taught: a rule found on three pairs of nitrates was only worth taking after chlorides had been
+asked too, and "not measured" must not count as zero: aluminium nitrate fell to -10 C by that.
+
 **More hydrates give up their water** (`phase_route.rs`). A hydrate dries where its heat and
 entropy of drying balance. Without a Gibbs energy the entropy was missing, and the crystal went to
 hundreds of degrees with its water in it. The water of the fifteen hydrates with both numbers gains

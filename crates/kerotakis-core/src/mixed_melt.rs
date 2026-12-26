@@ -10,11 +10,11 @@
 //! least ([`crate::least_energy`]).
 //!
 //! In a mixture each ion brings its share of the numbers of its salts
-//! ([`Melt::brings`]); what the ions of two salts do to each other beyond that
-//! is not known, nor are double salts without a curve of their own. Of eight
-//! measured mixtures four begin to melt within 3 K of where they should.
-//! Melts of two nitrates come out 3 to 25 K too warm or too cold
-//! (`tests/mixed_melts.rs` in `kerotakis-phreeqc`).
+//! ([`Melt::brings`]), and a metal that water holds loosely takes the place of
+//! water around one that it holds tightly ([`beside_each_other`]). Double
+//! salts without a curve of their own are not known. How near this comes to
+//! measured mixtures and solubilities: `tests/mixed_melts.rs` in
+//! `kerotakis-phreeqc`.
 //!
 //! One salt alone belongs to [`crate::own_water`], brines below 0 °C to
 //! [`crate::cold_brine`], and all weaker solutions to the aqueous engine.
@@ -78,12 +78,16 @@ struct Worth {
     /// Whether the dry salt lies beside a melt as weak as the hydrate
     /// ([`crate::own_water`]).
     dry_fits: bool,
+    /// Ideal mixing where nothing says better ([`Self::measured`]).
     stiffness: f64,
+    measured: bool,
     /// A salt of three ions, such as an alum. Its solution is as stiff as its
     /// ions make it, like the melt it is weighed against, or the crystal would
     /// not be at rest in its own saturated solution. What its heat of melting
     /// says of a stiffness is then not asked; its curve decides.
     double: bool,
+    /// What the cations of such a salt do to each other in its own solution.
+    together: f64,
     /// Where the hydrate melts, K, and the heat of it, J/mol.
     melting: Option<(f64, f64)>,
     /// J for a mole that dissolves without limit.
@@ -104,6 +108,8 @@ struct Settling {
     worth: Vec<Worth>,
     /// The stiffness that a mole of each ion brings, by its place.
     brings: Vec<f64>,
+    /// What a mole of one ion beside a mole of another adds, by their places.
+    beside: Vec<Vec<f64>>,
 }
 
 fn moles(vessel: &Vessel, key: &str, phase: Phase) -> f64 {
@@ -161,6 +167,20 @@ fn ln_product(row: &Row, waters: f64, strength: f64) -> (f64, f64) {
     (thinned, held)
 }
 
+/// What two cations do to each other in a melt, by the stiffness that a mole
+/// of each brings: the Gibbs energy of a mole of the melt has this times the
+/// shares of the two in it, in RT.
+///
+/// A stiff solution is one whose salt holds on to water. In a melt the ion
+/// that water holds loosely takes the place of water around the other, so the
+/// two are worth as much to each other as their stiffnesses differ. Two salts
+/// that are alike mix as if they were one. Nothing here is fitted: how much of
+/// two chlorides or two nitrates one water holds says how good it is. No such
+/// measurement was compared for two anions; they add nothing.
+fn beside_each_other(one: f64, other: f64) -> f64 {
+    -(one - other).abs()
+}
+
 /// Moles of the dry salt that a mole of water holds.
 fn holds(row: &Row, kelvin: f64) -> f64 {
     row.grams_per_kg_at(kelvin) / 1000.0 * WATER_MOLAR_MASS_G_PER_MOL / row.dry_g_per_mol()
@@ -189,8 +209,8 @@ fn holds_when_melted(row: &Row, dry_fits: bool) -> f64 {
 ///
 /// A hydrate that melts says it twice over: from its melting point down, its
 /// curve has to fall as its heat of melting demands. Other salts say it by the
-/// vapour of their strong solutions.
-fn stiffness(row: &Row, melting: Option<(f64, f64)>, dry_fits: bool) -> f64 {
+/// vapour of their strong solutions. None where neither was measured.
+fn stiffness(row: &Row, melting: Option<(f64, f64)>, dry_fits: bool) -> Option<f64> {
     let within = |found: f64| {
         let found = if found.is_finite() { found } else { 0.0 };
         found.clamp(STIFFNESS.1, STIFFNESS.0)
@@ -204,10 +224,10 @@ fn stiffness(row: &Row, melting: Option<(f64, f64)>, dry_fits: bool) -> f64 {
             ln_product(row, waters, strong),
         );
         let falls = heat / GAS_CONSTANT * (1.0 / melts - 1.0 / colder);
-        return within((falls - (weak.0 - strong.0)) / (weak.1 - strong.1));
+        return Some(within((falls - (weak.0 - strong.0)) / (weak.1 - strong.1)));
     }
     let [(first, count), (second, _)] = &row.ions[..] else {
-        return 0.0;
+        return None;
     };
     let strength = holds(row, Kelvin::STANDARD.0);
     let charge = count * crate::electrolyte::charge_of(first);
@@ -219,9 +239,8 @@ fn stiffness(row: &Row, melting: Option<(f64, f64)>, dry_fits: bool) -> f64 {
     let e = strength * charge.abs() / WATER_MOLAR_MASS_KG_PER_MOL;
     let ions: f64 = row.ions.iter().map(|(_, count)| count).sum();
     let of_water = 1.0 / (1.0 + strength * ions);
-    crate::electrolyte::ln_water_activity(cation, anion, e).map_or(0.0, |ln_water| {
-        within((ln_water - of_water.ln()) / (1.0 - of_water).powi(2))
-    })
+    crate::electrolyte::ln_water_activity(cation, anion, e)
+        .map(|ln_water| within((ln_water - of_water.ln()) / (1.0 - of_water).powi(2)))
 }
 
 impl Worth {
@@ -241,14 +260,17 @@ impl Worth {
             Some((_, heat)) => heat_of(&row.crystal)? - heat,
             None => 0.0,
         };
+        let found = stiffness(row, melting, dry_fits);
         Some(Self {
             row,
             waters: crystal.waters,
             dried: crystal.dried,
             seeded: crystal.seeded,
             dry_fits,
-            stiffness: stiffness(row, melting, dry_fits),
+            stiffness: found.unwrap_or(0.0),
+            measured: found.is_some(),
             double: false,
+            together: 0.0,
             melting,
             dissolving,
             dissolving_strong: dissolving - diluting,
@@ -257,7 +279,10 @@ impl Worth {
 
     fn ln_product(&self, strength: f64) -> f64 {
         let (thinned, held) = ln_product(self.row, self.waters, strength);
-        thinned + self.stiffness * held
+        let count: f64 = self.row.ions.iter().map(|(_, count)| count).sum();
+        let share = strength / (1.0 + strength * count);
+        let beside = 2.0 * share - (count + self.waters) * share.powi(2);
+        thinned + self.stiffness * held + self.together * beside
     }
 
     /// The product where the crystal is at rest; infinite where there is none.
@@ -500,6 +525,45 @@ impl Melt {
         vessel
     }
 
+    /// What is known of the salt of these two ions, by their places.
+    fn salt_of(&self, i: usize, j: usize) -> Option<Worth> {
+        let (a, b) = (self.ions[i].0, self.ions[j].0);
+        let row = plain_rows().find(|row| {
+            row.ions.len() == 2 && row.ions.iter().all(|(ion, _)| ion == a || ion == b)
+        })?;
+        Worth::of(&Crystal {
+            row,
+            key: &row.crystal,
+            waters: 0.0,
+            dried: false,
+            seeded: true,
+        })
+    }
+
+    /// What a mole of one ion beside a mole of another adds, by their places.
+    /// Nothing where the stiffness of a salt is not known.
+    fn beside(&self, brings: &[f64]) -> Vec<Vec<f64>> {
+        let places = 0..self.ions.len();
+        let charge = |i: usize| crate::electrolyte::charge_of(self.ions[i].0);
+        let known = |i: usize| {
+            let mut salts = places
+                .clone()
+                .filter(|j| charge(i) > 0.0 && charge(*j) < 0.0);
+            salts.any(|j| self.salt_of(i, j).is_some_and(|salt| salt.measured))
+        };
+        let known: Vec<bool> = places.clone().map(known).collect();
+        let of_two = |i: usize, j: usize| {
+            let both = i != j && known[i] && known[j];
+            if both {
+                beside_each_other(brings[i], brings[j])
+            } else {
+                0.0
+            }
+        };
+        let of_one = |i: usize| places.clone().map(|j| of_two(i, j)).collect();
+        places.clone().map(of_one).collect()
+    }
+
     /// What each ion brings of the stiffness of the salts here.
     ///
     /// For a mole of charge of a salt that is what its two ions bring
@@ -512,20 +576,8 @@ impl Melt {
         let count = self.ions.len();
         let charge = |i: usize| crate::electrolyte::charge_of(self.ions[i].0);
         let of_two = |i: usize, j: usize| {
-            let (a, b) = (self.ions[i].0, self.ions[j].0);
-            let mut rows = plain_rows();
-            let row = rows.find(|row| {
-                row.ions.len() == 2 && row.ions.iter().all(|(ion, _)| ion == a || ion == b)
-            })?;
-            let crystal = Crystal {
-                row,
-                key: &row.crystal,
-                waters: 0.0,
-                dried: false,
-                seeded: true,
-            };
             let ions = 1.0 / charge(i).abs() + 1.0 / charge(j).abs();
-            Some(Worth::of(&crystal)?.stiffness * ions)
+            Some(self.salt_of(i, j)?.stiffness * ions)
         };
         let is_salt = |i: usize, j: usize| charge(i) * charge(j) < 0.0;
         let measured: Vec<Vec<Option<f64>>> = (0..count)
@@ -555,20 +607,34 @@ impl Melt {
         let worth: Option<Vec<Worth>> = self.crystals.iter().map(Worth::of).collect();
         let mut worth = worth?;
         let brings = self.brings();
+        let beside = self.beside(&brings);
         for (crystal, worth) in self.crystals.iter().zip(&mut worth) {
             if crystal.row.ions.len() > 2 {
                 let counts = self.per_unit(crystal);
                 let brought = counts.iter().zip(&brings).map(|(n, each)| n * each);
                 worth.stiffness = brought.sum::<f64>() / counts.iter().sum::<f64>();
                 worth.double = true;
+                worth.together = 0.5
+                    * between(&counts, &beside)
+                        .iter()
+                        .zip(&counts)
+                        .map(|(others, count)| others * count)
+                        .sum::<f64>();
             }
         }
         Some(Settling {
             worth,
             brings,
+            beside,
             melt: self,
         })
     }
+}
+
+/// What all the others do to each ion, by their amounts.
+fn between(amounts: &[f64], beside: &[Vec<f64>]) -> Vec<f64> {
+    let of_ion = |with: &Vec<f64>| with.iter().zip(amounts).map(|(each, n)| each * n).sum();
+    beside.iter().map(of_ion).collect()
 }
 
 impl Settling {
@@ -584,9 +650,17 @@ impl Settling {
         let ln = |moles: f64| (moles / all).max(1e-300).ln();
         let brought = ions.iter().zip(&self.brings);
         let held = brought.map(|(moles, each)| moles * each).sum::<f64>() / all;
-        let ln_ions = ions.iter().zip(&self.brings);
-        let ln_ions = ln_ions.map(|(moles, each)| ln(*moles) + of_water * (each - held));
-        (ln_ions.collect(), ln(water) + held * dissolved / all)
+        let shares: Vec<f64> = ions.iter().map(|moles| moles / all).collect();
+        let others = between(&shares, &self.beside);
+        let met = others
+            .iter()
+            .zip(&shares)
+            .map(|(other, share)| other * share);
+        let met = 0.5 * met.sum::<f64>();
+        let ln_ions = ions.iter().zip(&self.brings).zip(&others);
+        let ln_ions = ln_ions
+            .map(|((moles, each), other)| ln(*moles) + of_water * (each - held) + other - met);
+        (ln_ions.collect(), ln(water) + held * dissolved / all - met)
     }
 
     /// Moles of each crystal at rest at this temperature.
@@ -762,7 +836,19 @@ pub fn stiffness_by_both(crystal: &str) -> Option<(f64, f64)> {
     let dry_fits = crate::own_water::dry_salt_fits(row);
     let melting = crate::own_water::heat_of_melting(crystal)?;
     let by_the_heat = stiffness(row, Some(melting), dry_fits);
-    Some((by_the_heat, stiffness(row, None, dry_fits)))
+    Some((by_the_heat?, stiffness(row, None, dry_fits)?))
+}
+
+/// Logarithms of the activities of these ions, by their moles, and of the
+/// water they are in, as the melts here have them.
+pub fn ln_activities(ions: &[(&'static str, f64)], water: f64) -> Option<(Vec<f64>, f64)> {
+    let melt = Melt {
+        ions: ions.to_vec(),
+        water,
+        crystals: Vec::new(),
+    };
+    let moles: Vec<f64> = ions.iter().map(|(_, moles)| *moles).collect();
+    Some(melt.into_settling()?.ln_active(&moles, water))
 }
 
 /// The heat, J, and the share of liquid water in a dry mixture of these moles,

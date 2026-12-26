@@ -3301,8 +3301,8 @@ is removed, each stays out of the other's area and merges small and often.
 - **`claude/hydrates-*`:** boiling, heat capacity and heats of solutions, solubility and
   crystallising, volumes, melts and freezing. Next there, in this order:
   1. [ ] **Melts of two hydrates nearer to the measured ones**, below ("The strong melts
-        of hydrates"). Wants solubilities in three-part systems; another form of the
-        liquid was tried and does not help.
+        of hydrates"). How two metals act on each other is in (2026-12-26); five of eight
+        hold. Left: aluminium nitrate, and potassium beside calcium and zinc.
   1b. [ ] **The hydrates that still do not melt** (taken 2026-12-26), the same section: those with a measured
         heat of melting first (trisodium phosphate and ammonium alum, done 2026-12-26),
         then the ones that want a source.
@@ -3507,20 +3507,24 @@ listed for one experiment.
       - [x] A melt with a second salt (2026-12-26, `mixed_melt.rs`): 100 g of sodium
         acetate trihydrate with 4 g of table salt melt at 57 C, below the pure crystal,
         where they got to 214 C as crystals.
-      - [ ] **Where mixtures of two hydrates melt.** Of eight measured ones four begin to
-        melt within 3 K, and four are 3 to 25 K off (`tests/mixed_melts.rs`): zinc nitrate
-        with sodium or potassium nitrate, calcium with magnesium nitrate, magnesium with
-        aluminium nitrate. One number for each salt says how hard its ions hold on to the
-        water, and that drives a second nitrate out of the melt too strongly.
+      - [ ] **Where mixtures of two hydrates melt.** Of eight measured ones five begin to
+        melt within 3 K, and three are 4 to 25 K off (`tests/mixed_melts.rs`): zinc with
+        potassium nitrate (13 K too warm), calcium with magnesium nitrate (4 too warm),
+        magnesium with aluminium nitrate (25 too cold).
+        **Taken on 2026-12-26:** two metals act on each other by the difference of their
+        stiffnesses, without a number of its own. 127 solubilities of two salts in one
+        water (International Critical Tables IV) bear it out: 1.69 off before, 1.16 now.
         **Tried on 2026-12-26 and not taken:** places for water on the cations (Stokes and
         Robinson; Ally and Braunstein), alone and with a term for the free water, both
         numbers of a salt from its heat of melting and from the vapour over its saturated
         solution. It agrees with each salt by itself and with one or two of the eight
-        mixtures. So the single salts do not settle it. What is missing is how two salts
-        act on each other: measured solubilities in three-part systems (potassium nitrate
-        in zinc nitrate, magnesium with aluminium nitrate), as Seidell and the
-        International Critical Tables IV print them. Done: one number for a pair of salts
-        from such a table, not from the melting points, and six of the eight within 3 K.
+        mixtures.
+        **Left:** the vapour over strong aluminium nitrate, without which that metal takes
+        no part; potassium, which calcium nitrate dissolves much better than sodium and
+        the model does not; a table of two metals of two charges with unlike stiffness,
+        which would settle whether the difference counts for a mole of ion, as it does
+        now, or of charge. No table of zinc nitrate with an alkali nitrate was found.
+        Done: six of the eight within 3 K, with nothing set by the melting points.
       - [x] Trisodium phosphate and ammonium alum (2026-12-26), at 76 and 94 C. Left: the
         hexahydrate that trisodium phosphate leaves as it melts is not on the shelf.
       - [ ] The monohydrate of lithium chloride is not on the shelf, and its curve is used
