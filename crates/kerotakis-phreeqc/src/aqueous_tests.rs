@@ -3222,6 +3222,37 @@ mod canonical_physical_closure_tests {
         assert_eq!(serde_json::to_vec(&vessel).unwrap(), original);
     }
 
+    #[test]
+    fn of_two_models_that_name_each_other_the_valid_one_keeps_the_step() {
+        // The strength decides: past 1 mol/kgw the dilute model is out.
+        for (strength, kept) in [(1.2, "pitzer"), (0.6, "wateq4f")] {
+            let mut vessel = state();
+            let mut calls = 0;
+            let mut answered = "";
+            let (_, _, closed, _) = PhreeqcEquilibrator::solve_at_temperature_with(
+                &mut vessel,
+                |candidate, _, reentry, hint| {
+                    calls += 1;
+                    let tag = match (hint.primary_route, reentry.is_certified()) {
+                        (Some(tag), _) => tag,
+                        // The free choice is always the other one.
+                        (None, true) if answered == "wateq4f" => "pitzer",
+                        (None, _) => "wateq4f",
+                    };
+                    answered = tag;
+                    candidate.solution.as_mut().unwrap().ionic_strength = strength;
+                    let mut pass = quote(0.0);
+                    pass.db_tag = tag;
+                    Ok(pass)
+                },
+            )
+            .unwrap();
+            assert!(closed);
+            assert_eq!(answered, kept, "{strength}");
+            assert!(calls <= 6, "{calls}");
+        }
+    }
+
     fn secondary_provenance() -> kerotakis_core::vessel::SolventActivityProvenance {
         kerotakis_core::vessel::SolventActivityProvenance {
             dataset: "pitzer.dat".into(),

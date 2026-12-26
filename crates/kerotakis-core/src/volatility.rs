@@ -541,6 +541,15 @@ pub fn dissolved_key(gas: &str) -> (&str, &str) {
     }
 }
 
+/// The gas a dissolved share is of: the way back from [`dissolved_key`].
+pub fn gas_of_dissolved(key: &str) -> &str {
+    OPEN_BOUNDARY_UPTAKE
+        .iter()
+        .find(|gas| dissolved_key(gas).1 == key)
+        .copied()
+        .unwrap_or(key)
+}
+
 /// H6: send the gas a curated rate law just made in an open vessel through
 /// the open boundary.
 ///

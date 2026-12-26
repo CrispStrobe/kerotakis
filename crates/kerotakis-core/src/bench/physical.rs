@@ -450,7 +450,7 @@ impl Bench {
                         events.push(Event::HazardWarning {
                             severity: crate::solve::Severity::Caution,
                             rule: "hazardous-vapour".to_string(),
-                            hazard: format!("{} vapour is hazardous to inhale", o.species),
+                            hazard: o.vapour_hazard(),
                             real_world: "on a real bench this one is never \
                                      smelled directly — fume hood, waft \
                                      only, and some not even then"

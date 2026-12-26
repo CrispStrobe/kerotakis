@@ -83,7 +83,7 @@ both from wateq4f; NH3 link Δlog K 2.2e-4, ΔΔH 0.21 kJ/mol; H2 link identical
 ## Finite headspace coupling to aqueous acid/base (#834 siblings)
 
 Only gases posed to the native solve (`EQUILIBRIUM_GASES`, the finite-only
-`FINITE_EQUILIBRIUM_GASES` (SO2) and the NH3 coupling of #834) equilibrate with protonation in the same solve. The others are carried as inert
+`FINITE_EQUILIBRIUM_GASES` (SO2, H2S) and the NH3 coupling of #834) equilibrate with protonation in the same solve. The others are carried as inert
 headspace inventory: no Henry exchange and no acid/base suppression.
 
 | gas | coupled to aqueous acid/base in finite headspace | wateq4f | minteq.v4 | pitzer |
@@ -91,18 +91,16 @@ headspace inventory: no Henry exchange and no acid/base suppression.
 | `NH3(g)` | yes | coupled | coupled | coupled |
 | `CO2(g)` | yes | coupled | coupled | coupled |
 | `HBr(g)` | yes | coupled | coupled | coupled |
-| `H2S(g)` | no (inert inventory) | phase defined, not posed | phase defined, not posed | phase defined, not posed |
+| `H2S(g)` | yes | coupled | coupled | coupled |
 | `SO2(g)` | yes | refused (gas-phase-unavailable) | coupled | coupled |
 | `HCl(g)` | no (inert inventory) | no phase | no phase | no phase |
 | `Cl2(g)` | no (inert inventory) | no phase | no phase | no phase |
 
 Remaining gaps (not changed here; each needs reviewed data and closure controls):
 
-- `H2S(g)`: phases exist on wateq4f and minteq.v4, but posing it couples reduced
-  sulfur to pe (sulfate ⇄ sulfide) the same way unrestricted N2/O2 would nitrate room
-  air; it needs a redox-isolated S(-2) capability before being added to
-  `EQUILIBRIUM_GASES`. Pitzer has a little sulfide and this phase since 2026-12-25,
-  beside its own uncoupled `H2Sg`.
+- `H2S(g)`: coupled since 2026-12-26. Its sulfur is the component `S(-2)`, which the native
+  namespace keeps apart from sulfate, so no potential turns one into the other. Pitzer has a
+  little sulfide and this phase, beside its own uncoupled `H2Sg`.
 - `HCl(g)`, `Cl2(g)`: no vendored USGS database defines the phase. They need a
   reviewed Henry-law source (as HBr used Sander 2023) with an explicit standard-state
   conversion; `Cl2` also needs Cl(0)/hypochlorite redox ownership.

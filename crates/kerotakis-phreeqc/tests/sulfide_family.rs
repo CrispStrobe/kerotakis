@@ -1,8 +1,7 @@
 //! Sodium sulfide on the bench: reduced sulfur stays reduced beside room
 //! air, books as `HS-`, and acidification vents only the hydrogen sulfide
-//! above saturation in the zero-time add step, and (since 2026-11-20) the
-//! bounded acid/sulfide endpoint vents newly formed H2S(aq) below it in a
-//! dilute open beaker.
+//! above saturation in the zero-time add step; the rest leaves through the
+//! still surface while time passes.
 //!
 //! Written 2026-11-19 without running the engine (the authoring lane runs
 //! no compiler). The expected numbers are estimates by reading, stated
@@ -123,10 +122,6 @@ fn an_open_beaker_of_sodium_sulfide_keeps_its_sulfide() {
     for events in &steps[1..] {
         assert!(evolved(events, "hydrogen_sulfide") < 1e-9, "{events:#?}");
         assert!(noted(events, "not-modeled.sulfide-open-air"), "{events:#?}");
-        assert!(
-            !noted(events, "not-modeled.sulfide-fast-endpoint"),
-            "alkaline sulfide does not fizz: {events:#?}"
-        );
     }
 }
 
@@ -176,9 +171,8 @@ fn reduced_sulfur_survives_a_second_step_in_every_split_member() {
     // The round trip the split used to block: a neutral share booked on
     // step one must re-enter the solve on step two. Half-neutralised
     // sulfide (pH near pKa1, about 7) holds real H2S(aq) and real HS-.
-    // Sealed since 2026-11-20: in an open beaker the newly formed H2S(aq)
-    // now leaves through the acid/sulfide endpoint, and this test is about
-    // the split's round trip, not about the gas boundary.
+    // Sealed: from an open beaker the H2S(aq) leaves with time, and this test
+    // is about the split's round trip, not about the gas boundary.
     let (bench, steps) = run(&[
         "add v1 water 100mL",
         "add v1 Na2S 0.3902g",
@@ -187,7 +181,8 @@ fn reduced_sulfur_survives_a_second_step_in_every_split_member() {
         "wait 60s",
         "wait 60s",
     ]);
-    let total = reduced(&bench);
+    // A part of it is in the air space.
+    let total = reduced(&bench) + moles(&bench, "hydrogen_sulfide");
     assert!(
         (total - 0.005).abs() < 1e-6,
         "S(-2) conserved across steps: {total}\n{steps:#?}"
@@ -208,46 +203,79 @@ fn failed(events: &[Event]) -> bool {
 }
 
 #[test]
-fn acidified_dilute_sulfide_in_an_open_beaker_vents_its_hydrogen_sulfide() {
-    // 0.005 mol Na2S and 0.02 mol HCl in 100 mL: strong acid in excess, so
-    // essentially all 0.005 mol S(-2) becomes H2S(aq), 0.05 mol/kgw against
-    // a saturation near 0.1 mol/kgw. No bubbles form, so before the endpoint
-    // nothing left; the bounded endpoint now vents the newly formed neutral
-    // share (the smell of an acidified sulfide), capped by acid and sulfide.
+fn acidified_dilute_sulfide_gives_its_hydrogen_sulfide_off_with_time() {
+    // 0.005 mol Na2S and 0.02 mol HCl in 100 mL: 0.05 mol/kgw of H2S(aq), half
+    // of what water holds at 1 atm (Henry 0.10 mol/(L atm), NIST), so no bubble
+    // can form and nothing leaves in no time. It smells, and through the still
+    // surface it leaves with the time constant V/(k_L A): 1e-4 m³ over 5.75e-6
+    // m/s and the mouth of the beaker, 1.3 hours.
     let (bench, steps) = run(&[
         "add v1 water 100mL",
-        "add v1 Na2S 0.3902g",
+        "add v1 Na2S 0.005mol",
         "add v1 HCl 0.02mol",
+        "smell v1",
+        "wait 1h",
+        "wait 1h",
     ]);
-    let added: f64 = steps[1]
-        .iter()
-        .filter_map(|event| match event {
-            Event::Added { species, moles, .. } if species.0 == "Na2S" => Some(moles.0),
-            _ => None,
-        })
-        .sum();
-    assert!(!failed(&steps[2]), "{:#?}", steps[2]);
-    let vented = evolved(&steps[2], "hydrogen_sulfide");
+    assert!(steps.iter().all(|step| !failed(step)), "{steps:#?}");
+    assert_eq!(evolved(&steps[2], "hydrogen_sulfide"), 0.0);
     assert!(
-        vented > 0.9 * added && vented <= added + 1e-9,
-        "acidified sulfide vents its H2S: {vented} of {added}\n{:#?}",
-        steps[2]
-    );
-    assert!(
-        noted(&steps[2], "not-modeled.sulfide-fast-endpoint"),
+        steps[3].iter().any(|event| matches!(event,
+            Event::Smelled { notes, .. } if notes.iter().any(|(gas, _)| gas.0 == "hydrogen_sulfide"))),
         "{:#?}",
-        steps[2]
+        steps[3]
     );
+    let first = evolved(&steps[4], "hydrogen_sulfide");
+    let second = evolved(&steps[5], "hydrogen_sulfide");
+    let area = kerotakis_core::clock::free_surface_area_m2("beaker");
+    let tau_s = 1e-4 / (kerotakis_core::clock::STILL_SURFACE_K_L_M_PER_S * area);
+    let share = 1.0 - (-3600.0 / tau_s).exp();
+    assert!((first / 0.005 - share).abs() < 0.03, "{first} for {share}");
+    // The same share of what is left.
+    assert!((second / (0.005 - first) - share).abs() < 0.03, "{second}");
     let kept = reduced(&bench);
-    assert!(kept < 0.1 * added, "S(-2) left the solution: kept {kept}");
-    assert!(
-        (kept + vented - added).abs() < 1e-8,
-        "sulfur is conserved between solution and the vented gas: {kept} + {vented} vs {added}"
-    );
+    assert!((kept + first + second - 0.005).abs() < 1e-8, "{kept}");
     assert!(moles(&bench, "SO4-2") < 1e-12);
-    // The carbon endpoint is not involved.
-    assert!(evolved(&steps[2], "CO2") < 1e-9);
-    assert!(!noted(&steps[2], "not-modeled.carbonate-fast-endpoint"));
+}
+
+/// What water holds under 1 atm of hydrogen sulfide, mol/kg: 0.10 at 25 °C with
+/// a temperature coefficient of 2100 K (NIST WebBook). The lab's bubbles hold
+/// the gas alone, without the vapour of the water (PLAN.md).
+fn saturated_h2s(t_k: f64) -> f64 {
+    0.10 * (2100.0 * (1.0 / t_k - 1.0 / 298.15)).exp()
+}
+
+#[test]
+fn weak_and_strong_acidified_sulfide_keep_the_same_saturated_water() {
+    // Above saturation the rest bubbles off; what stays is what water holds at
+    // the temperature the acid leaves it at, whether the salt left behind is
+    // 0.4 or 1.1 mol/kgw. Salt drives a little out.
+    for (salt, acid) in [("0.02mol", "0.05mol"), ("0.055mol", "0.12mol")] {
+        let (bench, steps) = run(&[
+            "add v1 water 100mL",
+            &format!("add v1 Na2S {salt}"),
+            &format!("add v1 HCl {acid}"),
+        ]);
+        assert!(steps.iter().all(|step| !failed(step)), "{steps:#?}");
+        let t_k = bench.vessel(VesselId(0)).unwrap().temperature.0;
+        let share = reduced(&bench) / 0.0997 / saturated_h2s(t_k);
+        assert!((0.8..1.15).contains(&share), "{salt}: {share} at {t_k} K");
+    }
+}
+
+#[test]
+fn acid_on_sulfide_and_sulfide_on_acid_keep_the_same_water() {
+    // The gas leaves while the water warms: the step is repeated until what
+    // stays belongs to the temperature it ends at, and the order is no matter.
+    let kept = |first: &str, second: &str| {
+        let (bench, steps) = run(&["add v1 water 100mL", first, second]);
+        assert!(steps.iter().all(|step| !failed(step)), "{steps:#?}");
+        let t_k = bench.vessel(VesselId(0)).unwrap().temperature.0;
+        reduced(&bench) / saturated_h2s(t_k)
+    };
+    let (salt, acid) = ("add v1 Na2S 0.055mol", "add v1 HCl 0.12mol");
+    let (one, other) = (kept(salt, acid), kept(acid, salt));
+    assert!((one / other - 1.0).abs() < 0.05, "{one} {other}");
 }
 
 #[test]
@@ -264,7 +292,6 @@ fn acidified_sulfide_in_a_sealed_vessel_keeps_its_reduced_sulfur() {
         "{:#?}",
         steps[3]
     );
-    assert!(!noted(&steps[3], "not-modeled.sulfide-fast-endpoint"));
     // Whatever share a finite headspace holds stays in the vessel.
     let total = reduced(&bench) + moles(&bench, "hydrogen_sulfide");
     assert!(

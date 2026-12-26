@@ -17,6 +17,18 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-25
 
+**Hydrogen sulfide leaves water with time.** Acid on weak sulfide used to send all its gas
+off at once, below the strength at which a bubble can form, and acid on strong sulfide kept
+what saturates the water for ever. Both now follow one rule, the one of ammonia and carbon
+dioxide: what is over saturation bubbles off, the rest leaves through the still surface with
+a time constant of hours. The rule made for sulfide alone (`carbonate_endpoint`) is gone.
+Dissolved hydrogen sulfide also smells now, of rotten eggs, and the lab warns of it.
+Under a stopper it shares itself between water and air, as the other gases did already, and
+its heat is counted: the datasets had it, under the formula and not the bench's own name.
+So acid warms a sulfide solution, and the warm water keeps less of the gas.
+Sulfide poured into strong acid failed: at the limit between two datasets each handed the step to
+the other. Now the one that is valid at the strength keeps it, whatever the substance.
+
 **Sulfide and the higher states of iron, chromium and manganese stay in the strong model.**
 A pinch of iron(III) hydroxide or permanganate took strong potash from pH 12.6 to 11.5. The
 brine dataset now holds each state as a component of its own, as all datasets do with
