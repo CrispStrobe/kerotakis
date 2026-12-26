@@ -39,6 +39,8 @@ import {
   FALLBACK_MOLAR_VOLUME_L,
   INSTRUMENT_READING_MS,
   effectFromEvent,
+  clearedFoam,
+  foamPulse,
   vesselOf,
   type Effect,
   effectWindowMs,
@@ -479,6 +481,7 @@ export class Session {
     const movesParticles = effect.kind === "settle" || effect.stir !== undefined;
     const list = (this.vesselEffects[vessel] ?? []).filter((e) =>
       now - e.at < (e.durationMs ?? 4000)
+      && !(effect.kind === "foam" && e.kind === "foam")
       && !(movesParticles && (e.kind === "settle" || e.stir !== undefined))
       && !(effect.temperatureFromK !== undefined && e.temperatureFromK !== undefined)
       && !(effect.phase?.bed && e.phase?.bed && e.phase.species === effect.phase.species)
@@ -1359,10 +1362,32 @@ export class Session {
       const animation: { vessel: number; effect: Effect }[] = [];
       let latest: { summary: ResultSummary; step: ProvenanceStep; routing: CarriedRouting } | null = null;
       let routing = this.carriedRouting;
+      // Multi-line scripts return just one final scene. Advance each vessel's
+      // baseline from intermediate reports, never from another glass.
+      const overflow = new Map<number, number>();
+      const emptied = new Set<number>();
       for (const step of result.steps) {
         const events = step.events as Array<Record<string, unknown>>;
         for (const event of events) {
-          const visual = this.recordEffect(event, events, singleStep ? result.scene : null);
+          let pulse: Effect["foamPulse"];
+          for (const id of clearedFoam(event)) {
+            overflow.set(id, 0);
+            emptied.add(id);
+          }
+          if (event.event === "foam_changed") {
+            const id = vesselOf(event);
+            const before = overflow.get(id)
+              ?? beforeScene?.vessels.find((v) => v.id === id)?.foam?.overflow_liters ?? 0;
+            const reported = event.overflow_liters ?? (singleStep
+              ? result.scene?.vessels.find((v) => v.id === id)?.foam?.overflow_liters : undefined);
+            const after = typeof reported === "number" && Number.isFinite(reported) ? Math.max(0, reported) : before;
+            pulse = foamPulse(before, after, id, events, step.operator);
+            // The intermediate empty scene of a script never reaches the
+            // renderer. A later, smaller head must still start from zero.
+            if (emptied.has(id)) pulse.restart = ++this.replaySequence;
+            overflow.set(id, after);
+          }
+          const visual = this.recordEffect(event, events, singleStep ? result.scene : null, pulse);
           if (singleStep && visual && (
             ["foam", "vent", "contain", "precipitate", "dissolve", "settle"].includes(visual.effect.kind)
             || visual.effect.stir !== undefined
@@ -1711,8 +1736,10 @@ export class Session {
     event: Record<string, unknown>,
     step: Record<string, unknown>[],
     after?: Scene | null,
+    pulse?: Effect["foamPulse"],
   ): { vessel: number; effect: Effect } | undefined {
     let effect = effectFromEvent(event);
+    if (effect && pulse) effect.foamPulse = pulse;
     if (effect?.distillation && !(effect.distillation.cutMoles > 0)) return;
     if (event.event === "gas_evolved" || event.event === "gas_contained") {
       // These gases are drawn at their electrode rather than as an

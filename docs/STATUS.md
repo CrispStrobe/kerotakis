@@ -45,6 +45,16 @@ its last centimetre and gives the higher, narrower crest at equal flow.
 - Stirring reports one final head after drainage. A covered vessel retains
   its foam. Open vessels feed only newly arrived excess into the moving crest,
   which spreads down the walls. The SVG view also follows the mouth and shoulders.
+- A second burst uses only the increase in overflow during its own step.
+  Its rate survives replay and the end of the bubble animation. Drainage and
+  restored scenes keep their standing foam without launching a fresh crest.
+- Partial pours and spills remove the same fraction of the temporary foam
+  as of the liquid. This approximation assumes the withdrawn films break
+  in transit. Emptying, filtering or breaking the vessel clears the old
+  head. These changes leave the chemical inventory to the transfer model.
+- Stirring marks follow the remaining depth and local width of the glass.
+  Dye and cloudiness obscure the submerged arcs while surface glints remain
+  visible. At a rounded floor, strokes fade out as space runs out.
 - The estimated flow divided by the opening area controls a bounded animation.
   Gas trapping and decay still come from the mixture. The drawings do not
   predict a physical jet height, a pressure or a safe working volume.

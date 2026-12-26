@@ -57,7 +57,7 @@
   import VesselFx from "./VesselFx.svelte";
   import { profileFor, WALL_THICKNESS } from "../fx/glassProfile";
   import { foamLift } from "../fx/foamSim";
-  import { flamePlan, foamTarget, gasSource, grainFall, parseColour, vapourPlan, type FxPlan } from "../fx/fxPlan";
+  import { FULL_SPILL_AREA, flamePlan, foamTarget, gasSource, grainFall, parseColour, vapourPlan, type FxPlan } from "../fx/fxPlan";
   import { enzymeReadouts } from "../persistentReadouts";
   import { corrosionReadouts } from "../corrosionReadouts";
   import { adsorptionReadouts } from "../adsorptionReadouts";
@@ -766,6 +766,7 @@
     const wet = liquidH > 0;
     const topLayer = stackedLayers[stackedLayers.length - 1];
     const rate = gasRelease?.gasProduction?.molesPerSecond;
+    const pulse = foamEffect?.foamPulse;
     const head = vessel.foam
       ? foamTarget({
           volumeLiters: vessel.foam.volume_liters,
@@ -775,8 +776,12 @@
           halfLifeSeconds: foamHalfLifeS,
           ageSeconds: Math.max(0, vessel.elapsed_s - (foamBornS ?? vessel.elapsed_s)),
           covered: sealed,
-          gasMs: gasRelease?.durationMs,
-          productionSeconds: rate && rate > 0 ? (gasRelease?.reading ?? 0) / rate : undefined,
+          // A restored scene has inventory but no incoming flux. Older
+          // foam effects without a pulse represent a single fresh head.
+          addedLiters: pulse?.addedLiters ?? (foamEffect ? vessel.foam.overflow_liters : 0),
+          gasMs: pulse ? pulse.gasMs : gasRelease?.durationMs,
+          productionSeconds: pulse ? pulse.productionSeconds
+            : rate && rate > 0 ? (gasRelease?.reading ?? 0) / rate : undefined,
         }, geom, glass, surfaceY)
       : null;
     const gas: FxPlan["gas"] = [];
@@ -802,7 +807,7 @@
       floorY: BOTTOM_Y,
       depositY: BOTTOM_Y - solidH,
       liquidColour: unit(topLayer?.srgb ?? [226, 238, 245]),
-      foam: head ? { ...head, tint: unit(foamColour), replay: foamEffect?.foamReplay } : null,
+      foam: head ? { ...head, tint: unit(foamColour), replay: foamEffect?.foamReplay ?? pulse?.restart } : null,
       gas,
       // A lid keeps its vapour; the sealed vessel's own marks say so.
       vapour: steaming && vessel.boundary === "open"
@@ -1791,33 +1796,37 @@
       {@const spillWidth = 2.8 + spillScale * 5.2}
       {@const rimY = geom.rimY}
       {@const bore = 2 * (50 - geom.rimInset)}
-      {@const lift = foamLift(fxPlan.foam?.exitSpeed ?? 0, fxPlan.foam?.spillArea ?? 0, bore)}
+      {@const freshArea = fxPlan.foam?.pulseArea ?? 0}
+      {@const lift = foamLift(fxPlan.foam?.exitSpeed ?? 0, freshArea, bore)}
       {@const distanceToBench = FOOTING_Y - rimY}
       {@const fall = Math.min(distanceToBench, 8 + spillScale * 165)}
       {@const travelSeconds = .42 + Math.sqrt(Math.max(0, fall)) * .089}
       <g
         class="foam-overflow"
         data-foam-crest={lift.toFixed(2)}
-        class:flowing={foamEffect !== undefined}
+        class:flowing={freshArea > 0}
+        class:continuing={freshArea < (fxPlan.foam?.spillArea ?? 0)}
         aria-hidden="true"
         data-foam-overflow-l={foamOverflow}
         data-foam-spill-reaches-bench={fall >= distanceToBench}
         style={`--spill-width:${spillWidth}px;--foam-colour:${rgb(foamColour)};--bubble-film:url(#vfilm-${vessel.id})`}
       >
         <ellipse class="foam-spill-cap" cx="50" cy={rimY - 0.5} rx={50 - geom.rimInset + spillWidth * 0.26} ry={0.75 + spillWidth * 0.31} />
-        {#if lift > 1}
-          <g class="foam-plume" style={`transform-origin:50px ${rimY}px`}>
-            <path fill={`url(#vfoam-${vessel.id})`} stroke="var(--foam-spill-edge)" stroke-width=".6"
-              d={`M${50 - bore / 2} ${rimY}
-                q${bore * .09} ${-lift / 2} 0 ${-lift * .82}
-                q${bore * .4} ${-lift * .39} ${bore} 0
-                q${-bore * .09} ${lift / 2} 0 ${lift * .82} Z`} />
-            {#each Array.from({ length: Math.ceil(lift * bore / 26) }, (_, i) => i) as i (i)}
-              <circle class="foam-cell" cx={50 + (scatter(i) - .5) * bore * .89}
-                cy={rimY - lift * (.07 + .8 * scatter(i, 1))} r={.7 + 1.5 * scatter(i, 2)} />
-            {/each}
-          </g>
-        {/if}
+        {#key foamEffect}
+          {#if lift > 1}
+            <g class="foam-plume" style={`transform-origin:50px ${rimY}px`}>
+              <path fill={`url(#vfoam-${vessel.id})`} stroke="var(--foam-spill-edge)" stroke-width=".6"
+                d={`M${50 - bore / 2} ${rimY}
+                  q${bore * .09} ${-lift / 2} 0 ${-lift * .82}
+                  q${bore * .4} ${-lift * .39} ${bore} 0
+                  q${-bore * .09} ${lift / 2} 0 ${lift * .82} Z`} />
+              {#each Array.from({ length: Math.ceil(lift * bore / 26) }, (_, i) => i) as i (i)}
+                <circle class="foam-cell" cx={50 + (scatter(i) - .5) * bore * .89}
+                  cy={rimY - lift * (.07 + .8 * scatter(i, 1))} r={.7 + 1.5 * scatter(i, 2)} />
+              {/each}
+            </g>
+          {/if}
+        {/key}
         {#each [-1, 1] as side (side)}
           {@const { curve, endX } = runoffPath(geom, side, fall, spillWidth, Math.min(4, lift * .16))}
           {#if fall >= distanceToBench}
@@ -1829,16 +1838,18 @@
           {/if}
           <path class="foam-spill-edge" d={curve} pathLength="1" />
           <path class="foam-spill-flow" d={curve} pathLength="1" />
-          {#if foamEffect}
-            {#each Array.from({ length: Math.round(2 + 5 * spillScale) }, (_, i) => i) as i (i)}
-              {@const begins = 1.03 + i * travelSeconds / 7}
-              <circle class="foam-runoff" r={(.65 + spillScale * 1.7) * (.52 + scatter(i, 2))}
-                style={`--run-delay:${begins}s;--run-duration:${travelSeconds}s`}>
-                <animateMotion use:startFoamParticle={begins} path={curve} dur={`${travelSeconds}s`} begin="indefinite" repeatCount="indefinite"
-                  calcMode="spline" keyTimes="0;1" keyPoints="0;1" keySplines=".54 0 1 .68" />
-              </circle>
-            {/each}
-          {/if}
+          {#key foamEffect}
+            {#if freshArea > 0}
+              {#each Array.from({ length: Math.round(2 + 5 * freshArea / FULL_SPILL_AREA) }, (_, i) => i) as i (i)}
+                {@const begins = 1.03 + i * travelSeconds / 7 + (side < 0 ? 0 : .12)}
+                <circle class="foam-runoff" r={(.65 + spillScale * 1.7) * (.52 + scatter(i, 2))}
+                  style={`--run-delay:${begins}s;--run-duration:${travelSeconds}s`}>
+                  <animateMotion use:startFoamParticle={begins} path={curve} dur={`${travelSeconds}s`} begin="indefinite" repeatCount="1"
+                    calcMode="spline" keyTimes="0;1" keyPoints="0;1" keySplines=".54 0 1 .68" />
+                </circle>
+              {/each}
+            {/if}
+          {/key}
         {/each}
       </g>
     {/if}
@@ -4470,7 +4481,7 @@
     transform-box: fill-box;
     transform-origin: center;
   }
-  .flowing .foam-pool { animation: pool-spread 1.1s 1.76s ease-out both; }
+  .flowing:not(.continuing) .foam-pool { animation: pool-spread 1.1s 1.76s ease-out both; }
   .foam-overflow .foam-spill-edge,
   .foam-overflow .foam-spill-flow {
     fill: none;
@@ -4492,12 +4503,12 @@
     38% { transform: scaleY(1); }
     100% { transform: scaleY(.05); }
   }
-  .flowing .foam-spill-cap { animation: foam-spill-cap 340ms ease-out 850ms both; }
-  .flowing .foam-spill-edge, .flowing .foam-spill-flow {
+  .flowing:not(.continuing) .foam-spill-cap { animation: foam-spill-cap 340ms ease-out 850ms both; }
+  .flowing:not(.continuing) .foam-spill-edge, .flowing:not(.continuing) .foam-spill-flow {
     stroke-dasharray: 1;
     animation: foam-spill-grow 850ms ease-out 920ms both;
   }
-  .flowing .foam-runoff { animation: foam-runoff var(--run-duration) var(--run-delay) linear infinite backwards; }
+  .flowing .foam-runoff { animation: foam-runoff var(--run-duration) var(--run-delay) linear both; }
   @keyframes foam-spill-cap { from { opacity: 0; } to { opacity: 1; } }
   @keyframes foam-spill-grow { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
   @keyframes foam-resize {

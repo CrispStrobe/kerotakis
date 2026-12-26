@@ -172,6 +172,30 @@ describe("flow through the opening", () => {
     expect(sim.goalArea).toBeLessThan(full + 100);
   }, 30_000);
 
+  it("a settled pool does not sap the next pulse's momentum", () => {
+    const peak = (old: number) => {
+      const glass = bottle(12);
+      const sim = new FoamSim(glass, 134, 3);
+      const head = { ...target(glass.areaBetween(glass.rimY, surfaceY), old), surfaceY };
+      sim.setTarget(head);
+      for (let frame = 0; frame < 960 && !sim.settled; frame++) sim.step();
+      expect(sim.settled).toBe(true);
+      const next = { ...head, spillArea: old + 480, pulseArea: 480, exitSpeed: 103 };
+      let height = 0;
+      for (let frame = 0; frame < 150; frame++) {
+        sim.setTarget(next);
+        sim.step();
+        height = Math.max(height, glass.rimY - sim.headTop());
+      }
+      return height;
+    };
+    const first = peak(0);
+    expect(first).toBeGreaterThan(20);
+    // Packing differs with the bubble budget, but a second jet of the
+    // same speed and area should reach roughly the same height.
+    expect(Math.abs(peak(930) - first)).toBeLessThan(6);
+  }, 30_000);
+
   it("restarts the same eruption once per replay even when the target is unchanged", () => {
     const glass = bottle(12);
     const plan = { ...target(glass.areaBetween(glass.rimY, surfaceY), 930), surfaceY, exitSpeed: 120 };

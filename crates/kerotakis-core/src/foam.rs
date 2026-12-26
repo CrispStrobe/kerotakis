@@ -172,6 +172,19 @@ fn add_gas(
     }
 }
 
+/// A bulk withdrawal takes the same share of the temporary bubble structure
+/// as of the liquid supporting it. Assume those films break in transit. Gas
+/// moles and liquid mass are already accounted for by the chemistry ledger.
+/// The peak is historical until the last of this batch has left the glass.
+pub(crate) fn withdraw(vessel: &mut Vessel, fraction: f64) {
+    if fraction >= 1.0 {
+        vessel.foam = Default::default();
+    } else if fraction > 0.0 {
+        vessel.foam.trapped_gas_liters *= 1.0 - fraction;
+        vessel.foam.volume_liters *= 1.0 - fraction;
+    }
+}
+
 /// Bounded mechanical air entrainment: stirring/shaking a surfactant
 /// solution traps a small volume of air as foam. The gas is not a new
 /// chemical inventory — air is not part of the reaction ledger here — and

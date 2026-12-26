@@ -229,7 +229,7 @@ function drawUpright(ctx: Ctx, geometry: Glassware, picture: LiquidPicture, look
   const glass = profileFor(geometry);
   const { vortex, waves } = picture;
   // Liquid drawn down the middle stands higher at the walls.
-  const raise = vortex ? Math.min(picture.surfaceY - glass.rimY - 1, vortex.depth * 0.12) : 0;
+  const raise = vortex ? Math.min(Math.max(0, picture.surfaceY - glass.rimY), vortex.depth * 0.12) : 0;
   const tops: number[] = [];
   let held = 0;
   for (const layer of picture.layers) {
@@ -259,6 +259,9 @@ function drawUpright(ctx: Ctx, geometry: Glassware, picture: LiquidPicture, look
   ctx.save();
   bodyBelow(wetTop);
   ctx.clip();
+  // Submerged streaks are seen through the dye and cloud, even while the
+  // colour is spreading. Reflections on the hollow are painted above them.
+  if (vortex) drawStreaks(ctx, geometry, picture, look);
   if (spread && picture.mix) {
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
@@ -304,56 +307,71 @@ function drawUpright(ctx: Ctx, geometry: Glassware, picture: LiquidPicture, look
   if (picture.bar) drawBar(ctx, geometry, picture.bar, look);
 }
 
-/** The hollow, and lines carried round by the turning liquid. */
+/** Lines carried around below the deepest part of the hollow. */
+function drawStreaks(ctx: Ctx, geometry: Glassware, picture: LiquidPicture, look: LiquidLook): void {
+  const vortex = picture.vortex!;
+  const glass = profileFor(geometry);
+  const top = picture.surfaceY + vortex.depth;
+  const turn = vortex.turn * 0.35;
+  ctx.lineWidth = 0.75;
+  for (let i = 0; i < 4; i += 1) {
+    const y = top + (geometry.by - top) * (0.14 + 0.2 * i);
+    // At a rounded floor the bore can close to a point. Leave room for
+    // the stroke and fade it as either dimension runs out.
+    const width = (glass.right(y) - glass.left(y)) / 2 - 3;
+    const room = Math.min(y - top, geometry.by - y) - ctx.lineWidth / 2;
+    if (width <= 0 || room <= 0) continue;
+    const radius = width * (0.92 - 0.16 * ((i * 2) % 3));
+    const arc = (rx: number, phase: number, span: number, alpha: number): void => {
+      const ry = Math.min(room, Math.max(0.5, rx * 0.15));
+      ctx.beginPath();
+      ctx.ellipse(50, y, rx, ry, 0, phase, phase + span);
+      withAlpha(ctx, alpha * vortex.strength * Math.min(1, rx, ry / 0.5), () => ctx.stroke());
+    };
+    ctx.strokeStyle = i % 2 ? look.edge : look.shine;
+    arc(radius, turn * (0.8 - 0.1 * i) + i * 1.7, 1.25, i % 2 ? 0.2 : 0.4);
+    arc(radius * 0.72, turn + i * 2.9 + 3, 0.9, i % 2 ? 0.16 : 0.32);
+  }
+}
+
+/** The hollow and its surface reflections. */
 function drawVortex(ctx: Ctx, geometry: Glassware, picture: LiquidPicture, look: LiquidLook, raise: number): void {
   const vortex = picture.vortex!;
   const glass = profileFor(geometry);
   const top = picture.surfaceY - raise;
   const half = (glass.right(top + 0.5) - glass.left(top + 0.5)) / 2;
-  const edge = 1 / (1 + (half / vortex.radius) ** 2);
   const reach = vortex.depth + raise;
+  if (half <= 0 || reach <= 1.2) return;
+  const edge = 1 / (1 + (half / vortex.radius) ** 2);
   const drop = (x: number): number => (reach * (1 / (1 + (x / vortex.radius) ** 2) - edge)) / (1 - edge);
-  if (reach > 1.2) {
-    ctx.beginPath();
-    for (let i = 0; i <= RIBS; i += 1) {
-      const x = -half + (2 * half * i) / RIBS;
-      if (i === 0) ctx.moveTo(50 + x, top + drop(x));
-      else ctx.lineTo(50 + x, top + drop(x));
-    }
-    ctx.closePath();
-    // Less liquid stands behind the hollow, so less colour is seen there.
-    ctx.save();
-    ctx.globalCompositeOperation = "destination-out";
-    withAlpha(ctx, 0.5, () => { ctx.fillStyle = "#000"; ctx.fill(); });
-    ctx.restore();
-    ctx.fillStyle = look.shine;
-    withAlpha(ctx, 0.13, () => ctx.fill());
-    ctx.strokeStyle = look.edge;
-    ctx.lineWidth = 0.8;
-    withAlpha(ctx, 0.5, () => ctx.stroke());
+  ctx.beginPath();
+  for (let i = 0; i <= RIBS; i += 1) {
+    const x = -half + (2 * half * i) / RIBS;
+    if (i === 0) ctx.moveTo(50 + x, top + drop(x));
+    else ctx.lineTo(50 + x, top + drop(x));
   }
+  ctx.closePath();
+  // Less liquid stands behind the hollow, so less colour is seen there.
+  ctx.save();
+  ctx.globalCompositeOperation = "destination-out";
+  withAlpha(ctx, 0.5, () => { ctx.fillStyle = "#000"; ctx.fill(); });
+  ctx.restore();
+  ctx.fillStyle = look.shine;
+  withAlpha(ctx, 0.13, () => ctx.fill());
+  ctx.strokeStyle = look.edge;
+  ctx.lineWidth = 0.8;
+  withAlpha(ctx, 0.5, () => ctx.stroke());
+
   const turn = vortex.turn * 0.35;
-  const arc = (y: number, rx: number, phase: number, span: number, alpha: number): void => {
-    ctx.beginPath();
-    ctx.ellipse(50, y, rx, Math.max(0.5, rx * 0.15), 0, phase, phase + span);
-    withAlpha(ctx, alpha * vortex.strength, () => ctx.stroke());
-  };
+  ctx.strokeStyle = look.shine;
   ctx.lineWidth = 0.75;
   for (let i = 0; i < 5; i += 1) {
     const share = (i + 0.5) / 5;
-    const depth = reach * share;
-    const at = depth / Math.max(0.01, reach);
-    const rx = Math.min(half * 0.96, vortex.radius * Math.sqrt(Math.max(0, 1 / (at * (1 - edge) + edge) - 1)));
-    ctx.strokeStyle = look.shine;
-    if (reach > 1.2) arc(top + depth, rx, turn * (1 + share) + i * 2.1, 1.9, 0.62);
-  }
-  const deep = geometry.by - top - reach;
-  for (let i = 0; i < 4; i += 1) {
-    const y = top + reach + deep * (0.14 + 0.2 * i);
-    const rx = (Math.min(50 - glass.left(y), half) - 3) * (0.92 - 0.16 * ((i * 2) % 3));
-    ctx.strokeStyle = i % 2 ? look.edge : look.shine;
-    arc(y, rx, turn * (0.8 - 0.1 * i) + i * 1.7, 1.25, i % 2 ? 0.2 : 0.4);
-    arc(y, rx * 0.72, turn + i * 2.9 + 3, 0.9, i % 2 ? 0.16 : 0.32);
+    const rx = Math.min(half * 0.96, vortex.radius * Math.sqrt(Math.max(0, 1 / (share * (1 - edge) + edge) - 1)));
+    const phase = turn * (1 + share) + i * 2.1;
+    ctx.beginPath();
+    ctx.ellipse(50, top + reach * share, rx, Math.max(0.5, rx * 0.15), 0, phase, phase + 1.9);
+    withAlpha(ctx, 0.62 * vortex.strength, () => ctx.stroke());
   }
 }
 
