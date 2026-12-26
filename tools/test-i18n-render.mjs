@@ -279,14 +279,34 @@ try {
   check("the bench takes commands", barReady === true);
 
   if (barReady) {
+    // At startup the dial promises an observation. Previously a command
+    // could beat the opening register to the engine and get a quantitative
+    // line by accident. Verify the first result before asking for numbers.
+    const addWater = async (ml) => {
+      await page.evaluate(`(() => {
+        const input = document.querySelector('form.bar input');
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")
+          .set.call(input, "add v1 water ${ml}mL");
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        input.form.requestSubmit();
+      })()`);
+      await waitFor(page, `!document.querySelector('form.bar input').disabled`, { timeout: 60000 });
+    };
+    check("the dial opens on the observation level",
+      await page.evaluate(`document.querySelector('.dial select')?.value === "lv1"`));
+    await addWater(1);
+    check("the first command gets a German observation at that level",
+      await waitFor(page, `[...document.querySelectorAll('.feed p.line')].some(row =>
+        /Du gibst.*Wasser.*v1/.test(row.textContent))`, { timeout: 10000 }));
     await page.evaluate(`(() => {
-      const input = document.querySelector('form.bar input');
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")
-        .set.call(input, "add v1 water 200mL");
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-      input.form.dispatchEvent(new SubmitEvent("submit", { bubbles: true, cancelable: true }));
+      const dial = document.querySelector('.dial select');
+      dial.value = "lv2";
+      dial.dispatchEvent(new Event("change", { bubbles: true }));
     })()`);
-    await waitFor(page, `!document.querySelector('form.bar input').disabled`, { timeout: 60000 });
+    check("the dial switches to measurements",
+      await waitFor(page, `document.querySelector('.dial select:enabled')?.value === "lv2"
+        && !document.querySelector('form.bar input').disabled`, { timeout: 10000 }));
+    await addWater(200);
 
     // Feed renders the vessel as a child chip and removes its `v1:`
     // prefix from the prose. A leaf-only page scan can never find that

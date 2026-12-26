@@ -189,6 +189,9 @@ try {
     return Math.hypot(lip.x - (stream.left + 2), lip.y - stream.top);
   })()`);
   assert(gap < 10, `the stream starts ${gap.toFixed(1)} px from the lip it leaves`);
+  assert(await page.evaluate(`[...document.querySelectorAll('.vessel-position:has(.receiving) .placement-controls')]
+    .every(control => getComputedStyle(control).pointerEvents === "none")`),
+    "placement controls cover the receiver while pouring");
   await requirePage(`!document.querySelector('.awaiting-pour') && ${live(1)}`, "the stream never arrived");
   await requirePage(`!document.querySelector('.pour-stage .stream')?.getAttribute('d')
     && !document.querySelector('[data-vessel-id="0"] .glassbtn').style.transform
@@ -228,7 +231,23 @@ try {
   assert.equal(await page.evaluate(standing), before, "a measurement moved the glass");
   console.log("Fluid rendering: a measurement leaves the glass where it stands");
 
-  // Asked for less motion, the bench goes straight to the engine's answer.
+  // Switch while a transfer is aloft. This must release the transform,
+  // settle the receiver and discard the queued carry without a page reload.
+  await command("decant v2 v3 0.25");
+  await requirePage(`document.querySelector('[data-vessel-id="1"] [data-carried-by]')`, "no glass in flight");
+  await command("decant v2 v1 0.25");
+  await requirePage(`document.querySelectorAll('.pour-stage[data-pour-from="1"]').length === 2`,
+    "there was no queued pour to settle");
+  await page.cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] }, page.sessionId);
+  const resting = `!document.querySelector('.pour-stage, .awaiting-pour, [data-carried-by], canvas[data-liquid-motion="live"]')
+    && !document.querySelector('[data-vessel-id="1"] .glassbtn').style.transform`;
+  await requirePage(resting, "turning off motion left a glass in the air or stale paint", 1200);
+  await page.cdp.send("Emulation.setEmulatedMedia", { features: [] }, page.sessionId);
+  await new Promise(resolve => setTimeout(resolve, 210));
+  assert(await page.evaluate(resting), "turning motion back on resumed a completed pour");
+  console.log("Fluid rendering: a change in motion preference settles a pour and leaves it settled");
+
+  // A fresh bench with reduced motion goes straight to the engine's answer.
   await page.cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] }, page.sessionId);
   await page.goto(`${origin}/app/`);
   await requirePage(`document.querySelector("form.bar input") && ${canvas()}`, "bench did not boot with reduced motion", 60000);

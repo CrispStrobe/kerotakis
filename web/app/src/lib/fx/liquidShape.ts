@@ -1,13 +1,9 @@
 /**
  * The shape a given amount of liquid takes in a tilted glass.
  *
- * Liquid does not turn with the glass that holds it: its surface stays level
- * and the glass turns round it. So a tilted vessel is its silhouette cut by a
- * level line, placed where the same AREA is left below it as the engine's
- * volume fills when the glass stands upright. The angle a pour needs then
- * follows from what is still in the vessel, rather than being an animation
- * constant: a full beaker spills at a nod, a nearly empty one has to be
- * turned almost on its side.
+ * The horizontal liquid plane cuts a circular segment from every section
+ * of the vessel. Those segments determine how much is left. The silhouette
+ * gives the visible outline of the result, once the level is known.
  */
 
 import { pathToPolygon, type Point } from "../glassMask";
@@ -79,21 +75,91 @@ export function surfaceEnds(polygon: readonly Point[], down: Point, depth: numbe
   return [hits[0]!, hits[hits.length - 1]!];
 }
 
+// Positive nodes and weights of the eight-point Gauss–Legendre rule.
+const NODES = [.1834346424956498, .525532409916329, .7966664774136267, .9602898564975363];
+const WEIGHTS = [.362683783378362, .3137066458778873, .2223810344533745, .1012285362903763];
+
+/** Fraction of the vessel below a level plane. The fill has the same
+ * circular cross sections as glassware.heightToVolume. A single scale
+ * factor converts the drawing's volume to the capacity at the rim. */
+export function tiltedShare(g: Glassware, down: Point, depth: number): number {
+  const horizontal = Math.abs(down[0]);
+  const vertical = down[1];
+  if (horizontal < 1e-10) {
+    const fill = g.heightToVolume((g.by - depth / vertical) / g.fh);
+    return vertical > 0 ? fill : 1 - fill;
+  }
+  let volume = 0;
+  for (const { a, b, base, height, start, end } of g.sections) {
+    // At either end, c is the horizontal offset of the cut from the
+    // axis. Material from c to the positive rim is under the surface.
+    const c0 = (depth - 50 * down[0] - (g.by - base) * vertical) / horizontal;
+    const c1 = c0 + height * vertical / horizontal;
+    const r0 = a / 2, r1 = b / 2;
+    if (c0 >= r0 && c1 >= r1) continue;
+    if (c0 <= -r0 && c1 <= -r1) { volume += end - start; continue; }
+
+    // Split exactly where the cut enters and leaves the bore. Integrate
+    // the full remainder analytically, including for nearly upright glass
+    // where the partially wet band can be arbitrarily thin.
+    const crossing = (lo: number, hi: number) => lo / (lo - hi);
+    const left = c0 > r0 ? crossing(c0 - r0, c1 - r1)
+      : c0 < -r0 ? crossing(c0 + r0, c1 + r1) : 0;
+    const right = c1 > r1 ? crossing(c0 - r0, c1 - r1)
+      : c1 < -r1 ? crossing(c0 + r0, c1 + r1) : 1;
+    const radius = (u: number) => r0 + u * (r1 - r0);
+    const whole = (u: number, v: number) => {
+      const r = radius(u), s = radius(v);
+      return 4 * (v - u) * height * (r * r + r * s + s * s);
+    };
+    if (c0 < -r0) volume += whole(0, left);
+    if (c1 < -r1) volume += whole(right, 1);
+
+    // Integrate circular segments over the remaining part of this
+    // frustum. The upright table omits the common factor π/12.
+    const segment = (u: number) => {
+      const r = radius(u);
+      if (r <= 0) return 0;
+      const x = Math.max(-1, Math.min(1, (c0 + u * (c1 - c0)) / r));
+      return r * r * (Math.acos(x) - x * Math.sqrt(1 - x * x));
+    };
+    const middle = (left + right) / 2, half = (right - left) / 2;
+    for (let i = 0; i < NODES.length; i++) {
+      const du = half * NODES[i]!;
+      volume += half * height * (12 / Math.PI) * WEIGHTS[i]! * (segment(middle - du) + segment(middle + du));
+    }
+  }
+  return volume / g.sections.at(-1)!.end;
+}
+
+/** Position the surface or a layer interface by the volume under it. */
+export function liquidDepth(g: Glassware, down: Point, share: number): number {
+  let lo = Infinity, hi = -Infinity;
+  for (const [x, y] of outlineOf(g)) {
+    const d = x * down[0] + y * down[1];
+    lo = Math.min(lo, d);
+    hi = Math.max(hi, d);
+  }
+  if (share <= 0) return hi;
+  if (share >= 1) return lo;
+  for (let i = 0; i < 22; i++) {
+    const mid = (lo + hi) / 2;
+    if (tiltedShare(g, down, mid) > share) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
 /** Past this a hand would be holding the glass upside down. */
 export const MAX_TILT = (118 * Math.PI) / 180;
 
-/**
- * How far a glass must turn before `area` of liquid stands at its lip, in
- * radians, signed by the side it pours over. Anything more runs out.
- */
-export function pouringTilt(polygon: readonly Point[], lip: Point, area: number, side: 1 | -1): number {
-  let lo = 0;
-  let hi = MAX_TILT;
-  for (let i = 0; i < 20; i += 1) {
+/** Tilt just far enough for the remaining volume to touch the lip. */
+export function pouringTilt(g: Glassware, lip: Point, share: number, side: 1 | -1, lo = 0, hi = MAX_TILT): number {
+  while (hi - lo > 1e-6) {
     const mid = (lo + hi) / 2;
     const down = downIn(mid * side);
-    const held = polygonArea(below(polygon, down, lip[0] * down[0] + lip[1] * down[1]));
-    if (held > area) lo = mid;
+    const held = tiltedShare(g, down, lip[0] * down[0] + lip[1] * down[1]);
+    if (held > share) lo = mid;
     else hi = mid;
   }
   return ((lo + hi) / 2) * side;
@@ -113,12 +179,13 @@ export function outlineOf(geometry: Pick<Glassware, "inner">): Point[] {
  * Drawn height part of the way from one volume to another. The still picture
  * gives any liquid at least a few units so that a trace can be seen; that
  * allowance is carried across here, so a moving level starts and ends exactly
- * where the still one stands instead of jumping by it.
+ * where the still one stands instead of jumping by it. Fade that allowance
+ * while lifting the glass so only the real volume reaches the lip.
  */
-export function shownHeight(geometry: Glassware, fromL: number, toL: number, share: number): number {
+export function shownHeight(geometry: Glassware, fromL: number, toL: number, share: number, magnify = 1): number {
   const lift = (liters: number) => fillHeight(geometry, liters) - fillHeight(geometry, liters, 0);
   const liters = fromL + (toL - fromL) * share;
-  return fillHeight(geometry, liters, 0) + lift(fromL) + (lift(toL) - lift(fromL)) * share;
+  return fillHeight(geometry, liters, 0) + magnify * ((1 - share) * lift(fromL) + share * lift(toL));
 }
 
 /** The upright area under that height; both pictures agree on it. */

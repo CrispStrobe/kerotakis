@@ -32,6 +32,9 @@ export type Glassware = {
   heightCm: number;
   mouthAreaCm2: number;
   mouthMm: number;
+  /** Circular frusta in drawing units for both upright and tilted fills.
+   * a and b are the diameters at the lower and upper ends. */
+  sections: readonly { a: number; b: number; base: number; height: number; start: number; end: number }[];
   /**
    * Maps a volume fraction (0–1 of capacity) to a fill-height fraction (0–1
    * of fh). Integrated over the varying width of the vessel. The inverse
@@ -94,7 +97,7 @@ export function glassware(spec: (typeof dimensions)[keyof typeof dimensions], sv
     ix: 50 - iw / 2, iw, by, rimY, rimInset: 50 - mouth / 2, fh,
     fullAtL: capacity_ml / 1000, capacity_ml, svgW, heightCm: height_cm,
     mouthAreaCm2, mouthMm: 20 * Math.sqrt(mouthAreaCm2 / Math.PI),
-    volumeToHeight, heightToVolume, glass: outline(1) + foot, inner: outline(0) + " Z",
+    sections, volumeToHeight, heightToVolume, glass: outline(1) + foot, inner: outline(0) + " Z",
   };
 }
 

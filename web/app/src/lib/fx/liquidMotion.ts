@@ -15,6 +15,8 @@ import { liquidOpacity, LiquidMix, palette, pathColour, veilAt, VEIL, type Veil,
 import { cameFrom, sameLiquid, type LiquidState, type Srgb } from "./liquidState";
 import { shownHeight } from "./liquidShape";
 import { CARRY_MS, carried, drift, fallMs, landed, poured, resting, smooth, tilt, type PourPlan } from "./pourMotion";
+import { arrivalShare, flight, impact, jetPath, released, streamWidth, type Flow, type StreamPoint } from "./streamFlow";
+import { fitDisc } from "./wetProfile";
 import { SurfaceWaves } from "./surfaceWaves";
 
 /** One pour, shared by the vessel it leaves, the stream and the one it enters. */
@@ -34,6 +36,10 @@ export interface PourRun {
   lipAt: { x: number; y: number };
   /** How far the source is carried, in its own drawing's units. */
   travel: number;
+  /** Sample the receiving level even when the stream paints first in a frame. */
+  surfaceAt?: (at: number) => number;
+  /** Local displacement at the impact point, for painting only. */
+  contactDip?: number;
   /** The level it falls to, kept current by the vessel it enters. */
   surfaceY: number;
 }
@@ -68,13 +74,15 @@ type Cause =
 
 interface Change { from: LiquidState; start: number; cause: Cause; endedAt: number | null }
 
+interface ImpactJet extends Jet { strength: number }
+
 export interface Drop { x: number; y: number; vx: number; vy: number; r: number }
 export interface Grain { x: number; y: number; vx: number; vy: number; r: number; wet: boolean; fade: number; turn: number }
 
 export interface Vortex { depth: number; radius: number; turn: number; strength: number }
 
 export interface LiquidPicture {
-  /** Upright height of the liquid; the tilted shape has the same area. */
+  /** Upright height of the liquid; the tilted shape holds the same volume. */
   height: number;
   surfaceY: number;
   /** Radians the glass is turned, and the liquid's lag behind level. */
@@ -82,7 +90,7 @@ export interface LiquidPicture {
   lag: number;
   cloudiness: number;
   cloud: Srgb;
-  /** Bottom first; `share` of the height, colour once mixed. */
+  /** Bottom first; `share` of the volume, colour once mixed. */
   layers: { share: number; colour: Srgb; opacity: number }[];
   /** Painted when the colour is still spreading. */
   mix: LiquidMix | null;
@@ -90,7 +98,7 @@ export interface LiquidPicture {
   waves: SurfaceWaves;
   vortex: Vortex | null;
   bar: { half: number; turn: number; sweep: number } | null;
-  falling: { x: number; top: number; width: number; colour: Srgb; from: number; to: number } | null;
+  falling: { x: number; top: number; colour: Srgb; points: StreamPoint[] } | null;
   drops: Drop[];
   dropColour: Srgb;
   grains: Grain[];
@@ -172,12 +180,8 @@ export class LiquidMotion {
     if (wet && gained > 0) {
       const share = Math.min(1, gained / this.geometry.fullAtL);
       const drops = gained < 0.0025 ? Math.max(1, Math.min(6, Math.round(gained / 0.0004))) : 0;
-      cause = {
-        kind: "add",
-        drops,
-        runMs: drops ? 110 * drops : 380 + 900 * Math.sqrt(share),
-        width: Math.min(9, 1.5 + 15 * Math.sqrt(gained)),
-      };
+      const runMs = drops ? 110 * drops : 380 + 900 * Math.sqrt(share);
+      cause = { kind: "add", drops, runMs, width: streamWidth(gained, runMs) };
     } else if ((dissolving || solid) && before.volumeL > 0) cause = { kind: "floor" };
     this.begin(before, at, cause);
   }
@@ -186,7 +190,11 @@ export class LiquidMotion {
   pourIn(runs: readonly PourRun[]): void {
     const fresh = runs.filter((run) => !this.ran.has(`in ${run.id}`));
     if (fresh.length === 0) return;
-    for (const run of fresh) this.ran.add(`in ${run.id}`);
+    for (const run of fresh) {
+      this.ran.add(`in ${run.id}`);
+      run.surfaceAt = (at) => this.change?.cause.kind === "pour"
+        ? Math.min(this.geometry.by - 1, this.level(this.arrived(at))) : run.surfaceY;
+    }
     this.inbound = [...runs];
     const { change } = this;
     if (change?.cause.kind === "pour" && change.endedAt === null) {
@@ -242,6 +250,7 @@ export class LiquidMotion {
 
   private begin(from: LiquidState, start: number, cause: Cause): void {
     this.change = { from, start, cause, endedAt: null };
+    this.dropped = 0;
     this.mix = null;
     this.recolour();
   }
@@ -289,29 +298,31 @@ export class LiquidMotion {
     const { cause } = change;
     switch (cause.kind) {
       case "pour": {
-        let moved = 0;
-        let share = 0;
-        for (const run of cause.runs) {
-          moved += run.plan.movedL;
-          share += run.plan.movedL * landed(run.plan, at - run.start, run.surfaceY - run.lipAt.y);
-        }
-        return moved > 0 ? share / moved : 1;
+        const moved = cause.runs.reduce((sum, run) => sum + run.plan.movedL, 0);
+        if (!moved) return 1;
+        return arrivalShare(q => Math.min(this.geometry.by - 1, this.level(q)), y => {
+          let litres = 0;
+          for (const run of cause.runs) litres += run.plan.movedL * landed(run.plan, at - run.start, y - run.lipAt.y);
+          return litres / moved;
+        });
       }
       case "add": {
-        const since = t - this.addFall();
-        if (cause.drops) return Math.max(0, Math.min(1, Math.ceil((since / cause.runMs) * cause.drops) / cause.drops));
-        return smooth(since / cause.runMs) * 0.5 + Math.max(0, Math.min(1, since / cause.runMs)) * 0.5;
+        if (cause.drops) {
+          // Each drop falls to the level left by its predecessor.
+          let n = 0;
+          while (n < cause.drops && t >= n * cause.runMs / cause.drops + fallMs(this.level(n / cause.drops) - ADD_TOP)) n++;
+          return n / cause.drops;
+        }
+        return arrivalShare(q => this.level(q), y => released(cause, t - fallMs(y - ADD_TOP)));
       }
       case "floor": return smooth((t - 260) / 1500);
       case "through": return smooth(t / 850);
     }
   }
 
-  private addFall(): number { return fallMs(this.level() - ADD_TOP) ; }
-
-  private level(): number {
+  private level(share: number): number {
     const from = this.change?.from ?? this.now;
-    return this.geometry.by - shownHeight(this.geometry, from.volumeL, this.now.volumeL, 0);
+    return this.geometry.by - shownHeight(this.geometry, from.volumeL, this.now.volumeL, share);
   }
 
   /** What there is to draw at `at`, or null when the still picture is right. */
@@ -322,16 +333,23 @@ export class LiquidMotion {
     const from = this.change?.from ?? this.now;
     let volume = { from: from.volumeL, to: this.now.volumeL, share };
     let turned = 0;
+    let spare = 0;
     let aloft = false;
     if (out) {
       const ms = at - out.start;
       if (ms >= 0 && !resting(out.plan, ms)) {
         volume = { from: out.plan.beforeL, to: out.plan.beforeL - out.plan.movedL, share: poured(out.plan, ms) };
         turned = tilt(out.plan, ms);
+        // Swing only within the angle left before the liquid reaches
+        // the lip. During the pour the free surface is already there.
+        const limit = ms < CARRY_MS ? out.plan.tilts[0]!
+          : ms > CARRY_MS + out.plan.runMs ? out.plan.tilts.at(-1)! : 0;
+        spare = Math.max(0, Math.abs(limit) - Math.abs(turned));
         aloft = true;
       } else if (ms < 0) volume = { from: out.plan.beforeL, to: out.plan.beforeL, share: 0 };
     }
-    const height = shownHeight(geometry, volume.from, volume.to, volume.share);
+    const magnify = aloft && out ? 1 - carried(out.plan, at - out.start) : 1;
+    const height = shownHeight(geometry, volume.from, volume.to, volume.share, magnify);
     const surfaceY = geometry.by - height;
     for (const run of this.inbound) run.surfaceY = Math.min(surfaceY, geometry.by - 1);
 
@@ -360,6 +378,10 @@ export class LiquidMotion {
       this.lagSpeed = 0;
     }
     this.wasAloft = aloft;
+    for (const run of this.inbound) {
+      const x = run.lipAt.x + run.plan.side * drift(run.surfaceY - run.lipAt.y);
+      run.contactDip = this.contactDip(x, run.surfaceY);
+    }
 
     if (this.change && share >= 1) this.change.endedAt ??= at;
     const mixed = !this.mix || (this.change ? this.change.endedAt !== null && (this.mix.unrest() < 0.02 || at - this.change.endedAt > SETTLE_MS + 900) : stir <= 0 && this.mix.unrest() < 0.02);
@@ -377,7 +399,7 @@ export class LiquidMotion {
       height,
       surfaceY,
       tilt: turned,
-      lag: this.lag,
+      lag: spare > 0 ? Math.max(-spare, Math.min(spare, this.lag)) : 0,
       cloudiness: veil.alpha / VEIL,
       cloud: veil.colour,
       layers: this.layersAt(share, aloft || out !== null),
@@ -386,8 +408,9 @@ export class LiquidMotion {
       waves: this.waves,
       vortex: this.vortex(stir, height, surfaceY),
       bar: this.bar(stir),
-      falling: cause?.kind === "add" ? this.falling(cause, at) : null,
-      drops: this.drops,
+      falling: cause?.kind === "add" ? this.falling(cause, at, surfaceY) : null,
+      drops: cause?.kind === "add" && cause.drops
+        ? this.withDispensedDrops(cause, at, share) : this.drops,
       dropColour: this.incomingColour(),
       grains: this.grains,
       grainColour: this.grainColour,
@@ -423,39 +446,58 @@ export class LiquidMotion {
     return this.change && this.change.from.volumeL > 0 ? pathColour(path, 2.4) : path.to;
   }
 
-  private falling(cause: Extract<Cause, { kind: "add" }>, at: number): LiquidPicture["falling"] {
-    if (cause.drops || !this.change) return null;
-    const t = at - this.change.start;
-    const fall = this.addFall();
-    const head = Math.min(1, t / fall);
-    const tail = Math.max(0, (t - cause.runMs) / fall);
-    if (t <= 0 || tail >= 1) return null;
-    return { x: 50, top: ADD_TOP, width: cause.width, colour: this.incomingColour(), from: tail, to: head };
+  private contactDip(x: number, surfaceY: number): number {
+    const left = this.glass.left(surfaceY + .5);
+    const width = this.glass.right(surfaceY + .5) - left;
+    const wave = this.waves.at((x - left) / Math.max(1, width));
+    return Math.max(0, Math.min(this.geometry.by - surfaceY, wave + .6));
   }
 
-  /** Streams that are meeting the surface right now. */
-  private landing(at: number, surfaceY: number): Jet[] {
+  private falling(cause: Extract<Cause, { kind: "add" }>, at: number, surfaceY: number): LiquidPicture["falling"] {
+    if (cause.drops || !this.change) return null;
+    const points = jetPath(cause, at - this.change.start, surfaceY - ADD_TOP, 0, this.contactDip(50, surfaceY));
+    return points.length ? { x: 50, top: ADD_TOP, colour: this.incomingColour(), points } : null;
+  }
+
+  private withDispensedDrops(cause: Extract<Cause, { kind: "add" }>, at: number, share: number): Drop[] {
+    const drops = [...this.drops];
+    for (let i = Math.round(share * cause.drops); i < cause.drops; i++) {
+      const ms = at - this.change!.start - i * cause.runMs / cause.drops;
+      if (ms < 0) break;
+      const { y, speed } = flight(ms / 1000);
+      drops.push({ x: 50 + .6 * Math.sin(i * 5 + this.seed), y: ADD_TOP + y, vx: 0, vy: speed, r: 2 });
+    }
+    return drops;
+  }
+
+  /** Drive waves and mixing from the parcel reaching the surface now. */
+  private landing(at: number, surfaceY: number): ImpactJet[] {
     const { change } = this;
     if (!change || surfaceY >= this.geometry.by) return [];
-    const deep = Math.max(3, this.geometry.by - surfaceY);
-    const jet = (x: number, width: number): Jet => ({
-      x: Math.max(this.glass.left(surfaceY) + 1, Math.min(this.glass.right(surfaceY) - 1, x)),
+    const deep = this.geometry.by - surfaceY;
+    const jet = (x: number, strength: number, diameter: number): ImpactJet => ({
+      x: fitDisc(this.glass, x, surfaceY, Math.max(.5, diameter / 2)),
       y: surfaceY,
-      radius: 0.9 + width * 0.26,
-      reach: Math.min(deep, 16 + width * 3.4),
-      speed: 74 + width * 6,
+      strength,
+      radius: .75 + diameter * .75,
+      reach: Math.min(deep, 6 + 30 * strength),
+      speed: 40 + 68 * strength,
     });
+    const continuous = (x: number, flow: Flow, elapsed: number, distance: number) => {
+      const hit = impact(flow, elapsed, distance);
+      return hit ? [jet(x, hit.strength, hit.diameter)] : [];
+    };
     const { cause } = change;
     if (cause.kind === "pour") {
       return cause.runs.flatMap((run) => {
         const drop = run.surfaceY - run.lipAt.y;
-        const share = landed(run.plan, at - run.start, drop);
-        return share > 0 && share < 1 ? [jet(run.lipAt.x + run.plan.side * drift(drop), run.plan.width)] : [];
+        return continuous(run.lipAt.x + run.plan.side * drift(drop), run.plan, at - run.start - CARRY_MS, drop);
       });
     }
     if (cause.kind !== "add") return [];
-    const since = at - change.start - this.addFall();
-    return since > 0 && since < cause.runMs + (cause.drops ? 240 : 0) ? [jet(50, cause.drops ? 2 : cause.width)] : [];
+    if (!cause.drops) return continuous(50, cause, at - change.start, surfaceY - ADD_TOP);
+    const count = Math.round(this.arrived(at) * cause.drops);
+    return count > this.dropped ? [jet(50, .45, 2)] : [];
   }
 
   private stirLevel(at: number): number {
@@ -464,7 +506,7 @@ export class LiquidMotion {
     return smooth(t / STIR_RISE) * (1 - smooth((t - this.stirring.durationMs) / STIR_FALL));
   }
 
-  private tick(at: number, surfaceY: number, height: number, jets: Jet[], stir: number, aloft: boolean): void {
+  private tick(at: number, surfaceY: number, height: number, jets: ImpactJet[], stir: number, aloft: boolean): void {
     const { glass, out, rand } = this;
     const left = glass.left(surfaceY);
     const width = Math.max(4, glass.right(surfaceY) - left);
@@ -479,23 +521,20 @@ export class LiquidMotion {
       this.lag += this.lagSpeed * STEP;
     }
     for (const jet of jets) {
-      this.waves.poke((jet.x - left) / width, (9 + rand() * 24) * Math.min(2, jet.radius / 1.7), Math.max(0.045, (jet.radius * 1.2) / width));
-      if (rand() < 0.16 * Math.min(2, jet.radius)) {
+      this.waves.poke((jet.x - left) / width, (9 + rand() * 24) * jet.strength, Math.max(0.045, (jet.radius * 1.2) / width));
+      if (rand() < .24 * jet.strength) {
         this.drops.push({
           x: jet.x + (rand() - 0.5) * 3, y: surfaceY - 0.6,
-          vx: (rand() - 0.5) * 62, vy: -(38 + rand() * 62), r: 0.45 + rand() * 0.55,
+          vx: (rand() - 0.5) * 62 * jet.strength, vy: -(38 + rand() * 62) * Math.sqrt(jet.strength), r: 0.45 + rand() * 0.55,
         });
       }
     }
     const cause = this.change?.cause;
-    if (cause?.kind === "add" && cause.drops && this.change) {
-      const t = at - this.change.start;
-      const due = Math.min(cause.drops, Math.floor(t / (cause.runMs / cause.drops)) + 1);
-      while (this.dropped < due && t < cause.runMs + 40) {
-        this.dropped += 1;
-        this.drops.push({ x: 50 + (rand() - 0.5) * 2, y: ADD_TOP, vx: 0, vy: 46, r: 2 });
-      }
-    } else this.dropped = 0;
+    if (cause?.kind === "add" && cause.drops) {
+      const count = Math.round(this.arrived(at) * cause.drops);
+      if (count > this.dropped) this.waves.poke(.5, 180 * (count - this.dropped), .07);
+      this.dropped = count;
+    }
     this.waves.step(STEP, width, Math.max(0.6, Math.min(5, height * 0.3)));
     this.fallDrops(surfaceY, left, width);
     this.fallGrains(surfaceY);
@@ -524,14 +563,16 @@ export class LiquidMotion {
   private fallDrops(surfaceY: number, left: number, width: number): void {
     for (let i = this.drops.length - 1; i >= 0; i -= 1) {
       const drop = this.drops[i]!;
-      drop.vy += (drop.r > 1.5 ? 1500 : 420) * STEP;
+      drop.vy += 420 * STEP;
       drop.x += drop.vx * STEP;
       drop.y += drop.vy * STEP;
-      const wall = drop.x < this.glass.left(drop.y) + drop.r || drop.x > this.glass.right(drop.y) - drop.r;
-      if (wall && drop.y > this.glass.rimY) drop.vx = 0;
-      drop.x = Math.max(this.glass.left(drop.y) + drop.r, Math.min(this.glass.right(drop.y) - drop.r, drop.x));
+      if (drop.y + drop.r >= this.glass.rimY) {
+        const x = fitDisc(this.glass, drop.x, drop.y, drop.r, drop.r * (1 + Math.abs(drop.vy) / 900));
+        if (Math.abs(x - drop.x) > .001) drop.vx = 0;
+        drop.x = x;
+      }
       if (drop.y >= surfaceY && drop.vy > 0) {
-        this.waves.poke((drop.x - left) / width, drop.r > 1.5 ? 260 : 24, 0.07);
+        this.waves.poke((drop.x - left) / width, 24, 0.07);
         this.drops.splice(i, 1);
       }
     }

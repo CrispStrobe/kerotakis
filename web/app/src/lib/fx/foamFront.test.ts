@@ -5,6 +5,7 @@ import { profileFor } from "./glassProfile";
 import { foamTarget } from "./fxPlan";
 import { advanceFront, frontShare, frontTiming } from "./foamFront";
 import { foamCascade } from "./foamCascade";
+import { runoffWalls } from "./foamRunoff";
 
 function head(g: Glassware, excess: number, share = .42) {
   const liquidLiters = g.fullAtL * share;
@@ -135,6 +136,57 @@ describe("a limited amount of runoff", () => {
           if (share >= 3.5) expect(stream.poolArea).toBeGreaterThan(0);
           if (share > .001) expect(stream.poolArea + width * stream.distance)
             .toBeCloseTo(plan.spillArea * (.5 - stream.side * .04), 6);
+        }
+      }
+    }
+  });
+
+  it("retains each earlier trickle and waits for more foam before growing its own pool", () => {
+    for (const [kind, g] of Object.entries(KINDS)) {
+      const bench = g.by + 2.5;
+      const next = head(g, 4 * g.fullAtL);
+      for (const priorShare of [.0001, .05, .25, .6, 1, 2, 3]) {
+        const before = head(g, priorShare * g.fullAtL);
+        const old = foamCascade(g, { ...before, pulseArea: 0, exitSpeed: 0 }, bench);
+        const incoming = foamCascade(g, { ...next, pulseArea: next.spillArea - before.spillArea }, bench);
+        for (const [index, stream] of incoming.streams.entries()) {
+          const earlier = old.streams[index]!;
+          expect(stream.standing!.endY, kind).toBeCloseTo(earlier.endY);
+          expect(stream.previousWidth).toBeCloseTo(old.width);
+          expect(stream.initialScale * stream.poolWidth).toBeCloseTo(earlier.poolWidth);
+          expect(stream.initialScale).toBeLessThanOrEqual(1);
+          if (earlier.endY < bench) expect(stream.initialScale).toBe(0);
+          expect(stream.poolX).toBe(earlier.poolX);
+        }
+      }
+      const fresh = foamCascade(g, next, bench);
+      const settled = foamCascade(g, { ...next, pulseArea: 0, exitSpeed: 0 }, bench);
+      for (const [index, stream] of fresh.streams.entries()) {
+        expect(stream.standing).toBeNull();
+        expect(stream.initialScale).toBe(0);
+        // Ending a crest must not reroute the film or enlarge the puddle.
+        expect(stream.curve).toEqual(settled.streams[index]!.curve);
+        expect(stream.poolPath).toEqual(settled.streams[index]!.poolPath);
+      }
+    }
+  });
+
+  it("anchors the entire expanding footprint outside a rounded foot and inside its bench", () => {
+    for (const [kind, g] of Object.entries(KINDS)) {
+      const walls = runoffWalls(profileFor(g));
+      for (const bench of [g.by + 2.5, 136]) {
+        for (const stream of foamCascade(g, head(g, 20 * g.fullAtL), bench).streams) {
+          const { side, poolX, poolWidth, poolTransform } = stream;
+          const wall = side < 0 ? walls.left : walls.right;
+          const [, , shear] = poolTransform.slice(7, -1).split(" ").map(Number);
+          expect(poolX).toBe(wall(bench));
+          for (let i = 0; i <= 40; i++) {
+            const h = poolWidth * .58 * i / 40;
+            const x = poolX - h * shear!;
+            expect(side * (x - wall(bench - h)), kind).toBeGreaterThanOrEqual(-1e-6);
+            const reach = 2 * poolWidth * Math.sqrt(1 - (i/40) ** 2);
+            expect(Math.abs(x - 50) + reach).toBeLessThan(85);
+          }
         }
       }
     }

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { clearedFoam } from "./foamPulse";
+import { clearedFoam, foamHistory } from "./foamPulse";
 
 it("forgets a previous foam head only on complete removal from its own vessel", () => {
   for (const event of ["foam_removed", "discarded", "vessel_removed"]) {
@@ -12,4 +12,18 @@ it("forgets a previous foam head only on complete removal from its own vessel", 
     expect(clearedFoam({ ...event, fraction: .4 })).toEqual([]);
     expect(clearedFoam({ ...event, fraction: 1 })).toEqual([3]);
   }
+});
+
+it("ages one standing head through replay but restarts after skimming in a script", () => {
+  const pulse = { kind: "foam", at: 1, magnitude: 1, foam: { halfLifeSeconds: 30 } } as const;
+  const first = foamHistory(null, 3, pulse);
+  expect(foamHistory(first, 20)).toBe(first);
+  const next = foamHistory(first, 22, { ...pulse, foam: { halfLifeSeconds: 10 } });
+  expect(next).toMatchObject({ bornS: 3, halfLifeS: 10 });
+  const reset = { ...pulse, foamPulse: { addedLiters: .2, restart: 20 } };
+  const clean = foamHistory(next, 24, reset);
+  expect(clean).toMatchObject({ bornS: 24, halfLifeS: 30 });
+  expect(foamHistory(clean, 29, reset)).toBe(clean);
+  expect(foamHistory(clean, 31, { ...reset, foamReplay: 21 })).toBe(clean);
+  expect(foamHistory(clean, 2)).toEqual({ bornS: 2 });
 });

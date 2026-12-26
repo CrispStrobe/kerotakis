@@ -1,6 +1,6 @@
 /** State changes for the foam animation. An empty vessel clears the
  * baseline but is not itself a new visual effect. */
-import { effectFromEvent, vesselOf, type EngineEvent } from "./magnitudes";
+import { effectFromEvent, vesselOf, type Effect, type EngineEvent } from "./magnitudes";
 
 /** Only the increase in outside foam during one engine step can feed a jet.
  * Keep its timing with the head, independently of the shorter gas animation. */
@@ -14,6 +14,25 @@ export interface FoamPulse {
   addedLiters: number;
   productionSeconds?: number;
   gasMs?: number;
+}
+
+/** Local animation age survives short-lived effects and manual replay.
+ * An intervening empty step can be invisible in the final scene. */
+export interface FoamHistory {
+  bornS: number;
+  halfLifeS?: number;
+  restart?: number;
+}
+
+export function foamHistory(previous: FoamHistory | null, seconds: number, effect?: Effect): FoamHistory {
+  const restart = effect?.foamPulse?.restart;
+  const halfLifeS = effect?.foam?.halfLifeSeconds;
+  if (!previous || seconds < previous.bornS
+    || (restart !== undefined && restart !== previous.restart && effect?.foamReplay === undefined)) {
+    return { bornS: seconds, halfLifeS, restart };
+  }
+  return halfLifeS !== undefined && previous.halfLifeS !== halfLifeS
+    ? { ...previous, halfLifeS } : previous;
 }
 
 /** Full withdrawals and skimming can empty a head between scene snapshots.

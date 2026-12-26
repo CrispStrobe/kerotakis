@@ -167,15 +167,23 @@
    * leaves, the stream and the vessel it enters. With reduced motion, or
    * before there is a frame clock, there are none and the line stays.
    */
-  const calm = typeof matchMedia === "undefined" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const motionQuery = typeof matchMedia === "undefined" ? null : matchMedia("(prefers-reduced-motion: reduce)");
+  let calm = $state(motionQuery?.matches ?? true);
+  onMount(() => {
+    const changed = () => { calm = motionQuery?.matches ?? true; };
+    motionQuery?.addEventListener?.("change", changed);
+    return () => motionQuery?.removeEventListener?.("change", changed);
+  });
   /** Every accepted pour, whether it is acted out, and until when its effect lives. */
   const runsSeen = new Map<string, { run: PourRun | null; until: number; over: boolean }>();
   let runsOver = $state(0);
   const pourRuns = $derived.by((): PourRun[] => {
     void runsOver;
-    if (calm) return [];
     const wanted = new Map(spatialEffects.filter((effect) => effect.operation === "pour").map((effect) => [pourId(effect), effect]));
     for (const [key, seen] of runsSeen) {
+      // Switching to reduced motion during a queued pour settles the
+      // whole queue. Switching back must not replay old transfers.
+      if (calm) seen.over = true;
       if (wanted.has(key)) continue;
       // A pour that stood in line outlives its effect. One whose effect went
       // early belongs to a bench that has been cleared.
@@ -185,12 +193,12 @@
       if (runsSeen.has(key)) continue;
       const ahead = [...runsSeen.values()].flatMap((seen) => (seen.run && !seen.over ? [seen.run] : []));
       runsSeen.set(key, {
-        run: pourRunFor($state.snapshot(effect) as typeof effect, (id) => {
+        run: calm ? null : pourRunFor($state.snapshot(effect) as typeof effect, (id) => {
           const vessel = scene?.vessels.find((candidate) => candidate.id === id);
           return vessel ? { kind: vessel.label, x: positionFor(layout, id).x } : null;
         }, ahead, { wall: Date.now(), frame: performance.now() }),
         until: effect.at + (effect.durationMs ?? 4000),
-        over: false,
+        over: calm,
       });
     }
     return [...runsSeen.values()].flatMap((seen) => (seen.run && !seen.over ? [seen.run] : []));
@@ -1324,9 +1332,12 @@
   .port-out { right: -4px; }
   .vessel-position:hover .connection-port,
   .vessel-position:has(:global(.vessel.selected)) .connection-port { opacity: 1; transform: scale(1.12); }
-  /* Handles for a glass standing here say nothing while it is in the air. */
-  .vessel-position:has(:global(.vessel.aloft)) .connection-port,
-  .vessel-position:has(:global(.vessel.aloft)) .placement-controls { opacity: 0; pointer-events: none; }
+  /* Keep the receiving rim clear of handles while the other glass passes. */
+  .vessel-position:has(:global(.vessel.aloft), :global(.vessel.receiving)) .connection-port,
+  .vessel-position:has(:global(.vessel.aloft), :global(.vessel.receiving)) .placement-controls:not(:focus-within) {
+    opacity: 0;
+    pointer-events: none;
+  }
   .placement-controls {
     position: absolute;
     z-index: 8;
