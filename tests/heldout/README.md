@@ -30,4 +30,4 @@ Rules:
 4. Do not tune a parameter against these cases. If one was used for fitting,
    replace it with a new variant.
 
-Run: `cargo test -p kerotakis-cli --test heldout -- --nocapture`
+Run: `cargo test -p kerotakis-cli --test suite heldout:: -- --nocapture`

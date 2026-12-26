@@ -200,6 +200,11 @@ fn mixtures_begin_to_melt_where_they_were_measured_to_or_are_known_gaps() {
                 "development": i < 3, "near": near,
             })
         );
+        // The known misses must not drift farther away while still
+        // satisfying the same pass/fail classification.
+        if (found - melts).abs() > [3.0, 3.0, 24.90, 3.0, 3.0, 3.0, 3.85, 13.25][i] + 1e-6 {
+            wrong.push(format!("{grams:?}: larger error at {found} °C"));
+        }
         if near != *holds {
             let what = if near {
                 "a known gap that holds now"
@@ -255,7 +260,16 @@ fn zinc_nitrate_at_the_published_eutectic_compositions() {
                 "near": error.abs() <= NEAR_K,
             })
         );
-        assert!(error.is_finite());
+        // The first comparison is within 3 K. The other two are known
+        // gaps. Flag an improvement past the threshold for review too.
+        let (expected, ceiling) = match row.salt.as_str() {
+            "NaNO3" => (true, NEAR_K),
+            "KNO3" => (false, 13.26),
+            "NH4NO3" => (false, 16.37),
+            other => panic!("unreviewed system: {other}"),
+        };
+        assert_eq!(error.abs() <= NEAR_K, expected, "{grams:?}: {error} K");
+        assert!(error.abs() <= ceiling + 1e-6, "{grams:?}: {error} K");
     }
 }
 
@@ -817,7 +831,16 @@ fn salts_hold_each_other_in_solution_as_measured() {
         let squares: f64 = misses.iter().map(|miss| miss * miss).sum();
         (squares / misses.len() as f64).sqrt()
     };
+    #[derive(serde::Deserialize)]
+    struct Ceiling {
+        n: usize,
+        rms: f64,
+        worst: f64,
+    }
+    let mut ceilings: std::collections::BTreeMap<String, Ceiling> =
+        serde_json::from_str(include_str!("../../../tests/coverage/melt-ceilings.json")).unwrap();
     let mut all = Vec::new();
+    let mut regressions = Vec::new();
     for system in SATURATED {
         let (misses, trial) = system.misses();
         let [one, other] = system.cations.map(|cation| cation.0);
@@ -830,9 +853,26 @@ fn salts_hold_each_other_in_solution_as_measured() {
                 "id": id, "errors": misses, "trial": trial,
             })
         );
+        let limit = ceilings
+            .remove(&id)
+            .unwrap_or_else(|| panic!("missing baseline for {id}"));
+        let worst = misses.iter().map(|x| x.abs()).fold(0.0, f64::max);
+        let rms = far(&misses);
+        if misses.len() != limit.n || !rms.is_finite() || rms > limit.rms || worst > limit.worst {
+            regressions.push(format!(
+                "{id}: n={}, rms={rms}, worst={worst}",
+                misses.len()
+            ));
+        }
         all.extend(misses);
     }
     println!("all {}: {:.2}", all.len(), far(&all));
-    assert!(all.len() > 120, "{}", all.len());
+    assert!(
+        ceilings.is_empty(),
+        "missing systems: {:?}",
+        ceilings.keys()
+    );
+    assert!(regressions.is_empty(), "{regressions:#?}");
+    assert_eq!(all.len(), 127);
     assert!(far(&all) < 1.2, "{}", far(&all));
 }

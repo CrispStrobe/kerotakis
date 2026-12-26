@@ -33,23 +33,30 @@ def errors(values):
             "worst": max(map(abs, values))}
 
 
+def require_success(log, suite):
+    if "test result: FAILED" in log or not re.search(r"test result: ok\. [1-9]\d* passed; 0 failed", log):
+        raise ValueError(f"missing successful {suite} test result")
+
+
 def melts(log):
-    if not re.search(r"test result: ok\. \d+ passed; 0 failed", log):
-        raise ValueError("missing successful melt test result")
-    onsets, salts = {}, {}
+    require_success(log, "melt")
+    onsets, published, salts = {}, {}, {}
     residuals, trial = [], []
     for line in log.splitlines():
         # libtest may prepend a test name when run on one thread.
-        match = re.search(r"\b(MELT|SALT) (\{.*\})$", line)
+        match = re.search(r"\b(MELT|ZINC|SALT) (\{.*\})$", line)
         if not match:
             continue
         row = json.loads(match[2])
-        if match[1] == "MELT":
+        if match[1] in ("MELT", "ZINC"):
+            target = published if match[1] == "ZINC" else onsets
             key = " + ".join(f"{n} g {k}" for k, n in row["mixture"])
             delta = row["found"] - row["measured"]
-            if key in onsets or not math.isfinite(delta) or row["near"] is not (abs(delta) <= 3):
+            if key in target or not math.isfinite(delta) or row["near"] is not (abs(delta) <= 3):
                 raise ValueError(f"inconsistent onset: {key}")
-            onsets[key] = {"delta_K": delta, "near": row["near"], "development": row["development"]}
+            target[key] = {"delta_K": delta, "near": row["near"]}
+            if target is onsets:
+                target[key]["development"] = row["development"]
         else:
             key = row["id"]
             if key in salts or len(row["errors"]) != len(row["trial"]):
@@ -57,19 +64,20 @@ def melts(log):
             salts[key] = {**errors(row["errors"]), "trial": errors(row["trial"])}
             residuals.extend(row["errors"])
             trial.extend(row["trial"])
-    if (len(onsets), len(salts), len(residuals)) != (8, 37, 127):
+    if (len(onsets), len(published), len(salts), len(residuals)) != (8, 3, 37, 127):
         raise ValueError("incomplete melt evidence")
-    return {"onsets": onsets, "systems": salts, "overall": errors(residuals), "trial": errors(trial)}
+    return {"onsets": onsets, "published_zinc": published, "systems": salts, "overall": errors(residuals), "trial": errors(trial)}
 
 
 def variants(log):
+    require_success(log, "held-out")
     rows = {}
     for stem in ("cases", "foundations", "independent", "author"):
         with (ROOT / "tests" / "heldout" / f"{stem}.toml").open("rb") as stream:
             cases = tomllib.load(stream)["case"]
         counts = Counter(case["status"] for case in cases)
         expected = f"{stem}.toml: {counts['holds']} hold, {counts['known-gap']} known gaps"
-        if log.count(expected) != 1 or "test result: ok. 4 passed; 0 failed" not in log:
+        if log.count(expected) != 1:
             raise ValueError(f"missing or stale result for {stem}")
         rows[stem] = dict(counts)
     return rows
@@ -90,7 +98,7 @@ def laws(directory):
         raise ValueError("fleet incomplete or failed, inspect the raw results")
     if set(directory.rglob("*law-checks.json")) != set(paths):
         raise ValueError("fleet inventory differs from the frozen manifests")
-    groups, bindings = {}, set()
+    groups, notices, bindings = {}, {}, set()
     for path, spec in paths.items():
         report, raw = read(path), read(path.parent / "summary.json")
         identity = (raw["commit"], raw["binary_sha256"])
@@ -106,11 +114,14 @@ def laws(directory):
         if (len(raw["cases"]) != 24 or not checks or report["unmet"] != 0
                 or len(checks) != report["passed"] or not all(c["passed"] is True for c in checks)):
             raise ValueError(f"incomplete checks: {path}")
-        groups[str(path.parent.relative_to(directory))] = dict(Counter(c["kind"] for c in checks))
+        name = path.parent.relative_to(directory).as_posix()
+        groups[name] = dict(Counter(c["kind"] for c in checks))
+        notices[name] = {event: sum(case["event_counts"].get(event, 0) > 0 for case in raw["cases"])
+                         for event in ("not_yet_modeled", "solver_failed", "hazard_warning")}
     if len(bindings) != 1:
         raise ValueError("mixed fleet sources or binaries")
     commit, binary = bindings.pop()
-    return {"commit": commit, "binary_sha256": binary, "families": groups}
+    return {"commit": commit, "binary_sha256": binary, "families": groups, "notices": notices}
 
 
 def audits(records):
@@ -124,6 +135,8 @@ def audits(records):
 def classroom(directory):
     corpus = read(acceptance_corpus.CORPUS)
     report = acceptance_corpus.grade_dir(corpus, directory)
+    if report["run"] == 0:
+        raise ValueError("no classroom observations supplied")
     groups = defaultdict(Counter)
     for result in report["results"]:
         groups[result["category"]][result["status"]] += 1
@@ -164,6 +177,8 @@ Regression checks and experimental accuracy are reported separately.</p>
         table("Onset temperature", ["Mixture", "Use", "Calculated − observed (K)", "Within 3 K"],
               ([k, "development" if r["development"] else "later comparison", r["delta_K"],
                 "yes" if r["near"] else "gap"] for k, r in m["onsets"].items()))
+        table("Published zinc mixtures · separate comparison", ["Mixture", "Calculated − observed (K)", "Within 3 K"],
+              ([k, r["delta_K"], "yes" if r["near"] else "gap"] for k, r in m["published_zinc"].items()))
         rows = sorted(m["systems"].items(), key=lambda item: -item[1]["worst"])
         rows.insert(0, ("All", {**m["overall"], "trial": m["trial"]}))
         table("Log activity product errors", ["Ions, °C, precipitating cation", "n", "RMS", "Worst |error|",
@@ -178,6 +193,8 @@ Regression checks and experimental accuracy are reported separately.</p>
     if fleet := data.get("fleet"):
         groups = fleet["families"]
         counts("Fleet checks passed, by kind", groups, sorted(set().union(*groups.values())))
+        counts("Cases with notices · out of 24 per group", fleet["notices"],
+               ["not_yet_modeled", "solver_failed", "hazard_warning"])
         parts.append("<pre>" + escape(fleet["commit"] + "\n" + fleet["binary_sha256"]) + "</pre>")
     parts.append('''<script>document.querySelector("#filter").oninput = e => {
       for (const row of document.querySelectorAll("tbody tr"))

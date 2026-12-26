@@ -1,0 +1,151 @@
+# Chemistry evidence and replay costs
+
+## Read a report
+
+Open the generated `index.html` offline. Filter the rows by family, salt or
+verdict. The accompanying `report.json` retains full precision. Only supplied
+sections appear. Keep each run in a new directory and retain raw logs, scripts,
+the commit, the binary SHA-256 and the exact Cargo lock beside the result.
+
+- **Classroom** groups the existing corpus grader’s verdicts by category.
+  Missing, refused and failed runs have separate columns. The limits come from
+  the frozen expectations. The grader does not convert an unsupported event
+  into a prediction.
+- **Variants** reports each corpus separately. Author cases are regression
+  controls. A known gap earns no credit even when the suite correctly detects it.
+- **Fleet** separates conservation and independent laws from execution and
+  metamorphic checks. Each group has 24 cases. Notices count cases with at
+  least one such event. A model boundary can accompany a correct conservation
+  check. Read the underlying law report for the units and tolerances.
+- **Audits** counts every recorded verdict, including earlier attempts. A
+  record with no verdict contributes none. The [protocol](EXPERIMENT-PROTOCOL.md)
+  covers review, basis and private evidence. Keep these reports private for
+  unpublished audits.
+
+## Reproduce
+
+From the repository root with Python 3.11 or later, after the normal engine
+setup, choose a fresh directory outside the checkout. Use the same build and
+lockfile throughout. A successful workspace test log with `-- --show-output`
+can supply both Rust inputs, avoiding another execution.
+
+```sh
+set -eu
+out=$(mktemp -d)
+cargo build --release -p kerotakis-cli
+git rev-parse HEAD > "$out/revision"
+cp Cargo.lock "$out/"
+shasum -a 256 Cargo.lock target/release/kero > "$out/build.sha256"
+cargo test --locked -p kerotakis-phreeqc --test suite mixed_melts:: -- --show-output > "$out/melts.log"
+cargo test --locked -p kerotakis-cli --test suite heldout:: -- --show-output > "$out/variants.log"
+python3 tools/acceptance_corpus.py local --binary target/release/kero --out "$out/classroom" --jobs 2
+python3 tools/chemistry-audit/run_fleets.py --binary target/release/kero --out "$out/fleet" --jobs 2
+python3 tools/scientific_dashboard.py --out "$out/dashboard" \
+  --melts "$out/melts.log" --variants "$out/variants.log" \
+  --classroom "$out/classroom" --fleet "$out/fleet"
+```
+
+All inputs are optional individually. To inspect an audit, use `--audit FILE`.
+The dashboard rejects missing systems, inconsistent family identities and
+incomplete fleet reports. It records the Rust log hashes and the fleet’s own
+producer identity. Other inputs have independent provenance. The viewer cannot
+prove that arbitrary logs came from a common executable.
+
+## How to interpret melt errors
+
+The historical comparison uses a quarter-kelvin grid and the first temperature
+with 2% of the water liquid. Three of the eight examples informed development.
+The 3 K rule is unchanged. The two illustrative zinc compositions differ from
+the measured ones. The new comparison keeps its own denominator.
+
+[Ahmed, Ibbotson, Somodi and Shamberger, Table 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC10964232/#tbl2)
+reports DSC measurements at 1 K/min. The [test fixture](../tests/measurements/zinc-nitrate-eutectics.json)
+converts the component mass fractions to grams per 100 g and uses the reported
+mean temperatures in °C. Only those fields enter the comparison. Enthalpies,
+nucleation, cooling runs and literature estimates are excluded. The 2% liquid
+proxy and a DSC onset need not coincide. The potassium measurement has only
+one sample. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/),
+retrieved 2026-12-26. See `ahmed-zinc-eutectics` in
+[the provenance inventory](../provenance/sources.toml).
+
+For solubility, each residual is the difference in natural log activity
+product between a two-salt solution and that solid’s pure-salt reference.
+The RMS over all 127 points weights observations equally. A separate ceiling
+on the RMS and largest absolute error for each of the 37 systems prevents
+an improvement elsewhere from concealing a regression. The ceilings capture
+the baseline at six decimal places rounded upward. They are regression
+limits, independent of any claim about experimental accuracy.
+
+The research column applies the mole-fraction Pitzer–Debye–Hückel term
+to both the reference and the mixed point. It includes the solvent term for
+hydrate water. See [the excess-energy expression and equation 3](https://www3.nd.edu/~markst/lsb2004.pdf#page=7).
+The test holds the closest-approach parameter at 14.9 and uses the existing
+25 °C slope 0.3915 from `activity_range.rs` across temperatures for sensitivity
+only. The production coefficients are fixed and can already absorb part of
+this effect. This exercise cannot validate a temperature-dependent activity
+model or predict a corrected melting point.
+
+### First comparison on 2026-12-26
+
+[The fixed evidence](https://github.com/CrispStrobe/kerotakis/tree/27ac2e7b6fec663632da4c4c7a60bd3985c57a2f/audits/bench-reliability-20261226)
+includes both runs, the test binaries’ hashes and the first gas failure.
+Five of the eight original onsets remain within 3 K. At the published
+mixtures the calculated onsets are 1.68 K high for sodium, 13.26 K high for
+potassium and 16.37 K high for ammonium. Changing to the paper’s proportions
+does not explain the potassium discrepancy.
+
+| System and precipitating salt | Production RMS | Research RMS |
+| --- | ---: | ---: |
+| Barium and sodium nitrates, barium, 0 °C | 3.388 | 1.761 |
+| Barium and sodium nitrates, barium, 30 °C | 1.662 | 0.704 |
+| Calcium and potassium nitrates, potassium, 30 °C | 2.027 | 1.687 |
+| Copper and sodium nitrates, sodium, 20 °C | 1.205 | 1.303 |
+| All observations | 1.163 | 0.736 |
+
+The worst absolute error fell from 4.874 to 2.581 in the trial. Eleven
+systems had higher RMS and ten had a worse extreme. The production law is
+unchanged. A new model needs independent pure-salt activity and vapour data
+before testing mixed salts again.
+
+## Zinc reaction rate
+
+The [classroom case](STATUS.md#classroom-sweep-2026-12-06) asks for at least
+0.5 mmol of H₂ in ten minutes. The [coupon experiment](https://doi.org/10.15406/japlr.2023.12.00424)
+uses hydrochloric acid. A [sulfuric-acid study](https://doi.org/10.1149/1.3492163)
+describes the importance of surface condition. Neither supplies a matched
+time series for the classroom sample. The clock marks the extrapolation when
+an observable zinc acid reaction occurs with aqueous sulfate present.
+Changing the rate requires independent measurements with acid concentration,
+temperature, exposed area, surface preparation and zinc purity. Keep the
+original gas minimum and check zinc, hydrogen, charge and wait subdivision.
+
+## Replay benchmarks
+
+The [workloads](../tools/bench-workloads.json) cover 100 doses, six salts
+and an eight-vessel wait. Set the same Cargo profile for both revisions.
+Run timed and instrumented measurements separately on an idle worker.
+
+```sh
+cargo build -p kerotakis-core --example replay_profile
+KERO_ALLOCATIONS=1 target/debug/examples/replay_profile
+target/debug/examples/replay_profile
+cargo build -p kerotakis-wasm --target wasm32-unknown-unknown
+wasm-bindgen --target nodejs --out-dir "$out/node" target/wasm32-unknown-unknown/debug/kerotakis_wasm.wasm
+node tools/bench-replay.mjs "$out/node"
+(cd web/app && node tools/bench-fx.mjs)
+```
+
+Use the wasm-bindgen version in Cargo.lock. Native measures parsing and core
+bench steps. WebAssembly measures the portable Lab with serialization and
+JSON parsing. Compare like with like. Each warms once before 11 timed runs.
+The animation probe reports CPU time per frame and missed budgets for one
+and four simulated vessels. It fixes the step count across display rates and
+checks the same final state. Real browser paint, GPU and battery costs require
+device measurements.
+
+The first native measurements used the same lock and opt-level 1. The
+hundred-dose workload allocated 59,872,224 bytes, down from 63,041,368.
+The eight-vessel workload fell from 53,491,586 to 52,828,594 bytes and the
+salt mixture from 71,261,955 to 70,802,841. The worker had different
+background loads during the timed runs, so these support an allocation
+comparison only.

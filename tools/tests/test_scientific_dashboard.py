@@ -9,6 +9,7 @@ from tools import scientific_dashboard as dashboard
 def sample_log():
     rows = ["MELT " + json.dumps(dict(mixture=[[str(i), 5]], found=25, measured=25,
                                      development=i < 3, near=True)) for i in range(8)]
+    rows.extend(line.replace("MELT ", "ZINC ") for line in rows[:3])
     for i in range(37):
         errors = [-2, 1, 0] + ([0] if i < 16 else [])
         rows.append("SALT " + json.dumps(dict(id=str(i), errors=errors, trial=errors)))
@@ -30,9 +31,13 @@ class DashboardTests(unittest.TestCase):
 
     def test_absence_does_not_count_as_success(self):
         with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaises(ValueError):
+                dashboard.classroom(Path(directory))
+            (Path(directory) / "e09.raw.json").write_text('{"status":500}', encoding="utf-8")
             groups = dashboard.classroom(Path(directory))
-            self.assertTrue(groups)
-            self.assertTrue(all(set(g) == {"not-run"} for g in groups.values()))
+            self.assertEqual(groups["acid-metal"]["http-error"], 1)
+            self.assertTrue(all(g["pass"] == 0 for g in groups.values()))
+            self.assertTrue(any(g["not-run"] > 0 for g in groups.values()))
             with self.assertRaises(ValueError):
                 dashboard.variants("")
 
