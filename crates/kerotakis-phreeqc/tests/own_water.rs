@@ -61,6 +61,7 @@ fn melting_takes_up_the_heat_that_was_measured() {
         ("Ba(OH)2·8H2O", 95.0, 0.01),
         ("KAl(SO4)2·12H2O", 124.0, 0.01),
         ("Na3PO4·12H2O", 78.0, 0.01),
+        ("NH4Al(SO4)2·12H2O", 119.7, 0.12),
     ] {
         let (_, heat) = heat_of_melting(key).unwrap_or_else(|| panic!("{key} melts"));
         near(heat / 1000.0, measured, within * measured, key);

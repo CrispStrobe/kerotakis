@@ -2416,6 +2416,54 @@
    ]
   },
   {
+   "key": "NH4Al(SO4)2·12H2O",
+   "name": "ammonium alum",
+   "name_de": "Ammoniumalaun",
+   "name_fr": "alun d'ammonium",
+   "formula": "NH4Al(SO4)2·12H2O",
+   "phase": "solid",
+   "molar_mass": 453.313,
+   "density": 1.64,
+   "heat_capacity": 683.2,
+   "formation_enthalpy_kj": -5942.37,
+   "melting_k": 367.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "dissolution_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982"
+    }
+   },
+   "database_phases": [],
+   "dissolution_enthalpy_kj": 33.2
+  },
+  {
    "key": "KCr(SO4)2·12H2O",
    "name": "chrome alum",
    "name_de": "Chromalaun",
