@@ -441,6 +441,7 @@ fn all_integration_test_files_are_wired() {
         "mix",
         "mix_finite_inventory",
         "mix_redox_boundary",
+        "mixed_melts",
         "molecular_acids",
         "molecular_dissolution_heat",
         "my_basic_preview",

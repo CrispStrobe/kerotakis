@@ -533,7 +533,7 @@ impl Melt {
         (0..count).map(|i| each[i] * charge(i).abs()).collect()
     }
 
-    fn to_settle(self) -> Option<Settling> {
+    fn into_settling(self) -> Option<Settling> {
         let worth: Option<Vec<Worth>> = self.crystals.iter().map(Worth::of).collect();
         let brings = self.brings();
         Some(Settling {
@@ -546,7 +546,7 @@ impl Melt {
 
 impl Settling {
     fn of(vessel: &Vessel) -> Option<Self> {
-        Melt::of(vessel)?.to_settle()
+        Melt::of(vessel)?.into_settling()
     }
 
     /// Logarithms of the activities of the ions and the water of a liquid.
@@ -599,7 +599,7 @@ fn is_wet(vessel: &Vessel, kelvin: f64) -> bool {
     if moles(vessel, "water", Phase::Liquid) > TRACE {
         return true;
     }
-    let settling = melt.to_settle();
+    let settling = melt.into_settling();
     settling.is_some_and(|s| s.melt.liquid(&s.at(kelvin)) > 1e-6 * s.melt.water)
 }
 
@@ -743,7 +743,7 @@ pub fn stiffness_by_both(crystal: &str) -> Option<(f64, f64)> {
 pub fn heat_held(mixture: &[(&str, f64)], kelvins: &[f64]) -> Option<Vec<(f64, f64)>> {
     let mut vessel = Vessel::new(crate::VesselId(0), "crucible");
     for (key, moles) in mixture {
-        vessel.deposit(SpeciesId::new(*key), Moles(*moles), Phase::Solid);
+        vessel.deposit(SpeciesId::new(key), Moles(*moles), Phase::Solid);
     }
     let settling = Settling::of(&vessel)?;
     let held = |kelvin: &f64| {

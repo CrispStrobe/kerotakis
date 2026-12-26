@@ -7,8 +7,8 @@
   ],
   "counts": {
     "derived": 32,
-    "melting_point_without_latent_heat": 32,
-    "no_melting_point": 114,
+    "melting_point_without_latent_heat": 33,
+    "no_melting_point": 113,
     "not_condensed": 101
   },
   "species": [
@@ -731,6 +731,19 @@
       "species": "SiO2",
       "standard_phase": "solid",
       "melting_k": 1883.0,
+      "boiling_k": null,
+      "fusion_owner": false,
+      "basis": "melting_point_without_latent_heat",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "bischofite",
+      "standard_phase": "solid",
+      "melting_k": 389.85,
       "boiling_k": null,
       "fusion_owner": false,
       "basis": "melting_point_without_latent_heat",
@@ -1964,19 +1977,6 @@
     },
     {
       "species": "atacamite",
-      "standard_phase": "solid",
-      "melting_k": null,
-      "boiling_k": null,
-      "fusion_owner": false,
-      "basis": "no_melting_point",
-      "stocked": {
-        "10C": "solid",
-        "25C": "solid",
-        "40C": "solid"
-      }
-    },
-    {
-      "species": "bischofite",
       "standard_phase": "solid",
       "melting_k": null,
       "boiling_k": null,
