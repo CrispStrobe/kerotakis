@@ -17,6 +17,14 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-26
 
+**More hydrates give up their water** (`phase_route.rs`). A hydrate dries where its heat and
+entropy of drying balance. Without a Gibbs energy the entropy was missing, and the crystal went to
+hundreds of degrees with its water in it. The water of the fifteen hydrates with both numbers gains
+147 J/(mol K), 141 to 159, so the heat is enough: iron(II) chloride, strontium hydroxide,
+potassium carbonate, sodium sulfide and manganese sulfate now dry. Copper nitrate and tin(II)
+chloride give off acid first and stay out. What it taught: a first mean, 149, came from ten of
+the fifteen; the test over all of them found it.
+
 **Melted hydrates with other salts in them** (`mixed_melt.rs`). The solids are those that
 make the Gibbs energy the least, found by the same search as for brines below 0 °C
 (`least_energy.rs`); what each crystal is worth comes from its own solubility and heat of

@@ -564,6 +564,20 @@ Two numbers of the model are chosen and not measured. The heat of melting stands
 | Ca(NO3)2·4H2O + Mg(NO3)2·6H2O | 30 | 40.4 | **41.1** |
 | Zn(NO3)2·6H2O + KNO3 | 22.1 | 35.9 | **35.9** |
 
-The model's number is the temperature at which the first of the mixture is liquid; bold is more than 3 K off. The last five were compared after the model stood. Measured values: [Applied Sciences 7 (2017) 1317](https://www.mdpi.com/2076-3417/7/12/1317), table 2, and [NASA TM-77778](https://ntrs.nasa.gov/citations/19850011200) for the third. Those with zinc nitrate are quoted from a search result for a paper of 2024 (PMC10964232) that could not be opened.
+The model's number is the temperature at which the first of the mixture is liquid; bold is more than 3 K off. The last five were compared after the model stood. Measured values: [Applied Sciences 7 (2017) 1317](https://www.mdpi.com/2076-3417/7/12/1317), table 2, and [NASA TM-77778](https://ntrs.nasa.gov/citations/19850011200) for the third. Those with zinc nitrate are quoted from a search result for a paper of 2024 (PMC10964232) that could not be opened. The shares of calcium and magnesium nitrate in the table add to 80 %, so something may be missing there.
 
 **Limits.** Mixtures of two nitrates are 3 to 25 K off. Double salts without a curve of their own do not form. The curve of dry lithium chloride belongs to its monohydrate, which is not on the shelf.
+
+## Hydrates that dry by their heat alone (2026-12-26)
+
+The rule is `dries_at_k` in `crates/kerotakis-core/src/phase_route.rs`. No new datum was taken in: the entropy of drying is the mean over the fifteen hydrates for which the registry holds both the enthalpy and the Gibbs energy of formation, 147.3 J/(mol K) for a mole of water, from 141.0 (magnesium nitrate) to 158.5 (copper chloride). Put in place of their own entropies it moves fourteen of the fifteen temperatures by 19 K or less, and that of copper chloride by 28 K.
+
+| Hydrate | Dry at, by the rule |
+|---|---|
+| FeCl2·4H2O | 135 °C |
+| Sr(OH)2·8H2O | 116 °C |
+| K2CO3·1.5H2O | 159 °C |
+| Na2S·9H2O | 129 °C |
+| MnSO4·H2O | 198 °C |
+
+**Limits.** These five were not compared with measured temperatures. All the water leaves in one step, as for the other hydrates here; lower hydrates between are not shown.

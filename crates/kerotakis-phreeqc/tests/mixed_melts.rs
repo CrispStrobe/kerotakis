@@ -116,7 +116,8 @@ const fn together(grams: [(&'static str, f64); 2], melts: f64, holds: bool) -> T
 /// by up to 24 K: melts of two nitrates above all.
 ///
 /// The hydrates: Applied Sciences 7 (2017) 1317, table 2, whose waters for the
-/// calcium and magnesium nitrates are misprinted; the nitrates of magnesium
+/// calcium and magnesium nitrates are misprinted, and whose shares of them add
+/// to 80 %, so that something may be missing; the nitrates of magnesium
 /// and aluminium also NASA TM-77778 (61 °C from the literature, 66 °C there).
 /// The two with zinc nitrate are those of a paper of 2024 (PMC10964232) as a
 /// search result quotes them; the paper itself could not be read. Where a

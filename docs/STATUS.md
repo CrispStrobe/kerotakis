@@ -20,6 +20,14 @@ counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-
   made; of the five compared afterwards two hold. Mixtures of two nitrates are 3
   to 25 K off. They stand in the tests as known gaps.
 
+## More hydrates dry (2026-12-26)
+
+- Iron(II) chloride, strontium hydroxide, potassium carbonate, sodium sulfide
+  and manganese sulfate give off their crystal water at 116 to 198 °C. They used
+  to be heated to hundreds of degrees as hydrates.
+- The temperatures follow from the heat of drying and the entropy that crystal
+  water gains in other hydrates. They were not compared with measurements.
+
 ## Glassware and foam (2026-12-26)
 
 On an empty bench choose **Compare both flasks** under **Try one**, then
