@@ -1223,12 +1223,19 @@ impl Bench {
             };
             if foam.volume_liters >= 1e-6 || vessel.foam.peak_volume_liters > 0.0 {
                 let at = after.map(|index| index + 1).unwrap_or(events.len());
+                // Compare with the start of the operation. Stirring has already
+                // entrained air by the time the drainage calculation runs.
+                let subsiding = local_before
+                    .iter()
+                    .find(|(prior, _)| *prior == id)
+                    .is_some_and(|(_, prior)| prior.foam.volume_liters > foam.volume_liters);
                 foam_events.push((
                     at,
                     Event::FoamChanged {
                         vessel: id,
                         trapped_gas_liters: foam.trapped_gas_liters,
                         volume_liters: foam.volume_liters,
+                        subsiding,
                         height_cm: foam.height_cm,
                         overflow_liters: foam.overflow_liters,
                         half_life_seconds: foam.half_life_seconds,

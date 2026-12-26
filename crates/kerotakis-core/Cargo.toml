@@ -23,6 +23,7 @@ diffsol = { workspace = true }
 kerotakis-data = { path = "../kerotakis-data" }
 kerotakis-thermo = { path = "../kerotakis-thermo" }
 lasso = { workspace = true }
+libm = "0.2"
 num-rational = { workspace = true }
 rand = { workspace = true }
 rand_chacha = { workspace = true }

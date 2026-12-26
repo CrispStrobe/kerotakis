@@ -19,6 +19,24 @@ const quiet: FxPlan = {
 };
 
 describe("every picture is a function of an engine number", () => {
+  it("a refill and a first pour at equal flow have the same outlet speed", () => {
+    for (const g of Object.values(KINDS)) {
+      const plan = (overflowLiters: number, addedLiters: number) => foamTarget({
+        liquidLiters: .1, volumeLiters: g.fullAtL + overflowLiters, overflowLiters, addedLiters,
+        productionSeconds: 2, srgb: [245, 245, 245], ageSeconds: 0,
+      }, g, profileFor(g), 110)!;
+      const fresh = plan(.2, .2);
+      const old = plan(.7, 0);
+      const repeat = plan(.9, .2);
+      expect(repeat.exitSpeed).toBe(fresh.exitSpeed);
+      expect(repeat.exitSpeed).toBeGreaterThan(0);
+      expect(old.exitSpeed).toBe(0);
+      expect(old.pulseArea).toBe(0);
+      expect(repeat.pulseArea).toBeCloseTo(repeat.spillArea - old.spillArea, 8);
+      expect(repeat.pulseArea).toBeLessThan(fresh.pulseArea!);
+    }
+  });
+
   it("foam area rises with foam volume; overflow fills the glass and spills in order", () => {
     const unit = beaker.fullAtL / 10;
     expect(rising([1, 2, 4, 6].map((n) => foam(n * unit)!.insideArea))).toBe(true);

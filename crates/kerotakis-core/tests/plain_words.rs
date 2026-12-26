@@ -29,9 +29,27 @@ fn foam(volume_liters: f64, overflow_liters: f64) -> Event {
         vessel: VesselId(0),
         trapped_gas_liters: volume_liters,
         volume_liters,
+        subsiding: false,
         height_cm: 0.0,
         overflow_liters,
         half_life_seconds: 60.0,
+    }
+}
+
+#[test]
+fn draining_foam_above_the_rim_is_not_a_new_eruption() {
+    let mut event = foam(0.7, 0.4);
+    let old = serde_json::to_value(&event).unwrap();
+    assert!(old.get("subsiding").is_none());
+    let restored: Event = serde_json::from_value(old).unwrap();
+    assert!(lines(restored, Register::LV1, "en")[0].contains("spills"));
+    let Event::FoamChanged { subsiding, .. } = &mut event else {
+        unreachable!()
+    };
+    *subsiding = true;
+    for (language, word) in [("en", "settling"), ("de", "zusammen"), ("fr", "retombe")] {
+        let line = lines(event.clone(), Register::LV1, language).join(" ");
+        assert!(line.contains(word), "{line}");
     }
 }
 

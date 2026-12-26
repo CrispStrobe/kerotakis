@@ -61,7 +61,9 @@ describe("one outlet for the static and moving pictures", () => {
     liquid: { ...vessel.liquid!, volume_l: 0.11 },
     foam: { ...vessel.foam!, volume_liters: 1.03, overflow_liters: 0.89 },
   }, [{ kind: "vent", reading: 0.04, at: Date.now(), magnitude: 1,
-    gasProduction: { molesPerSecond: 0.04 / seconds } }]);
+    gasProduction: { molesPerSecond: 0.04 / seconds } },
+    { kind: "foam", at: Date.now(), magnitude: 1,
+      foamPulse: { addedLiters: .89, productionSeconds: seconds } }]);
 
   it("same excess, smaller exit area, faster and higher crest", () => {
     const narrow = view("flask");
@@ -71,6 +73,36 @@ describe("one outlet for the static and moving pictures", () => {
     for (const attribute of ["data-foam-exit-speed", "data-foam-crest"]) {
       expect(number(narrow, attribute)).toBeGreaterThan(number(wide, attribute));
       expect(number(narrow, attribute)).toBeGreaterThan(number(view("flask", "open", 60), attribute));
+    }
+  });
+
+  it("uses the same pulse after the gas marks expire and on replay", () => {
+    const head = { label: "wide_flask", foam: { ...vessel.foam!, volume_liters: 1.03, overflow_liters: .89 } };
+    const effect = { kind: "foam", at: Date.now(), magnitude: 1,
+      foamPulse: { addedLiters: .4, gasMs: 4400, productionSeconds: 2 } };
+    const alone = draw(head, [effect]);
+    const withGas = draw(head, [effect, { kind: "vent", at: Date.now(), reading: .04,
+      magnitude: 1, durationMs: 4400, gasProduction: { molesPerSecond: .02 } }]);
+    const replay = draw(head, [{ ...effect, foamReplay: 1 }]);
+    for (const attr of ["data-foam-exit-speed", "data-foam-crest"]) {
+      expect(number(alone, attr)).toBeGreaterThan(0);
+      expect(number(withGas, attr)).toBe(number(alone, attr));
+      expect(number(replay, attr)).toBe(number(alone, attr));
+    }
+    expect(number(alone, "data-foam-exit-speed")).toBeLessThan(number(view("wide_flask", "open", 2), "data-foam-exit-speed"));
+  });
+
+  it("restores standing foam and draws drainage without a fresh eruption", () => {
+    const head = { foam: { ...vessel.foam!, volume_liters: .6, overflow_liters: .3 } };
+    for (const html of [draw(head), draw(head, [
+      { kind: "foam", at: Date.now(), magnitude: 1, foamPulse: { addedLiters: 0 } },
+      { kind: "vent", at: Date.now(), magnitude: 1, reading: .04, gasProduction: { molesPerSecond: .04 } },
+    ])]) {
+      expect(number(html, "data-foam-spill-area")).toBeGreaterThan(0);
+      expect(number(html, "data-foam-exit-speed")).toBe(0);
+      expect(number(html, "data-foam-crest")).toBe(0);
+      expect(html).not.toContain('class="foam-plume');
+      expect(html).not.toContain("<animateMotion");
     }
   });
 

@@ -185,6 +185,7 @@ impl Bench {
         }
 
         let source = self.vessel_mut(from)?;
+        crate::foam::withdraw(source, fraction);
         for portion in &mut source.contents {
             if eligible(portion.phase) {
                 portion.moles.0 *= 1.0 - fraction;

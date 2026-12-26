@@ -56,7 +56,7 @@ const STANDING_SHARE = 0.3;
 const SLUMP = 165;
 
 export interface FoamTarget {
-  /** One identifier per explicit replay, absent on ordinary updates. */
+  /** Restart after a replay or an intervening empty vessel in a script. */
   replay?: number;
   /** y of the liquid line the head floats on. */
   surfaceY: number;
@@ -64,6 +64,8 @@ export interface FoamTarget {
   insideArea: number;
   /** Area of foam to hold outside it. */
   spillArea: number;
+  /** Drawn increment available to the latest pulse, even on a fresh replay. */
+  pulseArea?: number;
   /** Initial speed through the opening, viewBox units per screen second. */
   exitSpeed?: number;
   /** Time constant with which gas arrives, seconds. */
@@ -113,6 +115,7 @@ export class FoamSim {
   private coalesceDebt = 0;
   /** Spill still available to drive a column. Returning foam cannot recharge it. */
   private feedArea = 0;
+  private initialFeedArea = 0;
   private lastReplay?: number;
   private target: FoamTarget = { surfaceY: 127, insideArea: 0, spillArea: 0, riseSeconds: 1, age: 0 };
   private meanRadius = MIN_MEAN_RADIUS;
@@ -156,7 +159,27 @@ export class FoamSim {
       || insideArea !== this.target.insideArea || spillArea !== this.target.spillArea
     ) { this.quiet = 0; this.calm = 0; }
     const change = spillArea - this.target.spillArea;
-    this.feedArea = Math.min(spillArea, Math.max(0, this.feedArea + change));
+    // On a slow display the UI effect can expire while the front is still
+    // below the rim. Only the simulation knows how much has actually gone
+    // through. An identical inventory keeps that motion until it is spent.
+    // A restored scene starts with no feed, and any withdrawal still wins.
+    if (change === 0 && insideArea === this.target.insideArea
+      && this.feedArea > 0 && target.pulseArea === 0) {
+      target = { ...target, pulseArea: this.target.pulseArea,
+        exitSpeed: this.target.exitSpeed, riseSeconds: this.target.riseSeconds };
+    }
+    if (change > 0) {
+      // A settled pool supplies neither thrust nor drag to a new burst.
+      // Re-rendering the same plan must never refill a spent pulse.
+      this.feedArea = Math.min(target.pulseArea ?? spillArea, this.feedArea + change);
+      this.initialFeedArea = this.feedArea;
+    } else if (target.pulseArea === 0 || (change < 0 && target.pulseArea === undefined)) {
+      this.feedArea = 0;
+    } else if (change < 0) {
+      // The clock measured drainage during a live burst. Subtract the
+      // loss without cancelling or replenishing the unspent impulse.
+      this.feedArea = Math.max(0, this.feedArea + change);
+    }
     if (spillArea === 0 && change < 0) {
       // The outlet closed or the foam subsided. Do not pour old spill
       // back into the vessel, even if the total drawn area stayed equal.
@@ -324,7 +347,7 @@ export class FoamSim {
     this.feedArea = Math.max(0, Math.min(this.feedArea, remaining));
     if (this.feedArea === 0) return 0;
     // Let kinetic head decay with the fraction of spill still to emerge.
-    return Math.max(0, this.target.exitSpeed ?? 0) * Math.sqrt(this.feedArea / this.target.spillArea);
+    return Math.max(0, this.target.exitSpeed ?? 0) * Math.sqrt(this.feedArea / this.initialFeedArea);
   }
 
   /** Two neighbours become one, keeping their gas. Older foam does it more. */
