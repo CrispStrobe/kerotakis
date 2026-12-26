@@ -203,9 +203,8 @@ fn second_salts_lower_the_melting_point() {
             if held[12].1 < 0.5 {
                 wrong.push(format!("{key} with {other}: {held:?}"));
             }
-            // Dry cobalt nitrate gives out a little heat as it goes in.
             let warming = held.windows(2).map(|pair| pair[1].0 - pair[0].0);
-            if warming.fold(f64::INFINITY, f64::min) < -300.0 {
+            if warming.fold(f64::INFINITY, f64::min) < -1.0 {
                 wrong.push(format!("{key} with {other} has two temperatures"));
             }
         }

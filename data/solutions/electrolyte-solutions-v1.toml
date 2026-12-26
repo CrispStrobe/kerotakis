@@ -1244,6 +1244,21 @@ waters = [8.0]
 kcal = [-232.47]
 
 [[heat]]
+# Only the melt of the crystal, 78 kJ/mol above it at its melting point: 205
+# J/g, the middle between the measured values of 168 and 242. The crystals of
+# the trade hold some lye, and on melting they leave the hexahydrate behind,
+# which is not on the shelf.
+# Endless dilution is the sum of the ions in the NBS tables of 1982.
+formula = "Na3PO4"
+cation = "Na+"
+anion = "PO4-3"
+source = "kanwischer-1984"
+page = "35 and table 2"
+infinite_kcal = -477.48
+waters = [12.0]
+kcal = [-478.32]
+
+[[heat]]
 # Only the melt of potassium alum, 124.0 kJ/mol above the crystal at its
 # melting point (261.3 J/g). Three quarters of the charge there are
 # aluminium's; potassium sulfate has no row, so all of the heat stands here.
