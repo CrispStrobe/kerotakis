@@ -14,7 +14,8 @@ the commit, the binary SHA-256 and the exact Cargo lock beside the result.
 - **Variants** reports each corpus separately. Author cases are regression
   controls. A known gap earns no credit even when the suite correctly detects it.
 - **Fleet** separates conservation and independent laws from execution and
-  metamorphic checks. Each group has 24 cases. Notices count cases with at
+  metamorphic checks. The seventh batch has 30 cases. The sixth batch
+  and each source family have 24. Notices count cases with at
   least one such event. A model boundary can accompany a correct conservation
   check. Read the underlying law report for the units and tolerances.
 - **Audits** counts every recorded verdict, including earlier attempts. A

@@ -655,6 +655,7 @@ retrieved = "2026-12-26"
 attribution = "Sophia Ahmed, Denali Ibbotson, Chase Somodi and Patrick J. Shamberger, Zinc Nitrate Hexahydrate Pseudobinary Eutectics for Near-Room-Temperature Thermal Energy Storage, Table 2, DOI 10.1021/acsaenm.3c00444, CC BY 4.0. Three measured temperatures and mass fractions converted to a 100 g basis."
 paths = ["tests/measurements/zinc-nitrate-eutectics.json"]
 allowed_outputs = ["test-fixture"]
+targets = ["native"]
 reviewer = "Kerotakis source review, docs/scientific-dashboard.md"
 notes = "Primary measurements only. No fitted parameters, cited comparison values or runtime data. Public JATS PMC10964232.1 XML SHA-256 c2800e23a9163ceaabc7de8aadb68a528582de233fd28c199da671bfdde33927."
 

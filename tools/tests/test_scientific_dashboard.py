@@ -29,6 +29,14 @@ class DashboardTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 dashboard.melts(bad)
 
+    def test_frozen_batches_have_different_denominators(self):
+        for folder, start, size in (("sixth-195-218", 195, 24), ("seventh-459-488", 459, 30)):
+            cases = [{"id": f"{number}-example"} for number in range(start, start + size)]
+            dashboard.check_inventory(folder, cases, None)
+            for bad in (cases[:-1], cases[:-1] + cases[:1], cases + cases[:1]):
+                with self.assertRaises(ValueError):
+                    dashboard.check_inventory(folder, bad, None)
+
     def test_absence_does_not_count_as_success(self):
         with tempfile.TemporaryDirectory() as directory:
             with self.assertRaises(ValueError):

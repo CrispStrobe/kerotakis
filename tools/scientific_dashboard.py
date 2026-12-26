@@ -83,6 +83,20 @@ def variants(log):
     return rows
 
 
+def check_inventory(folder, cases, spec):
+    ids = [c["id"] for c in cases]
+    if spec is None:
+        # The two original batches identify a contiguous range in the folder name.
+        _, first, last = folder.rsplit("-", 2)
+        expected = set(range(int(first), int(last) + 1))
+        actual = {int(key.split("-", 1)[0]) for key in ids}
+    else:
+        expected = {c["id"] for c in spec["cases"]}
+        actual = set(ids)
+    if actual != expected or len(ids) != len(expected):
+        raise ValueError(f"case inventory mismatch: {folder}")
+
+
 def laws(directory):
     """Use the same frozen manifests as run_fleets. Keep each kind separate."""
     fleet = runpy.run_path(str(HERE / "chemistry-audit/run_fleets.py"))
@@ -108,16 +122,17 @@ def laws(directory):
         if (report.get("commit", identity[0]), report.get("binary_sha256", identity[1])) != identity:
             raise ValueError(f"law report and producer differ: {path}")
         checks = report["checks"]
-        if spec and (len(checks) != 24 + len(spec["relations"])
-                     or {c["id"] for c in raw["cases"]} != {c["id"] for c in spec["cases"]}):
+        check_inventory(path.parent.name, raw["cases"], spec)
+        if spec and len(checks) != len(spec["cases"]) + len(spec["relations"]):
             raise ValueError(f"manifest mismatch: {path}")
-        if (len(raw["cases"]) != 24 or not checks or report["unmet"] != 0
+        if (not checks or report["unmet"] != 0
                 or len(checks) != report["passed"] or not all(c["passed"] is True for c in checks)):
             raise ValueError(f"incomplete checks: {path}")
         name = path.parent.relative_to(directory).as_posix()
         groups[name] = dict(Counter(c["kind"] for c in checks))
         notices[name] = {event: sum(case["event_counts"].get(event, 0) > 0 for case in raw["cases"])
                          for event in ("not_yet_modeled", "solver_failed", "hazard_warning")}
+        notices[name]["cases"] = len(raw["cases"])
     if len(bindings) != 1:
         raise ValueError("mixed fleet sources or binaries")
     commit, binary = bindings.pop()
@@ -193,8 +208,8 @@ Regression checks and experimental accuracy are reported separately.</p>
     if fleet := data.get("fleet"):
         groups = fleet["families"]
         counts("Fleet checks passed, by kind", groups, sorted(set().union(*groups.values())))
-        counts("Cases with notices · out of 24 per group", fleet["notices"],
-               ["not_yet_modeled", "solver_failed", "hazard_warning"])
+        counts("Cases with notices", fleet["notices"],
+               ["cases", "not_yet_modeled", "solver_failed", "hazard_warning"])
         parts.append("<pre>" + escape(fleet["commit"] + "\n" + fleet["binary_sha256"]) + "</pre>")
     parts.append('''<script>document.querySelector("#filter").oninput = e => {
       for (const row of document.querySelectorAll("tbody tr"))
