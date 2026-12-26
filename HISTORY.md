@@ -30,7 +30,7 @@ needed its heat of melting; the second is new on the shelf and needed none, and 
 high. A strict test, that a mixture holds more heat the warmer it is, then found three faults that
 older salts had too: curves of drier hydrates taken for those of the dry salt, alums weighed on
 another scale than their melt, and a search that ran out of passes polishing two solids while a
-third wanted to form. What it taught: an allowance in a test (here 300 J "for cobalt nitrate")
+third wanted to form, or stopped in the last film of liquid, so that two dry salts traded ions. What it taught: an allowance in a test (here 300 J "for cobalt nitrate")
 hides more than what it was made for.
 
 **Melted hydrates with other salts in them** (`mixed_melt.rs`). The solids are those that

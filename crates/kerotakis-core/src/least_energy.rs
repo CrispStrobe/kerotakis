@@ -190,6 +190,9 @@ impl System<'_> {
         let n = self.solids.len();
         let (mut energy, mut climbs) = self.energy(&solids);
         let mut idle = 0;
+        // Whether Newton's step led nowhere, as it can in the last film of
+        // liquid. The next one goes straight down.
+        let mut lost = false;
         for _ in 0..PASSES {
             let mut free: Vec<usize> = (0..n).filter(|s| solids[*s] > 0.0).collect();
             if idle >= IDLE || free.iter().all(|s| climbs[*s].abs() < NEAR) {
@@ -206,7 +209,7 @@ impl System<'_> {
             let along = |step: &[f64]| -> f64 {
                 free.iter().zip(step).map(|(s, by)| climbs[*s] * by).sum()
             };
-            if along(&step) >= 0.0 {
+            if lost || along(&step) >= 0.0 {
                 // The energy bends the wrong way here: straight down, then.
                 step = free.iter().map(|s| -0.01 * water * climbs[*s]).collect();
             }
@@ -266,6 +269,11 @@ impl System<'_> {
                 far *= 0.5;
                 used_up = None;
             }
+            if !moved && !lost {
+                lost = true;
+                continue;
+            }
+            lost = false;
             if before - energy > rounding {
                 idle = 0;
             } else if moved && idle < 2 * IDLE {
