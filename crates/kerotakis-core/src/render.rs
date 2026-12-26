@@ -3342,14 +3342,14 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
                 1 => locale.fill(
                     "event.vapour-carried.lv1",
                     "The bubbles leaving {vessel} carry some of its {species} away",
-                    &[("vessel", &vessel), ("species", &name)],
+                    &[("vessel", &vessel), ("species", name)],
                 ),
                 2 => locale.fill(
                     "event.vapour-carried.lv2",
                     "{vessel}: the bubbles carried {moles} mol {species} away as vapour",
                     &[
                         ("vessel", &vessel),
-                        ("species", &name),
+                        ("species", name),
                         ("moles", &locale.number(format!("{:.3}", moles.0))),
                     ],
                 ),
@@ -3358,7 +3358,7 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
                     "{vessel}: {moles} mol {species} left as vapour in the bubbles, saturated at the liquid's temperature; its heat of vaporisation came from the liquid",
                     &[
                         ("vessel", &vessel),
-                        ("species", &name),
+                        ("species", name),
                         ("moles", &locale.number(format!("{:.6}", moles.0))),
                     ],
                 ),
