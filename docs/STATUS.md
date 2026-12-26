@@ -63,11 +63,37 @@ its last centimetre and gives the higher, narrower crest at equal flow.
 - Boiling bubbles follow the bore from the floor through the shoulders.
   During a pour, the moving outline determines how high to lift the glass,
   when to tip it and how far the stream falls into the receiver.
+- With two or more foaming vessels the bench compares the estimated mouth
+  diameter, the height of foam inside each glass and the current excess
+  outside. A well-spaced pair fits on a phone. After the starter's first
+  drainage tick the two flasks show 10.5 cm and 9.2 cm of standing foam,
+  with the same 886.2 mL outside each.
+- The rising head uses the volume of each section between the liquid and
+  the final foam level. The live solver converts that volume to bubble
+  area. The SVG view reveals the same front by height, so bubbles keep
+  their shape as the head crosses a shoulder. The dosing step records
+  the previous standing height for replay.
+- Outside the glass both views use the same wall clearance, including
+  sloped shoulders and rounded feet. In the live view only nearby films
+  cling to glass. Foam spreads on impact and settles again when a stand
+  moves. The SVG streams use up their share of the drawn spill along
+  each wall before any remainder pools on the bench. A small fixed
+  imbalance keeps their edges distinct. Even the first trickle below
+  one fiftieth of capacity contributes to the drawing.
+- Slow frames can reduce detail and paint frequency. The bubble clock
+  keeps taking fixed steps within a time budget and recovers detail as
+  load falls. Very slow devices can still lag behind the screen clock.
 - The estimated flow divided by the opening area controls a bounded animation.
   Gas trapping and decay still come from the mixture. The drawings do not
   predict a physical jet height, a pressure or a safe working volume.
 
 ## Replaying aqueous results offline (2026-12-26)
+
+If Chromium reports a network error while streaming a WebAssembly file
+into offline storage, the installer retries with a complete buffer and
+checks the module before storing it. The offline browser test shuts down
+the server and verifies the engine's length and validity after reopening
+the bench. An empty shell alone cannot pass that check.
 
 The desktop engine and WebAssembly now use the same portable math for
 cold brines and for converting each solver reading of log water activity

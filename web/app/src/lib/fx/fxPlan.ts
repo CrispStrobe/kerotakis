@@ -12,6 +12,7 @@
 
 import { headHeight, type Glassware } from "../glassware";
 import { foamSpillScale } from "../magnitudes";
+import { foamFront } from "./foamFront";
 import type { FoamTarget } from "./foamSim";
 import type { GlassProfile } from "./glassProfile";
 
@@ -125,6 +126,7 @@ export function foamTarget(
   return {
     surfaceY,
     insideArea: glass.areaBetween(topY, surfaceY),
+    fill: foamFront(geometry, glass, surfaceY, topY),
     spillArea: spill * FULL_SPILL_AREA,
     pulseArea: (spill - previous) * FULL_SPILL_AREA,
     riseSeconds, exitSpeed,

@@ -1814,7 +1814,7 @@ describe("Session", () => {
     const report = (vessel: number, seconds: number) =>
       ({ event: "gas_produced", vessel, moles: .04, rate_moles_per_second: .04 / seconds });
     const scene = (litres: number) => ({ scene: 1, vessels: [
-      { id: 0, foam: { volume_liters: 1, overflow_liters: litres } },
+      { id: 0, foam: { height_cm: 8, volume_liters: 1, overflow_liters: litres } },
       { id: 1, foam: { volume_liters: 1, overflow_liters: .3 } },
     ] }) as Scene;
     const foam = (id: number) => s.vesselEffects[id]?.filter((effect) => effect.kind === "foam");
@@ -1839,6 +1839,7 @@ describe("Session", () => {
     await s.submit("wait 5s");
     const pulse = foam(0)?.[0]?.foamPulse;
     expect(pulse?.addedLiters).toBeCloseTo(.05);
+    expect(pulse?.startHeightCm).toBe(8);
     expect(pulse?.productionSeconds).toBe(5);
     expect(s.replayLatestAnimation()).toBe(0);
     expect(foam(0)?.[0]?.foamPulse).toEqual(pulse);
@@ -1850,7 +1851,7 @@ describe("Session", () => {
       ], scene: scene(.4),
     });
     await s.submit("skim v1\nstir v1");
-    expect(foam(0)?.[0]?.foamPulse).toMatchObject({ addedLiters: .4, restart: expect.any(Number) });
+    expect(foam(0)?.[0]?.foamPulse).toMatchObject({ addedLiters: .4, startHeightCm: 0, restart: expect.any(Number) });
   });
 
   it("marks each explicit foam replay once without advancing the experiment", async () => {

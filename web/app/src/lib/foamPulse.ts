@@ -7,6 +7,8 @@ import { effectFromEvent, vesselOf, type EngineEvent } from "./magnitudes";
 export interface FoamPulse {
   /** The previous head was completely removed within the same script. */
   restart?: number;
+  /** Standing head in the last displayed scene, retained with a replay. */
+  startHeightCm?: number;
   addedLiters: number;
   productionSeconds?: number;
   gasMs?: number;

@@ -16,8 +16,10 @@
  * foam and the tests can assert on it.
  */
 
+import { advanceFront, type FoamFront } from "./foamFront";
 import { mulberry32 } from "../random";
-import { WALL_THICKNESS, type GlassProfile } from "./glassProfile";
+import { runoffWalls, type RunoffWalls } from "./foamRunoff";
+import type { GlassProfile } from "./glassProfile";
 
 export const FOAM_STEP_S = 1 / 60;
 export const MAX_FOAM_BUBBLES = 1500;
@@ -56,6 +58,8 @@ const STANDING_SHARE = 0.3;
 const SLUMP = 165;
 
 export interface FoamTarget {
+  /** Projection from the current liquid level up to the requested head. */
+  fill?: FoamFront;
   /** Restart after a replay or an intervening empty vessel in a script. */
   replay?: number;
   /** y of the liquid line the head floats on. */
@@ -123,6 +127,7 @@ export class FoamSim {
   /** Lateral reach of the bench drawn around the glass. */
   readonly minX: number;
   readonly maxX: number;
+  private readonly walls: RunoffWalls;
   private static readonly CELL = 5;
   private static readonly COLS = 48;
   private static readonly ROWS = 48;
@@ -130,15 +135,24 @@ export class FoamSim {
   constructor(
     readonly glass: GlassProfile,
     /** y of the bench top the glass stands on. */
-    public benchY: number,
+    private footingY: number,
     private readonly seed = 1,
     private readonly reach = 44,
   ) {
     this.rand = mulberry32(seed);
     this.heads = new Int32Array(FoamSim.COLS * FoamSim.ROWS);
-    const base = glass.floorY - 4;
-    this.minX = Math.min(glass.left(base), glass.rimLeft) - reach;
-    this.maxX = Math.max(glass.right(base), glass.rimRight) + reach;
+    this.walls = runoffWalls(glass);
+    this.minX = this.walls.minX - reach;
+    this.maxX = this.walls.maxX + reach;
+  }
+
+  get benchY(): number { return this.footingY; }
+  set benchY(y: number) {
+    if (this.footingY === y) return;
+    this.footingY = y;
+    // Adding or removing a stand moves the bench relative to the glass.
+    // A settled pool needs to find its support again.
+    if (this.target.spillArea > 0) { this.quiet = 0; this.calm = 0; }
   }
 
   /** A replay starts with fresh bubbles and the same random sequence.
@@ -271,8 +285,8 @@ export class FoamSim {
   private produce(dt: number): number {
     const total = this.target.insideArea + this.target.spillArea;
     // First-order arrival: fast at first, easing out, like the gas itself.
-    const follow = 1 - Math.exp(-dt / Math.max(0.05, this.target.riseSeconds));
-    this.goalArea += (total - this.goalArea) * follow;
+    const follow = -Math.expm1(-dt / Math.max(0.05, this.target.riseSeconds));
+    this.goalArea = advanceFront(this.goalArea, this.target, follow);
     if (Math.abs(total - this.goalArea) < 0.6) this.goalArea = total;
     let have = 0;
     let through = 0;
@@ -430,9 +444,7 @@ export class FoamSim {
     const y = this.y[i]!;
     if (this.excess(x, y) > 1) return true;
     if (this.inside[i] || y < this.glass.rimY) return false;
-    const toGlass = x < 50
-      ? this.glass.left(y) - WALL_THICKNESS - x
-      : x - this.glass.right(y) - WALL_THICKNESS;
+    const toGlass = x < 50 ? this.walls.left(y) - x : x - this.walls.right(y);
     return toGlass > 4 && y < this.benchY - 8;
   }
 
@@ -460,15 +472,12 @@ export class FoamSim {
         // Above the rim and drawn back over the mouth: part of the head
         // again, so it can sink back in as the foam subsides.
         if (x[i]! > glass.rimLeft + 0.6 && x[i]! < glass.rimRight - 0.6) this.inside[i] = 1;
-      } else if (x[i]! < 50) {
-        const wall = glass.left(y[i]!) - WALL_THICKNESS - radius;
-        if (x[i]! > wall) x[i] = wall;
       } else {
-        const wall = glass.right(y[i]!) + WALL_THICKNESS + radius;
-        if (x[i]! < wall) x[i] = wall;
+        // Resolve the floor first. A taper can be wider at the final y.
+        y[i] = Math.min(y[i]!, this.benchY - radius);
+        if (x[i]! < 50) x[i] = Math.min(x[i]!, this.walls.left(y[i]!, radius));
+        else x[i] = Math.max(x[i]!, this.walls.right(y[i]!, radius));
       }
-      const bench = this.benchY - radius;
-      if (y[i]! > bench) y[i] = bench;
       // The drawn bench ends somewhere. The bound leans, so a heap that
       // reaches it has a foam's rounded front and not a cut face.
       const lean = radius + Math.min(20, Math.max(0, this.benchY - y[i]!) * 0.85);
@@ -532,16 +541,32 @@ export class FoamSim {
         }
       }
       if (free && y[i]! > glass.rimY) {
-        // Foam sticks to what it touches: it creeps down glass and it
-        // spreads on the bench rather than skating across it.
-        const toGlass = x[i]! < 50
-          ? glass.left(y[i]!) - WALL_THICKNESS - x[i]!
-          : x[i]! - glass.right(y[i]!) - WALL_THICKNESS;
-        if (toGlass < r[i]! * 1.25) drag = 6;
-        // Wet films pull it back onto the wall, so a tongue that has come
-        // over the rim hangs and oozes instead of dropping off in clumps.
-        if (toGlass < 18) vx[i] = vx[i]! + (x[i]! < 50 ? 1 : -1) * 170 * dt;
-        if (y[i]! > this.benchY - r[i]! * 1.3) { drag = 7; vx[i] = vx[i]! * 0.86; }
+        const side = x[i]! < mid ? -1 : 1;
+        const edge = side < 0 ? this.walls.left : this.walls.right;
+        const gap = side * (x[i]! - edge(y[i]!, r[i]!));
+        const wet = Math.max(1, r[i]!) * 1.5;
+        if (y[i]! + r[i]! + vy[i]! * dt >= this.benchY) {
+          // A falling strand spreads on impact. Dissipate part of the
+          // downward momentum, then let friction arrest the puddle.
+          drag = 7;
+          const impact = Math.max(0, vy[i]! - GRAVITY_OUTSIDE * dt);
+          vx[i] = side * Math.max(side * vx[i]! * .86, impact * .55);
+        } else if (gap < wet) {
+          // A wet film acts only across the last bubble or so of contact.
+          // Project motion into the glass onto the tangent. Adhesion pulls
+          // along the normal so it cannot tow foam uphill on a shoulder.
+          const slope = edge(y[i]! + .5, r[i]!) - edge(y[i]! - .5, r[i]!);
+          const normal2 = 1 + slope * slope;
+          const approach = side * (vx[i]! - vy[i]! * slope);
+          const pull = 170 * dt * (1 - Math.max(0, gap) / wet);
+          // Stop at contact even on a wall that slopes away. Pulling past
+          // the wall then clipping x would brake the fall on every step.
+          const correction = Math.max(-pull / Math.sqrt(normal2),
+            -(approach + Math.max(0, gap) / dt) / normal2);
+          vx[i] = vx[i]! + side * correction;
+          vy[i] = vy[i]! - side * correction * slope;
+          if (gap < r[i]! * .25) drag = 6;
+        }
       }
       const keep = Math.exp(-drag * dt);
       vx[i] = vx[i]! * keep;
