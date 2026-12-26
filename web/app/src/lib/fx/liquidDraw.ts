@@ -9,7 +9,7 @@ import { layerHeight, type Glassware } from "../glassware";
 import { profileFor } from "./glassProfile";
 import { DYE_CELL, VEIL } from "./liquidMix";
 import type { LiquidPicture } from "./liquidMotion";
-import { areaAtHeight, below, downIn, outlineOf, surfaceDepth, surfaceEnds, type Point } from "./liquidShape";
+import { below, downIn, liquidDepth, outlineOf, surfaceEnds, type Point } from "./liquidShape";
 import type { Srgb } from "./liquidState";
 
 export interface LiquidLook {
@@ -139,7 +139,7 @@ export function drawLiquid(ctx: Ctx, geometry: Glassware, picture: LiquidPicture
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   drawGlass(ctx, look, outline);
-  if (picture.height > 0.05) {
+  if (picture.height > (tilted ? 0 : .05)) {
     if (tilted) drawTilted(ctx, geometry, picture, look, outline);
     else drawUpright(ctx, geometry, picture, look, outline, image);
   }
@@ -171,16 +171,15 @@ export function drawLiquid(ctx: Ctx, geometry: Glassware, picture: LiquidPicture
 }
 
 function drawTilted(ctx: Ctx, geometry: Glassware, picture: LiquidPicture, look: LiquidLook, outline: readonly Point[]): void {
-  const glass = profileFor(geometry);
   const down = downIn(picture.tilt + picture.lag);
+  const fill = geometry.heightToVolume(picture.height / geometry.fh);
   let held = 0;
   let floor: number | null = null;
   let top = 0;
   const surfaces: number[] = [];
   for (const layer of picture.layers) {
     held += layer.share;
-    const height = layerHeight(geometry, picture.height, held);
-    top = surfaceDepth(outline, down, areaAtHeight(geometry, glass, height));
+    top = liquidDepth(geometry, down, fill * held);
     let body = below(outline, down, top);
     if (floor !== null) body = below(body, [-down[0], -down[1]], -floor);
     if (body.length >= 3) {
@@ -391,18 +390,8 @@ function drawBar(ctx: Ctx, geometry: Glassware, bar: NonNullable<LiquidPicture["
 }
 
 function drawFalling(ctx: Ctx, picture: LiquidPicture, look: LiquidLook): void {
-  const { x, top, width, colour, from, to } = picture.falling!;
-  const length = picture.surfaceY - top;
-  const point = (share: number): [number, number] => {
-    // Thinner as it falls faster, the same litres passing every height.
-    const speed = Math.sqrt(1 + 20 * share * share);
-    return [top + length * share * (0.35 + 0.65 * share), (width / 2) / Math.sqrt(speed)];
-  };
-  const steps = 16;
-  const side = (sign: number): Point[] => Array.from({ length: steps + 1 }, (_, i) => {
-    const [y, half] = point(from + ((to - from) * i) / steps);
-    return [x + sign * Math.max(0.35, half), y];
-  });
+  const { x, top, colour, points } = picture.falling!;
+  const side = (sign: number): Point[] => points.map(p => [x + p.x + sign * p.half, top + p.y]);
   const right = side(1);
   closed(ctx, [...side(-1), ...right.reverse()]);
   const gradient = ctx.createLinearGradient(0, top, 0, top + 18);

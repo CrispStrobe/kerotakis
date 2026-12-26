@@ -95,7 +95,8 @@
   function frame(at: number): void {
     raf = 0;
     if (!canvas || !motion) return;
-    const picture = still?.matches ? null : motion.frame(at);
+    if (still?.matches) { motion = null; rest(); return; }
+    const picture = motion.frame(at);
     const context = canvas.getContext("2d");
     const width = canvas.clientWidth;
     if (!picture || !context || width <= 0) { rest(); return; }
@@ -142,7 +143,13 @@
       const now = performance.now();
       const first = !motion || builtFor !== geometry;
       const engine = build(next);
-      if (still?.matches) { engine.setState(next, now, [], false); motion = null; return; }
+      if (still?.matches) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+        motion = null;
+        rest();
+        return;
+      }
       const fresh = all.filter((effect) => effect.at > seen && Date.now() - effect.at < 2500);
       engine.pourOut(out);
       engine.pourIn(ins);
