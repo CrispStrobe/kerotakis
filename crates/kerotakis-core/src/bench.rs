@@ -881,6 +881,7 @@ impl Bench {
                 start.heat_kept = crate::clock::heat_share_kept(vessel, *seconds);
             }
             let heat_kept = start.heat_kept;
+            let began = vessel.temperature.0;
             let waits = matches!(op, Operator::Wait { .. });
             let surface = crate::gas_boundary::surface_parcels(vessel);
             vessel.step_start = Some(start);
@@ -1011,7 +1012,7 @@ impl Bench {
             let gas = crate::gas_boundary::bubbled_through(&events, id, waits, surface);
             if gas > 0.0 {
                 let before = vessel.temperature;
-                let moles = crate::gas_boundary::carry_vapour(vessel, gas, heat_kept);
+                let moles = crate::gas_boundary::carry_vapour(vessel, gas, heat_kept, began);
                 if moles > 0.0 {
                     events.push(Event::VapourCarried {
                         vessel: id,

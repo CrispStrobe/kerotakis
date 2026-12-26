@@ -94,11 +94,14 @@ pub fn bubble_pressure_atm(vessel: &Vessel) -> f64 {
 /// Bubbles of gas leave a liquid full of its vapour. Takes that water and its
 /// heat of vaporisation out of `vessel` for `gas` mol that went through it,
 /// and returns the moles of water. `heat_kept` is the share of the step's heat
-/// that the room has not made good.
+/// that the room has not made good; `began` is the temperature (K) the step
+/// started from.
 ///
-/// Worked out bubble by bubble: the liquid cools as they go, and a cooler one
-/// gives them less.
-pub(crate) fn carry_vapour(vessel: &mut Vessel, gas: f64, heat_kept: f64) -> f64 {
+/// Worked out bubble by bubble. What makes the gas also makes or takes the
+/// step's heat, so each bubble meets the liquid on its way from `began` to
+/// where the step ends, cooled by the bubbles before it. Near the boil that is
+/// several times less vapour than if all of them left at the end.
+pub(crate) fn carry_vapour(vessel: &mut Vessel, gas: f64, heat_kept: f64, began: f64) -> f64 {
     const PARCELS: usize = 40;
     const FREEZING_K: f64 = 273.15;
     let water = SpeciesId::new("water");
@@ -121,13 +124,21 @@ pub(crate) fn carry_vapour(vessel: &mut Vessel, gas: f64, heat_kept: f64) -> f64
     };
     let activity = crate::solve::vessel_water_activity(vessel);
     let start = vessel.temperature.0;
-    let mut t = start;
+    let began = if began.is_finite() && began > 0.0 {
+        began
+    } else {
+        start
+    };
+    // Half a bubble's share of the step's heat, before and after it leaves.
+    let share = (start - began) / (2 * PARCELS) as f64;
+    let mut t = began;
     let mut capacity = vessel.heat_capacity();
     let of_water = crate::species::lookup(&water).map_or(0.0, |data| {
         crate::states::heat_capacity_at(data, Phase::Liquid, start)
     });
     let mut gone = 0.0;
     for _ in 0..PARCELS {
+        t += share;
         let beside = pressure_beside_vapour_atm(vessel.pressure.0, t, activity);
         let parcel = gas / PARCELS as f64 * (total - beside) / beside;
         // A liquid that is nearly gone is not dried by its last bubbles.
@@ -138,6 +149,7 @@ pub(crate) fn carry_vapour(vessel: &mut Vessel, gas: f64, heat_kept: f64) -> f64
             t = (t - cooled / capacity).max(FREEZING_K);
             capacity -= parcel * of_water;
         }
+        t += share;
     }
     let taken = vessel.withdraw_phase(&water, Moles(gone), Phase::Liquid).0;
     vessel.temperature = crate::units::Kelvin(t);
@@ -553,7 +565,7 @@ mod tests {
         // Water at 45 °C: 9.59 kPa of vapour beside 91.7 of gas, 0.105 mol a mole.
         let mut v = beaker(1000.0);
         v.temperature = Kelvin(318.15);
-        let taken = carry_vapour(&mut v, 0.1, 1.0);
+        let taken = carry_vapour(&mut v, 0.1, 1.0, 318.15);
         assert!((taken - 0.0105).abs() < 0.0002, "{taken}");
         let cooled = 318.15 - v.temperature.0;
         let by_hand = taken * 43_100.0 / v.heat_capacity();
@@ -561,7 +573,7 @@ mod tests {
         // The room makes the heat good on a long wait, never the water.
         let mut v = beaker(1000.0);
         v.temperature = Kelvin(318.15);
-        let slow = carry_vapour(&mut v, 0.1, 0.0);
+        let slow = carry_vapour(&mut v, 0.1, 0.0, 318.15);
         assert!((slow - taken).abs() < 0.0002);
         assert_eq!(v.temperature.0, 318.15);
     }
@@ -570,10 +582,26 @@ mod tests {
     fn much_gas_cools_near_the_boil_and_then_takes_less() {
         let mut v = beaker(100.0);
         v.temperature = Kelvin(368.15);
-        let taken = carry_vapour(&mut v, 1.0, 1.0);
+        let taken = carry_vapour(&mut v, 1.0, 1.0, 368.15);
         // At 95 °C each mole would take five; cooling holds it near one.
         assert!(taken > 0.3 && taken < 1.5, "{taken}");
         assert!(v.temperature.0 < 350.0 && v.temperature.0 > 298.15);
+    }
+
+    #[test]
+    fn gas_made_while_the_liquid_warms_takes_less_than_at_the_end() {
+        // From 25 to 85 C with the gas. Steam tables, p/(P-p) at the middle of
+        // four equal stretches (32.5, 47.5, 62.5, 77.5 C: 4.9, 10.9, 22.3,
+        // 42.7 kPa): 0.051, 0.120, 0.282, 0.728, mean 0.295 a mole. At 85 C
+        // (57.8 kPa) it would be 1.33.
+        let mut v = beaker(10_000.0);
+        v.temperature = Kelvin(358.15);
+        let taken = carry_vapour(&mut v, 0.1, 1.0, 298.15);
+        assert!((taken - 0.0295).abs() < 0.003, "{taken}");
+        let mut v = beaker(10_000.0);
+        v.temperature = Kelvin(358.15);
+        let at_the_end = carry_vapour(&mut v, 0.1, 1.0, 358.15);
+        assert!((at_the_end - 0.133).abs() < 0.005, "{at_the_end}");
     }
 
     #[test]
