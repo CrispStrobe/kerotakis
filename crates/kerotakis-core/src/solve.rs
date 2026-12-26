@@ -1066,7 +1066,7 @@ pub(crate) use saturation::aqueous_room;
 pub use saturation::{saturation_moves, undissolved_phase, SaturationMove};
 pub(crate) use state::{
     book_open_steam, carried_by_steam, flash_after_burst, open_water_boils_at,
-    vessel_water_activity, water_saturation_kpa,
+    vessel_water_activity, water_saturation_kpa, water_vaporisation_j,
 };
 pub use state::{
     vessel_solvent_activity, vessel_transitions, StateEquilibrator,

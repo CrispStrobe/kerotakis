@@ -880,6 +880,10 @@ impl Bench {
             if let Operator::Wait { seconds } = &op {
                 start.heat_kept = crate::clock::heat_share_kept(vessel, *seconds);
             }
+            let heat_kept = start.heat_kept;
+            let began = vessel.temperature.0;
+            let waits = matches!(op, Operator::Wait { .. });
+            let surface = crate::gas_boundary::surface_parcels(vessel);
             vessel.step_start = Some(start);
             // Every operation without a positive duration has the same gas
             // boundary: separation and native MIX cannot spend time diffusing
@@ -1003,6 +1007,34 @@ impl Bench {
                             if *vessel == id && species.0 == "NaCl"
                     )
                 });
+            }
+            // The gas that left went through the liquid and took vapour along.
+            let gas = crate::gas_boundary::bubbled_through(&events, id, waits, surface);
+            if gas > 0.0 {
+                let before = vessel.temperature;
+                let moles = crate::gas_boundary::carry_vapour(vessel, gas, heat_kept, began);
+                if moles > 0.0 {
+                    events.push(Event::VapourCarried {
+                        vessel: id,
+                        moles: Moles(moles),
+                    });
+                    // An earlier announcement of the step is brought up to
+                    // where the vessel ends; without one, this is the change.
+                    let told = events.iter().any(
+                        |e| matches!(e, Event::TemperatureChanged { vessel, .. } if *vessel == id),
+                    );
+                    // As much as a thermometer in tenths shows.
+                    if !told && before.0 - vessel.temperature.0 >= 0.1 {
+                        events.push(Event::TemperatureChanged {
+                            vessel: id,
+                            from: before,
+                            to: vessel.temperature,
+                        });
+                    }
+                    // No second solve: it would be a second round of
+                    // chemistry. The next step settles what is dissolved
+                    // in the water that is left, a few millionths of it.
+                }
             }
             // Water that was held liquid by the pressure flashes the moment
             // the glass is gone. Only that: the room's air drifting in to

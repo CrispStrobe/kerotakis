@@ -82,6 +82,7 @@ fn assert_co2_boundary(before: &Vessel, after: &Vessel, events: &[Event], absorp
     let actual = known_ledger(after);
     let mut absorbed_co2 = 0.0;
     let mut evolved_co2 = 0.0;
+    let water = SpeciesId::new("water");
     for event in events {
         let (species, moles, sign, owner) = match event {
             Event::GasAbsorbed {
@@ -94,6 +95,7 @@ fn assert_co2_boundary(before: &Vessel, after: &Vessel, events: &[Event], absorp
                 species,
                 moles,
             } => (species, moles.0, -1.0, vessel),
+            Event::VapourCarried { vessel, moles } => (&water, moles.0, -1.0, vessel),
             _ => continue,
         };
         assert_eq!(*owner, before.id);
@@ -313,7 +315,7 @@ fn leaf_and_pondweed_exhausted_co2_doses_have_a_single_conserved_clock_owner() {
             &after_dose,
             &dose_events
                 .iter()
-                .filter(|e| matches!(e, Event::GasAbsorbed { .. }))
+                .filter(|e| matches!(e, Event::GasAbsorbed { .. } | Event::VapourCarried { .. }))
                 .cloned()
                 .collect::<Vec<_>>(),
             true,

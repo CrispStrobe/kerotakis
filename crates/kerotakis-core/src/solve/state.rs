@@ -636,7 +636,7 @@ impl BoilingCurve {
 /// boiling point carried along the two phases' own heat capacities, so that
 /// boiling a flask and condensing it again returns every joule. Gas in a
 /// rigid flask is warmed at constant volume, as the vessel's ledger does.
-fn water_vaporisation_j(t_k: f64, rigid: bool) -> f64 {
+pub(crate) fn water_vaporisation_j(t_k: f64, rigid: bool) -> f64 {
     let reference = crate::states::WATER_BOILING_K;
     let Some(water) = species::lookup(&SpeciesId::new(SOLVENT)) else {
         return crate::states::WATER_H_VAP;

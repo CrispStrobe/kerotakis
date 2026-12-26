@@ -91,6 +91,123 @@ pub fn bubble_pressure_atm(vessel: &Vessel) -> f64 {
     pressure_beside_vapour_atm(vessel.pressure.0, vessel.temperature.0, activity)
 }
 
+/// Bubbles of gas leave a liquid full of its vapour. Takes that water and its
+/// heat of vaporisation out of `vessel` for `gas` mol that went through it,
+/// and returns the moles of water. `heat_kept` is the share of the step's heat
+/// that the room has not made good; `began` is the temperature (K) the step
+/// started from.
+///
+/// Worked out bubble by bubble. What makes the gas also makes or takes the
+/// step's heat, so each bubble meets the liquid on its way from `began` to
+/// where the step ends, cooled by the bubbles before it. Near the boil that is
+/// several times less vapour than if all of them left at the end.
+pub(crate) fn carry_vapour(vessel: &mut Vessel, gas: f64, heat_kept: f64, began: f64) -> f64 {
+    const PARCELS: usize = 40;
+    const FREEZING_K: f64 = 273.15;
+    let water = SpeciesId::new("water");
+    let liquid = |v: &Vessel| -> f64 {
+        v.contents
+            .iter()
+            .filter(|p| p.species == water && p.phase == Phase::Liquid)
+            .map(|p| p.moles.0)
+            .sum()
+    };
+    let from = liquid(vessel);
+    if !(gas.is_finite() && gas > 0.0) || from <= 0.0 {
+        return 0.0;
+    }
+    let total = vessel.pressure.0 / (crate::dryness::ATMOSPHERE_KPA * 1000.0);
+    let total = if total.is_finite() && total > 0.0 {
+        total
+    } else {
+        1.0
+    };
+    let activity = crate::solve::vessel_water_activity(vessel);
+    let start = vessel.temperature.0;
+    let began = if began.is_finite() && began > 0.0 {
+        began
+    } else {
+        start
+    };
+    // Half a bubble's share of the step's heat, before and after it leaves.
+    let share = (start - began) / (2 * PARCELS) as f64;
+    let mut t = began;
+    let mut capacity = vessel.heat_capacity();
+    let of_water = crate::species::lookup(&water).map_or(0.0, |data| {
+        crate::states::heat_capacity_at(data, Phase::Liquid, start)
+    });
+    let mut gone = 0.0;
+    for _ in 0..PARCELS {
+        t += share;
+        let beside = pressure_beside_vapour_atm(vessel.pressure.0, t, activity);
+        let parcel = gas / PARCELS as f64 * (total - beside) / beside;
+        // A liquid that is nearly gone is not dried by its last bubbles.
+        let parcel = parcel.min(0.5 * (from - gone));
+        gone += parcel;
+        if capacity > 0.0 && t > FREEZING_K {
+            let cooled = parcel * crate::solve::water_vaporisation_j(t, false) * heat_kept;
+            t = (t - cooled / capacity).max(FREEZING_K);
+            capacity -= parcel * of_water;
+        }
+        t += share;
+    }
+    let taken = vessel.withdraw_phase(&water, Moles(gone), Phase::Liquid).0;
+    vessel.temperature = crate::units::Kelvin(t);
+    vessel.refresh_pressure();
+    taken
+}
+
+/// The gas (mol) that bubbled out of the liquid of `vessel` in these events of
+/// one step. Not a flame's, which never was in the liquid; not what boiling
+/// drove off, whose steam is booked; not the `surface` parcels of the film
+/// clock, nor on a wait chlorine, which leaves the same way.
+pub(crate) fn bubbled_through(
+    events: &[Event],
+    vessel: crate::vessel::VesselId,
+    wait: bool,
+    surface: f64,
+) -> f64 {
+    let mut gas = 0.0;
+    for event in events {
+        match event {
+            Event::ThermalEquilibrium { vessel: id, .. } | Event::Burst { vessel: id, .. }
+                if *id == vessel =>
+            {
+                return 0.0
+            }
+            Event::GasEvolved {
+                vessel: id,
+                species,
+                moles,
+            } if *id == vessel => {
+                if species.0 == "water" {
+                    return 0.0;
+                }
+                let by_the_surface =
+                    wait && matches!(open_owner(&species.0), OpenOwner::ChlorinePool);
+                if !by_the_surface && moles.0.is_finite() {
+                    gas += moles.0.max(0.0);
+                }
+            }
+            _ => {}
+        }
+    }
+    (gas - surface).max(0.0)
+}
+
+/// What the film clock lets out by the surface in this step, mol: parcels that
+/// wait in the vessel for the solve to spend them.
+pub(crate) fn surface_parcels(vessel: &Vessel) -> f64 {
+    [
+        vessel.pending_co2_transfer_mol,
+        vessel.pending_h2s_transfer_mol,
+        vessel.pending_nh3_transfer_mol,
+    ]
+    .iter()
+    .map(|parcel| (-parcel).max(0.0))
+    .sum()
+}
+
 /// Who owns a gas that a route made in an open vessel.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OpenOwner {
@@ -441,6 +558,50 @@ mod tests {
             events.as_slice(),
             [Event::GasEvolved { moles, .. }] if (moles.0 - 0.003).abs() < 1e-15
         ));
+    }
+
+    #[test]
+    fn bubbles_take_vapour_and_its_heat_along() {
+        // Water at 45 °C: 9.59 kPa of vapour beside 91.7 of gas, 0.105 mol a mole.
+        let mut v = beaker(1000.0);
+        v.temperature = Kelvin(318.15);
+        let taken = carry_vapour(&mut v, 0.1, 1.0, 318.15);
+        assert!((taken - 0.0105).abs() < 0.0002, "{taken}");
+        let cooled = 318.15 - v.temperature.0;
+        let by_hand = taken * 43_100.0 / v.heat_capacity();
+        assert!((cooled / by_hand - 1.0).abs() < 0.02, "{cooled} {by_hand}");
+        // The room makes the heat good on a long wait, never the water.
+        let mut v = beaker(1000.0);
+        v.temperature = Kelvin(318.15);
+        let slow = carry_vapour(&mut v, 0.1, 0.0, 318.15);
+        assert!((slow - taken).abs() < 0.0002);
+        assert_eq!(v.temperature.0, 318.15);
+    }
+
+    #[test]
+    fn much_gas_cools_near_the_boil_and_then_takes_less() {
+        let mut v = beaker(100.0);
+        v.temperature = Kelvin(368.15);
+        let taken = carry_vapour(&mut v, 1.0, 1.0, 368.15);
+        // At 95 °C each mole would take five; cooling holds it near one.
+        assert!(taken > 0.3 && taken < 1.5, "{taken}");
+        assert!(v.temperature.0 < 350.0 && v.temperature.0 > 298.15);
+    }
+
+    #[test]
+    fn gas_made_while_the_liquid_warms_takes_less_than_at_the_end() {
+        // From 25 to 85 C with the gas. Steam tables, p/(P-p) at the middle of
+        // four equal stretches (32.5, 47.5, 62.5, 77.5 C: 4.9, 10.9, 22.3,
+        // 42.7 kPa): 0.051, 0.120, 0.282, 0.728, mean 0.295 a mole. At 85 C
+        // (57.8 kPa) it would be 1.33.
+        let mut v = beaker(10_000.0);
+        v.temperature = Kelvin(358.15);
+        let taken = carry_vapour(&mut v, 0.1, 1.0, 298.15);
+        assert!((taken - 0.0295).abs() < 0.003, "{taken}");
+        let mut v = beaker(10_000.0);
+        v.temperature = Kelvin(358.15);
+        let at_the_end = carry_vapour(&mut v, 0.1, 1.0, 358.15);
+        assert!((at_the_end - 0.133).abs() < 0.005, "{at_the_end}");
     }
 
     #[test]

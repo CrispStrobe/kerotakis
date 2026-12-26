@@ -131,8 +131,9 @@ fn assert_gas_adjusted_inventory(
     }
     expected.charge += formula.charge * input_moles.0;
 
-    // GasEvolved and GasAbsorbed cross the vessel boundary; contained gas is
-    // an internal transfer and remains represented by the vessel ledger.
+    // GasEvolved, GasAbsorbed and the water vapour that goes with a gas
+    // (VapourCarried) cross the vessel boundary; contained gas is internal transfer and remains represented by the vessel ledger.
+    let water = SpeciesId::new("water");
     for event in events {
         let (species, amount, sign) = match event {
             Event::GasEvolved {
@@ -150,6 +151,10 @@ fn assert_gas_adjusted_inventory(
             } => {
                 assert_eq!(*vessel, before.id, "{context}: gas-in vessel mismatch");
                 (species, moles.0, 1.0)
+            }
+            Event::VapourCarried { vessel, moles } => {
+                assert_eq!(*vessel, before.id, "{context}: vapour-out vessel mismatch");
+                (&water, moles.0, -1.0)
             }
             _ => continue,
         };

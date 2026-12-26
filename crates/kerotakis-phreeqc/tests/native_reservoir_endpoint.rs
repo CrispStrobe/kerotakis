@@ -34,6 +34,7 @@ fn step(bench: &mut Bench, solver: &mut SolverStack, op: Operator) {
         .expect("step");
     let mut absorbed_from_dose = 0.0;
     let mut vented_from_dose = 0.0;
+    let water = SpeciesId::new("water");
     for event in &events {
         assert!(
             !matches!(event, Event::SolverFailed { .. }),
@@ -50,6 +51,7 @@ fn step(bench: &mut Bench, solver: &mut SolverStack, op: Operator) {
                 species,
                 moles,
             } => (vessel, species, moles.0, 1.0),
+            Event::VapourCarried { vessel, moles } => (vessel, &water, moles.0, -1.0),
             _ => continue,
         };
         assert_eq!(

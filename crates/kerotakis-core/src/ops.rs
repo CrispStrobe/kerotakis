@@ -1790,6 +1790,11 @@ pub enum Event {
         attracted: Vec<SpeciesId>,
         remained: Vec<SpeciesId>,
     },
+    /// Water left as vapour inside the bubbles of a gas.
+    VapourCarried {
+        vessel: VesselId,
+        moles: Moles,
+    },
     /// Water left as vapour.
     Evaporated {
         vessel: VesselId,
@@ -2577,6 +2582,22 @@ impl Event {
         }
     }
 
+    /// What this event took out of a vessel as gas or vapour. Every balance of
+    /// matter counts these.
+    pub fn left_as_gas(&self) -> Option<(VesselId, SpeciesId, Moles)> {
+        match self {
+            Event::GasEvolved {
+                vessel,
+                species,
+                moles,
+            } => Some((*vessel, species.clone(), *moles)),
+            Event::VapourCarried { vessel, moles } | Event::Evaporated { vessel, moles } => {
+                Some((*vessel, SpeciesId::new("water"), *moles))
+            }
+            _ => None,
+        }
+    }
+
     /// Whether a person would notice this.
     ///
     /// The event stream is the *ledger*: it has to account for everything
@@ -2596,6 +2617,8 @@ impl Event {
                 overflow_liters,
                 ..
             } => return *volume_liters >= OBSERVABLE_FOAM_LITERS || *overflow_liters > 0.0,
+            // A tenth of a gram, what a kitchen balance shows.
+            Event::VapourCarried { moles, .. } => return moles.0 >= 0.0055,
             Event::Dissolved { moles, .. }
             | Event::Precipitated { moles, .. }
             | Event::GasEvolved { moles, .. }

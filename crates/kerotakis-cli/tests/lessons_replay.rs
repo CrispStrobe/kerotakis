@@ -29,12 +29,14 @@ fn open_fizz_balance_equals_inputs_minus_escaped_gas() {
         if event["vessel"] != 1 {
             continue;
         }
-        let sign = match event["event"].as_str() {
-            Some("gas_evolved") => 1.0,
-            Some("gas_absorbed") => -1.0,
+        // The bubbles take water vapour with them, which is weight gone too.
+        let (sign, species) = match event["event"].as_str() {
+            Some("gas_evolved") => (1.0, event["species"].as_str().unwrap()),
+            Some("gas_absorbed") => (-1.0, event["species"].as_str().unwrap()),
+            Some("vapour_carried") => (1.0, "water"),
             _ => continue,
         };
-        let gas = kerotakis_core::species::lookup_key(event["species"].as_str().unwrap()).unwrap();
+        let gas = kerotakis_core::species::lookup_key(species).unwrap();
         escaped_g += sign * event["moles"].as_f64().unwrap() * gas.molar_mass;
     }
     let reading = events
@@ -1470,7 +1472,10 @@ fn newly_guided_kids_rows_keep_their_evidence() {
         ("flame-colour-series.lab", &["bright yellow", "blue-green"]),
         (
             "metal-acid-race.lab",
-            &["25.0 °C → 36.5 °C", "copper does not react"],
+            // 36.45 °C, from 36.50: the hydrogen takes water vapour along. By
+            // published vapour pressures between 25 and 36.5 °C that is 0.046
+            // mol a mole, 20 J for this 0.01 mol, 0.05 K of 408 J/K.
+            &["25.0 °C → 36.4 °C", "copper does not react"],
         ),
         (
             "sealed-mass-conservation.lab",

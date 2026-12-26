@@ -3,6 +3,37 @@
 Current integration state and ordered next work: [STATUS](docs/STATUS.md).
 Dated historical entries retain their original evidence scope.
 
+## Glassware and foam work in progress (2026-12-26)
+
+Codex owns the following five tasks on `improve/glassware-lab`, in this
+order. Coordinate changes to the shared glass profile, pour, foam and
+bench comparison code here before starting another branch. The baseline
+includes #1033 through #1039. The active hydrate and steam work, and the
+separate fill-to-rim command below, stay with their existing scopes.
+
+1. [ ] **GLASS-1 — Adjustable geometry.** Compare equal doses at fixed
+   capacity. Vary inside mouth diameter, neck length and shoulder shape.
+   Keep the drawing, fill height, foam and outflow tied to one volume
+   profile. Test extremes, volume inversion and restoring a comparison.
+2. [ ] **GLASS-2 — Wet foam in motion.** Track what remains, moves,
+   adheres and drains during a pour. Check repeated doses, an empty
+   source, a full receiver and replay. Keep the chemical inventory intact.
+3. [ ] **GLASS-3 — Discharge.** Couple viscosity, surface tension and
+   intermittent air admission through a narrow neck to outflow. Verify
+   the same delivered dose through wide and narrow openings.
+4. [ ] **GLASS-4 — Glass and films.** Carry the local profile into
+   refraction, reflected light and the appearance of bubble films. Check
+   light and dark backgrounds, small screens and reduced motion.
+5. [ ] **GLASS-5 — Validation.** Compare timed observations with model
+   traces for rim arrival, peak and drainage. Record provenance, units
+   and residuals. Keep synthetic regression fixtures separate from
+   measured experiments. Only independent observations can support a
+   physical calibration claim.
+
+See [current glassware behaviour](docs/STATUS.md#glassware-and-foam-2026-12-26)
+and [delivery policy](docs/PR-WORKFLOW.md). Batch the implementation for
+one review and keep this list current as each task lands.
+
 A virtual chemistry laboratory that computes real chemistry, accompanied by a
 codex of a few hundred curriculum reactions and every concept that explains
 them — from nine-year-old to expert, one simulation, rendered at every
@@ -3423,18 +3454,16 @@ listed for one experiment.
 - [ ] **Indicators and damp paper** (12). One route from the solved pH, or the pH
       of the film on paper, to every indicator's colour. Sulfite on anthocyanin
       is done (`anthocyanin_sulfite`); damp paper in a gas is done since 2026-12-26
-      (`damp_paper`). Open there: nitrogen dioxide and sulfur trioxide react with the water in
-      the paper and are refused. Done when the acid they make in it is worked out. Red litmus keeps a
+      (`damp_paper`). Open there: the rate at which less than 1e-4 atm of nitrogen dioxide
+      reacts with the water in the paper; it is refused. Done with a rate from a source. Red litmus keeps a
       floor of 0.1 % ammonia (`gas_tests::NH3_TRACE_FLOOR`) that nobody measured; the paper's own
       water is alkaline from a few millionths on. Needs a measured sensitivity of litmus paper in
       ammonia, then the floor, a lesson and audit cases 462 and 463 follow it. Still to read: Brouillard and El Hage
       Chahine 1980 itself, for its constant and the competing hydration.
-- [ ] **Bubbles hold water vapour too, second part.** What a gas has to reach before it bubbles is
-      the room's pressure less the vapour of the water since 2026-12-26
-      (`gas_boundary::pressure_beside_vapour_atm`). The vapour itself does not leave yet: at 45 C a
-      mole of gas takes 0.1 mol of water and 4 kJ along, at 82 C a whole mole and 41 kJ.
-      Done when both are taken from the vessel for every gas that bubbles through water, and
-      a vessel that gives off gas near the boil cools as much as the balance says.
+- [ ] **Bubbles hold water vapour too, third part.** Bubbles take their vapour and its heat along
+      since 2026-12-26 (`gas_boundary::carry_vapour`). Left: the vapour of other liquids in the
+      vessel, ethanol above all, stays behind, and an open beaker left standing does not dry
+      up. Done when every volatile liquid leaves with the gas by its own share.
 - [ ] **Gas pressure and suck-back** (8). Steam now condenses in a cooling closed vessel.
 - [ ] **Beaker rims, second part.** Foam now has the 0.33 L that a 250 mL beaker holds
       to its rim (ISO 3819). The dome of water still stands on the 250 mL mark, because

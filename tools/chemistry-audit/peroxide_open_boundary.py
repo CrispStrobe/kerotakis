@@ -24,6 +24,13 @@ def check(relation, records, composition):
             raise ValueError("expected exactly one modeled wait")
         events = [event for event in waits[0].get("events", [])
                   if event["event"] in ("gas_evolved", "gas_absorbed")]
+        # The bubbles take water along as vapour.
+        vapour = [event for event in waits[0].get("events", []) if event["event"] == "vapour_carried"]
+        for event in vapour:
+            if (event["vessel"] != 0 or type(event["moles"]) not in (int, float)
+                    or not math.isfinite(event["moles"]) or event["moles"] <= 0):
+                raise ValueError("unexpected vapour in the peroxide wait")
+        water_out = math.fsum(event["moles"] for event in vapour)
         for event in events:
             # Oxygen leaves; the room's carbon dioxide may come in.
             if ((event["event"], event["species"]) not in CROSSINGS or event["vessel"] != 0
@@ -34,10 +41,11 @@ def check(relation, records, composition):
                                    else -event["moles"] for event in events)
         # Compare small changes, independent of the amount of solvent on the bench.
         delta = {element: before[element] - after[element] for element in before}
-        passed = (oxygen_out > 0 and shared.close(delta["H"], 0)
-                  and shared.close(delta["O"], oxygen_out))
+        passed = (oxygen_out > 0 and shared.close(delta["H"], 2 * water_out)
+                  and shared.close(delta["O"], oxygen_out + water_out))
         evidence[case] = {"passed": passed, "boundary": "peroxide-open-oxygen-v1",
-                          "before": before, "after": after, "oxygen_atoms_out_mol": oxygen_out}
+                          "before": before, "after": after, "oxygen_atoms_out_mol": oxygen_out,
+                          "water_vapour_out_mol": water_out}
     return all(row["passed"] for row in evidence.values()), evidence
 
 
@@ -63,6 +71,9 @@ def self_test():
     aired["vessels"][0]["contents"].append({"species": "CO2(aq)", "moles": 1e-4})
     assert run([vent, air], aired)
     assert not run([vent], aired)
+    steam = {"event": "vapour_carried", "vessel": 0, "moles": 1e-3}
+    assert run([vent, steam], bench(10, .009))
+    assert not run([vent, steam])
     assert not run([])
     assert not run([vent, vent])
     assert not run([vent], bench(10, .009))

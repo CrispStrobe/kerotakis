@@ -70,7 +70,8 @@ gives its pH (`damp_paper`). Solubilities and acid constants follow from one set
 in half a minute is limited by diffusion, so dilute hydrochloric acid does not turn the paper and
 concentrated acid does. For ammonia the old floor of 0.1 % stays until a measured one is found.
 `test v1 blue_litmus` holds blue paper there, which shows acid gases and is
-bleached by chlorine; `litmus` is still the red one.
+bleached by chlorine; `litmus` is still the red one. Nitrogen dioxide
+and sulfur trioxide turn the paper red by the nitric, nitrous and sulfuric acid they make in it.
 
 **Turmeric is an indicator**, yellow to reddish-brown at pH 7.4 to 9.2, and paper soaked in any
 indicator now names its colour. A drop on paper is acid or alkaline by the way it moves the pH,
@@ -82,6 +83,8 @@ the room, and warm water kept too much of it: a tenth at 45 C, twice as much at 
 threshold is now the room's pressure less the vapour of the water, one rule for every gas that
 bubbles off, for doses and for the oxygen that air gives to water. Measured amounts of hydrogen
 sulfide between 20 and 60 C (Winkler) and of the oxygen of air between 5 and 25 C are met.
+The vapour leaves with the gas, and its heat with it (`gas_boundary::carry_vapour`): a cold fizz is
+0.2 K cooler and a hot one several, as far as the room has not warmed it again on a long wait.
 Hydrogen sulfide and nitrogen got the temperature curves of phreeqc.dat where a dataset had only
 one constant heat for them; at 60 C that heat was 15 % off (`gas_phases::MEASURED_CURVES`).
 
@@ -3405,4 +3408,3 @@ The approved17-snapshot cleanup frees13.16GiB. [The current all39-project scan](
 Use [lifecycle scope](docs/deployment-snapshot-lifecycle.md) for future work: authenticate pagination and retained-deployment/active-sandbox references, begin with dry-run reporting, and delete only demonstrably unreferenced snapshots within approved scope. Preserve first failures and raw inventories. Keep provider/account/host details private; do not introduce unrequested scheduled destruction.
 
 Earlier dated handoffs remain immutable in Git history; their pending statuses do not authorize duplicate work. Check fresh load, available memory and disk before large work or extra agents. Use authorized hosted bounded validation when local gates close, independently review delegated outputs, and preserve protected evidence/worktrees.
-

@@ -175,6 +175,7 @@ fn assert_gas_adjusted_ledger(
         }
         expected.charge += formula.charge * amount.0;
     }
+    let water = SpeciesId::new("water");
     for event in events {
         let (species_id, moles, sign) = match event {
             Event::GasEvolved {
@@ -192,6 +193,10 @@ fn assert_gas_adjusted_ledger(
             } => {
                 assert_eq!(*vessel, before.id, "{context}: gas-in vessel mismatch");
                 (species, moles.0, 1.0)
+            }
+            Event::VapourCarried { vessel, moles } => {
+                assert_eq!(*vessel, before.id, "{context}: vapour vessel mismatch");
+                (&water, moles.0, -1.0)
             }
             _ => continue,
         };
@@ -666,7 +671,41 @@ fn repeated_native_acid_doses_publish_each_open_crossing_without_venting_closed_
                 );
                 assert_eq!(gas_event_moles(&events, true), 0.0);
             }
-            let stable = after.clone();
+            // The bubbles took vapour along after the solve. What is dissolved
+            // settles once in the water that is left, by no more than the lost
+            // water's share of the dissolved carbon, whose forms trade places;
+            // from then on a repeat changes nothing.
+            let vapour: f64 = events
+                .iter()
+                .filter_map(|event| match event {
+                    Event::VapourCarried { moles, .. } => Some(moles.0),
+                    _ => None,
+                })
+                .sum();
+            let fizzed = after.clone();
+            bench
+                .step_with(
+                    Operator::Wait { seconds: 0.0 },
+                    &mut stack,
+                    &PermissiveScreen,
+                )
+                .expect("settling after the fizz");
+            let stable = bench.vessel(VesselId(0)).unwrap().clone();
+            let (was, is) = (
+                native_stocks_by_species_and_phase(&fizzed),
+                native_stocks_by_species_and_phase(&stable),
+            );
+            let held =
+                |key: &str, phase| was.get(&(key.to_string(), phase)).copied().unwrap_or(0.0);
+            let carbon = held("CO2(aq)", Phase::Aqueous) + held("HCO3-", Phase::Aqueous);
+            let limit = vapour / held("water", Phase::Liquid) * carbon;
+            for (key, moles) in &is {
+                let moved = (moles - was.get(key).copied().unwrap_or(0.0)).abs();
+                assert!(
+                    moved <= limit + 1e-10,
+                    "{key:?} moved {moved} while settling, limit {limit}"
+                );
+            }
             let events = bench
                 .step_with(
                     Operator::Wait { seconds: 0.0 },
