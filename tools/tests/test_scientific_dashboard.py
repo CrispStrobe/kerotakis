@@ -1,0 +1,45 @@
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from tools import scientific_dashboard as dashboard
+
+
+def sample_log():
+    rows = ["MELT " + json.dumps(dict(mixture=[[str(i), 5]], found=25, measured=25,
+                                     development=i < 3, near=True)) for i in range(8)]
+    for i in range(37):
+        errors = [-2, 1, 0] + ([0] if i < 16 else [])
+        rows.append("SALT " + json.dumps(dict(id=str(i), errors=errors, trial=errors)))
+    return "\n".join([*rows, "test result: ok. 8 passed; 0 failed"])
+
+
+class DashboardTests(unittest.TestCase):
+    def test_pool_observations_and_keep_worst(self):
+        rows = dashboard.melts(sample_log())
+        self.assertAlmostEqual(rows["overall"]["rmse"], (37 * 5 / 127)**0.5)
+        self.assertEqual(rows["systems"]["0"]["worst"], 2)
+
+    def test_reject_partial_duplicate_or_invalid_metrics(self):
+        log = sample_log()
+        for bad in (log[log.index("\n"):], log + "\n" + log, log.replace("-2", "null"),
+                    log.replace("ok.", "FAILED.")):
+            with self.assertRaises(ValueError):
+                dashboard.melts(bad)
+
+    def test_absence_does_not_count_as_success(self):
+        with tempfile.TemporaryDirectory() as directory:
+            groups = dashboard.classroom(Path(directory))
+            self.assertTrue(groups)
+            self.assertTrue(all(set(g) == {"not-run"} for g in groups.values()))
+            with self.assertRaises(ValueError):
+                dashboard.variants("")
+
+    def test_unsupported_is_separate_and_html_escapes_text(self):
+        demo = dashboard.read(dashboard.ROOT / "docs/schemas/experiment-audit.example.json")
+        demo[0]["verdicts"][1]["verdict"] = "UNSUPPORTED"
+        self.assertEqual(dashboard.audits(demo), {"MATCH": 1, "UNSUPPORTED": 1})
+        html = dashboard.render({"classroom": {"<script>x": {"pass": 1}}})
+        self.assertIn("&lt;script&gt;x", html)
+        self.assertNotIn("<script>x", html)

@@ -11,7 +11,7 @@ ENGINE_DISCREPANCY / SCRIPT_DISCREPANCY / UNSUPPORTED has a gap.
     python3 tools/experiment-audit.py --self-test
 """
 from __future__ import annotations
-import argparse, json, pathlib, re, sys, tomllib
+import argparse, hashlib, json, pathlib, re, sys, tomllib
 from functools import cache
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -126,6 +126,25 @@ def rules(records, errors):
                 errors.append(f"{rid}: {x} is {v['verdict']} but no gap names it")
 
 
+def check_files(records, directory, binary):
+    """Check a local evidence bundle without executing or publishing it."""
+    errors = []
+    root = directory.resolve(strict=True)
+    with binary.open("rb") as stream:
+        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+    for rec in records:
+        if not rec.get("verdicts"):
+            continue
+        kero = rec["kero"]
+        for field in ("script", "run_log"):
+            path = (root / kero[field]).resolve()
+            if not path.is_relative_to(root) or not path.is_file() or not path.stat().st_size:
+                errors.append(f"{rec['id']}: missing, empty or external {field}")
+        if not kero["binary"].lower().endswith("sha256:" + digest):
+            errors.append(f"{rec['id']}: binary SHA-256 differs")
+    return errors
+
+
 def validate(records, schema):
     errors: list[str] = []
     check(records, schema, schema, "$", errors)
@@ -189,6 +208,24 @@ def self_test(schema):
     assert any("expected array" in e for e in validate(bad, schema))
     outline = [{k: v for k, v in example[0].items() if k not in ("kero", "verdicts", "gaps")}]
     assert validate(outline, schema) == []
+    import tempfile
+    with tempfile.TemporaryDirectory() as temp:
+        root = pathlib.Path(temp)
+        record = json.loads(json.dumps(example))
+        kero = record[0]["kero"]
+        for field in ("script", "run_log"):
+            path = root / kero[field]
+            path.parent.mkdir()
+            path.write_bytes(b"fixture")
+        binary = root / "kero"
+        binary.write_bytes(b"test")
+        assert any("SHA-256 differs" in e for e in check_files(record, root, binary))
+        kero["binary"] = "demo+sha256:" + hashlib.sha256(b"test").hexdigest()
+        assert check_files(record, root, binary) == []
+        path.write_bytes(b"")
+        assert any("run_log" in e for e in check_files(record, root, binary))
+        kero["script"] = str(EXAMPLE)
+        assert any("script" in e for e in check_files(record, root, binary))
     print("experiment-audit self-test: ok")
 
 
@@ -196,7 +233,11 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("files", nargs="*", type=pathlib.Path)
     ap.add_argument("--self-test", action="store_true")
+    ap.add_argument("--evidence-root", type=pathlib.Path)
+    ap.add_argument("--binary", type=pathlib.Path)
     args = ap.parse_args(argv)
+    if bool(args.evidence_root) != bool(args.binary) or (args.binary and not args.files):
+        ap.error("supply both --evidence-root and --binary with at least one record file")
     schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
     if args.self_test or not args.files:
         self_test(schema)
@@ -204,6 +245,8 @@ def main(argv=None):
     for path in args.files:
         records = json.loads(path.read_text(encoding="utf-8"))
         errors = validate(records, schema)
+        if not errors and args.evidence_root:
+            errors.extend(check_files(records, args.evidence_root, args.binary))
         for e in errors:
             print(f"{path}: {e}")
         status |= bool(errors)

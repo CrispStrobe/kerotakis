@@ -52,6 +52,13 @@ schema is normative; summary:
 
 Outlines may omit run data. Once a record has verdicts, include the script, binary identity, run log and exit status. Use unique expectation IDs within each record. Link each discrepancy to its own expectation, even when several share one gap-list entry.
 
+To check a private bundle before review, run
+`python3 tools/experiment-audit.py --evidence-root DIR --binary PATH records.json`.
+This requires nonempty scripts and logs inside DIR and compares the SHA-256 of
+PATH with the current `kero.binary` suffix `sha256:<64 hex digits>`. The example
+uses a placeholder. Schema-only checks cannot establish whether the files exist.
+Review the log contents and archived runs separately, including earlier binary IDs.
+
 ### Support grading
 
 Support is the scripter's coverage grade for the experiment, not the
