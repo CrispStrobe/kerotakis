@@ -541,3 +541,29 @@ A melt is a solution as strong as its crystal. Its heat is the heat of melting l
 Lemoine's heats of diluting iron(III) chloride (Berthelot, *Thermochimie* II, p. 287) are 10.4, 3.0 and 2.0 kcal for two of iron, from 3 to 1, 1 to 0.5 and 0.5 to 0.25 mol of iron in a litre. The recognised text of that page has the first step wrong; the numbers are from the page image.
 
 **Limits.** The heat of the alum stands with aluminium and sulfate, because potassium sulfate has no row. Aluminium sulfate with 18 waters takes its heat of melting from there and was not checked. Rochelle salt still does not melt: no heat of melting was found, and its tartrate is booked as an acid and a base.
+
+## Melted hydrates with a second salt (2026-12-26)
+
+The rule is in `crates/kerotakis-core/src/mixed_melt.rs`.
+
+| What | Source | Value |
+|---|---|---|
+| Solubility of ten salts that the aqueous engine keeps otherwise (NaCl, KCl, NH4Cl, MgCl2, K2SO4, (NH4)2SO4, MgSO4, Na2SO4, Na2CO3, NaHCO3) | Smithsonian 1920, Table 165, pp. 169-170, from the page images | `beside` in `data/solutions/solubility-v1.toml` |
+| MgCl2·6H2O melts | [International Critical Tables V](https://archive.org/details/international-critical-tables_1929_5), p. 131, from the page image | 116.7 °C, 172.5 J/g |
+
+Two numbers of the model are chosen and not measured. The heat of melting stands for the curve down to 40 K below the melting point. How much ions and water hold on to each other is bounded at −12. The 40 K was set with the first three mixtures below in view; 15 K was taken first.
+
+| Mixture | Measured, °C | With 15 K | With 40 K |
+|---|---|---|---|
+| Mg(NO3)2·6H2O + MgCl2·6H2O | 59 | 43.4 | 60.1 |
+| CaCl2·6H2O + MgCl2·6H2O | 25 | 25.1 | 27.1 |
+| Mg(NO3)2·6H2O + Al(NO3)3·9H2O | 61 to 66 | 33.4 | **38.6** |
+| Na2SO4·10H2O + Na2HPO4·12H2O | 31.2 | 28.9 | 29.1 |
+| Na2CO3·10H2O + Na2HPO4·12H2O | 27.3 | 28.4 | 28.4 |
+| Zn(NO3)2·6H2O + NaNO3 | 32.7 | 35.9 | **35.9** |
+| Ca(NO3)2·4H2O + Mg(NO3)2·6H2O | 30 | 40.4 | **41.1** |
+| Zn(NO3)2·6H2O + KNO3 | 22.1 | 35.9 | **35.9** |
+
+The model's number is the temperature at which the first of the mixture is liquid; bold is more than 3 K off. The last five were compared after the model stood. Measured values: [Applied Sciences 7 (2017) 1317](https://www.mdpi.com/2076-3417/7/12/1317), table 2, and [NASA TM-77778](https://ntrs.nasa.gov/citations/19850011200) for the third. Those with zinc nitrate are quoted from a search result for a paper of 2024 (PMC10964232) that could not be opened.
+
+**Limits.** Mixtures of two nitrates are 3 to 25 K off. Double salts without a curve of their own do not form. The curve of dry lithium chloride belongs to its monohydrate, which is not on the shelf.

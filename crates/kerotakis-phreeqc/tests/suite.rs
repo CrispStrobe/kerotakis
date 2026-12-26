@@ -186,6 +186,7 @@ mod mix;
 mod mix_finite_inventory;
 #[path = "mix_redox_boundary.rs"]
 mod mix_redox_boundary;
+mod mixed_melts;
 #[path = "molecular_acids.rs"]
 mod molecular_acids;
 #[path = "molecular_dissolution_heat.rs"]
@@ -440,6 +441,7 @@ fn all_integration_test_files_are_wired() {
         "mix",
         "mix_finite_inventory",
         "mix_redox_boundary",
+        "mixed_melts",
         "molecular_acids",
         "molecular_dissolution_heat",
         "my_basic_preview",

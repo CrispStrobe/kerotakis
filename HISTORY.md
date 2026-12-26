@@ -45,6 +45,14 @@ rest left, before a metal or a base saw it: soda lye was half neutralised by twi
 sulfide it needs. Now the solver gets as much as the other matter could bind and lets the
 remainder bubble off. A gas that dissolves also warms the water, by the slope of its solubility.
 
+**Melted hydrates with other salts in them** (`mixed_melt.rs`). The solids are those that
+make the Gibbs energy the least, found by the same search as for brines below 0 °C
+(`least_energy.rs`); what each crystal is worth comes from its own solubility and heat of
+melting. What it taught: ideal mixing puts the melting points far too low, and one number a
+salt mends that for chlorides but not for nitrates. And compare with mixtures that nobody
+looked at before: the three used on the way looked fine by a kind measure, and of five fresh
+ones only two held.
+
 ## 2026-12-25
 
 **Four more crystals melt in their own water**: potassium alum, iron(III) chloride and

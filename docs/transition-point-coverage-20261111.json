@@ -3,9 +3,9 @@
   "counts": {
     "boiling.no_data": 210,
     "boiling.reported": 69,
-    "melting.no_data": 177,
+    "melting.no_data": 176,
     "melting.range": 5,
-    "melting.reported": 97
+    "melting.reported": 98
   },
   "originals": [
     {
@@ -285,6 +285,10 @@
     "atacamite": {
       "source_id": "literature/transition-points/atacamite",
       "citation": "decomposition 473.15 K (confidence H): International Critical Tables of Numerical Data, Physics, Chemistry and Technology, vol. 1 (National Research Council / McGraw-Hill, 1926), a 1926 publication now in the public domain in the United States (no doi); read from the page image, archive.org international-critical-tables_1926_1: table of inorganic compounds and minerals, p. 122, index 944 (leaf n143). Printed entry: 3CuO.CuCl2.3H2O, Atacamite, M.P. 'd. 200' (decomposes at 200 C; paratacamite, index 945, likewise)."
+    },
+    "bischofite": {
+      "source_id": "literature/transition-points/bischofite",
+      "citation": "Melting point 116.7 °C: International Critical Tables of Numerical Data, Physics, Chemistry and Technology, vol. V, National Research Council, McGraw-Hill (1929), a 1929 publication now in the public domain in the United States (no doi), Heat of Fusion, p. 131, MgCl2.6H2O, https://archive.org/details/international-critical-tables_1929_5, read from the page image 2026-12-26."
     },
     "brochantite": {
       "source_id": "literature/transition-points/brochantite",
@@ -2959,7 +2963,10 @@
       "species": "bischofite",
       "standard_phase": "solid",
       "melting": {
-        "basis": "no_data"
+        "basis": "reported",
+        "outcome": "melting",
+        "kelvin": 389.85,
+        "source": "literature/transition-points/bischofite"
       },
       "boiling": {
         "basis": "no_data"

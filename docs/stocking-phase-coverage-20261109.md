@@ -15,7 +15,7 @@ and boiled, with its latent heat paid, by the vaporising route.
 After a non-burning `ignite`, whatever the flame melted is refrozen when the vessel is
 put back at its starting temperature (`phase_route::refreeze_flame_melts`).
 
-Counts: derived 32, melting_point_without_latent_heat 32, no_melting_point 114, not_condensed 101.
+Counts: derived 32, melting_point_without_latent_heat 33, no_melting_point 113, not_condensed 101.
 
 | basis | species | standard | mp / K | bp / K | fusion owner | 10 °C | 25 °C | 40 °C |
 |---|---|---|---|---|---|---|---|---|
@@ -75,6 +75,7 @@ Counts: derived 32, melting_point_without_latent_heat 32, no_melting_point 114, 
 | melting_point_without_latent_heat | PbI2 | solid | 685 | 1145 | no | solid | solid | solid |
 | melting_point_without_latent_heat | PbSO4 | solid | 1360 | — | no | solid | solid | solid |
 | melting_point_without_latent_heat | SiO2 | solid | 1883 | — | no | solid | solid | solid |
+| melting_point_without_latent_heat | bischofite | solid | 389.85 | — | no | solid | solid | solid |
 | melting_point_without_latent_heat | bromoethane | liquid | 155 | 311.5 | no | liquid | liquid | liquid |
 | melting_point_without_latent_heat | citric_acid | solid | 427.15 | — | no | solid | solid | solid |
 | melting_point_without_latent_heat | dodecane | liquid | 263.58 | 489.41 | no | liquid | liquid | liquid |
@@ -170,7 +171,6 @@ Counts: derived 32, melting_point_without_latent_heat 32, no_melting_point 114, 
 | no_melting_point | antlerite | solid | — | — | no | solid | solid | solid |
 | no_melting_point | ascorbic_acid | solid | — | — | no | solid | solid | solid |
 | no_melting_point | atacamite | solid | — | — | no | solid | solid | solid |
-| no_melting_point | bischofite | solid | — | — | no | solid | solid | solid |
 | no_melting_point | brochantite | solid | — | — | no | solid | solid | solid |
 | no_melting_point | casein | solid | — | — | no | solid | solid | solid |
 | no_melting_point | cellulose | solid | — | — | no | solid | solid | solid |

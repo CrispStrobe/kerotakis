@@ -7528,7 +7528,12 @@
     "name": "magnesium chloride hexahydrate (bischofite)",
     "provenance": "magnesium chloride hexahydrate, MgCl2·6H2O (the mineral bischofite): added by the missing-species lane (2026-11-24). IDENTITY VERIFIED against PubChem CID 24644: InChIKey DHRRIBDTHFBPNG-UHFFFAOYSA-L on 2026-11-24 (PUG REST property record). Molar mass 203.295 g/mol from IUPAC/CIAAW 2021 standard atomic weights (conventional values H 1.008, C 12.011, N 14.007, O 15.999, Mg 24.305, Cl 35.45, Fe 55.845, Co 58.933194). HEAT CAPACITY 315.06 J/(mol.K): Cp at 298.15 K, NBS/Wagman 1982 (D. D. Wagman et al., The NBS tables of chemical thermodynamic properties, J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2, a United States Government work; NIST reprint https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf, read 2026-11-24 from the page image), Table 93:Mg (p. 2-261), MgCl2.6H2O cr. DENSITY 1.59 g/mL at 25 C, HSDB as quoted in PubChem CID 24644, read 2026-11-24. The usual bottle on a bench. Its dissolution enthalpy is NOT claimed on this row (the tables would give -801.15 + 6(-285.830) - (-2499.02) = -17.11 kJ/mol, but the bench's dissolution pricer has no reviewed path for released crystal water), so its heat is reported unpriced; no dehydration temperature is claimed.",
     "spectrum_bands": null,
-    "standard_phase": "solid"
+    "standard_phase": "solid",
+    "transitions": {
+      "boundary": "it melts in its own water",
+      "melting_k": 389.85,
+      "source": "Melting point 116.7 °C: International Critical Tables of Numerical Data, Physics, Chemistry and Technology, vol. V, National Research Council, McGraw-Hill (1929), a 1929 publication now in the public domain in the United States (no doi), Heat of Fusion, p. 131, MgCl2.6H2O, https://archive.org/details/international-critical-tables_1929_5, read from the page image 2026-12-26."
+    }
   },
   {
     "appearance": "blue",
