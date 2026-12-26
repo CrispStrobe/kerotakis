@@ -248,6 +248,7 @@ impl Bench {
 
         let src = self.vessel_mut(*from)?;
         let aqueous_snapshot = AqueousTransferSnapshot::take(src, 1.0)?;
+        crate::foam::withdraw(src, 1.0);
         // Filtration is the bench's liquid/solid separation step:
         // water-extractable protein in meat and similar materials
         // leaches into the filtrate while the solid remains.

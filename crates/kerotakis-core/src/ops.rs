@@ -2334,6 +2334,9 @@ pub enum Event {
         vessel: VesselId,
         trapped_gas_liters: f64,
         volume_liters: f64,
+        /// Net loss during this step, even if some foam still covers the rim.
+        #[serde(default, skip_serializing_if = "is_false")]
+        subsiding: bool,
         height_cm: f64,
         overflow_liters: f64,
         half_life_seconds: f64,

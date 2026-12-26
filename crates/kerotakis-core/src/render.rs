@@ -1580,10 +1580,16 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
         Event::FoamChanged {
             vessel,
             volume_liters,
+            subsiding,
             height_cm,
             overflow_liters,
             ..
         } => match register.level() {
+            1 if *subsiding => locale.fill(
+                "event.foam-changed.lv1-subsiding",
+                "The foam in {vessel} is settling.",
+                &[("vessel", &vessel.to_string())],
+            ),
             1 if *overflow_liters > 0.0 => {
                 locale.fill(
                     "event.foam-changed.lv1-overflow",

@@ -21,6 +21,7 @@ my-basic = ["engine"]
 [dependencies]
 kerotakis-core = { path = "../kerotakis-core" }
 kerotakis-data = { path = "../kerotakis-data" }
+libm = "0.2"
 thiserror = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

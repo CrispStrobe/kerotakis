@@ -102,6 +102,7 @@ fn peroxide_yeast_and_soap_react_during_stirring_and_overflow() {
         Event::FoamChanged {
             volume_liters,
             overflow_liters,
+            subsiding: false,
             ..
         } if *volume_liters > 0.0 && *overflow_liters > 0.0
     )));
@@ -311,6 +312,65 @@ fn entraining_air_does_not_destroy_reaction_foam_and_replaces_a_skimmed_head() {
 }
 
 #[test]
+fn bulk_withdrawals_take_their_share_of_the_head_only_after_acceptance() {
+    use kerotakis_core::authority::SpillDestination;
+    use kerotakis_core::{scene_vessel, Operator};
+
+    let mut batch = Bench::new();
+    for line in ["add v1 water 100mL", "add v1 dish_soap 10mL", "new beaker"] {
+        batch.step(parse_op(line).unwrap().unwrap()).unwrap();
+    }
+    let head = foam::advance(&mut batch.vessels[0], 0.0, 0.02).unwrap();
+    assert!(head.overflow_liters > 0.0);
+    let from = VesselId(0);
+    let to = VesselId(1);
+    let destination = SpillDestination::Bench {
+        zone: "left".into(),
+    };
+    let spill = |fraction| Operator::Spill {
+        from,
+        destination: destination.clone(),
+        fraction,
+        replay_seed: 7,
+    };
+
+    for fraction in [0.0, 0.25, 1.0] {
+        for op in [spill(fraction), Operator::Decant { from, to, fraction }] {
+            let mut bench = batch.clone();
+            bench.step(op).unwrap();
+            let source = &bench.vessels[0];
+            let left = 1.0 - fraction;
+            assert!((source.foam.volume_liters - head.volume_liters * left).abs() < 1e-12);
+            let trapped = head.trapped_gas_liters * left;
+            assert!((source.foam.trapped_gas_liters - trapped).abs() < 1e-12);
+            assert_eq!(scene_vessel(source).foam.is_some(), left > 0.0);
+            assert!(scene_vessel(&bench.vessels[1]).foam.is_none());
+        }
+    }
+
+    let mut refused = batch.clone();
+    let before = refused.vessels[0].foam.clone();
+    assert!(refused.step(spill(1.1)).is_err());
+    assert_eq!(refused.vessels[0].foam, before);
+
+    for op in [
+        Operator::Discard { vessel: from },
+        Operator::Filter { from, to },
+        Operator::Impact {
+            vessel: from,
+            impulse_ns: 2.0,
+            destination_if_broken: destination,
+            replay_seed: 42,
+        },
+    ] {
+        let mut bench = batch.clone();
+        bench.step(op).unwrap();
+        assert_eq!(bench.vessels[0].foam, Default::default());
+        assert!(scene_vessel(&bench.vessels[0]).foam.is_none());
+    }
+}
+
+#[test]
 fn foam_cannot_exit_a_closed_mouth_or_claim_the_overfilled_liquid() {
     use kerotakis_core::vessel::MouthClosure;
     use kerotakis_core::{scene_vessel, Headspace, Liters, Moles, Pascal, Phase, SpeciesId};
@@ -425,7 +485,15 @@ fn paired_starter_keeps_the_same_dose_and_clock_after_removing_the_beaker() {
         }
         play("wait 1s");
     }
-    for _ in 1..10 {
+    let draining = play("wait 1s");
+    for id in [VesselId(1), VesselId(2)] {
+        assert!(draining.iter().any(|event| matches!(
+            event,
+            Event::FoamChanged { vessel, overflow_liters, subsiding: true, .. }
+                if *vessel == id && *overflow_liters > 0.0
+        )));
+    }
+    for _ in 2..10 {
         play("wait 1s");
     }
     let head = |id| {

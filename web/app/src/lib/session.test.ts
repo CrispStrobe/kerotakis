@@ -1770,6 +1770,89 @@ describe("Session", () => {
     expect(s.canReplayAnimation).toBe(false);
   });
 
+  it("keeps a burst and its replay through the final automatic drainage tick", async () => {
+    const host = new FakeHost();
+    const s = new Session(host);
+    const step = (overflow: number, producing: boolean) => {
+      host.runScript = async () => ({
+        steps: [{ operator: { op: "wait", seconds: 1 }, events: [
+          ...(producing ? [
+            { event: "gas_produced", vessel: 0, moles: .04, rate_moles_per_second: .04 },
+            { event: "gas_evolved", vessel: 0, species: "O2", moles: .04 },
+          ] : []),
+          { event: "foam_changed", vessel: 0, height_cm: 8, half_life_seconds: 90, overflow_liters: overflow },
+        ], rendered: ["v1: foam"] }],
+        scene: { scene: 1, vessels: [{ id: 0, foam: {
+          volume_liters: overflow + .14, overflow_liters: overflow,
+        } }] } as Scene,
+      });
+    };
+    const active = () => s.vesselEffects[0]?.find((e) => e.kind === "foam");
+    step(.888, true);
+    await s.submit("wait 1s");
+    const burst = active();
+    expect(burst?.foamPulse?.addedLiters).toBe(.888);
+    step(.884, false);
+    await s.submit("wait 1s", { clock: true });
+    expect(s.scene?.vessels[0]?.foam?.overflow_liters).toBe(.884);
+    expect(active()).toBe(burst);
+    expect(s.replayLatestAnimation()).toBe(0);
+    expect(active()?.foamReplay).toBeDefined();
+    expect(active()?.foamPulse).toEqual(burst?.foamPulse);
+
+    step(.880, false);
+    await s.submit("wait 1s");
+    expect(active()?.foamPulse?.addedLiters).toBe(0);
+    expect(s.canReplayAnimation).toBe(false);
+  });
+
+  it("tracks overflow per vessel across a script and preserves the pulse on replay", async () => {
+    const host = new FakeHost();
+    const s = new Session(host);
+    const change = (vessel: number, overflow_liters: number) =>
+      ({ event: "foam_changed", vessel, height_cm: 8, half_life_seconds: 90, overflow_liters });
+    const report = (vessel: number, seconds: number) =>
+      ({ event: "gas_produced", vessel, moles: .04, rate_moles_per_second: .04 / seconds });
+    const scene = (litres: number) => ({ scene: 1, vessels: [
+      { id: 0, foam: { volume_liters: 1, overflow_liters: litres } },
+      { id: 1, foam: { volume_liters: 1, overflow_liters: .3 } },
+    ] }) as Scene;
+    const foam = (id: number) => s.vesselEffects[id]?.filter((effect) => effect.kind === "foam");
+    host.runScript = async () => ({
+      steps: [
+        { operator: {}, events: [change(0, .6), change(1, .4)], rendered: [] },
+        { operator: {}, events: [report(1, 60), change(0, .8), report(0, 3), change(1, .3)], rendered: [] },
+      ], scene: scene(.8),
+    });
+    await s.submit("wait 1s\nwait 3s");
+    expect(foam(0)).toHaveLength(1);
+    expect(foam(0)?.[0]?.foamPulse?.addedLiters).toBeCloseTo(.2);
+    expect(foam(0)?.[0]?.foamPulse?.productionSeconds).toBe(3);
+    expect(foam(1)?.[0]?.foamPulse).toMatchObject({ addedLiters: 0, productionSeconds: 60 });
+
+    host.runScript = async () => ({
+      steps: [{ operator: { op: "wait", seconds: 5 }, events: [
+        { event: "gas_evolved", vessel: 0, moles: .002, species: "O2" }, change(0, .85),
+      ], rendered: ["v1: foam rose"] }],
+      scene: scene(.85),
+    });
+    await s.submit("wait 5s");
+    const pulse = foam(0)?.[0]?.foamPulse;
+    expect(pulse?.addedLiters).toBeCloseTo(.05);
+    expect(pulse?.productionSeconds).toBe(5);
+    expect(s.replayLatestAnimation()).toBe(0);
+    expect(foam(0)?.[0]?.foamPulse).toEqual(pulse);
+
+    host.runScript = async () => ({
+      steps: [
+        { operator: {}, events: [{ event: "foam_removed", vessel: 0, volume_liters: 1 }], rendered: [] },
+        { operator: {}, events: [change(0, .4)], rendered: [] },
+      ], scene: scene(.4),
+    });
+    await s.submit("skim v1\nstir v1");
+    expect(foam(0)?.[0]?.foamPulse).toMatchObject({ addedLiters: .4, restart: expect.any(Number) });
+  });
+
   it("marks each explicit foam replay once without advancing the experiment", async () => {
     const host = new FakeHost();
     const run = vi.spyOn(host, "runScript").mockResolvedValue({

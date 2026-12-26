@@ -80,6 +80,8 @@ const BUBBLES_PER_MARK = 14;
 export interface FoamInput {
   volumeLiters: number;
   overflowLiters: number;
+  /** New excess in this step. Standalone plans default to one fresh pour. */
+  addedLiters?: number;
   srgb: readonly [number, number, number];
   liquidLiters: number;
   /** Engine half-life, when a foam event named one. */
@@ -115,13 +117,16 @@ export function foamTarget(
   // least the playback rise time for an impulse. The foam solver spends
   // only *new* excess. This is a bounded visual cue, not a velocity reading.
   const interval = Math.max(riseSeconds, foam.productionSeconds ?? 0);
-  const flow = 1000 * overflow / interval; // mL/s = cm³/s
+  const added = Math.min(overflow, Math.max(0, foam.addedLiters ?? overflow));
+  const previous = foamSpillScale(overflow - added, geometry.fullAtL);
+  const flow = 1000 * added / interval; // mL/s = cm³/s
   const exitSpeed = 135 * Math.tanh(flow / (160 * geometry.mouthAreaCm2));
   const halfLife = foam.halfLifeSeconds ?? 180;
   return {
     surfaceY,
     insideArea: glass.areaBetween(topY, surfaceY),
     spillArea: spill * FULL_SPILL_AREA,
+    pulseArea: (spill - previous) * FULL_SPILL_AREA,
     riseSeconds, exitSpeed,
     age: Math.max(0, Math.min(1, foam.ageSeconds / Math.max(1, halfLife))),
   };

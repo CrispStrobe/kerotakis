@@ -20,6 +20,12 @@
 
 use std::sync::OnceLock;
 
+// The ice split feeds the aqueous solver both its temperature and its mass of
+// liquid water at full precision. A last-bit difference in a host logarithm
+// can change the minimum and leave WebAssembly asking for a different input
+// from the one warmed on desktop. Use the same functions on both hosts.
+use libm::{exp, log, log10, pow};
+
 use crate::constants::WATER_MOLAR_MASS_KG_PER_MOL;
 use crate::least_energy::{self, Offered, System, TRACE};
 use crate::ops::Event;
@@ -235,14 +241,14 @@ struct Cold {
 fn on_expansion(c: &[f64; 6], t: f64) -> f64 {
     let r = REFERENCE_K;
     c[0] + c[1] * (1.0 / t - 1.0 / r)
-        + c[2] * (t / r).ln()
+        + c[2] * log(t / r)
         + c[3] * (t - r)
         + c[4] * (t * t - r * r)
         + c[5] * (1.0 / (t * t) - 1.0 / (r * r))
 }
 
 fn log_k(c: &[f64; 6], t: f64) -> f64 {
-    c[0] + c[1] * t + c[2] / t + c[3] * t.log10() + c[4] / (t * t) + c[5] * t * t
+    c[0] + c[1] * t + c[2] / t + c[3] * log10(t) + c[4] / (t * t) + c[5] * t * t
 }
 
 impl Cold {
@@ -274,7 +280,7 @@ impl Cold {
         }
         let root = strength.sqrt();
         let charge: f64 = (0..6).map(|i| m[i] * CHARGES[i].abs()).sum();
-        let mut f = -self.a_phi * (root / (1.0 + B * root) + 2.0 / B * (1.0 + B * root).ln());
+        let mut f = -self.a_phi * (root / (1.0 + B * root) + 2.0 / B * log(1.0 + B * root));
         let mut osmotic = -self.a_phi * strength * root / (1.0 + B * root);
         let mut first = [[0.0; 2]; 4];
         let mut fourth = [[0.0; 2]; 4];
@@ -287,8 +293,7 @@ impl Cold {
                 first[c][a] = b0 + b1 * fades(x1) + b2 * fades(x2);
                 fourth[c][a] = c0 / (2.0 * (CHARGES[c] * CHARGES[ANIONS + a]).abs().sqrt());
                 f += both * (b1 * slope(x1) + b2 * slope(x2)) / strength;
-                osmotic +=
-                    both * (b0 + b1 * (-x1).exp() + b2 * (-x2).exp() + charge * fourth[c][a]);
+                osmotic += both * (b0 + b1 * exp(-x1) + b2 * exp(-x2) + charge * fourth[c][a]);
                 all_fourth += both * fourth[c][a];
             }
         }
@@ -352,7 +357,7 @@ fn fades(x: f64) -> f64 {
     if x < 1e-6 {
         1.0
     } else {
-        2.0 * (1.0 - (1.0 + x) * (-x).exp()) / (x * x)
+        2.0 * (1.0 - (1.0 + x) * exp(-x)) / (x * x)
     }
 }
 
@@ -360,15 +365,15 @@ fn slope(x: f64) -> f64 {
     if x < 1e-6 {
         0.0
     } else {
-        -2.0 * (1.0 - (1.0 + x + 0.5 * x * x) * (-x).exp()) / (x * x)
+        -2.0 * (1.0 - (1.0 + x + 0.5 * x * x) * exp(-x)) / (x * x)
     }
 }
 
 /// Pitzer's integral for ions of one sign, in his closed form, and its slope.
 fn cluster(x: f64) -> (f64, f64) {
-    let power = 4.581 * x.powf(-0.7237) * (-0.0120 * x.powf(0.528)).exp();
+    let power = 4.581 * pow(x, -0.7237) * exp(-0.0120 * pow(x, 0.528));
     let below = 4.0 + power;
-    let bends = power * (-0.7237 / x - 0.0120 * 0.528 * x.powf(0.528 - 1.0));
+    let bends = power * (-0.7237 / x - 0.0120 * 0.528 * pow(x, 0.528 - 1.0));
     (x / below, 1.0 / below - x * bends / (below * below))
 }
 
@@ -416,7 +421,7 @@ impl Matter {
             };
             let m = left.molalities();
             let (ln_gamma, ln_water) = cold.activities(&m);
-            let ln_active = (0..6).map(|i| m[i].max(1e-300).ln() + ln_gamma[i]);
+            let ln_active = (0..6).map(|i| log(m[i].max(1e-300)) + ln_gamma[i]);
             (ln_active.collect(), ln_water)
         };
         ask(&System {
@@ -796,6 +801,17 @@ mod tests {
             }
         }
         all
+    }
+
+    /// The replay needs all the digits written to the next solver input.
+    /// Linux's system math gave one ulp less liquid here than portable math.
+    #[test]
+    fn partially_frozen_brine_has_one_portable_solvent_mass() {
+        let all = salts(&[("NaCl", 0.5)]);
+        let solids = all.settled_at(&Cold::at(270.75));
+        assert!(solids[ICE] > 0.0 && solids[ICE] < all.water);
+        let kg = all.liquid(&solids).water * WATER_MOLAR_MASS_KG_PER_MOL;
+        assert_eq!(format!("{kg:.16e}"), "7.0457874661444098e-1");
     }
 
     #[test]
