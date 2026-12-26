@@ -154,7 +154,7 @@ pub(super) fn op_touches(op: &Operator) -> Vec<VesselId> {
 pub(super) fn impact_threshold_ns(kind: &str) -> f64 {
     match kind {
         "tube" => 0.8,
-        "flask" => 1.2,
+        "flask" | "wide_flask" => 1.2,
         "cylinder" => 1.0,
         "crucible" => 2.5,
         _ => 1.5,

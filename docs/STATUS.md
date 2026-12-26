@@ -1,4 +1,4 @@
-# Kerotakis current state — 2026-12-24
+# Kerotakis current state — 2026-12-26
 
 **2026-11-14 reviewed delivery follow-through:** [Historical coverage](https://github.com/CrispStrobe/kerotakis/blob/14757d27a/audits/working-experiments-20261114-reviewed-sp012.json) is426/468 originals,42remaining,430catalog entries with all429 predecessor objects exact. [The actual predecessor failures and scoped review](https://github.com/CrispStrobe/kerotakis/blob/14757d27a/audits/pr882-reviewed-followups-20261114/README.md) preserve both platform artifacts and full original expectations. Only six lesson blocks and25 mass lines are updated;107 lesson blocks and every other scene line remain exact. Finite-owned-dose successor controls retain all genuine unsupported-stock/phase and atomic rollback cases and add strict signed-clock/overdraw checks. Runtime chemistry, routing and1e-10component/charge bounds are unchanged. Corrected-head full platform/preflight/fleet and successor-test execution remain required before readiness. Proper selector/floor guards passed on predecessor439 on both platforms, not on PR883; the zero-match filter earns no control credit. Historical qualifications do not depend on this delivery gate.
 
@@ -6,6 +6,27 @@
 
 Older checkpoints (2026-10-27/28 delivery, release acceptance, snapshot cleanup, earlier coverage
 counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-moved-2026-11-12).
+
+## Glassware and foam (2026-12-26)
+
+On an empty bench choose **Compare both flasks** under **Try one**, then
+**Elephant toothpaste**. Each flask gets the same portions before the shared
+clock advances. Both hold 250 mL to the rim. Their estimated inside diameters
+at the mouth are 18 mm and 36 mm. The narrower neck takes less foam to fill
+its last centimetre and gives the higher, narrower crest at equal flow.
+
+- The engine and the bench read [one set of profiles](../web/glassware.json).
+  Each pair of adjacent diameters bounds a circular frustum. The volume under
+  each surface sets its level, including the liquid beneath a second layer.
+  The low beaker holds 330 mL to the rim. The foam height in the journal
+  measures the standing head inside the glass. Overflow measures the excess
+  present at that instant and never counts overfilled liquid as extra foam.
+- Stirring reports one final head after drainage. A covered vessel retains
+  its foam. Open vessels feed only newly arrived excess into the moving crest,
+  which spreads down the walls. The SVG view also follows the mouth and shoulders.
+- The estimated flow divided by the opening area controls a bounded animation.
+  Gas trapping and decay still come from the mixture. The drawings do not
+  predict a physical jet height, a pressure or a safe working volume.
 
 ## Crystals that melt in their own water (2026-12-25)
 

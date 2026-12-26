@@ -10,7 +10,7 @@
  * appear that no number asked for.
  */
 
-import { fillHeight, type Glassware } from "../glassware";
+import { headHeight, type Glassware } from "../glassware";
 import { foamSpillScale } from "../magnitudes";
 import type { FoamTarget } from "./foamSim";
 import type { GlassProfile } from "./glassProfile";
@@ -88,6 +88,9 @@ export interface FoamInput {
   ageSeconds: number;
   /** Modelled lifetime of the gas feeding it, milliseconds. */
   gasMs?: number;
+  /** Integration interval of the production event, before UI time scaling. */
+  productionSeconds?: number;
+  covered?: boolean;
 }
 
 /**
@@ -104,16 +107,22 @@ export function foamTarget(
   surfaceY: number,
 ): FoamTarget | null {
   if (!(foam.volumeLiters > 0)) return null;
-  const spill = foamSpillScale(foam.overflowLiters, geometry.fullAtL);
-  const filled = fillHeight(geometry, Math.min(geometry.fullAtL, foam.liquidLiters + foam.volumeLiters), 0);
-  // A trace still shows as a line of froth, as it does on a glass.
-  const topY = foam.overflowLiters > 0 ? glass.rimY : Math.min(surfaceY - 1.6, geometry.by - filled);
+  const overflow = foam.covered ? 0 : Math.max(0, foam.overflowLiters);
+  const spill = foamSpillScale(overflow, geometry.fullAtL);
+  const topY = surfaceY - headHeight(geometry, surfaceY, foam.liquidLiters, foam.volumeLiters, overflow > 0);
+  const riseSeconds = Math.max(0.55, Math.min(2.4, (foam.gasMs ?? 3000) / 4000));
+  // Continuity, Q/A. Spread an excess over its production interval, at
+  // least the playback rise time for an impulse. The foam solver spends
+  // only *new* excess. This is a bounded visual cue, not a velocity reading.
+  const interval = Math.max(riseSeconds, foam.productionSeconds ?? 0);
+  const flow = 1000 * overflow / interval; // mL/s = cm³/s
+  const exitSpeed = 135 * Math.tanh(flow / (160 * geometry.mouthAreaCm2));
   const halfLife = foam.halfLifeSeconds ?? 180;
   return {
     surfaceY,
     insideArea: glass.areaBetween(topY, surfaceY),
     spillArea: spill * FULL_SPILL_AREA,
-    riseSeconds: Math.max(0.55, Math.min(2.4, (foam.gasMs ?? 3000) / 4000)),
+    riseSeconds, exitSpeed,
     age: Math.max(0, Math.min(1, foam.ageSeconds / Math.max(1, halfLife))),
   };
 }

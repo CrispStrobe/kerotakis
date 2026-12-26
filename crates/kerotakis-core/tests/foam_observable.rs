@@ -49,10 +49,8 @@ fn no_soap_control_cannot_make_persistent_foam() {
     assert_eq!(vessel.foam.volume_liters, 0.0);
 }
 
-#[test]
-fn declared_dish_soap_role_maps_gas_to_bounded_foam_and_decay() {
-    let mut vessel = Vessel::new(VesselId(0), "beaker");
-    vessel.unresolved_materials.push(UnresolvedMaterialPortion {
+fn dish_soap() -> UnresolvedMaterialPortion {
+    UnresolvedMaterialPortion {
         material: "dish_soap".to_string(),
         recipe_id: "household/dish-soap-surrogate".to_string(),
         recipe_version: 1,
@@ -61,7 +59,13 @@ fn declared_dish_soap_role_maps_gas_to_bounded_foam_and_decay() {
         protein_denatured_fraction: 0.0,
         protein_extracted_fraction: 0.0,
         enzyme_hydrolysis: None,
-    });
+    }
+}
+
+#[test]
+fn declared_dish_soap_role_maps_gas_to_bounded_foam_and_decay() {
+    let mut vessel = Vessel::new(VesselId(0), "beaker");
+    vessel.unresolved_materials.push(dish_soap());
     let first = foam::advance(&mut vessel, 0.0, 0.01).expect("foam target");
     assert!(first.volume_liters > 0.2);
     let decayed = foam::advance(&mut vessel, 180.0, 0.0).expect("decayed foam");
@@ -248,4 +252,190 @@ fn fresh_yeast_is_immediately_available_while_dry_yeast_hydrates() {
         "initial oxygen must distinguish hydrated fresh yeast: dry={dry:?}, fresh={fresh:?}"
     );
     assert!(fresh.1 > dry.1 * 10.0);
+}
+
+#[test]
+fn one_stir_has_one_final_foam_reading_above_the_entire_liquid() {
+    // At this fill the unresolved part of the dish soap occupies a
+    // substantial share of the remaining room. The old event ignored it.
+    let mut bench = Bench::new();
+    for command in ["add v1 water 316mL", "add v1 dish_soap 10mL"] {
+        bench.step(parse_op(command).unwrap().unwrap()).unwrap();
+    }
+    let events = bench
+        .step(parse_op("stir v1 500rpm 10s").unwrap().unwrap())
+        .unwrap();
+    let mut readings = events.iter().filter_map(|event| match event {
+        Event::FoamChanged {
+            volume_liters,
+            height_cm,
+            overflow_liters,
+            ..
+        } => Some((*volume_liters, *height_cm, *overflow_liters)),
+        _ => None,
+    });
+    let event = readings.next().expect("final foam event");
+    assert!(readings.next().is_none(), "no intermediate head");
+    let vessel = &bench.vessels[0];
+    let scene = kerotakis_core::scene_vessel(vessel);
+    let liquid_l = scene.liquid.unwrap().volume_l;
+    let foam = scene.foam.unwrap();
+    assert!(liquid_l > vessel.liquid_volume().0);
+    assert_eq!(
+        event,
+        (foam.volume_liters, foam.height_cm, foam.overflow_liters)
+    );
+    let room = 0.330 - liquid_l;
+    assert!(room > 0.0 && foam.volume_liters > room);
+    assert!((foam.volume_liters - foam.overflow_liters - room).abs() < 1e-12);
+    assert!((foam.height_cm - room * 1000.0 / 36.0).abs() < 1e-12);
+}
+
+#[test]
+fn entraining_air_does_not_destroy_reaction_foam_and_replaces_a_skimmed_head() {
+    let mut bench = Bench::new();
+    for command in ["add v1 water 100mL", "add v1 dish_soap 10mL"] {
+        bench.step(parse_op(command).unwrap().unwrap()).unwrap();
+    }
+    let vessel = &mut bench.vessels[0];
+    let head = foam::advance(vessel, 0.0, 0.02).unwrap();
+    assert!(head.overflow_liters > 0.0);
+    let stirred = foam::agitate_air(vessel, 10.0).unwrap();
+    assert_eq!(stirred, head);
+    bench.step(parse_op("skim v1").unwrap().unwrap()).unwrap();
+    let vessel = &mut bench.vessels[0];
+    assert!(vessel.foam.removed_with_spoon);
+    let fresh = foam::agitate_air(vessel, 10.0).unwrap();
+    assert!(fresh.volume_liters > 0.0);
+    assert!(!vessel.foam.removed_with_spoon);
+}
+
+#[test]
+fn foam_cannot_exit_a_closed_mouth_or_claim_the_overfilled_liquid() {
+    use kerotakis_core::vessel::MouthClosure;
+    use kerotakis_core::{scene_vessel, Headspace, Liters, Moles, Pascal, Phase, SpeciesId};
+
+    let mut v = Vessel::new(VesselId(0), "tube");
+    v.deposit(SpeciesId::new("water"), Moles(2.0), Phase::Liquid);
+    v.foam.trapped_gas_liters = 0.009;
+    v.foam.volume_liters = 0.010;
+    let open = scene_vessel(&v).foam.unwrap();
+    assert_eq!(open.height_cm, 0.0);
+    assert_eq!(open.overflow_liters, open.volume_liters);
+    for boundary in [
+        Headspace::Sealed {
+            volume: Liters(0.01),
+        },
+        Headspace::PressureControlled {
+            pressure: Pascal(101_325.0),
+            volume: Liters(0.01),
+        },
+        Headspace::Swept {
+            pressure: Pascal(101_325.0),
+        },
+    ] {
+        v.headspace = boundary;
+        let scene = scene_vessel(&v);
+        assert_eq!(scene.foam.unwrap().overflow_liters, 0.0);
+        assert!(!scene.words.contains("spilling over"));
+    }
+    v.headspace = Headspace::Open;
+    for closure in [MouthClosure::Stopper, MouthClosure::CottonPlug] {
+        v.closure = closure;
+        assert_eq!(scene_vessel(&v).foam.unwrap().overflow_liters, 0.0);
+    }
+}
+
+#[test]
+fn the_same_peroxide_reaction_in_two_flasks_changes_shape_not_yield() {
+    let run = |kind: &str| {
+        let mut bench = Bench::new();
+        let create = format!("new {kind}");
+        for command in [
+            create.as_str(),
+            "add v2 Wasserstoffperoxid_3% 100mL",
+            "add v2 Spülmittel 10mL",
+            "add v2 Hefe 1g",
+        ] {
+            bench.step(parse_op(command).unwrap().unwrap()).unwrap();
+        }
+        let events = bench
+            .step(parse_op("stir v2 500rpm 1s").unwrap().unwrap())
+            .unwrap();
+        let scene = kerotakis_core::scene_vessel(&bench.vessels[1]);
+        let head = scene.foam.unwrap();
+        assert!(head.overflow_liters > 0.0);
+        assert!(events.iter().any(|e| matches!(
+            e,
+            Event::FoamChanged { height_cm, overflow_liters, .. }
+                if *height_cm == head.height_cm && *overflow_liters == head.overflow_liters
+        )));
+        head
+    };
+    let narrow = run("flask");
+    let wide = run("wide_flask");
+    assert!((narrow.trapped_gas_liters - wide.trapped_gas_liters).abs() < 1e-10);
+    assert!((narrow.volume_liters - wide.volume_liters).abs() < 1e-10);
+    assert!((narrow.overflow_liters - wide.overflow_liters).abs() < 1e-10);
+    assert!(narrow.height_cm > wide.height_cm);
+}
+
+#[test]
+fn liquid_layers_under_foam_sum_to_the_volume_that_sets_the_head() {
+    use kerotakis_core::{scene_vessel, Moles, Phase, SpeciesId};
+
+    let mut v = Vessel::new(VesselId(0), "beaker");
+    v.deposit(SpeciesId::new("water"), Moles(5.55), Phase::Liquid);
+    v.deposit(SpeciesId::new("hexane"), Moles(0.5), Phase::Liquid);
+    v.unresolved_materials.push(dish_soap());
+    let event = foam::advance(&mut v, 0.0, 0.01).unwrap();
+    let scene = scene_vessel(&v);
+    assert_eq!(scene.layers.len(), 2);
+    let total_l: f64 = scene.layers.iter().map(|layer| layer.volume_l).sum();
+    assert!((total_l - scene.liquid.unwrap().volume_l).abs() < 1e-12);
+    assert!(event.overflow_liters > 0.0);
+    assert!((event.volume_liters - event.overflow_liters + total_l - 0.330).abs() < 1e-12);
+    assert_eq!(event.height_cm, scene.foam.unwrap().height_cm);
+}
+
+#[test]
+fn paired_starter_keeps_the_same_dose_and_clock_after_removing_the_beaker() {
+    let mut bench = Bench::new();
+    let mut play = |command: &str| {
+        bench
+            .step(parse_op(command).unwrap().unwrap())
+            .unwrap_or_else(|error| panic!("{command}: {error}"))
+    };
+    for command in ["new flask", "new wide_flask", "remove v1"] {
+        play(command);
+    }
+    let starters: serde_json::Value =
+        serde_json::from_str(include_str!("../../../web/app/src/lib/starters.json")).unwrap();
+    let lines = starters
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|starter| starter["id"] == "toothpaste")
+        .unwrap()["lines"]
+        .as_array()
+        .unwrap();
+    for line in lines {
+        for target in ["v2", "v3"] {
+            play(&line.as_str().unwrap().replacen("v1", target, 1));
+        }
+        play("wait 1s");
+    }
+    for _ in 1..10 {
+        play("wait 1s");
+    }
+    let head = |id| {
+        kerotakis_core::scene_vessel(bench.vessel(VesselId(id)).unwrap())
+            .foam
+            .expect("yeast and peroxide in soapy water")
+    };
+    let (narrow, wide) = (head(1), head(2));
+    assert!(narrow.overflow_liters > 0.0);
+    assert!((narrow.volume_liters - wide.volume_liters).abs() < 1e-10);
+    assert!((narrow.overflow_liters - wide.overflow_liters).abs() < 1e-10);
+    assert!(narrow.height_cm > wide.height_cm);
 }

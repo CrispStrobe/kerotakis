@@ -139,7 +139,7 @@ fn dome_limit_l(gamma: f64, density_g_per_ml: f64) -> f64 {
 fn nominal_capacity_l(label: &str) -> Option<f64> {
     match label {
         "beaker" => Some(0.250),
-        "flask" => Some(0.250),
+        "flask" | "wide_flask" => Some(0.250),
         _ => None,
     }
 }

@@ -1840,7 +1840,8 @@ fn vessel_place(vessel: &Vessel) -> Option<Slot> {
         .iter()
         .map(|(kind, _)| *kind)
         .find(|kind| *kind == vessel.label && *kind != "beaker")?;
-    Some(Slot::term("in-vessel", format!("in the {kind}")))
+    let name = crate::vessel::glassware_name(kind);
+    Some(Slot::term("in-vessel", format!("in the {name}")))
 }
 
 /// `{colour} {name}` — one clause, because the two words are not

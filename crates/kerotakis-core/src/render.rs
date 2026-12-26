@@ -570,7 +570,7 @@ pub fn render_vessel_in(v: &Vessel, register: Register, locale: Locale) -> Vec<S
         // a word we have than a word we do not.
         locale
             .lookup(&format!("glassware.{}", v.label))
-            .unwrap_or(v.label.as_str()),
+            .unwrap_or_else(|| crate::vessel::glassware_name(&v.label)),
         locale.number(format!(
             "{:.2} °C, {:.1} g, {:.1} mL {}{boundary}{solution}",
             v.temperature.to_celsius(),

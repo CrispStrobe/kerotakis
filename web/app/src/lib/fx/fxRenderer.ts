@@ -49,6 +49,22 @@ type Program = { program: WebGLProgram; at: (name: string) => WebGLUniformLocati
 
 const DENSITY_DIVISOR = 3;
 const MAX_INSTANCES = 4096;
+const FOAM_FLOATS = 5; // x, y, radius, tag, billow
+
+/** Separate the exact viewport from the reusable storage behind it. A jet
+ * rises a pixel or two per frame. Rounding storage up in tiles avoids
+ * rebuilding every texture, framebuffer and canvas for each of those pixels.
+ * The viewport and blit must still agree exactly, even at fractional DPR. */
+export function frameSize(view: FxView) {
+  const width = Math.max(1, Math.round(view.width * view.scale));
+  const height = Math.max(1, Math.round(view.height * view.scale));
+  const tile = 64;
+  return {
+    width, height,
+    storageWidth: Math.ceil(width / tile) * tile,
+    storageHeight: Math.ceil(height / tile) * tile,
+  };
+}
 
 export class FxRenderer {
   readonly canvas: HTMLCanvasElement | OffscreenCanvas;
@@ -63,7 +79,7 @@ export class FxRenderer {
   private readonly screenArray: WebGLVertexArrayObject;
   private readonly foamBuffer: WebGLBuffer;
   private readonly spriteBuffer: WebGLBuffer;
-  private readonly foamData = new Float32Array(MAX_INSTANCES * 6);
+  private readonly foamData = new Float32Array(MAX_INSTANCES * FOAM_FLOATS);
   private targets: {
     width: number;
     height: number;
@@ -124,7 +140,7 @@ export class FxRenderer {
     gl.bufferData(gl.ARRAY_BUFFER, this.foamData.byteLength, gl.DYNAMIC_DRAW);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.spriteBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, MAX_INSTANCES * SPRITE_FLOATS * 4, gl.DYNAMIC_DRAW);
-    this.foamArray = array(this.foamBuffer, 6, [4, 2]);
+    this.foamArray = array(this.foamBuffer, FOAM_FLOATS, [4, 1]);
     this.spriteArray = array(this.spriteBuffer, SPRITE_FLOATS, [4, 4, 4]);
     this.screenArray = array(null, 0, []);
   }
@@ -180,7 +196,6 @@ export class FxRenderer {
       return t;
     };
     const cellTexture = texture(w, h, gl.NEAREST);
-    const extraTexture = texture(w, h, gl.NEAREST);
     const densityTexture = texture(Math.ceil(w / DENSITY_DIVISOR), Math.ceil(h / DENSITY_DIVISOR), gl.LINEAR);
     const depth = gl.createRenderbuffer()!;
     gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
@@ -188,9 +203,7 @@ export class FxRenderer {
     const cells = gl.createFramebuffer()!;
     gl.bindFramebuffer(gl.FRAMEBUFFER, cells);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, cellTexture, 0);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, extraTexture, 0);
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
-    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
     const complete = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
     const density = gl.createFramebuffer()!;
     gl.bindFramebuffer(gl.FRAMEBUFFER, density);
@@ -198,17 +211,16 @@ export class FxRenderer {
     if (!complete || gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
       throw new Error("fx render targets incomplete");
     }
-    this.targets = { width: w, height: h, cells, density, textures: [cellTexture, extraTexture, densityTexture], depth };
+    this.targets = { width: w, height: h, cells, density, textures: [cellTexture, densityTexture], depth };
     return this.targets;
   }
 
   /** Pixel size of a view, and a canvas at least that large. */
-  private frame(view: FxView): { width: number; height: number } {
-    const width = Math.max(1, Math.round(view.width * view.scale));
-    const height = Math.max(1, Math.round(view.height * view.scale));
-    if (this.canvas.width < width) this.canvas.width = width;
-    if (this.canvas.height < height) this.canvas.height = height;
-    return { width, height };
+  private frame(view: FxView) {
+    const size = frameSize(view);
+    if (this.canvas.width < size.width) this.canvas.width = size.storageWidth;
+    if (this.canvas.height < size.height) this.canvas.height = size.storageHeight;
+    return size;
   }
 
   /**
@@ -217,19 +229,19 @@ export class FxRenderer {
    */
   drawFoam(sim: FoamSim, view: FxView, look: FoamLook, shade: Rgb): void {
     const { gl, foamData } = this;
-    const { width, height } = this.frame(view);
-    const targets = this.ensureTargets(width, height);
+    const { width, height, storageWidth, storageHeight } = this.frame(view);
+    const targets = this.ensureTargets(storageWidth, storageHeight);
     const count = Math.min(sim.count, MAX_INSTANCES);
     for (let i = 0; i < count; i += 1) {
-      foamData[i * 6] = sim.x[i]!;
-      foamData[i * 6 + 1] = sim.y[i]!;
-      foamData[i * 6 + 2] = sim.r[i]!;
-      foamData[i * 6 + 3] = sim.tag[i]!;
-      foamData[i * 6 + 4] = sim.lump[i]!;
-      foamData[i * 6 + 5] = sim.inside[i] ? 0 : 1;
+      const offset = i * FOAM_FLOATS;
+      foamData[offset] = sim.x[i]!;
+      foamData[offset + 1] = sim.y[i]!;
+      foamData[offset + 2] = sim.r[i]!;
+      foamData[offset + 3] = sim.tag[i]!;
+      foamData[offset + 4] = sim.lump[i]!;
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, this.foamBuffer);
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, foamData, 0, count * 6);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, foamData, 0, count * FOAM_FLOATS);
     gl.bindVertexArray(this.foamArray);
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, targets.cells);
@@ -269,8 +281,7 @@ export class FxRenderer {
     });
     const u = this.shade.at;
     gl.uniform1i(u("uCell"), 0);
-    gl.uniform1i(u("uExtra"), 1);
-    gl.uniform1i(u("uDensity"), 2);
+    gl.uniform1i(u("uDensity"), 1);
     gl.uniform4f(u("uView"), view.x, view.y, view.width, view.height);
     gl.uniform2f(u("uSize"), width, height);
     gl.uniform2f(
@@ -316,8 +327,7 @@ export class FxRenderer {
 
   /** Copy the last frame drawn for `view` to its place in a vessel canvas. */
   blit(context: CanvasRenderingContext2D, view: FxView, originX: number, originY: number): void {
-    const width = Math.max(1, Math.round(view.width * view.scale));
-    const height = Math.max(1, Math.round(view.height * view.scale));
+    const { width, height } = frameSize(view);
     context.drawImage(
       this.canvas as CanvasImageSource,
       0, this.canvas.height - height, width, height,

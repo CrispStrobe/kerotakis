@@ -5,7 +5,7 @@
  * agree, because one hands over to the other.
  */
 
-import type { Glassware } from "../glassware";
+import { layerHeight, type Glassware } from "../glassware";
 import { profileFor } from "./glassProfile";
 import { DYE_CELL, VEIL } from "./liquidMix";
 import type { LiquidPicture } from "./liquidMotion";
@@ -173,14 +173,14 @@ export function drawLiquid(ctx: Ctx, geometry: Glassware, picture: LiquidPicture
 function drawTilted(ctx: Ctx, geometry: Glassware, picture: LiquidPicture, look: LiquidLook, outline: readonly Point[]): void {
   const glass = profileFor(geometry);
   const down = downIn(picture.tilt + picture.lag);
-  const area = areaAtHeight(geometry, glass, picture.height);
   let held = 0;
   let floor: number | null = null;
   let top = 0;
   const surfaces: number[] = [];
   for (const layer of picture.layers) {
     held += layer.share;
-    top = surfaceDepth(outline, down, area * Math.min(1, held));
+    const height = layerHeight(geometry, picture.height, held);
+    top = surfaceDepth(outline, down, areaAtHeight(geometry, glass, height));
     let body = below(outline, down, top);
     if (floor !== null) body = below(body, [-down[0], -down[1]], -floor);
     if (body.length >= 3) {
@@ -231,10 +231,10 @@ function drawUpright(ctx: Ctx, geometry: Glassware, picture: LiquidPicture, look
   // Liquid drawn down the middle stands higher at the walls.
   const raise = vortex ? Math.min(picture.surfaceY - glass.rimY - 1, vortex.depth * 0.12) : 0;
   const tops: number[] = [];
-  let y = geometry.by;
+  let held = 0;
   for (const layer of picture.layers) {
-    y -= picture.height * layer.share;
-    tops.push(y);
+    held += layer.share;
+    tops.push(geometry.by - layerHeight(geometry, picture.height, held));
   }
   const ribbon = (at: number, sag: number, damp: number, lift: number): Point[] => {
     const l = glass.left(at + 0.5);

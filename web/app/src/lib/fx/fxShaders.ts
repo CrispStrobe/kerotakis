@@ -34,12 +34,12 @@ vec4 place(vec2 p){ return vec4((p.x - uView.x) / uView.z * 2.0 - 1.0, 1.0 - (p.
 export const FOAM_VERTEX = `${HEAD}${PLACE}
 layout(location=0) in vec2 aCorner;
 layout(location=1) in vec4 aBubble; // x, y, r, tag
-layout(location=2) in vec2 aExtra;  // lump, spilled
+layout(location=2) in float aLump;
 uniform float uGrow;
-out vec2 vOff; flat out vec4 vCell; flat out vec2 vExtra;
+out vec2 vOff; flat out vec4 vCell; flat out float vLump;
 void main(){
   float reach = aBubble.z * uGrow;
-  vOff = aCorner * reach; vCell = aBubble; vExtra = aExtra;
+  vOff = aCorner * reach; vCell = aBubble; vLump = aLump;
   gl_Position = place(aBubble.xy + vOff);
 }`;
 
@@ -50,25 +50,26 @@ void main(){
  * is the geometry of a packed foam's cells, at the cost of drawing discs.
  */
 export const FOAM_CELL_FRAGMENT = `${HEAD}
-in vec2 vOff; flat in vec4 vCell; flat in vec2 vExtra;
+in vec2 vOff; flat in vec4 vCell;
 layout(location=0) out vec4 oCell;  // centre - pixel (units), r, tag
-layout(location=1) out vec4 oExtra; // lump, spilled
 void main(){
   float d2 = dot(vOff, vOff), r = vCell.z;
   if (d2 > r * r * 2.9) discard;
-  gl_FragDepth = clamp(0.5 + (d2 - r * r) * 0.02, 0.0, 1.0);
+  // Bounded and monotonic: a large swollen cell must not saturate the
+  // depth buffer and win (or lose) just because of its draw order.
+  float power = d2 - r * r;
+  gl_FragDepth = 0.5 + 0.5 * power / (12.0 + abs(power));
   oCell = vec4(-vOff, r, vCell.w);
-  oExtra = vec4(vExtra, 0.0, 1.0);
 }`;
 
 /** A soft splat per bubble: thickness and billow, blurred by construction. */
 export const FOAM_DENSITY_FRAGMENT = `${HEAD}
-in vec2 vOff; flat in vec4 vCell; flat in vec2 vExtra;
+in vec2 vOff; flat in vec4 vCell; flat in float vLump;
 layout(location=0) out vec4 oDensity;
 void main(){
   float s = vCell.z * 1.7;
   float w = exp(-dot(vOff, vOff) / (2.0 * s * s)) * 0.175;
-  oDensity = vec4(w, w * vExtra.x, 0.0, 1.0);
+  oDensity = vec4(w, w * vLump, 0.0, 1.0);
 }`;
 
 export const SCREEN_VERTEX = `${HEAD}
@@ -76,13 +77,18 @@ layout(location=0) in vec2 aCorner;
 void main(){ gl_Position = vec4(aCorner, 0.0, 1.0); }`;
 
 export const FOAM_SHADE_FRAGMENT = `${HEAD}${NOISE}
-uniform sampler2D uCell, uExtra, uDensity;
+uniform highp sampler2D uCell, uDensity;
 uniform vec4 uView; uniform vec2 uSize; uniform vec2 uTexScale; uniform float uPx;
 uniform vec3 uTint; uniform float uAge; uniform vec3 uShade; uniform float uBench;
 out vec4 oColour;
 const vec3 L = vec3(-0.46, -0.66, 0.60);
 
-vec2 density(vec2 frag){ return texture(uDensity, frag / uSize * uTexScale).rg; }
+vec2 density(vec2 frag){
+  // The next glass can be smaller than the shared texture. Outside its
+  // active viewport there is air, even at a clamped texture boundary.
+  if (any(lessThan(frag, vec2(0))) || any(greaterThanEqual(frag, uSize))) return vec2(0);
+  return textureLod(uDensity, frag / uSize * uTexScale, 0.0).rg;
+}
 
 void main(){
   ivec2 p = ivec2(gl_FragCoord.xy);
@@ -90,6 +96,10 @@ void main(){
   vec2 world = vec2(uView.x + frag.x / uPx, uView.y + (uSize.y - frag.y) / uPx);
   vec4 cell = texelFetch(uCell, p, 0);
   vec2 dens = density(frag);
+  float benchDistance = abs(world.y - uBench);
+  // Spills can leave most of the bounding rectangle empty. Only denser
+  // gaps and the narrow contact shadow below the foam need shading.
+  if (cell.z <= 0.0 && dens.x <= 0.42 && benchDistance >= 3.2) discard;
 
   // The mass as a whole: a billowed relief lit from the upper left, with
   // hollows darkened. The gradient step is a few bubbles wide.
@@ -99,25 +109,34 @@ void main(){
   #define RELIEF(d) (min(d.x, 1.0) * 2.4 + (d.x > 0.01 ? d.y / d.x : 0.0) * 3.4)
   float here = RELIEF(dens);
   vec2 slope = vec2(RELIEF(dr) - RELIEF(dl), RELIEF(dd) - RELIEF(du)) * 0.42;
+  // A second, broader normal rounds the column and the hanging folds.
+  // Measure just the mass at this scale so small film glints do not move
+  // the apparent light source. Both scales use the same density pass.
+  float span = 8.0 * uPx;
+  vec2 sides = vec2(density(frag + vec2(span, 0)).x - density(frag - vec2(span, 0)).x,
+                    density(frag - vec2(0, span)).x - density(frag + vec2(0, span)).x);
+  slope += clamp(sides, -1.0, 1.0) * 0.78;
   vec3 N = normalize(vec3(-slope, 1.0));
   float broad = clamp(dot(N, L) * 0.5 + 0.5, 0.0, 1.0);
   float hollow = smoothstep(-0.2, 1.5, (RELIEF(dl) + RELIEF(dr) + RELIEF(du) + RELIEF(dd)) * 0.25 - here);
 
   // Multiple scattering whitens the liquid's own colour; it never adds one.
-  vec3 body = mix(vec3(1.0), uTint, 0.42);
-  vec3 lit = min(vec3(1.0), body * 1.04 + 0.03);
+  float thickness = smoothstep(0.15, 1.05, dens.x);
+  vec3 body = mix(uTint, vec3(1.0), mix(0.26, 0.56, thickness));
+  vec3 lit = mix(body, vec3(1.0), 0.12);
   // The room's shade is cool; over a coloured foam it would turn it another
   // colour, so it goes neutral as the engine's tint gets stronger.
   float strength = max(uTint.r, max(uTint.g, uTint.b)) - min(uTint.r, min(uTint.g, uTint.b));
   vec3 dim = body * mix(uShade, vec3(dot(uShade, vec3(0.30, 0.59, 0.11))), min(1.0, strength * 3.0));
-  vec3 mass = mix(dim, lit, smoothstep(0.22, 0.90, broad - hollow * 0.20));
+  vec3 mass = mix(dim, lit, smoothstep(0.22, 0.96, broad - hollow * 0.28));
 
   if (cell.z <= 0.0) {
     // A gap between drawn bubbles inside the mass shows deeper foam; a gap
     // outside it is air. Soft contact shade where foam lies on the bench.
     float a = smoothstep(0.42, 0.62, dens.x);
     vec3 deep = mass * 0.82;
-    float contact = uBench > 0.0 ? smoothstep(3.2, 0.0, abs(world.y - uBench)) * smoothstep(0.02, 0.45, density(frag + vec2(0, 1.6 * uPx)).x) * 0.26 * (1.0 - a) : 0.0;
+    float contact = uBench > 0.0 ? (1.0 - smoothstep(0.0, 3.2, benchDistance))
+      * smoothstep(0.02, 0.45, density(frag + vec2(0, 1.6 * uPx)).x) * 0.26 * (1.0 - a) : 0.0;
     oColour = vec4(deep * a, a + contact);
     if (oColour.a < 0.004) discard;
     return;
@@ -125,15 +144,26 @@ void main(){
 
   float r0 = cell.z; vec2 c0 = cell.xy;
   float px = r0 * uPx;                       // cell radius on screen
-  float edge = 1e3, open = 0.0; vec2 tilt = vec2(0.0);
+  vec2 rel = -c0 / r0;
+  float d = length(rel);
+  // A soft free surface even if all the nearby samples found a cell. In
+  // packed regions the density pass closes the gaps between round discs.
+  float cover = max(smoothstep(0.42, 0.62, dens.x), 1.0 - smoothstep(-0.55, 0.55, (d - 1.0) * px));
+  if (cover < 0.004) discard;
+  // On the bench a cell is often only two pixels across. Keep the
+  // scattering and dome shading, but resolve seams only when they fit.
+  float detail = smoothstep(1.6, 4.5, px);
+  float edge = r0; vec2 tilt = vec2(0.0);
   float spin = cell.w * 6.2831;
-  for (int k = 0; k < 14; k++) {
+  for (int k = 0; k < 14 && detail > 0.0; k++) {
     float a = spin + float(k) * 2.39996;
     float reach = r0 * (0.55 + 0.95 * fract(float(k) * 0.618 + cell.w));
     ivec2 step_ = ivec2(round(vec2(cos(a), sin(a)) * reach * uPx));
-    vec4 other = texelFetch(uCell, p + step_, 0);
+    ivec2 q = p + step_;
+    if (any(lessThan(q, ivec2(0))) || any(greaterThanEqual(q, ivec2(uSize)))) continue;
+    vec4 other = texelFetch(uCell, q, 0);
     vec2 go = vec2(step_.x, -step_.y) / uPx;
-    if (other.z <= 0.0) { open += 1.0 / 14.0; continue; }
+    if (other.z <= 0.0) continue;
     vec2 c1 = other.xy + go, between = c1 - c0;
     float D = length(between);
     if (D < 0.22 * r0) continue;
@@ -141,59 +171,51 @@ void main(){
     if (wall < edge) edge = wall;
     tilt += between / D * exp(-max(0.0, wall) * 3.4 / r0);
   }
-  vec2 rel = -c0 / r0;
-  float rim = 1.0 - length(rel);
-  edge = max(0.0, min(edge, r0));
+  edge = max(0.0, edge);
 
   // Each cell is a small dome pressed flat against its neighbours.
-  vec2 bend = rel * 0.62 + tilt * 0.42;
+  vec2 bend = rel * 0.62 + tilt * (0.25 * detail) + N.xy * 0.25;
   vec3 n = normalize(vec3(bend, 0.62));
   float diffuse = clamp(dot(n, L) * 0.5 + 0.5, 0.0, 1.0);
-  float detail = smoothstep(1.5, 5.0, px);   // below this a cell is texture
 
   // Films: a Plateau border is a wet, scattering channel, so it reads as a
   // light seam with a thin shaded line where the film turns away.
   float wet = mix(1.0, 0.45, uAge);
-  float seamWidth = r0 * mix(0.10, 0.19, wet);
+  float seamWidth = r0 * mix(0.055, 0.14, wet);
   float seam = 1.0 - smoothstep(seamWidth * 0.35, seamWidth + 0.7 / uPx, edge);
   float shadeLine = smoothstep(seamWidth * 0.8, seamWidth * 1.7, edge) * (1.0 - smoothstep(seamWidth * 1.7, seamWidth * 4.2, edge));
 
-  // Through a large dry cell the next layer of foam is visible.
-  vec2 deepAt = (world + c0 * 0.35) / (r0 * 1.25) + cell.w * 37.0;
-  vec2 di = floor(deepAt), df = fract(deepAt); float d1 = 9.0, d2 = 9.0;
-  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
-    vec2 o = vec2(x, y); float d = length(o + hash22(di + o) - df);
-    if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
-  }
-  float behind = smoothstep(0.02, 0.22, d2 - d1);
+  // Through a large dry cell the next layer of foam is visible. Anchor
+  // the pattern to the cell so it travels with the head as the neck fills.
   float clear = smoothstep(0.85, 2.3, r0) * mix(0.55, 1.0, uAge);
+  float behind = 0.5;
+  if (detail > 0.0 && clear > 0.0) {
+    vec2 deepAt = rel * 0.85 + cell.w * 37.0;
+    vec2 di = floor(deepAt), df = fract(deepAt); float d1 = 9.0, d2 = 9.0;
+    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+      vec2 o = vec2(x, y); float dist = length(o + hash22(di + o) - df);
+      if (dist < d1) { d2 = d1; d1 = dist; } else if (dist < d2) d2 = dist;
+    }
+    behind = smoothstep(0.02, 0.22, d2 - d1);
+  }
 
-  float tone = mix(0.95, mix(0.80, 0.89, clear) + mix(0.30, 0.14, clear) * diffuse, detail);
+  float tone = mix(0.94 + (cell.w - 0.5) * 0.10, 0.70 + 0.35 * diffuse, smoothstep(0.65, 2.4, px));
   vec3 film = mass * tone;
-  film *= 1.0 - 0.16 * clear * detail * (0.45 + 0.55 * behind);
-  film *= 1.0 - 0.21 * shadeLine * detail;
-  film = mix(film, min(vec3(1.0), lit * 1.02), seam * 0.62 * detail);
+  film *= 1.0 - 0.18 * clear * detail * (0.25 + 0.75 * behind);
+  film *= 1.0 - 0.13 * shadeLine * detail;
+  film = mix(film, lit, seam * 0.44 * detail);
   // Thin-film colour is faint, and only where the film is thin and large.
-  float phase = (rel.y * 1.7 + rel.x * 0.6 + cell.w * 5.0 + length(rel) * 1.2) * 3.1416;
+  float phase = (rel.y * 1.7 + rel.x * 0.6 + cell.w * 5.0 + d * 1.2) * 3.1416;
   vec3 sheen = 0.5 + 0.5 * cos(phase + vec3(0.0, 2.1, 4.2));
-  film += (sheen - 0.5) * 0.15 * clear * detail * smoothstep(0.3, 1.0, length(rel));
+  film += (sheen - 0.5) * 0.09 * clear * detail * smoothstep(0.3, 1.0, d);
 
   // Glints: the window, small and hard, and its image through the bubble.
-  vec2 hi = rel - vec2(-0.36, -0.42);
-  float glint = smoothstep(0.24, 0.06, length(hi * vec2(1.0, 1.25) + 0.05 * vec2(hi.y, -hi.x)));
-  float back = smoothstep(0.34, 0.0, abs(length(rel) - 0.62)) * smoothstep(0.20, 1.0, dot(normalize(rel + 1e-4), vec2(0.56, 0.83)));
-  film += (glint * 0.50 + back * (0.13 + 0.16 * clear)) * detail * mix(0.55, 1.0, smoothstep(0.7, 1.8, r0));
-
-  // Free surface: round, translucent at the very edge, slightly shaded.
-  float cover = 1.0;
-  if (open > 0.0) {
-    float outside = (length(rel) - 1.0) * r0;
-    float solid = smoothstep(0.42, 0.62, dens.x);
-    cover = max(solid, 1.0 - smoothstep(-0.55 / uPx, 0.55 / uPx, outside));
-    film *= 1.0 - 0.14 * open * smoothstep(0.62, 1.0, length(rel)) ;
-  }
+  vec2 hi = n.xy - normalize(L + vec3(0,0,1)).xy;
+  float glint = 1.0 - smoothstep(0.04, 0.21 + 0.50 / px, length(hi * vec2(1.0, 1.25)));
+  float back = (1.0 - smoothstep(0.0, 0.34, abs(d - 0.64))) * smoothstep(0.20, 1.0, dot(rel / max(d, 1e-3), vec2(0.56, 0.83)));
+  film += (glint * 0.32 + back * (0.08 + 0.13 * clear)) * smoothstep(0.75, 3.2, px);
+  film *= 1.0 - 0.14 * (1.0 - thickness) * smoothstep(0.62, 1.0, d);
   oColour = vec4(clamp(film, 0.0, 1.0) * cover, cover);
-  if (cover < 0.004) discard;
 }`;
 
 /** Everything that is not foam: one sprite shader, eight looks. */
@@ -223,17 +245,23 @@ void main(){
     // A gas bubble in liquid: total reflection darkens the limb, the light
     // comes back focused on the far side, and the window glints on the near.
     if (d > 1.0) discard;
-    float cover = 1.0 - smoothstep(1.0 - aa * 1.5, 1.0, d);
-    float limb = smoothstep(0.58, 0.97, d);
+    // At bench scale the entire radius might be one pixel. Filter the
+    // reflected band over that pixel instead of cutting it away with a
+    // second broad fade. Larger bubbles resolve an arc on the far side.
+    float cover = 1.0 - smoothstep(1.0 - aa * 0.65, 1.0 + aa * 0.25, d);
+    float limb = smoothstep(0.71 - aa * 0.55, 0.95 + aa * 0.20, d);
     vec2 u = vUv / max(d, 1e-3);
-    float far = smoothstep(0.40, 0.72, d) * (1.0 - smoothstep(0.78, 0.95, d)) * smoothstep(0.1, 0.95, dot(u, vec2(0.56, 0.83)));
-    float glint = smoothstep(0.30, 0.10, length(vUv - vec2(-0.36, -0.42)));
+    float far = (1.0 - smoothstep(0.04, 0.17 + aa * 0.25, abs(d - 0.62)))
+              * smoothstep(0.1, 0.95, dot(u, vec2(0.56, 0.83)));
+    float glint = 1.0 - smoothstep(0.07, 0.24 + aa * 0.21, length((vUv - vec2(-0.34, -0.39)) * vec2(1.0, 1.25)));
     // In a dark liquid the same limb is the bright thing: it carries light
     // the liquid behind it has already absorbed.
     float bright = dot(vColour.rgb, vec3(0.30, 0.59, 0.11));
     vec3 dark = mix(mix(vColour.rgb, vec3(1.0), 0.52), vColour.rgb * vec3(0.30, 0.40, 0.46), smoothstep(0.30, 0.62, bright));
-    vec3 c = mix(vColour.rgb * 1.02 + 0.10, dark, limb);
-    float a = 0.14 + 0.72 * limb;
+    float resolved = smoothstep(0.8, 3.2, vSize * uPx);
+    float reflection = mix(0.48 + 0.32 * limb, limb, resolved);
+    vec3 c = mix(vColour.rgb * 1.02 + 0.10, dark, reflection);
+    float a = 0.14 + 0.64 * reflection;
     c = mix(c, vec3(1.0), clamp(far * 0.75 + glint, 0.0, 1.0));
     a = max(a, clamp(far * 0.55 + glint * 0.95, 0.0, 1.0));
     put(c, a * cover * vColour.a);
@@ -247,7 +275,7 @@ void main(){
   } else if (kind == 2) {
     // A droplet in air.
     float cover = 1.0 - smoothstep(1.0 - aa * 1.5, 1.0, d);
-    float glint = smoothstep(0.34, 0.12, length(vUv - vec2(-0.34, -0.40)));
+    float glint = 1.0 - smoothstep(0.12, 0.34, length(vUv - vec2(-0.34, -0.40)));
     vec3 c = vColour.rgb * mix(1.05, 0.55, smoothstep(0.3, 1.0, d));
     put(mix(c, vec3(1.0), glint), cover * vColour.a);
   } else if (kind == 3) {
@@ -275,7 +303,8 @@ void main(){
     put(vColour.rgb, ring * vColour.a);
   } else if (kind == 6) {
     // Flash and pressure front of a failed vessel.
-    float front = exp(-pow((d - life * 0.95) * 13.0, 2.0)) * (1.0 - life);
+    float offset = (d - life * 0.95) * 13.0;
+    float front = exp(-offset * offset) * (1.0 - life);
     float core = exp(-d * d * (5.0 + life * 60.0)) * (1.0 - smoothstep(0.0, 0.35, life));
     put(mix(vColour.rgb, vec3(1.0), 0.65), clamp(front * 0.55 + core, 0.0, 1.0) * vColour.a);
   } else {
