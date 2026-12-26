@@ -3168,7 +3168,7 @@ fn litres_per_second_to_extent(reaction: &KineticReaction<'_>, litres: f64) -> f
 fn dissolved_oxygen_molar(vessel: &Vessel, temperature_k: f64, booked_moles: f64) -> f64 {
     let pressure_atm = if matches!(vessel.headspace, crate::vessel::Headspace::Open) {
         AIR_OXYGEN_FRACTION
-            * crate::gas_boundary::pressure_beside_vapour_atm(vessel.pressure.0, temperature_k, 0.0)
+            * crate::gas_boundary::pressure_beside_vapour_atm(vessel.pressure.0, temperature_k, 1.0)
     } else {
         let Some(volume) = vessel.headspace_volume().filter(|v| v.0 > 0.0) else {
             return 0.0;

@@ -1362,9 +1362,12 @@ pub(super) fn partition(vessel: &Vessel) -> Option<Problem> {
         // not by atmospheric abundance. Each is capped by supplied moles;
         // no persistent reservoir is created for an absent atmospheric gas.
         // A dose goes through the liquid as bubbles.
-        let bubbles = effervescence_log_partial_pressure(vessel);
         for exchange in &external_gases {
-            phases.push((exchange.phase.clone(), exchange.initial_moles, bubbles));
+            phases.push((
+                exchange.phase.clone(),
+                exchange.initial_moles,
+                effervescence_log_partial_pressure(vessel),
+            ));
         }
         // Reservoir boundaries do not own a gas inventory. An open vessel
         // sees room-air partial pressures; an inert nitrogen sweep drives

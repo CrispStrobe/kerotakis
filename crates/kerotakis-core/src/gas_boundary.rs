@@ -66,28 +66,29 @@ pub struct EvolvedGas {
 /// the boil the steam carries the gas off, which `steam` works out; from 1 K
 /// below it, as near as a boiling point is known, 3 % are left here.
 ///
-/// `raised_k` is how far dissolved matter raises the boiling point: the water
-/// has the vapour that pure water has so much colder. Far below the boil that
-/// is little; at the boil it is all that is left for a gas.
-pub fn pressure_beside_vapour_atm(pressure_pa: f64, t_k: f64, raised_k: f64) -> f64 {
+/// The vapour is that of pure water times `activity`, the water's in what is
+/// dissolved in it. Far below the boil that changes little; at the boil it is
+/// all that is left for a gas.
+pub fn pressure_beside_vapour_atm(pressure_pa: f64, t_k: f64, activity: f64) -> f64 {
     let pa_per_atm = crate::dryness::ATMOSPHERE_KPA * 1000.0;
     let total = if pressure_pa.is_finite() && pressure_pa > 0.0 {
         pressure_pa / pa_per_atm
     } else {
         1.0
     };
-    let vapour = crate::solve::water_saturation_kpa(t_k - raised_k.max(0.0))
-        .map_or(0.0, |kpa| kpa * 1000.0 / pa_per_atm);
+    let vapour = match crate::solve::water_saturation_kpa(t_k) {
+        Some(kpa) => activity * kpa * 1000.0 / pa_per_atm,
+        None if t_k > crate::states::WATER_BOILING_K => total,
+        None => 0.0,
+    };
     (total - vapour).max(0.03 * total)
 }
 
 /// What a dissolved gas has to reach before it forms bubbles, atm. A bubble
 /// holds the vapour of its water too ([`pressure_beside_vapour_atm`]).
 pub fn bubble_pressure_atm(vessel: &Vessel) -> f64 {
-    let raised = crate::solve::vessel_transitions(vessel)
-        .0
-        .boiling_elevation();
-    pressure_beside_vapour_atm(vessel.pressure.0, vessel.temperature.0, raised)
+    let activity = crate::solve::vessel_water_activity(vessel);
+    pressure_beside_vapour_atm(vessel.pressure.0, vessel.temperature.0, activity)
 }
 
 /// Who owns a gas that a route made in an open vessel.
@@ -416,14 +417,14 @@ mod tests {
 
     #[test]
     fn the_vapour_of_boiling_water_leaves_next_to_nothing_for_a_gas() {
-        let share = |celsius: f64| pressure_beside_vapour_atm(101_325.0, 273.15 + celsius, 0.0);
+        let share = |celsius: f64| pressure_beside_vapour_atm(101_325.0, 273.15 + celsius, 1.0);
         assert!((share(25.0) - 0.9687).abs() < 0.001, "{}", share(25.0));
         assert!((share(81.7) - 0.5).abs() < 0.02, "{}", share(81.7));
         assert!((share(100.0) - 0.03).abs() < 1e-9 && share(99.0) > 0.03);
         // On a mountain, at half the pressure, it comes earlier.
-        assert!(pressure_beside_vapour_atm(50_662.5, 273.15 + 81.7, 0.0) < 0.016);
-        // Salt that raises the boiling point by 2 K leaves 7 % at 100 C.
-        let salted = pressure_beside_vapour_atm(101_325.0, 373.15, 2.0);
+        assert!(pressure_beside_vapour_atm(50_662.5, 273.15 + 81.7, 1.0) < 0.016);
+        // Salt that lowers the vapour by 7 % leaves as much for the gas.
+        let salted = pressure_beside_vapour_atm(101_325.0, 373.15, 0.93);
         assert!((salted - 0.07).abs() < 0.005, "{salted}");
     }
 
