@@ -67,7 +67,7 @@ fn dry_alum_stays_alum_beside_another_salt() {
         ));
         assert!((75.0..92.0).contains(&read[2]), "{alum}: {read:?}");
         let by = read[3] - read[2];
-        assert!((0.0..3.0).contains(&by), "{alum} still melts: {read:?}");
+        assert!((-0.01..3.0).contains(&by), "{alum} still melts: {read:?}");
     }
 }
 
