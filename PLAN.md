@@ -3531,6 +3531,8 @@ listed for one experiment.
       - Rochelle salt, for want of a heat of melting. Chrome alum, aluminium and copper
         nitrate, sodium sulfide, lead acetate and the hydroxide of strontium stay crystals at any heat. Done for
         each when it has a solubility up to its melting point and that heat.
+        Looked through without finding one of them on 2026-12-26: NASA TM-77778, the
+        ORNL review of 2018 (OSTI 1468092) and Ferrer and others' review of methods.
 
 - [ ] **A metal is attacked at one temperature for the whole wait** (`metal_attack.rs`,
       `expose`). What the reaction warms speeds up the next wait only, so one wait of 70
