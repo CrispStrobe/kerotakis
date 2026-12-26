@@ -92,3 +92,18 @@ describe("notebook export", () => {
     expect(md).toContain("*Titrationsdiagramm aus engineberechneten pH-Werten*");
   });
 });
+
+it("keeps build identity, bounds and declined routes even without a dataset citation", () => {
+  const md = notebookMarkdown([{
+    kind: "line", text: "v1: a reading",
+    solverProvenance: {
+      vessel: 0, headline: null, empty: false, sources: [],
+      routes: [{ solver: "test-model", chemistry: true, outcome: "declined", eventCount: 0,
+        kind: "computed", reason: "outside the measured range" }],
+      validity: [{ note: "room temperature only" }],
+      gaps: [{ cause: "model-boundary", what: "rate unavailable" }],
+    },
+  }], { engine: "1.2 @ abcdef0", packs: ["phase · 2.0"] });
+  for (const detail of ["abcdef0", "phase · 2.0", "test-model", "declined", "outside the measured range",
+    "room temperature only", "rate unavailable"]) expect(md).toContain(detail);
+});

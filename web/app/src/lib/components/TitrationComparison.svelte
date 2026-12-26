@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
   import Chart from "./Chart.svelte";
-  import { endpointText, savedStudyComparison, studyAxis, studyChart, studyCsv, studyRange, studyTitle, type StudyVariable, type TitrationStudy } from "../labWork";
+  import { endpointText, studyOverlay, studyAxis, studyChart, studyCsv, studyRange, studyTitle, type StudyVariable, type TitrationStudy } from "../labWork";
   import { saveDocument } from "../documentExport";
   import { t } from "../i18n.svelte";
   import type { Session } from "../session.svelte";
@@ -31,13 +31,17 @@
 
   let study = $state<TitrationStudy | null>(null);
   let comparisonId = $state("");
+  let thirdId = $state("");
   const primarySaved = $derived(savedStudies.some(({ id }) => id === study?.id));
   // i18n-ok: compare stored ids and sweep variables rather than display labels.
   const comparable = $derived(primarySaved ? savedStudies.filter(({ id, variable }) => id !== study?.id
     && variable === study?.variable) : []);
   const comparison = $derived(comparable.find(({ id }) => id === comparisonId) ?? null);
+  const third = $derived(comparable.find(({ id }) => id === thirdId && id !== comparisonId));
+  const selectedStudies = $derived(!study ? [] : !comparison ? [study]
+    : third ? [study, comparison, third] : [study, comparison]);
   const chart = $derived(study ? comparison
-    ? savedStudyComparison(study, comparison, [savedName(study), savedName(comparison)])
+    ? studyOverlay(selectedStudies, selectedStudies.map(savedName))
     : studyChart(study) : null);
   const hasSavedSample = $derived(study !== null && study.position <= session.commandLog.length
     && study.source.every((line, index) => line === session.commandLog[index]));
@@ -50,7 +54,7 @@
 
   function loadStudy(stored: TitrationStudy) {
     study = stored;
-    comparisonId = "";
+    comparisonId = ""; thirdId = "";
     variable = stored.variable;
     ({ vessel, titrant, incrementMl, targetPh, molarity: fixedMolarity } = stored.setup);
     first = stored.rows[0]!.value;
@@ -85,7 +89,7 @@
     comparing = true;
     result = null;
     study = null;
-    comparisonId = "";
+    comparisonId = ""; thirdId = "";
     error = "";
     try {
       const setup = { vessel, titrant, incrementMl, targetPh, maxSteps: 100 };
@@ -127,7 +131,7 @@
       </select>
     </label>
   {/if}
-  <form onsubmit={run} oninput={() => { result = null; study = null; comparisonId = ""; error = ""; }}>
+  <form onsubmit={run} oninput={() => { result = null; study = null; comparisonId = ""; thirdId = ""; error = ""; }}>
     <fieldset disabled={comparing}>
       <label>{t("Sample vessel")}
         <select bind:value={vessel}>
@@ -186,23 +190,35 @@
     {/if}
     {#if comparable.length > 0}
       <label>{t("Compare with saved study")}
-        <select bind:value={comparisonId}>
+        <select bind:value={comparisonId} onchange={() => thirdId = ""}>
           <option value="">{t("Choose a saved study")}</option>
           {#each comparable as stored (stored.id)}
             <option value={stored.id}>{savedLabel(stored)}</option>
           {/each}
         </select>
       </label>
+      {#if comparison && comparable.length > 1}
+        <label>{t("Add a third study")}
+          <select bind:value={thirdId}>
+            <option value="">{t("Choose a saved study")}</option>
+            {#each comparable.filter(({ id }) => id !== comparisonId) as stored (stored.id)}
+              <option value={stored.id}>{savedLabel(stored)}</option>
+            {/each}
+          </select>
+        </label>
+      {/if}
     {:else if primarySaved && savedStudies.length > 1}
       <p>{t("Compare studies that sweep the same variable.")}</p>
     {/if}
     {#if chart}
       <Chart spec={chart} distinguishSeries={Boolean(comparison)} />
+    {:else if third}
+      <p>{t("No study recorded an endpoint volume.")}</p>
     {:else if comparison}
       <p>{t("Neither study recorded an endpoint volume.")}</p>
     {/if}
     <div class="study-results">
-      {#each comparison ? [study, comparison] : [study] as item (item.id)}
+      {#each selectedStudies as item (item.id)}
         <table>
           <caption>
             <strong>{comparison ? savedName(item) : studyTitle(item.variable)}</strong>

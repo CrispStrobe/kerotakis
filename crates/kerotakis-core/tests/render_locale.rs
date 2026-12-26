@@ -18,6 +18,33 @@ fn beaker() -> Vessel {
     Vessel::new(VesselId(0), "beaker")
 }
 
+const RENDER_SOURCE: &str = concat!(
+    include_str!("../src/render.rs"),
+    "\n",
+    include_str!("../src/render/supplies.rs"),
+    "\n",
+    include_str!("../src/render/materials.rs"),
+    "\n",
+    include_str!("../src/render/temperature.rs"),
+    "\n",
+    include_str!("../src/render/apparatus.rs"),
+    "\n",
+    include_str!("../src/render/observations.rs"),
+    "\n",
+    include_str!("../src/render/separations.rs"),
+    "\n",
+    include_str!("../src/render/reactions.rs"),
+    "\n",
+    include_str!("../src/render/combustion.rs"),
+    "\n",
+    include_str!("../src/render/solution.rs"),
+    "\n",
+    include_str!("../src/render/instruments.rs"),
+    "\n",
+    include_str!("../src/render/gas.rs"),
+    "\n",
+);
+
 #[test]
 fn the_english_rendering_is_unchanged() {
     // The old signature still means English, which is what keeps the
@@ -507,7 +534,7 @@ fn no_flame_colour_is_really_a_dotted_key_from_another_section() {
 /// business of the inventory that can enumerate it.
 #[test]
 fn every_prefix_the_engine_looks_up_has_a_german_section() {
-    let source = include_str!("../src/render.rs");
+    let source = RENDER_SOURCE;
     let catalogue: toml::Table = include_str!("../i18n/de.toml")
         .parse()
         .expect("de.toml parses");
@@ -597,7 +624,7 @@ fn solver_failure_always_leads_with_an_owned_reason() {
 /// one carrying `{detail}` also carries `{reason}`.
 #[test]
 fn no_solver_failed_template_emits_detail_without_a_reason() {
-    let src = include_str!("../src/render.rs");
+    let src = RENDER_SOURCE;
     let keys: Vec<&str> = src
         .match_indices("\"event.solver-failed.")
         .map(|(i, _)| {

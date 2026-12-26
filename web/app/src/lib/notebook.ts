@@ -13,16 +13,21 @@ import { engineText } from "./engineText";
 
 export function notebookMarkdown(
   entries: FeedEntry[],
-  meta: { title?: string; date?: string; register?: string; labWork?: LabWork } = {},
+  meta: { title?: string; date?: string; register?: string; engine?: string | null; packs?: string[]; labWork?: LabWork } = {},
 ): string {
   const out: string[] = [];
   out.push(`# ${meta.title ?? t("Kerotakis lab notebook")}`);
   const line2: string[] = [];
   if (meta.date) line2.push(meta.date);
   if (meta.register) line2.push(`${t("register")} ${meta.register}`);
+  if (meta.engine) line2.push(t("engine {identity}", { identity: meta.engine }));
   if (line2.length > 0) out.push("", line2.join(" · "));
   out.push("");
 
+  if (meta.packs?.length) {
+    out.push(`<details><summary>${t("Model pack versions")}</summary>`, "",
+      ...meta.packs.map((pack) => "- " + pack), "", "</details>", "");
+  }
   if (meta.labWork) out.push(...reportMarkdown(meta.labWork));
 
   for (const entry of entries) {
@@ -41,7 +46,7 @@ export function notebookMarkdown(
           for (const limit of entry.modelLimits ?? []) out.push(engineText(limit), "");
           out.push("</details>", "");
         }
-        if (entry.solverProvenance?.sources.length) {
+        if (entry.solverProvenance && !entry.solverProvenance.empty) {
           out.push(`<details><summary>ⓘ ${t("solver sources")}</summary>`, "");
           for (const source of entry.solverProvenance.sources) {
             const details = [source.engine, source.dataset, source.model, source.routing]
@@ -49,6 +54,15 @@ export function notebookMarkdown(
             if (details) out.push(details, "");
             out.push(...source.datasetSources.map((citation) => `- ${citation}`), "");
           }
+          for (const route of entry.solverProvenance.routes) {
+            if (route.outcome === "declined" && !route.reason) continue;
+            const label = [route.solver, t(route.kind), t(route.outcome)];
+            if (route.reason) label.push(engineText(route.reason));
+            out.push("- " + label.join(" · "));
+          }
+          for (const { note } of entry.solverProvenance.validity) out.push("> " + engineText(note));
+          for (const { what } of entry.solverProvenance.gaps) out.push("> " + engineText(what));
+          out.push("");
           out.push("</details>", "");
         }
         break;
