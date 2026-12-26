@@ -27,8 +27,9 @@ concentrated acid does. `test v1 blue_litmus` holds blue paper there, which show
 bleached by chlorine; `litmus` is still the red one.
 
 **Turmeric is an indicator**, yellow to reddish-brown at pH 7.4 to 9.2, and paper soaked in any
-indicator now names its colour. A liquid poured on paper is acid or alkaline by its pH and no longer
-by its name.
+indicator now names its colour. A liquid poured on paper that no name rule knows is acid or alkaline
+by its own pH, not by that of the wet paper. A liquid with two dyes has the word of the mixture: an
+indicator gives the word only when the other dye leaves its hue as it is.
 
 **A bubble holds water vapour too.** A gas began to bubble once its own pressure reached that of
 the room, and warm water kept too much of it: a tenth at 45 C, twice as much at 82 C. The
