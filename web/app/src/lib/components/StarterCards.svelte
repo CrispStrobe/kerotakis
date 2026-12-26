@@ -2,7 +2,10 @@
   /** The empty bench's way in (GUI-140): one tap runs a whole small
    * experiment on the real engine, bottle by bottle. */
   import { t } from "../i18n.svelte";
-  import type { Starter } from "../starters";
+  import { STARTER_GLASSES, type Starter, type StarterGlass } from "../starters";
+  import { KINDS, VESSEL_NAMES } from "../glassware";
+
+  let choice = $state<StarterGlass>("beaker");
 
   let {
     starters,
@@ -12,7 +15,7 @@
   }: {
     starters: Starter[];
     disabled?: boolean;
-    onstart: (starter: Starter) => void;
+    onstart: (starter: Starter, choice: StarterGlass) => void;
     onlessons?: () => void;
   } = $props();
 </script>
@@ -20,9 +23,15 @@
 <section class="starters" aria-label={t("Try one")}>
   {#if starters.length}
     <h3>{t("Try one")}</h3>
+    <select aria-label={t("Vessel")} bind:value={choice} {disabled}>
+      {#each STARTER_GLASSES as kind (kind)}
+        <option value={kind}>{t(VESSEL_NAMES[kind])} · Ø {Math.round(KINDS[kind]!.mouthMm)} mm</option>
+      {/each}
+      <option value="pair">{t("Compare both flasks")}</option>
+    </select>
     <div class="cards">
       {#each starters as starter (starter.id)}
-        <button data-starter={starter.id} {disabled} onclick={() => onstart(starter)}>
+        <button data-starter={starter.id} {disabled} onclick={() => onstart(starter, choice)}>
           <svg viewBox="0 0 24 24" aria-hidden="true" class={starter.icon}>
             {#if starter.icon === "colour"}
               <path d="M12 3c3.6 4.6 5.6 7.8 5.6 10.6a5.6 5.6 0 0 1-11.2 0C6.4 10.8 8.4 7.6 12 3Z" class="fill" />
@@ -53,6 +62,8 @@
     bottom: 2.9rem;
     width: min(13.5rem, calc(100% - 5.5rem));
     box-sizing: border-box;
+    max-height: calc(100% - 3.5rem);
+    overflow: auto;
     padding: 0.6rem;
     border: 1px solid var(--edge);
     border-radius: 14px;
@@ -66,6 +77,19 @@
     font-size: 0.68rem;
     letter-spacing: 0.06em;
     text-transform: uppercase;
+  }
+  select {
+    box-sizing: border-box;
+    width: 100%;
+    margin-bottom: .4rem;
+    min-height: 36px;
+    padding: .25rem;
+    border-radius: 8px;
+    border: 1px solid var(--edge);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: .75rem;
   }
   .cards { display: grid; gap: 0.35rem; }
   .cards button {

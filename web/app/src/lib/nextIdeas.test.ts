@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SuggestedEffect, Suggestion } from "./host/EngineHost";
 import { findIdeas, IDEAS_WANTED } from "./nextIdeas";
-import { STARTERS, starterKeys, startersFor } from "./starters";
+import { STARTERS, starterDoses, starterKeys, startersFor } from "./starters";
 
 const idea = (key: string, effect: SuggestedEffect): Suggestion => ({
   key,
@@ -67,4 +67,15 @@ describe("starters", () => {
   it("put everything into the first beaker", () => {
     for (const line of STARTERS.flatMap((s) => s.lines)) expect(line).toMatch(/^add v1 \S+ [\d.]+(mL|g)$/);
   });
+});
+
+it("pairs matching starter doses by reagent, even when vessel ids have gaps", () => {
+  for (const starter of STARTERS) {
+    expect(starterDoses(starter, [0]).flat()).toEqual(starter.lines);
+    const pairs = starterDoses(starter, [1, 4]);
+    expect(pairs).toHaveLength(starter.lines.length);
+    for (const [index, lines] of pairs.entries()) {
+      expect(lines).toEqual(["v2", "v5"].map(id => starter.lines[index]!.replace("v1", id)));
+    }
+  }
 });

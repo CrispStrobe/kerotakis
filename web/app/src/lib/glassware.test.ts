@@ -60,18 +60,19 @@ describe("volume-true fill profiles (GUI-061)", () => {
     expect(h).toBeCloseTo(cyl.fh / 2, 0);
   });
 
-  it("50 mL in a 400 mL beaker reads 1/8 (linear)", () => {
+  it("50 mL in a beaker reads 50/330 of the height to the rim", () => {
     const bk = KINDS.beaker!;
     const h = fillHeight(bk, 0.05);
-    const expected = bk.fh * 0.125;
+    expect(bk.fullAtL).toBe(0.33);
+    const expected = bk.fh * 50 / 330;
     expect(h).toBeCloseTo(expected, 0);
   });
 
-  it("flask half-full by volume is more than halfway up (conical)", () => {
+  it("a flask with a broad base holds half of its volume below mid-height", () => {
     const fl = KINDS.flask!;
     const halfVolH = fillHeight(fl, fl.fullAtL / 2);
     const linearHalf = fl.fh / 2;
-    expect(halfVolH).toBeGreaterThan(linearHalf);
+    expect(halfVolH).toBeLessThan(linearHalf);
   });
 
   it("flask fill at full capacity equals fh", () => {
@@ -172,5 +173,28 @@ describe("settled deposit layers", () => {
     expect(fourDoses).toBeGreaterThan(oneDose);
     expect(depositDisplayHeight(beaker, 4)).toBe(beaker.fh * 0.28);
     expect(depositDisplayHeight(beaker, 0)).toBe(0);
+  });
+});
+
+describe("vessel bores and headspace", () => {
+  it("uses the same physical bore to set the drawn rim and the volume gained in the neck", () => {
+    for (const g of [KINDS.flask!, KINDS.wide_flask!]) {
+      const dh = (1 - g.volumeToHeight(248 / 250)) * g.heightCm;
+      expect(dh * Math.PI * (g.mouthMm / 20) ** 2).toBeCloseTo(2, 8);
+      expect(g.by - fillHeight(g, 0.25)).toBe(g.rimY);
+    }
+    expect(KINDS.flask!.mouthMm).toBeCloseTo(17.63, 2);
+    expect(KINDS.wide_flask!.mouthMm).toBeCloseTo(36.31, 2);
+    expect(KINDS.beaker!.mouthAreaCm2).toBeCloseTo(36, 8);
+  });
+
+  it("integrates both taper directions, a straight neck, and a rounded tube floor", () => {
+    for (const g of Object.values(KINDS)) {
+      expect(g.fh).toBe(g.by - g.rimY);
+      for (let i = 1; i < 100; i++) {
+        const h = i / 100;
+        expect(g.volumeToHeight(g.heightToVolume(h))).toBeCloseTo(h, 10);
+      }
+    }
   });
 });

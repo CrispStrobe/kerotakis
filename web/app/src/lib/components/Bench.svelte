@@ -12,7 +12,7 @@
   import StandaloneApparatus from "./StandaloneApparatus.svelte";
   import StarterCards from "./StarterCards.svelte";
   import NextIdeas from "./NextIdeas.svelte";
-  import type { Starter } from "../starters";
+  import type { Starter, StarterGlass } from "../starters";
   import PourOverlay from "./PourOverlay.svelte";
   import { eligibleVessels, type TransferDraft } from "../pour";
   import { t } from "../i18n.svelte";
@@ -101,7 +101,7 @@
     pristine?: boolean;
     starters?: Starter[];
     starterBusy?: boolean;
-    onstarter?: (starter: Starter) => void;
+    onstarter?: (starter: Starter, choice: StarterGlass) => void;
     onlessons?: () => void;
     /** What the "What next?" panel needs, or null when it has no place. */
     nextIdeas?: ComponentProps<typeof NextIdeas> | null;

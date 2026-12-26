@@ -22,3 +22,15 @@ export function startersFor(shelf: readonly { key: string }[]): Starter[] {
   const keys = new Set(shelf.map((item) => item.key));
   return STARTERS.filter((starter) => starterKeys(starter).every((key) => keys.has(key)));
 }
+
+/** All starter portions fit these three vessels. A pair receives each
+ * dose before the shared clock advances, including the final catalyst. */
+export const STARTER_GLASSES = ["beaker", "flask", "wide_flask"] as const;
+export type StarterGlass = typeof STARTER_GLASSES[number] | "pair";
+
+export function starterDoses(starter: Starter, ids: readonly number[]): string[][] {
+  return starter.lines.map(line => {
+    if (!line.startsWith("add v1 ")) throw new Error("Expected a single-vessel starter dose");
+    return ids.map(id => line.replace(/^add v1 /, `add v${id + 1} `));
+  });
+}

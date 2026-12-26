@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { SceneVessel } from "../host/EngineHost";
+  import { KINDS } from "../glassware";
   import { i18n, t } from "../i18n.svelte";
 
   let { vessel, onclose }: { vessel: SceneVessel; onclose: () => void } = $props();
@@ -29,9 +30,12 @@
       <dt>{t(READING_LABELS[reading.key] ?? reading.key.replaceAll("_", " "))}</dt>
       <dd title={t(reading.confidence)}>{number.format(reading.value)} {units[reading.key] ?? ""}</dd>
     {/each}
+    {#if KINDS[vessel.label]}
+      <dt>{t("Mouth diameter (model)")}</dt><dd>Ø {Math.round(KINDS[vessel.label]!.mouthMm)} mm</dd>
+    {/if}
     {#if vessel.foam}
       <dt>{t("foam volume")}</dt><dd>{number.format(vessel.foam.volume_liters * 1000)} mL</dd>
-      {#if vessel.foam.overflow_liters > 0}
+      {#if vessel.boundary === "open" && vessel.foam.overflow_liters > 0}
         <dt>{t("foam overflow")}</dt><dd>{number.format(vessel.foam.overflow_liters * 1000)} mL</dd>
       {/if}
     {/if}

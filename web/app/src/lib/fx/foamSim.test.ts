@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { KINDS } from "../glassware";
 import { FOAM_STEP_S, FoamSim, MAX_FOAM_BUBBLES, type FoamTarget } from "./foamSim";
+import { foamTarget } from "./fxPlan";
 import { glassProfile, profileFor } from "./glassProfile";
 
 const SURFACE = 100;
@@ -115,3 +116,127 @@ describe("foam over time", () => {
     expect(sim.settled).toBe(true);
   });
 });
+
+describe("flow through the opening", () => {
+  // Only the neck changes. Keep the same body, waterline, arrival time,
+  // excess area and random sequence in both runs.
+  const bottle = (d: number) => glassProfile({
+    inner: `M ${50 - d / 2} 8 L ${50 - d / 2} 32 L 26 48 L 26 127 L 74 127 L 74 48 L ${50 + d / 2} 32 L ${50 + d / 2} 8 Z`,
+  });
+  const surfaceY = 50;
+
+  it("a faster plug climbs higher before spilling and coming to rest", () => {
+    function emerge(d: number, exitSpeed: number) {
+      const glass = bottle(d);
+      const sim = new FoamSim(glass, 134, 3);
+      const full = glass.areaBetween(glass.rimY, surfaceY);
+      const plan = { ...target(full, 930), surfaceY, exitSpeed };
+      let peak = 0;
+      for (let frame = 0; frame < 120; frame += 1) {
+        sim.setTarget(plan); // repeated screen updates must not refuel it
+        sim.step();
+        // A whole head, not a single stray bubble.
+        if (frame % 4 === 0) peak = Math.max(peak, glass.rimY - sim.headTop());
+      }
+      return { peak, sim, full };
+    }
+
+    // Twice the diameter at equal volumetric flow gives a quarter the speed.
+    const narrow = emerge(12, 120);
+    const wide = emerge(24, 30);
+    expect(narrow.peak).toBeGreaterThan(wide.peak + 12);
+    expect(wide.sim.spilledArea()).toBeGreaterThan(300);
+    // Changing only the flow in the same bottle also changes its trajectory.
+    expect(narrow.peak).toBeGreaterThan(emerge(12, 30).peak + 12);
+    const { sim, full } = narrow;
+    run(sim, 14);
+    expect(sim.settled).toBe(true);
+    expect(sim.count).toBeLessThanOrEqual(MAX_FOAM_BUBBLES);
+    expect(sim.headTop()).toBeGreaterThan(sim.glass.rimY - 7);
+    expect(Math.abs(sim.area() - (full + 930))).toBeLessThan(30);
+    expect(Math.abs(sim.spilledArea() - 930)).toBeLessThan(100);
+
+    // At a smaller but still positive overflow, the head remains at the
+    // rim. The old pile must shrink before the inside is hollowed out.
+    sim.setTarget({ ...target(full, 250), surfaceY, exitSpeed: 120 });
+    run(sim, 15);
+    expect(sim.settled).toBe(true);
+    expect(Math.abs(sim.headTop() - sim.glass.rimY)).toBeLessThan(7);
+    expect(Math.abs(sim.spilledArea() - 250)).toBeLessThan(100);
+
+    // A changed split matters even at constant total area. On closure,
+    // old spill should neither hang in the air nor be reinjected.
+    sim.setTarget({ ...target(full + 250), surfaceY });
+    expect(sim.settled).toBe(false);
+    expect(sim.spilledArea()).toBe(0);
+    expect(sim.goalArea).toBeLessThan(full + 100);
+  }, 30_000);
+
+  it("restarts the same eruption once per replay even when the target is unchanged", () => {
+    const glass = bottle(12);
+    const plan = { ...target(glass.areaBetween(glass.rimY, surfaceY), 930), surfaceY, exitSpeed: 120 };
+    const first = new FoamSim(glass, 134, 7);
+    first.setTarget(plan);
+    run(first, 2);
+    expect(first.spilledArea()).toBeGreaterThan(0);
+    expect(first.forReplay(undefined)).toBe(first);
+
+    const replay = first.forReplay(1);
+    expect(replay.count).toBe(0);
+    replay.setTarget(plan);
+    run(replay, 2);
+    expect(replay.headTop()).toBe(first.headTop());
+    expect(replay.spilledArea()).toBe(first.spilledArea());
+    expect(replay.forReplay(1)).toBe(replay);
+    expect(replay.forReplay(undefined)).toBe(replay);
+    expect(replay.forReplay(2).count).toBe(0);
+  });
+
+  it("keeps a full head behind the rim when there is no outlet", () => {
+    const glass = bottle(12);
+    const sim = new FoamSim(glass, 134, 3);
+    const full = glass.areaBetween(glass.rimY, surfaceY);
+    sim.setTarget({ ...target(full), surfaceY, exitSpeed: 135 });
+    run(sim, 5);
+    expect(sim.count).toBeGreaterThan(0);
+    expect(sim.spilledArea()).toBe(0);
+    for (let i = 0; i < sim.count; i += 1) {
+      expect(sim.y[i]! - sim.r[i]!).toBeGreaterThanOrEqual(glass.rimY - 1e-5);
+    }
+    // A sealed vessel with liquid up to the lid has no visible headspace.
+    sim.setTarget({ ...target(full), surfaceY: glass.rimY });
+    sim.step();
+    expect(sim.count).toBe(0);
+  });
+
+  it("can draw and settle even a final trace smaller than one ordinary bubble", () => {
+    const sim = new FoamSim(bottle(12), 134, 3);
+    sim.setTarget({ ...target(0.7), surfaceY, riseSeconds: 2.4 });
+    run(sim, 4);
+    expect(sim.count).toBe(1);
+    expect(sim.area()).toBeCloseTo(0.7, 4);
+    expect(sim.settled).toBe(true);
+  });
+});
+
+it("the two starter flasks turn the same excess into different moving crests", () => {
+  const peak = (label: string) => {
+    const g = KINDS[label]!;
+    const glass = profileFor(g);
+    const surface = g.by - g.fh * g.volumeToHeight(.11 / g.fullAtL);
+    const plan = foamTarget({
+      liquidLiters: .11, volumeLiters: 1.03, overflowLiters: .89, productionSeconds: 1,
+      srgb: [245, 245, 245], ageSeconds: 0,
+    }, g, glass, surface)!;
+    const sim = new FoamSim(glass, 134, 3);
+    sim.setTarget(plan);
+    let lift = 0;
+    for (let frame = 0; frame < 180; frame += 1) {
+      sim.step();
+      lift = Math.max(lift, glass.rimY - sim.headTop());
+    }
+    expect(sim.spilledArea()).toBeGreaterThan(0);
+    return lift;
+  };
+  expect(peak("flask")).toBeGreaterThan(peak("wide_flask") + 5);
+}, 30_000);
