@@ -1,0 +1,527 @@
+//! An open vessel dries: its liquids leave by the surface into the room's air.
+//!
+//! Each volatile liquid goes by the pressure it has over the mixture
+//! ([`crate::gas_boundary`]), less what the room's air already holds of it,
+//! through two layers of air in series:
+//!
+//! * the column between the surface and the rim, which is still unless the
+//!   gas at its foot is the lighter one and the column wide enough to turn over
+//!   (Hollands's relation for layers, with the onset Buell and Catton worked out
+//!   for upright cylinders with conducting walls);
+//! * the air above the mouth, which the vapour itself sets moving, up or down.
+//!   Dollet and Boulogne weighed discs of water of many sizes at half
+//!   humidity: `Sh = (π/2)(0.31 Gr^0.18 + 0.48)` times pure diffusion.
+//!
+//! The heat of vaporisation comes from the liquid and the room makes it good
+//! through the glass, so a beaker settles a little below the room's
+//! temperature. A solution dries more slowly the stronger it gets and stops
+//! where its own vapour is no more than the room's; what the water that is left
+//! cannot hold crystallises on the way ([`crate::solubility`]).
+//!
+//! Not modelled: draughts; taking water up from the room (a drying agent, a
+//! beaker colder than the dew point); a layer that floats on another liquid,
+//! which counts as leaving the one below it open; gases dissolved in the
+//! water, which the film clocks own; and a vessel whose contents melt, freeze
+//! or boil on their way to the room's temperature.
+//!
+//! # Sources
+//!
+//! * B. Dollet, F. Boulogne, "Natural convection above circular disks of
+//!   evaporating liquids", arXiv:1704.03243.
+//! * K. G. T. Hollands, Int. J. Heat Mass Transfer 27 (1984) 466, and
+//!   J. C. Buell, I. Catton, J. Heat Transfer 105 (1983) 255: not read; both as
+//!   programmed in the `ht` library. The onset is a fit of ours to its values,
+//!   within 9 % for columns from a quarter to two and a half times as high as
+//!   wide.
+//! * E. N. Fuller, P. D. Schettler, J. C. Giddings, Ind. Eng. Chem. 58 (1966)
+//!   19, for diffusivities: not read; as taught in H. S. Fogler's and
+//!   R. S. Subramanian's course pages.
+//! * T. R. Marrero, E. A. Mason, J. Phys. Chem. Ref. Data 1 (1972) 3, for
+//!   water in air.
+//! * ISO 554 for the room: its first standard atmosphere has 50 % humidity.
+
+use crate::co_boiling::Volatile;
+use crate::constants::GAS_CONSTANT;
+use crate::ops::{Event, VapourPath};
+use crate::species::{self, Phase, SpeciesId};
+use crate::units::{Kelvin, Moles};
+use crate::vessel::Vessel;
+
+/// Relative humidity of the room.
+pub const ROOM_HUMIDITY: f64 = 0.5;
+
+const GRAVITY: f64 = 9.81;
+const AIR_G_PER_MOL: f64 = 28.97;
+/// Kinematic viscosity of air at 25 °C, m²/s, and its Prandtl number.
+const AIR_VISCOSITY: f64 = 1.5e-5;
+const PRANDTL: f64 = 0.71;
+/// Oil floating this deep or deeper covers the water, m.
+const OIL_COVERS_M: f64 = 1e-3;
+/// Below this nothing is booked, mol.
+const TRACE: f64 = 1e-9;
+
+/// Diffusivity in air at 1 atm, m²/s.
+fn diffusivity(key: &str, t: f64) -> f64 {
+    if key == "water" {
+        return 1.87e-10 * t.powf(2.072);
+    }
+    let Some(data) = species::lookup_key(key) else {
+        return 1e-5;
+    };
+    let atom = |element: &str| match element {
+        "C" => 16.5,
+        "H" => 1.98,
+        "O" => 5.48,
+        "N" => 5.69,
+        "S" => 17.0,
+        // No value was read for the heavier halogens; it counts for little.
+        _ => 19.5,
+    };
+    let volume: f64 = crate::stoich::parse_formula(data.formula)
+        .map(|formula| formula.counts.iter().map(|(e, n)| atom(e) * n).sum())
+        .unwrap_or(100.0);
+    let masses = 1.0 / data.molar_mass + 1.0 / AIR_G_PER_MOL;
+    1e-7 * t.powf(1.75) * masses.sqrt() / (volume.cbrt() + 20.1_f64.cbrt()).powi(2)
+}
+
+/// How many times faster than by diffusion a layer of air `height` m high in a
+/// pipe `width` m wide carries vapour up, at a Rayleigh number on its height.
+fn turning_over(rayleigh: f64, height: f64, width: f64) -> f64 {
+    let slender = height / width;
+    let onset = 1708.0 * (1.0 + 1.596 * slender.powi(2) + 1.985 * slender.powi(4));
+    if !(rayleigh > onset) {
+        return 1.0;
+    }
+    let walls = 1.0 - (-0.95 * ((rayleigh / onset).cbrt() - 1.0)).exp();
+    1.0 + 1.40 * (1.0 - onset / rayleigh)
+        + ((rayleigh / 5803.0).cbrt() - 1.0).max(0.0) * walls
+}
+
+/// The mouth of a vessel and how far below it the liquid stands, m.
+#[derive(Debug, Clone, Copy)]
+struct Mouth {
+    width: f64,
+    below: f64,
+}
+
+impl Mouth {
+    /// The air's part of the way out, as metres of still air for a vapour of
+    /// diffusivity `d`; `lift` is by how much of itself the gas at the liquid
+    /// is lighter than the room's air, negative where it is heavier.
+    fn still_air_m(self, d: f64, t: f64, lift: f64) -> f64 {
+        let viscosity = AIR_VISCOSITY * (t / 298.15).powf(1.75);
+        let radius = self.width / 2.0;
+        let grashof = GRAVITY * lift.abs() * radius.powi(3) / viscosity.powi(2);
+        let moved = std::f64::consts::FRAC_PI_2 * (0.31 * grashof.powf(0.18) + 0.48);
+        // Diffusion alone from a disc: 4 D R Δc over its area.
+        let above = std::f64::consts::PI * radius / 4.0 / moved.max(1.0);
+        let rayleigh =
+            GRAVITY * lift.max(0.0) * self.below.powi(3) / viscosity.powi(2) * PRANDTL;
+        let column = if self.below > 0.0 {
+            self.below / turning_over(rayleigh, self.below, self.width)
+        } else {
+            0.0
+        };
+        // Both relations were measured for one vapour. Another one crosses the
+        // moving air as the cube root of its Schmidt number has it.
+        let water = diffusivity("water", t);
+        above * (d / water).cbrt() + column
+    }
+}
+
+/// Moles a second of each liquid through the mouth, and what acid beside the
+/// water would see: moles a second of water, were the room dry.
+struct Flow {
+    leaving: Vec<f64>,
+    water_into_dry_air: f64,
+    /// Pressure of the water's vapour, atm.
+    water_atm: f64,
+}
+
+fn flow(liquids: &[Volatile], t: f64, room_k: f64, activity: f64, mouth: Mouth) -> Flow {
+    let vapours = crate::gas_boundary::vapours_atm(liquids, t, activity);
+    let room_water = ROOM_HUMIDITY * crate::solve::water_saturation_kpa(room_k).unwrap_or(0.0)
+        / crate::dryness::ATMOSPHERE_KPA;
+    // Near the boil the vapour drives itself out; at it, boiling owns it.
+    let sum = vapours.iter().sum::<f64>();
+    let fill = if sum > 0.97 { 0.97 / sum } else { 1.0 };
+    let mass = |key: &str| species::lookup_key(key).map_or(AIR_G_PER_MOL, |d| d.molar_mass);
+    let mut there = AIR_G_PER_MOL;
+    for (liquid, vapour) in liquids.iter().zip(&vapours) {
+        there += vapour * fill * (mass(liquid.key) - AIR_G_PER_MOL);
+    }
+    let room = AIR_G_PER_MOL + room_water * (mass("water") - AIR_G_PER_MOL);
+    let lift = 1.0 - there / t / (room / room_k);
+    let film_k = 0.5 * (t + room_k);
+    let moles_per_m3 = crate::constants::STANDARD_ATMOSPHERE / (GAS_CONSTANT * film_k);
+    let area = std::f64::consts::PI * mouth.width.powi(2) / 4.0;
+    // The vapours push the air aside: Stefan's logarithm over the difference.
+    let total = sum * fill;
+    let push = if total > 1e-6 {
+        -(-total).ln_1p() / total
+    } else {
+        1.0
+    };
+    let mut out = Flow {
+        leaving: Vec::with_capacity(liquids.len()),
+        water_into_dry_air: 0.0,
+        water_atm: 0.0,
+    };
+    for (liquid, vapour) in liquids.iter().zip(&vapours) {
+        let d = diffusivity(liquid.key, film_k);
+        let through = area * moles_per_m3 * push * d / mouth.still_air_m(d, film_k, lift);
+        let mut over = vapour * fill;
+        if liquid.key == "water" {
+            out.water_into_dry_air = through * over;
+            out.water_atm = over;
+            over = (over - room_water).max(0.0);
+        }
+        out.leaving.push(through * over);
+    }
+    out
+}
+
+/// The water's activity as a solution dries.
+struct Strength {
+    start: f64,
+    read_at_start: f64,
+    particles: f64,
+    water: f64,
+    /// The vessel, where something is dissolved in it.
+    solution: Option<Vessel>,
+    /// The last reading: water left, mol, and the activity there.
+    last: (f64, f64),
+}
+
+impl Strength {
+    fn of(vessel: &Vessel, water: f64) -> Self {
+        let start = crate::solve::vessel_water_activity(vessel).max(1e-6);
+        let particles = if start > 0.0 && start < 1.0 {
+            water * (1.0 / start - 1.0)
+        } else {
+            0.0
+        };
+        let mut out = Self {
+            start,
+            read_at_start: 0.0,
+            particles,
+            water,
+            solution: (particles > 0.0).then(|| vessel.clone()),
+            last: (water, start),
+        };
+        out.read_at_start = out.read(water);
+        out
+    }
+
+    /// ln of the activity with `water` moles left, by the boiling points
+    /// measured or, without, by Raoult's law.
+    fn read(&self, water: f64) -> f64 {
+        let Some(mut vessel) = self.solution.clone() else {
+            return 0.0;
+        };
+        for portion in &mut vessel.contents {
+            if portion.species.0 == "water" && portion.phase == Phase::Liquid {
+                portion.moles.0 *= water / self.water;
+            }
+        }
+        crate::solubility::crystallise(&mut vessel);
+        crate::electrolyte::Solutes::of(&vessel)
+            .and_then(|solutes| solutes.boiling_activity(solutes.water()))
+            .map_or_else(
+                || -(self.particles / water.max(1e-12)).ln_1p(),
+                |reading| reading.ln_water_activity,
+            )
+    }
+
+    fn at(&mut self, water: f64) -> f64 {
+        if self.solution.is_none() || water <= 0.0 {
+            return self.start;
+        }
+        // A fiftieth of the water changes the activity by less than counts.
+        if water < 0.98 * self.last.0 {
+            let ln = self.start.ln() + self.read(water) - self.read_at_start;
+            self.last = (water, ln.exp().clamp(0.0, 1.0));
+        }
+        self.last.1
+    }
+}
+
+/// Let the liquids of an open vessel dry for `seconds`. `room` is the heat the
+/// room gives through the glass, W/K, and the temperature it draws the vessel
+/// to, K; without it the vessel is held at its own. Leaves the vessel at the
+/// temperature it ends at, and returns whether anything dried.
+pub(crate) fn dry(
+    vessel: &mut Vessel,
+    seconds: f64,
+    room: Option<(f64, f64)>,
+    events: &mut Vec<Event>,
+) -> bool {
+    if !(seconds > 0.0 && seconds.is_finite())
+        || !matches!(vessel.headspace, crate::vessel::Headspace::Open)
+    {
+        return false;
+    }
+    let mut liquids = crate::co_boiling::volatiles(vessel);
+    let glass = crate::clock::glassware_thermal(&vessel.label);
+    let area = crate::clock::free_surface_area_m2(&vessel.label);
+    if crate::material::floating_oil_l(vessel) / 1000.0 / area >= OIL_COVERS_M {
+        liquids.retain(|liquid| liquid.key != "water");
+    }
+    if liquids.is_empty() {
+        return false;
+    }
+    let began: Vec<f64> = liquids.iter().map(|l| l.moles).collect();
+    let water = liquids.iter().position(|l| l.key == "water");
+    let mut strength = Strength::of(vessel, water.map_or(0.0, |at| began[at]));
+    let weight = |liquids: &[Volatile]| -> f64 {
+        liquids
+            .iter()
+            .filter_map(|l| Some(l.moles * species::lookup_key(l.key)?.molar_mass))
+            .sum()
+    };
+    let heat_capacity = |liquid: &Volatile, t: f64| {
+        species::lookup_key(liquid.key)
+            .map_or(0.0, |d| crate::states::heat_capacity_at(d, Phase::Liquid, t))
+    };
+    let latent = |key: &str, t: f64| {
+        if key == "water" {
+            crate::solve::water_vaporisation_j(t, false)
+        } else {
+            crate::co_boiling::latent_j(key)
+        }
+    };
+    let mixed = liquids.len() > 1;
+    let acids = crate::steam::Solution::acids_by_the_surface(vessel);
+    let full = weight(&liquids);
+    let deep = vessel.liquid_volume().0 / 1000.0 / area;
+    let mut t = vessel.temperature.0;
+    let mut capacity = vessel.heat_capacity();
+    let mut left = seconds;
+    // Water that went into dry air, its temperature and its pressure.
+    let (mut dry_water, mut warmth, mut pressed) = (0.0, 0.0, 0.0);
+    while left > 0.0 && liquids.iter().any(|l| l.moles > 0.0) {
+        let mouth = Mouth {
+            width: glass.diameter_m,
+            below: (glass.height_m - deep * weight(&liquids) / full).max(0.0),
+        };
+        let activity = strength.at(water.map_or(0.0, |at| liquids[at].moles));
+        let room_k = crate::clock::ROOM_TEMPERATURE.0;
+        let heat = |flow: &Flow, t: f64| -> f64 {
+            flow.leaving
+                .iter()
+                .zip(&liquids)
+                .map(|(rate, l)| rate * latent(l.key, t))
+                .sum()
+        };
+        let now = flow(&liquids, t, room_k, activity, mouth);
+        let mut dt = left.min(seconds / 48.0);
+        let mut to = t;
+        let mut rates = now;
+        if let Some((conductance, towards)) = room.filter(|_| capacity > 0.0) {
+            // The balance of heat is stiff over a day: solved for a short
+            // stretch as if it were straight, it still ends at its rest.
+            let taken = heat(&rates, t);
+            let colder = flow(&liquids, t - 0.5, room_k, activity, mouth);
+            let steep = ((taken - heat(&colder, t - 0.5)) / 0.5).max(0.0);
+            let pull = (conductance + steep).max(1e-12);
+            dt = dt.max((0.5 * capacity / pull).min(left));
+            let gap = (conductance * (towards - t) - taken) / pull;
+            let x = pull * dt / capacity;
+            to = t + gap * -(-x).exp_m1();
+            let mean = t + gap * (1.0 + (-x).exp_m1() / x);
+            rates = flow(&liquids, mean, room_k, activity, mouth);
+            warmth += rates.water_into_dry_air * dt * mean;
+        } else {
+            warmth += rates.water_into_dry_air * dt * t;
+        }
+        // Not past the end of a liquid, nor far along a changing mixture.
+        dry_water += rates.water_into_dry_air * dt;
+        pressed += rates.water_into_dry_air * dt * rates.water_atm;
+        for (liquid, rate) in liquids.iter_mut().zip(&rates.leaving) {
+            let gone = (rate * dt).min(liquid.moles);
+            liquid.moles -= gone;
+            capacity -= gone * heat_capacity(liquid, t);
+        }
+        t = to;
+        left -= dt;
+    }
+    let mut any = false;
+    for (liquid, was) in liquids.iter().zip(&began) {
+        let gone = was - liquid.moles;
+        if gone <= TRACE {
+            continue;
+        }
+        let species = SpeciesId::new(liquid.key);
+        let moles = vessel.withdraw_phase(&species, Moles(gone), Phase::Liquid);
+        any |= moles.0 > 0.0;
+        events.push(Event::VapourCarried {
+            vessel: vessel.id,
+            species,
+            moles,
+            path: VapourPath::Surface,
+        });
+    }
+    vessel.temperature = Kelvin(t.max(0.0));
+    if let (Some(solution), true) = (acids, dry_water > 0.0) {
+        // Not more than the solution was, whose strength is read as that much
+        // of its water goes.
+        let beside = dry_water.min(0.9 * strength.water);
+        let carried =
+            solution.carried_below_the_boil(beside, warmth / dry_water, pressed / dry_water);
+        events.extend(carried.leave(vessel));
+    }
+    if mixed {
+        // The room has long made good the heat of parting; this keeps the
+        // account of what is still mixed.
+        crate::hmix::excess_taken_from(vessel);
+    }
+    vessel.refresh_pressure();
+    any
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::vessel::VesselId;
+
+    const DAY: f64 = 86_400.0;
+
+    fn beaker(contents: &[(&str, f64, Phase)]) -> Vessel {
+        let mut vessel = Vessel::new(VesselId(1), "beaker");
+        for (key, moles, phase) in contents {
+            vessel.deposit(SpeciesId::new(*key), Moles(*moles), *phase);
+        }
+        vessel.temperature = crate::clock::ROOM_TEMPERATURE;
+        vessel
+    }
+
+    fn room(vessel: &Vessel) -> Option<(f64, f64)> {
+        let glass = crate::clock::ambient_conductance_w_per_k(&vessel.label);
+        Some((glass, crate::clock::ROOM_TEMPERATURE.0))
+    }
+
+    fn dried(vessel: &mut Vessel, seconds: f64) -> f64 {
+        let was = vessel.moles_of(&SpeciesId::new("water")).0;
+        let room = room(vessel);
+        dry(vessel, seconds, room, &mut Vec::new());
+        was - vessel.moles_of(&SpeciesId::new("water")).0
+    }
+
+    /// Water in air at 25 °C has 0.25 cm²/s, ethanol 0.12 and acetone 0.11.
+    #[test]
+    fn heavy_vapours_spread_more_slowly() {
+        for (key, cm2) in [("water", 0.25), ("ethanol", 0.12), ("propanone", 0.11)] {
+            assert!(species::lookup_key(key).is_some(), "{key}");
+            let d = diffusivity(key, 298.15) * 1e4;
+            assert!((d / cm2 - 1.0).abs() < 0.1, "{key}: {d}");
+        }
+    }
+
+    /// Sparrow and co-workers weighed pans of water cooler than the room, full
+    /// to the rim: Sh = 0.764 Sc^(1/3) Ra^0.205 on the diameter, for Ra from
+    /// 2·10⁴ to 6·10⁵ (as given by Bower and Saylor 2009). Other pans in another
+    /// room than the relation used here comes from.
+    #[test]
+    fn full_pans_dry_as_others_have_weighed_them() {
+        for (width, lift) in [(0.089, -0.004), (0.15, -0.004), (0.18, -0.003)] {
+            let t = 295.0;
+            let d = diffusivity("water", t);
+            let nu = AIR_VISCOSITY * (t / 298.15_f64).powf(1.75);
+            let ra = GRAVITY * -lift * width * width * width / nu.powi(2) * PRANDTL;
+            assert!((2e4..6e5).contains(&ra), "{ra}");
+            let measured = width / (0.764 * (nu / d).cbrt() * ra.powf(0.205));
+            let mouth = Mouth { width, below: 0.0 };
+            let ours = mouth.still_air_m(d, t, lift);
+            assert!((0.55..1.2).contains(&(ours / measured)), "{ours} {measured}");
+        }
+    }
+
+    /// Below the rim the air has to be crossed first, at most by diffusion.
+    #[test]
+    fn a_narrow_column_stays_still_and_a_wide_one_turns_over() {
+        assert_eq!(turning_over(1e5, 0.10, 0.016), 1.0);
+        assert!(turning_over(1e5, 0.05, 0.10) > 2.0);
+    }
+
+    #[test]
+    fn a_beaker_of_water_loses_a_gram_or_two_a_day_and_stays_near_the_room() {
+        let mut vessel = beaker(&[("water", 5.55, Phase::Liquid)]);
+        let grams = 18.015 * dried(&mut vessel, DAY);
+        assert!((0.5..3.0).contains(&grams), "{grams}");
+        // Air of 25 °C and 50 % has its wet bulb at 18 °C.
+        let c = vessel.temperature.0 - 273.15;
+        assert!((18.0..25.0).contains(&c), "{c}");
+    }
+
+    #[test]
+    fn a_day_is_the_sum_of_its_hours() {
+        let start = [("water", 2.0, Phase::Liquid), ("ethanol", 0.5, Phase::Liquid)];
+        let (mut once, mut hourly) = (beaker(&start), beaker(&start));
+        let long = dried(&mut once, DAY);
+        let short: f64 = (0..24).map(|_| dried(&mut hourly, DAY / 24.0)).sum();
+        assert!((long / short - 1.0).abs() < 0.03, "{long} {short}");
+        let spirit = |v: &Vessel| v.moles_of(&SpeciesId::new("ethanol")).0;
+        assert!((spirit(&once) - spirit(&hourly)).abs() < 0.01);
+    }
+
+    #[test]
+    fn spirit_loses_its_alcohol_first() {
+        let mut vessel = beaker(&[("water", 2.0, Phase::Liquid), ("ethanol", 0.5, Phase::Liquid)]);
+        let water = dried(&mut vessel, DAY) / 2.0;
+        let ethanol = 1.0 - vessel.moles_of(&SpeciesId::new("ethanol")).0 / 0.5;
+        assert!(ethanol > 3.0 * water, "{ethanol} {water}");
+    }
+
+    /// Over its saturated solution salt holds 75 % humidity and calcium
+    /// chloride 29 % (Greenspan 1977): in a room of 50 % one dries up and the
+    /// other does not.
+    #[test]
+    fn salt_dries_up_and_calcium_chloride_stays_wet() {
+        let salt = [
+            ("water", 0.5, Phase::Liquid),
+            ("Na+", 0.01, Phase::Aqueous),
+            ("Cl-", 0.01, Phase::Aqueous),
+        ];
+        let mut vessel = beaker(&salt);
+        dried(&mut vessel, 60.0 * DAY);
+        assert!(vessel.moles_of(&SpeciesId::new("water")).0 < 1e-6);
+        let mut vessel = beaker(&[
+            ("water", 0.5, Phase::Liquid),
+            ("Ca+2", 0.02, Phase::Aqueous),
+            ("Cl-", 0.04, Phase::Aqueous),
+        ]);
+        dried(&mut vessel, 60.0 * DAY);
+        let left = vessel.moles_of(&SpeciesId::new("water")).0;
+        assert!((0.05..0.35).contains(&left), "{left}");
+        // At rest: nothing more goes.
+        assert!(dried(&mut vessel, 10.0 * DAY) < 0.05 * left);
+    }
+
+    #[test]
+    fn a_lid_keeps_the_water_in() {
+        let mut vessel = beaker(&[("water", 1.0, Phase::Liquid)]);
+        vessel.headspace = crate::vessel::Headspace::Sealed {
+            volume: crate::units::Liters(0.2),
+        };
+        assert_eq!(dried(&mut vessel, DAY), 0.0);
+    }
+
+    #[test]
+    fn what_leaves_is_told() {
+        let mut vessel = beaker(&[("water", 1.0, Phase::Liquid), ("propanone", 0.1, Phase::Liquid)]);
+        let mut events = Vec::new();
+        let room = room(&vessel);
+        dry(&mut vessel, 3600.0, room, &mut events);
+        for key in ["water", "propanone"] {
+            let told: f64 = events
+                .iter()
+                .filter_map(Event::left_as_gas)
+                .filter(|(_, species, _)| species.0 == key)
+                .map(|(_, _, moles)| moles.0)
+                .sum();
+            let was = if key == "water" { 1.0 } else { 0.1 };
+            let left = vessel.moles_of(&SpeciesId::new(key)).0;
+            assert!(told > 0.0 && (was - left - told).abs() < 1e-12, "{key}");
+        }
+    }
+}

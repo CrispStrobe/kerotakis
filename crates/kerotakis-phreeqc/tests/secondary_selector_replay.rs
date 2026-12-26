@@ -63,6 +63,7 @@ fn assert_known_ledger_closed(expected: &Vessel, actual: &Vessel, events: &[Even
                 vessel,
                 species,
                 moles,
+                ..
             } => (vessel, species, moles.0, -1.0),
             _ => continue,
         };

@@ -952,10 +952,9 @@ pub fn glassware_thermal(label: &str) -> &'static GlasswareThermal {
 
 /// Wall area facing the room, m²: an upright cylinder's side plus its base.
 ///
-/// The open mouth is not counted. It is a real path — a hot beaker loses
-/// heat upward through the air above it, and faster than through the glass
-/// — but it is evaporation and plume convection rather than a wall, and
-/// this bench does not model either.
+/// The open mouth is not counted. What evaporates there takes its heat along,
+/// which is most of what a hot beaker loses upward ([`crate::drying`]); the
+/// warmth the air itself carries off is left out.
 pub fn exchange_area_m2(label: &str) -> f64 {
     let g = glassware_thermal(label);
     std::f64::consts::PI * g.diameter_m * g.height_m
@@ -1955,17 +1954,29 @@ impl Clock for AmbientClock {
     ) -> Result<(), IntegrationError> {
         // Another clock may have heated the vessel since (a flame, a decay);
         // then the whole interval is the room's again.
+        let conductance = ambient_conductance_w_per_k(&vessel.label);
+        if !matches!(vessel.thermal_mode, ThermalMode::Adiabatic) {
+            // The bath pays for what dries.
+            if crate::drying::dry(vessel, seconds, None, events) {
+                crate::dryness::left_dry(vessel, events);
+            }
+            return Ok(());
+        }
         let seconds = match ctx.room_heat_booked.get() {
-            Some(booked) if vessel.temperature.0 == booked.left_at_k => seconds - booked.seconds,
+            Some(booked) if vessel.temperature.0 == booked.left_at_k => {
+                // The vessel dried in that time too, and was drawn to where
+                // the reaction and the room had it.
+                let held = Some((conductance, booked.left_at_k));
+                if crate::drying::dry(vessel, booked.seconds.min(seconds), held, events) {
+                    crate::dryness::left_dry(vessel, events);
+                }
+                seconds - booked.seconds
+            }
             _ => seconds,
         };
         if seconds <= 0.0 {
             return Ok(());
         }
-        if !matches!(vessel.thermal_mode, ThermalMode::Adiabatic) {
-            return Ok(());
-        }
-        let conductance = ambient_conductance_w_per_k(&vessel.label);
         if conductance <= 0.0 {
             return Ok(());
         }
@@ -1979,7 +1990,12 @@ impl Clock for AmbientClock {
         // mention — a gram of uranium warming itself by 6 mK in a day
         // keeps those 6 mK, and its steady state against the room is five
         // orders of magnitude below them anyway.
-        if !crossing && (from.0 - room).abs() <= TEMPERATURE_EVENT_FLOOR_K {
+        let dried = !crossing
+            && crate::drying::dry(vessel, seconds, Some((conductance, room)), events);
+        if dried {
+            crate::dryness::left_dry(vessel, events);
+        }
+        if !dried && !crossing && (from.0 - room).abs() <= TEMPERATURE_EVENT_FLOOR_K {
             return Ok(());
         }
 
@@ -2030,7 +2046,7 @@ impl Clock for AmbientClock {
                     vessel.refresh_pressure();
                 }
             }
-        } else {
+        } else if !dried {
             // No transition in the way: the lumped capacitance has a
             // closed-form answer and a sub-stepped one would only be a
             // worse version of it.

@@ -58,6 +58,7 @@ pub(crate) mod damp_paper;
 pub mod delta;
 pub mod displacement;
 pub mod dry_reactions;
+pub mod drying;
 pub mod dryness;
 pub mod electrochem;
 pub mod electrochemistry;

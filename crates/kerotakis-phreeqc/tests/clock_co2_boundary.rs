@@ -197,6 +197,7 @@ fn assert_boundary_closed(before: &Vessel, after: &Vessel, events: &[Event], con
                 vessel,
                 species,
                 moles,
+                ..
             } => (species, moles.0, -1.0, *vessel),
             _ => continue,
         };

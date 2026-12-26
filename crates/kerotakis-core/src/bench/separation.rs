@@ -75,49 +75,7 @@ impl Bench {
             if v.moles_of(&water).0 <= 0.0 {
                 crate::dryness::release_volatile_liquids(v, &mut events);
             }
-            let dry =
-                v.moles_of(&water).0 <= 0.0 && !v.contents.iter().any(|p| p.phase == Phase::Liquid);
-            if dry {
-                if let Some(mark) = v.lemon_paper_mark.as_mut() {
-                    if !mark.dry {
-                        mark.dry = true;
-                        events.push(Event::LemonPaperDried { vessel: *vessel });
-                    }
-                }
-            }
-            // Said from here, and not from the honesty pass, and
-            // the reason is evidence rather than tidiness. "There
-            // is no water and something is still filed as
-            // dissolved" looks like a stranded solution and is
-            // not always one: a kneaded dough holds its water in
-            // the flour matrix and pours NONE into the beaker, so
-            // a fermentation product filed aqueous beside it
-            // would trip that test with nothing wrong. What makes
-            // the claim safe is knowing the water LEFT, and only
-            // the two places that removed it know that. This is
-            // one of them; `solve::StateEquilibrator`'s boiling
-            // branch is the other, and it says the same sentence.
-            //
-            // Since 2026-11-24 (C1 audit) the residue a dry dish CAN
-            // only form is booked first (`dryness`): a common-ion
-            // residue is decidable, and a molecular solute is its
-            // own solid. What is left after that is the genuinely
-            // undecidable part, and only that is named stranded.
-            let stranded: Vec<&str> = if dry {
-                let residue = crate::dryness::crystallise_to_dryness(v);
-                events.extend(residue.events);
-                events.extend(crate::dryness::residue_heat_capacity_event(v));
-                residue.stranded
-            } else {
-                Vec::new()
-            };
-            if dry && !stranded.is_empty() {
-                events.push(Event::not_modeled(
-                    *vessel,
-                    crate::ops::NotModelledCause::NoSolver,
-                    crate::solve::stranded_solutes(&stranded),
-                ));
-            }
+            crate::dryness::left_dry(v, &mut events);
             // No energy is charged for the vaporisation, and that
             // is decided rather than forgotten: `evaporate` means
             // the dish is on a hotplate, and the ~40.7 kJ/mol comes

@@ -900,6 +900,17 @@ pub struct DiscardedPortion {
     pub phase: Phase,
 }
 
+/// How a vapour gets out of a liquid that does not boil.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum VapourPath {
+    /// Inside the bubbles of a gas.
+    #[default]
+    Bubbles,
+    /// By the open surface, into the room's air.
+    Surface,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "event", rename_all = "snake_case")]
 pub enum Event {
@@ -1790,11 +1801,13 @@ pub enum Event {
         attracted: Vec<SpeciesId>,
         remained: Vec<SpeciesId>,
     },
-    /// A liquid left as vapour inside the bubbles of a gas.
+    /// A liquid left as vapour, below its boiling point.
     VapourCarried {
         vessel: VesselId,
         species: SpeciesId,
         moles: Moles,
+        #[serde(default)]
+        path: VapourPath,
     },
     /// Water left as vapour.
     Evaporated {
@@ -2596,6 +2609,7 @@ impl Event {
                 vessel,
                 species,
                 moles,
+                ..
             } => Some((*vessel, species.clone(), *moles)),
             Event::Evaporated { vessel, moles } => Some((*vessel, SpeciesId::new("water"), *moles)),
             _ => None,

@@ -3335,6 +3335,41 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
             vessel,
             species,
             moles,
+            path: crate::ops::VapourPath::Surface,
+        } => {
+            let vessel = vessel.to_string();
+            let name = species_name(locale, species);
+            match register.level() {
+                1 => locale.fill(
+                    "event.vapour-dried.lv1",
+                    "Some {species} has evaporated from {vessel} into the room",
+                    &[("vessel", &vessel), ("species", name)],
+                ),
+                2 => locale.fill(
+                    "event.vapour-dried.lv2",
+                    "{vessel}: {moles} mol {species} evaporated into the room's air",
+                    &[
+                        ("vessel", &vessel),
+                        ("species", name),
+                        ("moles", &locale.number(format!("{:.3}", moles.0))),
+                    ],
+                ),
+                _ => locale.fill(
+                    "event.vapour-dried.lv3",
+                    "{vessel}: {moles} mol {species} evaporated by the open surface into still room air of 50 % humidity; its heat of vaporisation came from the liquid",
+                    &[
+                        ("vessel", &vessel),
+                        ("species", name),
+                        ("moles", &locale.number(format!("{:.6}", moles.0))),
+                    ],
+                ),
+            }
+        }
+        Event::VapourCarried {
+            vessel,
+            species,
+            moles,
+            path: crate::ops::VapourPath::Bubbles,
         } => {
             let vessel = vessel.to_string();
             let name = species_name(locale, species);

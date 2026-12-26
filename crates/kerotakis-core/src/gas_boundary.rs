@@ -96,7 +96,7 @@ fn pressure_atm(pressure_pa: f64) -> f64 {
 /// in their order: `aᵢ Pᵢ(T)`, as where they boil ([`crate::co_boiling`]), with
 /// the steam table for water. `water` is what dissolved matter leaves of its
 /// activity.
-fn vapours_atm(liquids: &[Volatile], t_k: f64, water: f64) -> Vec<f64> {
+pub(crate) fn vapours_atm(liquids: &[Volatile], t_k: f64, water: f64) -> Vec<f64> {
     crate::co_boiling::activities(liquids, t_k, water)
         .into_iter()
         .zip(liquids)
@@ -267,7 +267,8 @@ pub(crate) fn carry_vapour(
 /// The gas (mol) that bubbled out of the liquid of `vessel` in these events of
 /// one step. Not a flame's, which never was in the liquid; not what boiling
 /// drove off, whose steam is booked; not the `surface` parcels of the film
-/// clock, nor on a wait chlorine, which leaves the same way.
+/// clock, nor on a wait chlorine and the acids of
+/// [`crate::drying`], which leave the same way.
 pub(crate) fn bubbled_through(
     events: &[Event],
     vessel: crate::vessel::VesselId,
@@ -290,8 +291,10 @@ pub(crate) fn bubbled_through(
                 if species.0 == "water" {
                     return 0.0;
                 }
-                let by_the_surface =
-                    wait && matches!(open_owner(&species.0), OpenOwner::ChlorinePool);
+                let acid = |key: &str| crate::acid_vapour::acids().iter().any(|a| a.acid == key);
+                let by_the_surface = wait
+                    && (matches!(open_owner(&species.0), OpenOwner::ChlorinePool)
+                        || acid(&species.0));
                 if !by_the_surface && moles.0.is_finite() {
                     gas += moles.0.max(0.0);
                 }

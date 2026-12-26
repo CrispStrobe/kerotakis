@@ -1032,6 +1032,7 @@ impl Bench {
                             vessel: id,
                             species,
                             moles: Moles(moles),
+                            path: crate::ops::VapourPath::Bubbles,
                         });
                     }
                     // An earlier announcement of the step is brought up to

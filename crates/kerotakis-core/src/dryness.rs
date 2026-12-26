@@ -789,9 +789,49 @@ fn is_plain_lye(vessel: &Vessel) -> bool {
         })
 }
 
+/// What a vessel is left with whose water has just been taken from it, if that
+/// was the last liquid in it: marks dry, solids form, and what cannot be
+/// decided is named.
+///
+/// Only a pass that took the water may ask. "There is no water and something
+/// is still filed as dissolved" looks like a stranded solution and is not
+/// always one: a kneaded dough holds its water in the flour and pours none
+/// into the beaker, so a fermentation product filed aqueous beside it would
+/// be called stranded with nothing wrong. `evaporate` and the clock on which
+/// an open vessel dries ([`crate::drying`]) come here; the boiling branch of
+/// [`crate::solve::StateEquilibrator`] says the same sentence.
+///
+/// The residue a dry dish can only form is booked first: a common-ion residue
+/// is decidable, and a molecular solute is its own solid. Only what is left
+/// after that is named stranded.
+pub(crate) fn left_dry(vessel: &mut Vessel, events: &mut Vec<Event>) {
+    let wet = vessel.moles_of(&SpeciesId::new(SOLVENT)).0 > 0.0
+        || vessel.contents.iter().any(|p| p.phase == Phase::Liquid);
+    if wet {
+        return;
+    }
+    let id = vessel.id;
+    if let Some(mark) = vessel.lemon_paper_mark.as_mut() {
+        if !mark.dry {
+            mark.dry = true;
+            events.push(Event::LemonPaperDried { vessel: id });
+        }
+    }
+    let residue = crystallise_to_dryness(vessel);
+    events.extend(residue.events);
+    events.extend(residue_heat_capacity_event(vessel));
+    if !residue.stranded.is_empty() {
+        events.push(Event::not_modeled(
+            id,
+            crate::ops::NotModelledCause::NoSolver,
+            crate::solve::stranded_solutes(&residue.stranded),
+        ));
+    }
+}
+
 /// Book the residue of a vessel whose solvent has just left.
 ///
-/// Called only by the two passes that removed the water (`evaporate`, and
+/// Called only by the passes that removed the water ([`left_dry`], and
 /// the boiling branch of [`crate::solve::StateEquilibrator`]), for the
 /// reason [`crate::solve::stranded_solutes`] gives: only they know the water
 /// LEFT rather than never having been there.
