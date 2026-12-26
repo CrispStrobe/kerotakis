@@ -290,6 +290,9 @@ try {
   assert(narrow.crest > wide.crest && wide.crest > 0, JSON.stringify(flasks));
   assert(narrow.head > wide.head && wide.head > 0, JSON.stringify(flasks));
   for (const flask of flasks) assert(flask.rise > 0 && flask.rim === flask.rise, JSON.stringify(flask));
+  // Equal headroom and equal production fill both vessels in the same
+  // presentation time, even though their projections differ in area.
+  assert(Math.abs(narrow.rim - wide.rim) < 1 / 60, JSON.stringify(flasks));
   await requirePage(`document.querySelector(".replay-animation")`, "no replay after the final tick");
   await page.evaluate(`(() => {
     window.firstCrest = document.querySelector(".foam-plume");

@@ -1,4 +1,5 @@
 import { WALL_THICKNESS, type GlassProfile } from "./glassProfile";
+import { discContact } from "./wetProfile";
 
 /** Exterior contact lines for a stream of half-width r or a disc of radius r.
  * The outermost edge also sets the space to leave for a puddle on each side. */
@@ -41,9 +42,7 @@ function side(glass: GlassProfile, sign: -1 | 1) {
         const slope = (wall[j + 1]! - wall[j]!) / STEP;
         if (slope === 0) continue;
         const start = (j - i) * STEP;
-        const normal = radius * slope / Math.sqrt(1 + slope * slope);
-        const dy = Math.min(start + STEP, Math.max(start, normal));
-        x = Math.max(x, wall[j]! + (dy - start) * slope + Math.sqrt(radius * radius - dy * dy));
+        x = Math.max(x, discContact(wall[j]!, slope, start, start + STEP, radius));
       }
       row[i] = x;
     }

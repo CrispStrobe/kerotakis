@@ -52,6 +52,65 @@ describe("the same rising front seen in volume, projected area and height", () =
     };
     expect(last(KINDS.flask!)).toBeGreaterThan(2 * last(KINDS.wide_flask!));
   });
+
+  it("uses the same volume clock for different profiles at equal headroom and flow", () => {
+    for (const share of [.04, .44, .84, .96]) {
+      for (const excess of [.0001, .05, .89]) {
+        const narrow = head(KINDS.flask!, excess, share);
+        const wide = head(KINDS.wide_flask!, excess, share);
+        const { seconds } = frontTiming(narrow, 0);
+        expect(seconds).toBeCloseTo(frontTiming(wide, 0).seconds, 10);
+        // Between the playback limits the first-order arrival is set by
+        // the actual litres left to fill, independent of the drawn spill.
+        if (excess === .05) {
+          expect(seconds).toBeCloseTo(narrow.riseSeconds * Math.log1p(.25 * (1 - share) / excess), 10);
+        }
+        const halfway = [narrow, wide].map(plan => {
+          const area = advanceFront(0, plan, -Math.expm1(-.5 * seconds / plan.riseSeconds));
+          return frontShare(area / plan.insideArea, plan.fill!.area);
+        });
+        if (share === .44) expect(Math.abs(halfway[0]! - halfway[1]!)).toBeGreaterThan(.05);
+      }
+    }
+  });
+
+  it("carries a partial tick over the rim even if the spill drawing is rescaled", () => {
+    const plan = head(KINDS.flask!, .05);
+    for (const factor of [.1, 1, 3]) {
+      const target = { ...plan, spillArea: plan.spillArea * factor };
+      const start = .46;
+      const initialArea = frontShare(start, undefined, plan.fill!.area) * plan.insideArea;
+      const time = frontTiming(plan, start).seconds;
+      expect(frontTiming(target, start).seconds).toBe(time);
+      const step = (duration: number) => -Math.expm1(-duration / plan.riseSeconds);
+      expect(advanceFront(initialArea, target, step(time))).toBeCloseTo(plan.insideArea, 7);
+      const expected = plan.insideArea + target.spillArea * step(.1);
+      for (const ticks of [1, 3, 60]) {
+        let area = initialArea;
+        const follow = step((time + .1) / ticks);
+        for (let i = 0; i < ticks; i++) area = advanceFront(area, target, follow);
+        expect(area).toBeCloseTo(expected, 7);
+      }
+    }
+  });
+
+  it("keeps a flood legible while the strength of the jet still depends on flow", () => {
+    const g = KINDS.wide_flask!;
+    const strong = head(g, .89), weaker = head(g, .2);
+    expect(frontTiming(strong, 0).seconds).toBeCloseTo(frontTiming(weaker, 0).seconds, 10);
+    expect(frontTiming(strong, 0).seconds).toBeGreaterThan(.5);
+    expect(strong.exitSpeed).toBeGreaterThan(weaker.exitSpeed!);
+    expect(strong.spillArea).toBeGreaterThan(weaker.spillArea);
+  });
+
+  it("uses the visible head when the reported excess leaves no internal volume", () => {
+    const g = KINDS.flask!;
+    const plan = foamTarget({ volumeLiters: .1, overflowLiters: .1, liquidLiters: .11,
+      ageSeconds: 0, srgb: [255, 255, 255] }, g, profileFor(g), g.by - fillHeight(g, .11, 0))!;
+    expect(advanceFront(0, plan, 1)).toBeCloseTo(plan.insideArea + plan.spillArea, 8);
+    expect(frontTiming(plan, 0).seconds).toBeGreaterThan(0);
+    expect(frontTiming(plan, 0).easing).not.toContain("NaN");
+  });
 });
 
 describe("a limited amount of runoff", () => {
