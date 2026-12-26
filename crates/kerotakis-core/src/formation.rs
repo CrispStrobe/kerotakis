@@ -58,6 +58,10 @@ const SOLID_GIBBS: &[(&str, f64)] = &[
     ("Na2B4O7", -3096.0),
     ("Mg(NO3)2·6H2O", -2080.3),
     ("Mg(NO3)2", -589.4),
+    ("epsomite", -2871.5),
+    ("MgSO4·6H2O", -2631.8),
+    ("MgSO4·H2O", -1428.7),
+    ("MgSO4", -1170.6),
     ("Ca(NO3)2·4H2O", -1713.15),
     ("Ca(NO3)2", -743.07),
     ("SrCl2·6H2O", -2240.92),
@@ -73,6 +77,7 @@ const SOLID_GIBBS: &[(&str, f64)] = &[
     ("CuCl2", -175.7),
     ("FeSO4·7H2O", -2509.87),
     ("FeSO4", -820.8),
+    ("NiSO4·7H2O", -2461.83),
     ("NiSO4·6H2O", -2224.61),
     ("NiSO4", -759.7),
     ("NiCl2·6H2O", -1713.19),
@@ -92,7 +97,7 @@ const SOLID_GIBBS: &[(&str, f64)] = &[
 
 /// Entropy that a mole of crystal water takes up as it leaves as vapour of one
 /// atmosphere, J/(mol K): the mean over the hydrates of [`SOLID_GIBBS`], which
-/// lie between 141 and 159. For a hydrate whose Gibbs energy is not there.
+/// lie between 137 and 161. For a hydrate whose Gibbs energy is not there.
 pub const CRYSTAL_WATER_TO_STEAM_J_PER_K: f64 = 147.3;
 
 /// Gibbs energy of formation of a solid, kJ/mol.

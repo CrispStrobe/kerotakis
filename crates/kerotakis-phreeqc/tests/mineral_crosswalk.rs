@@ -131,6 +131,9 @@ use kerotakis_phreeqc::derived::{self, mineral_crosswalk, solubility_gap, Solubi
 /// silica gel. Totals as the test printed.
 /// 2026-12-24: silver iodate, a new solid with a phase of its own.
 /// 2026-12-25: phenol, 2-naphthol, vanillin, paracetamol and liquid aniline.
+/// 2026-12-26: the hydrates between the wettest crystal and the dry salt that
+/// the databases define: two of zinc sulfate (one under two names), two of
+/// magnesium sulfate, one each of cobalt and nickel sulfate.
 #[test]
 fn the_gap_is_counted_from_both_datasets() {
     // 2026-12-19: five teaching solids (tartaric_acid, ammonium carbonate,
@@ -141,13 +144,13 @@ fn the_gap_is_counted_from_both_datasets() {
     assert_eq!(
         solubility_gap(),
         SolubilityGap {
-            registry_solids: 241,
-            database_phases: 160,
+            registry_solids: 247,
+            database_phases: 166,
             with_reviewed_solubility: 14,
-            without_reviewed_solubility: 146,
+            without_reviewed_solubility: 152,
             not_a_database_phase: 81,
-            phases_without_a_registry_solid: 506,
-            several_phase_names: 28,
+            phases_without_a_registry_solid: 499,
+            several_phase_names: 29,
             not_posable: 16,
         },
         "the crosswalk has drifted from the shipped databases or registry"
@@ -237,6 +240,7 @@ fn which_database_phases_have_a_reviewed_solubility() {
             "CoO",
             "CoS",
             "CoSO4",
+            "CoSO4·6H2O",
             "Cr(OH)3",
             "Cr2O3",
             "Cu",
@@ -271,6 +275,8 @@ fn which_database_phases_have_a_reviewed_solubility() {
             "MgCO3",
             "MgF2",
             "MgO",
+            "MgSO4·6H2O",
+            "MgSO4·H2O",
             "Mn(OH)2",
             "Mn3(PO4)2",
             "MnC2O4·2H2O",
@@ -292,6 +298,7 @@ fn which_database_phases_have_a_reviewed_solubility() {
             "NiO",
             "NiS",
             "NiSO4·6H2O",
+            "NiSO4·7H2O",
             "Pb",
             "Pb(OH)2",
             "Pb3(PO4)2",
@@ -327,7 +334,9 @@ fn which_database_phases_have_a_reviewed_solubility() {
             "ZnO",
             "ZnS",
             "ZnSO4",
+            "ZnSO4·6H2O",
             "ZnSO4·7H2O",
+            "ZnSO4·H2O",
             "aniline",
             "antlerite",
             "aspirin",

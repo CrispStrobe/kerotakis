@@ -40,8 +40,10 @@ counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-
   to six at 39 °C and to one at 70 °C, manganese sulfate from five to one at 27 °C. The
   chlorides of strontium (61.3 °C), manganese (58.1 °C), cobalt (56 °C) and iron (65 °C)
   end at two waters, cobalt sulfate at six (40.7 °C). Cooled, they go back the same way.
-- Magnesium sulfate and nickel sulfate still go without their steps. Dry crystals without
-  liquid water still lose all their water at once.
+- **Epsom salt** goes to six waters at 48.2 °C and to one at 68 °C, nickel sulfate from
+  seven to six at 31.5 °C. Near 100 °C a kilogram of water now holds the 5.9 mol of
+  magnesium sulfate that were measured. It held over 7 mol before.
+- Dry crystals without liquid water still lose all their water at once.
 
 ## More hydrates dry (2026-12-26)
 

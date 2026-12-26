@@ -653,4 +653,20 @@ The densities are quoted, not measured values of a named paper. The heat of a tr
 
 With the six new crystals whose Gibbs energies are known, the entropy that crystal water gains is still 147 J/(mol K) in the mean. Crystals of more than two waters stay within 20 K of the temperature it gives; those of one or two scatter up to 46 K (zinc sulfate, one water).
 
-**Limits.** Magnesium sulfate, nickel sulfate and nickel chloride go without their steps. Between two forms the vessel rests over half a kelvin, not at one temperature. A dry crystal without liquid water still loses all of it at once.
+**Limits.** Nickel chloride goes without its step. Between two forms the vessel rests over half a kelvin, not at one temperature. A dry crystal without liquid water still loses all of it at once.
+
+## Epsom salt and nickel sulfate (2026-12-26)
+
+The same sources: International Critical Tables IV, p. 228 (magnesium sulfate) and p. 226 (nickel sulfate), read on the page images, and the NBS tables of 1982. Densities as printed by Webmineral.
+
+| Crystal | From, °C | Heat, kJ/mol | Gibbs energy, kJ/mol | Heat capacity, J/(mol K) | NBS page | Density, g/mL |
+|---|---|---|---|---|---|---|
+| MgSO4·6H2O | 48.2 | -3087.0 | -2631.8 | 348.11 | 2-263 | 1.76, [hexahydrite](https://webmineral.com/data/Hexahydrite.shtml) |
+| MgSO4·H2O | 68 | -1602.1 | -1428.7 | none | 2-263 | 2.57, [kieserite](https://webmineral.com/data/Kieserite.shtml) |
+| NiSO4·7H2O | below 31.5 | -2976.33 | -2461.83 | 364.59 | 2-167 | 2, printed without decimals, [morenosite](https://webmineral.com/data/Morenosite.shtml) |
+
+Gibbs energies of Epsom salt (-2871.5, p. 2-263) and dry magnesium sulfate (-1170.6, p. 2-262) came in with them.
+
+The curve of magnesium sulfate replaces that of the Smithsonian Tables, which stood by for melts only, and the ion model for how much dissolves. Hot, the two disagree with one another: at 100 °C the Smithsonian Tables have 6.1 mol/kg and the critical tables 5.9.
+
+**Limits.** The two crystals of nickel sulfate with six waters, blue to 53.6 °C and green above, are one here. The solubility of kieserite is given without an accuracy in the source.

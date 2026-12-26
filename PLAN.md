@@ -3539,12 +3539,14 @@ listed for one experiment.
         table names the drier crystals that take over as it gets warmer (`then`). Ten of them
         are on the shelf, for the chlorides of strontium, manganese, cobalt and iron and the
         sulfates of iron, cobalt, zinc and manganese.
-      - [ ] **Steps still missing.** Magnesium sulfate (12, 7, 6 and 1 waters; at 1.8, 48.2 and
-        68 C) belongs to the equilibrium databases. They know the crystals with six waters
-        (hexahydrite) and one (kieserite), but the shelf does not. Nickel sulfate with seven waters (up to 31.5 C)
-        is not on the shelf, nor is what nickel chloride becomes above 72 C, which the
-        tables leave open. **Taken next.** Done: each goes through its measured steps,
-        and a database phase and a row of the table never both claim one crystal.
+      - [x] **Magnesium and nickel sulfate go through their steps** (2026-12-26). Epsom salt goes
+        to six waters at 48.2 C and to one at 68 C, nickel sulfate from seven to six at 31.5 C.
+        The measured curve now holds for magnesium sulfate, not the ion model, which is fitted
+        to 3 mol/kg.
+      - [ ] Nickel chloride above 72 C, nickel nitrate above 54 C and the two forms of nickel
+        sulfate with six waters (blue, and green above 53.6 C). The International Critical
+        Tables leave open which crystal the chloride becomes; the NBS tables have two and four
+        waters. Done: a second source names it, and each is on the shelf.
       - [ ] Without liquid water a hydrate still dries in one step, all the way to the dry salt.
         Done: it stops at the crystal whose own vapour pressure is next.
       - Rochelle salt, for want of a heat of melting. Chrome alum, aluminium and copper

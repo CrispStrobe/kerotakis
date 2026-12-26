@@ -17,6 +17,11 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-26
 
+**Epsom salt and nickel sulfate lose their crystal water in steps** (`solubility-v1.toml`). Three
+crystals came onto the shelf. For magnesium sulfate the crystals alone changed nothing: the ion
+model kept dissolving it, far past the 3 mol/kg it was fitted to, so none of them ever had a
+reason to come out. The measured curve holds for it now, as for the other salts of that table.
+
 **Salts lose their crystal water in steps** (`solubility.rs`). A row of the solubility table named
 one crystal, so iron(II) sulfate boiled as the heptahydrate and cobalt sulfate became the dry salt
 at 41 C. A row now names the chain, and the solution lets out whichever crystal lies in it at that

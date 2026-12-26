@@ -22,7 +22,7 @@
   "wikipedia-pyrosulfates": "Wikipedia, 'Potassium pyrosulfate' and 'Sodium pyrosulfate', infobox density, melting and decomposition points, read 2026-12-25; secondary quotation.",
   "coldchem": "Heat of solution from the slope of the solubility product, J. D. Toner and D. C. Catling, A low-temperature aqueous thermodynamic model for the Na-K-Ca-Mg-Cl-SO4 system (data/thermo/coldchem.dat, distributed with PHREEQC), read at 25 C, taken from the ions and the water of nbs-1982: docs/constants-checked-20261223.md. Melting points: where the same model changes the crystal of the saturated solution.",
   "frezchem": "Molar volumes of the low-temperature minerals in frezchem.dat, distributed with PHREEQC (USGS User Rights Notice).",
-  "webmineral": "Webmineral, https://webmineral.com, density of the mineral of that formula: bianchite, gunningite, rokuhnite, rozenite, szomolnokite, moorhouseite, jokokuite, read 2026-12-26. Of rokuhnite the site prints one water; the mineral has two.",
+  "webmineral": "Webmineral, https://webmineral.com, density of the mineral of that formula: bianchite, gunningite, rokuhnite, rozenite, szomolnokite, moorhouseite, jokokuite, morenosite, hexahydrite, kieserite, read 2026-12-26. Of rokuhnite the site prints one water; the mineral has two.",
   "vogel-flame": "Characteristic flame colour of the cation: G. Svehla, Vogel's Qualitative Inorganic Analysis, 7th ed. (1996), flame tests."
  },
  "species": [
@@ -4553,7 +4553,9 @@
      "source": "nbs-1982"
     }
    },
-   "database_phases": []
+   "database_phases": [
+    "Bianchite"
+   ]
   },
   {
    "key": "ZnSO4·H2O",
@@ -4593,7 +4595,10 @@
      "source": "nbs-1982"
     }
    },
-   "database_phases": []
+   "database_phases": [
+    "ZnSO4:1H2O",
+    "ZnSO4:H2O"
+   ]
   },
   {
    "key": "Zn(NO3)2·6H2O",
@@ -5710,6 +5715,47 @@
    ]
   },
   {
+   "key": "NiSO4·7H2O",
+   "name": "nickel(II) sulfate heptahydrate",
+   "name_de": "Nickel(II)-sulfat-Heptahydrat",
+   "name_fr": "sulfate de nickel(II) heptahydraté",
+   "formula": "NiSO4·7H2O",
+   "phase": "solid",
+   "molar_mass": 280.854,
+   "density": 2.0,
+   "heat_capacity": 364.59,
+   "formation_enthalpy_kj": -2976.33,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "green",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "webmineral"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    }
+   },
+   "database_phases": [
+    "Morenosite"
+   ]
+  },
+  {
    "key": "NiCl2",
    "name": "nickel(II) chloride",
    "name_de": "Nickel(II)-chlorid",
@@ -6028,7 +6074,9 @@
      "source": "nbs-1982"
     }
    },
-   "database_phases": []
+   "database_phases": [
+    "CoSO4:6H2O"
+   ]
   },
   {
    "key": "CoCl2·6H2O",
@@ -11559,6 +11607,89 @@
     }
    },
    "database_phases": []
+  },
+  {
+   "key": "MgSO4·6H2O",
+   "name": "magnesium sulfate hexahydrate",
+   "name_de": "Magnesiumsulfat-Hexahydrat",
+   "name_fr": "sulfate de magnésium hexahydraté",
+   "formula": "MgSO4·6H2O",
+   "phase": "solid",
+   "molar_mass": 228.451,
+   "density": 1.76,
+   "heat_capacity": 348.11,
+   "formation_enthalpy_kj": -3087.0,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "webmineral"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    }
+   },
+   "database_phases": [
+    "Hexahydrite"
+   ]
+  },
+  {
+   "key": "MgSO4·H2O",
+   "name": "magnesium sulfate monohydrate",
+   "name_de": "Magnesiumsulfat-Monohydrat",
+   "name_fr": "sulfate de magnésium monohydraté",
+   "formula": "MgSO4·H2O",
+   "phase": "solid",
+   "molar_mass": 138.376,
+   "density": 2.57,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -1602.1,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "webmineral"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    }
+   },
+   "database_phases": [
+    "Kieserite"
+   ]
   }
  ]
 }

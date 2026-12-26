@@ -75,7 +75,7 @@ fn a_wet_crystal_turns_into_the_drier_one_and_back() {
     }
 }
 
-/// Green and white vitriol lose their water in two steps each. Warmed and
+/// Green vitriol, white vitriol and Epsom salt lose their water in two steps each. Warmed and
 /// cooled in small doses the glass stands at both temperatures on the way up
 /// and on the way down, and ends with the crystals it began with.
 #[test]
@@ -83,6 +83,7 @@ fn a_salt_rests_at_each_of_its_transitions() {
     for (hydrate, last, transitions, steps) in [
         ("FeSO4·7H2O", "FeSO4·H2O", [56.6, 64.0], 12),
         ("ZnSO4·7H2O", "ZnSO4·H2O", [39.0, 70.0], 10),
+        ("epsomite", "MgSO4·H2O", [48.2, 68.0], 12),
     ] {
         let start = format!("new beaker\nadd v1 water 5mL\nadd v1 {hydrate} 60g\n");
         let warm = "heat v1 1.5kJ\n".repeat(steps);

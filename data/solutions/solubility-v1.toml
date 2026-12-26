@@ -249,12 +249,23 @@ source = "smithsonian-1920-165"
 also_from = "ict-1928-4"
 
 [[salt]]
-# Below 31 C the heptahydrate, which is not on the shelf.
+# The ion model, fitted to 3 mol/kg, lets 10 mol/kg dissolve near the boil.
+# Below 1.8 C the crystal is meridianiite (`cold_brine`).
+dissolves = "MgSO4"
+crystal = "epsomite"
+then = [[48.2, "MgSO4·6H2O"], [68, "MgSO4·H2O"]]
+ions = [["Mg+2", 1], ["SO4-2", 1]]
+moles_per_kg = [[1.8, 2.22], [10, 2.53], [20, 2.88], [30, 3.30], [40, 3.70], [48.2, 4.10], [50, 4.15], [60, 4.55], [68, 4.88], [80, 5.3], [100, 5.9], [120, 6.6]]
+source = "ict-1928-4"
+
+[[salt]]
+# The two crystals with six waters, blue to 53.6 C and green above, are one here.
 dissolves = "NiSO4"
-crystal = "NiSO4·6H2O"
+crystal = "NiSO4·7H2O"
+then = [[31.5, "NiSO4·6H2O"]]
 ions = [["Ni+2", 1], ["SO4-2", 1]]
-grams_per_kg = [[0, 272], [30, 425], [50, 502], [60, 548], [70, 594], [80, 632], [90, 688], [100, 776]]
-source = "smithsonian-1920-165"
+moles_per_kg = [[-5, 1.66], [10, 2.06], [20, 2.37], [30, 2.76], [31.5, 2.82], [35, 2.84], [40, 2.93], [50, 3.24], [53.6, 3.39], [55, 3.41], [60, 3.65], [100, 4.79]]
+source = "ict-1928-4"
 
 [[salt]]
 dissolves = "SrCl2"
@@ -496,14 +507,6 @@ dissolves = "(NH4)2SO4"
 crystal = "(NH4)2SO4"
 ions = [["NH4+", 2], ["SO4-2", 1]]
 grams_per_kg = [[0, 706], [10, 730], [20, 754], [30, 780], [40, 810], [50, 844], [60, 880], [70, 916], [80, 953], [90, 992], [100, 1033]]
-source = "smithsonian-1920-165"
-
-[[beside]]
-# From 50 C on the crystals are the hexahydrate, which is not on the shelf.
-dissolves = "MgSO4"
-crystal = "epsomite"
-ions = [["Mg+2", 1], ["SO4-2", 1]]
-grams_per_kg = [[0, 260], [10, 309], [20, 356], [30, 409], [40, 456], [50, 504], [60, 550], [70, 596], [80, 642], [90, 689], [100, 738]]
 source = "smithsonian-1920-165"
 
 [[beside]]
