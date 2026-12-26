@@ -21,6 +21,7 @@ import { studyRange, type StudyVariable, type StudyRow } from "./labWork";
 import { buildTitrateLine, type TitrationSetup } from "./titration";
 import { isChartSpec, type ChartSpec } from "./chart";
 import { precipitations, type Precipitation } from "./reactionMicroscope";
+import { clearedFoam, foamPulse } from "./foamPulse";
 import { equationsFromEvents } from "./benchEquation";
 import {
   completeIonic,
@@ -39,8 +40,6 @@ import {
   FALLBACK_MOLAR_VOLUME_L,
   INSTRUMENT_READING_MS,
   effectFromEvent,
-  clearedFoam,
-  foamPulse,
   vesselOf,
   type Effect,
   effectWindowMs,
@@ -1364,6 +1363,9 @@ export class Session {
       let routing = this.carriedRouting;
       // Multi-line scripts return just one final scene. Advance each vessel's
       // baseline from intermediate reports, never from another glass.
+      const previous = clock && singleStep && this.latestAnimation?.position === this.position
+        ? this.latestAnimation.effects : [];
+      const continuing = new Set<number>();
       const overflow = new Map<number, number>();
       const emptied = new Set<number>();
       for (const step of result.steps) {
@@ -1386,8 +1388,18 @@ export class Session {
             // renderer. A later, smaller head must still start from zero.
             if (emptied.has(id)) pulse.restart = ++this.replaySequence;
             overflow.set(id, after);
+            // Dispensing advances one final second to detect that production
+            // has stopped. That drainage measurement can arrive before the
+            // first bubbles reach the rim. Keep the original impulse and its
+            // clock, while the scene supplies the smaller standing volume.
+            if (after > 0 && pulse.addedLiters === 0 && !emptied.has(id)
+              && previous.some((item) => item.vessel === id && (item.effect.foamPulse?.addedLiters ?? 0) > 0
+                && this.vesselEffects[id]?.includes(item.effect))) {
+              continuing.add(id);
+            }
           }
-          const visual = this.recordEffect(event, events, singleStep ? result.scene : null, pulse);
+          const visual = pulse && continuing.has(vesselOf(event)) ? undefined
+            : this.recordEffect(event, events, singleStep ? result.scene : null, pulse);
           if (singleStep && visual && (
             ["foam", "vent", "contain", "precipitate", "dissolve", "settle"].includes(visual.effect.kind)
             || visual.effect.stir !== undefined
@@ -1550,11 +1562,18 @@ export class Session {
       if (canonical !== trimmed) this.feed[echo] = { kind: "command", text: canonical };
       this.commandLog.push(canonical);
       this.position = this.commandLog.length;
+      // Replay follows the same operation as the open result card. Do not
+      // carry unrelated vessel effects or revive a pulse after manual waits.
+      for (const item of previous) {
+        if (continuing.has(item.vessel) && (item.effect.kind === "foam" || item.effect.kind === "vent")) {
+          animation.push(item);
+        }
+      }
       const visibleAnimation = animation.filter(({ vessel, effect }) => {
         const sceneVessel = this.scene?.vessels.find((item) => item.id === vessel);
         return sceneVessel && (effect.kind !== "foam" || (sceneVessel.foam?.volume_liters ?? 0) > 0);
       });
-      this.latestAnimation = latest && visibleAnimation.length
+      this.latestAnimation = (latest || continuing.size > 0) && visibleAnimation.length
         ? { position: this.position, effects: visibleAnimation }
         : null;
       const findings = precipitations(result.steps);

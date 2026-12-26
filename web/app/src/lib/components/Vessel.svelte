@@ -64,6 +64,7 @@
   import { partitionReadouts } from "../partitionReadouts";
   import ToolIcon from "./ToolIcon.svelte";
   import Effervescence from "./Effervescence.svelte";
+  import { boilingLayout } from "./boiling";
   import {
     buildRim,
     buildSheenPaths,
@@ -1999,11 +2000,11 @@
       <!-- GUI-099 rolling boil. The gate is the engine's own plateau
            (`state_changed.at`), not 368 K; the bubble count, size and tempo
            follow the moles of vapour that same step actually made. -->
-      {@const boilCount = Math.max(4, Math.round(4 + vapourMag * 14))}
-      {@const boilRadius = 1.3 + vapourMag * 2.1}
+      {@const boil = boilingLayout(profileFor(geom), liquidH, vapourMag)}
       {@const boilPeriod = Math.max(0.5, 1.5 - vapourMag * 0.95)}
       <g
         class="rolling-boil"
+        clip-path={`url(#vclip-${vessel.id})`}
         data-boiling-k={boilingK.toFixed(2)}
         data-vapour-moles={vapourMoles.toExponential(3)}
         data-vapour-intensity={vapourMag.toFixed(3)}
@@ -2012,18 +2013,18 @@
           moles: formatReading(vapourMoles, 3),
         })}
       >
-        {#each Array.from({ length: boilCount }, (_, i) => i) as i (i)}
+        {#each boil.bubbles as bubble, i (i)}
           <circle
             class="boil-bubble"
-            cx={INNER_X + 4 + ((i * 37) % Math.max(1, INNER_W - 8))}
-            cy={BOTTOM_Y - 3}
-            r={boilRadius * (0.6 + ((i * 5) % 7) * 0.09)}
-            style={`--rise:${Math.max(6, liquidH - 4)}px;animation-duration:${boilPeriod}s;animation-delay:${((i * 0.19) % boilPeriod).toFixed(2)}s`}
+            cx={bubble.x}
+            cy={bubble.y}
+            r={bubble.r}
+            style={`--rise:${bubble.rise}px;--drift:${bubble.drift}px;--phase:${bubble.phase};animation-duration:${boilPeriod}s;animation-delay:${-boilPeriod * bubble.phase}s`}
           />
         {/each}
         <path
           class="boil-surface"
-          d={`M ${INNER_X + 2} ${BOTTOM_Y - liquidH} q ${INNER_W / 4} ${-2 - vapourMag * 3} ${INNER_W / 2} 0 q ${INNER_W / 4} ${2 + vapourMag * 3} ${INNER_W / 2 - 4} 0`}
+          d={boil.wave}
           style={`--churn:${Math.max(0.35, 0.9 - vapourMag * 0.5)}s`}
         />
       </g>
@@ -4647,24 +4648,34 @@
     mix-blend-mode: screen;
     filter: blur(1.8px);
   }
-  .rolling-boil .boil-bubble {
+  .boil-bubble {
     fill: color-mix(in srgb, var(--surface) 70%, transparent);
     stroke: color-mix(in srgb, var(--dim) 70%, transparent);
     stroke-width: 0.4;
-    animation-name: rise;
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: translate(calc(var(--drift) * var(--phase)), calc(-1 * var(--rise) * var(--phase)));
+    animation-name: boil-rise;
     animation-timing-function: linear;
     animation-iteration-count: infinite;
   }
-  .rolling-boil .boil-surface {
+  @keyframes boil-rise {
+    from { transform: translate(0, 0) scale(.5); opacity: .25; }
+    20%, 76% { opacity: .9; }
+    to { transform: translate(var(--drift), calc(-1 * var(--rise))) scale(1); opacity: 0; }
+  }
+  .boil-surface {
     fill: none;
     stroke: color-mix(in srgb, var(--surface) 62%, transparent);
     stroke-width: 1.1;
     stroke-linecap: round;
+    transform-box: fill-box;
+    transform-origin: center;
     animation: churn var(--churn, 0.7s) ease-in-out infinite alternate;
   }
   @keyframes churn {
-    from { transform: translateY(-0.6px) scaleX(1); }
-    to { transform: translateY(0.8px) scaleX(0.97); }
+    from { transform: translateY(-0.4px) scaleX(1); }
+    to { transform: translateY(0.4px) scaleX(0.97); }
   }
   .falling {
     stroke: color-mix(in srgb, var(--ink) 45%, transparent);

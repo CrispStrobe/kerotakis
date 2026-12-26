@@ -164,8 +164,12 @@ export class FoamSim {
       // Re-rendering the same plan must never refill a spent pulse.
       this.feedArea = Math.min(target.pulseArea ?? spillArea, this.feedArea + change);
       this.initialFeedArea = this.feedArea;
-    } else if (change < 0 || target.pulseArea === 0) {
+    } else if (target.pulseArea === 0 || (change < 0 && target.pulseArea === undefined)) {
       this.feedArea = 0;
+    } else if (change < 0) {
+      // The clock measured drainage during a live burst. Subtract the
+      // loss without cancelling or replenishing the unspent impulse.
+      this.feedArea = Math.max(0, this.feedArea + change);
     }
     if (spillArea === 0 && change < 0) {
       // The outlet closed or the foam subsided. Do not pour old spill

@@ -96,8 +96,7 @@ const checkFrame = (result, when) => {
   assert.equal(result.below[3], 0, `${when}: animation painted below the vessel`);
 };
 
-try {
-  page = await browser();
+async function freshBench() {
   await page.goto(`${origin}/privacy.html`);
   await page.evaluate(`(() => {
     localStorage.clear();
@@ -107,6 +106,11 @@ try {
   })()`);
   await page.goto(`${origin}/app/`);
   await requirePage(`document.querySelector("form.bar input") && ${canvas()}`, "bench did not boot", 60000);
+}
+
+try {
+  page = await browser();
+  await freshBench();
   await page.evaluate(`window.fluidCanvasBefore = ${canvas()}`);
   await command("add v1 food_colour_blue 100mL");
   await requirePage(`document.querySelector('[data-vessel-id="0"] .scene-liquid-layer')`, "the material did not produce a liquid layer");
@@ -240,6 +244,55 @@ try {
   await new Promise((resolve) => setTimeout(resolve, 800));
   assert.equal(await page.evaluate(`window.moved`), false, "reduced motion still moved the liquid or the glass");
   console.log("Fluid rendering: reduced motion shows the result and moves nothing");
+
+  // Drive the real starter, including the last automatic clock tick. That
+  // tick observes drainage well before the first crest has reached the rim.
+  // Both renderers must still have the original impulse when it arrives.
+  await page.cdp.send("Emulation.setEmulatedMedia", { features: [] }, page.sessionId);
+  await freshBench();
+  await requirePage(`document.querySelector('[data-starter="toothpaste"]:enabled')`, "starter unavailable");
+  await page.evaluate(`(() => {
+    const select = document.querySelector(".starters select");
+    select.value = "pair";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    const watch = new MutationObserver(() => {
+      const heads = [...document.querySelectorAll("[data-foam-overflow-l]")];
+      if (heads.length !== 2) return;
+      const spill = heads.map(head => Number(head.dataset.foamOverflowL));
+      window.firstSpill ??= spill;
+      if (spill.every((v, i) => v > 0 && v < window.firstSpill[i])) {
+        window.drained = true;
+        watch.disconnect();
+      }
+    });
+    watch.observe(document.body, { childList: true, subtree: true, attributeFilter: ["data-foam-overflow-l"] });
+    document.querySelector('[data-starter="toothpaste"]').click();
+  })()`);
+  await requirePage("window.drained", "both flasks must overflow and start to drain", 30000);
+  const readFlasks = async () => JSON.parse(await page.evaluate(`JSON.stringify(
+    [...document.querySelectorAll(".glassbtn")].map(btn => ({
+      bore: Number(btn.querySelector("[data-mouth-mm]")?.dataset.mouthMm),
+      spill: Number(btn.querySelector("[data-foam-overflow-l]")?.dataset.foamOverflowL),
+      speed: Number(btn.querySelector("[data-foam-exit-speed]")?.dataset.foamExitSpeed),
+      crest: Number(btn.querySelector("[data-foam-crest]")?.dataset.foamCrest),
+    })).sort((a, b) => a.bore - b.bore)
+  )`));
+  const flasks = await readFlasks();
+  assert.equal(flasks.length, 2);
+  const [narrow, wide] = flasks;
+  assert(narrow.bore > 0 && narrow.bore < wide.bore);
+  assert(wide.spill > 0 && Math.abs(narrow.spill - wide.spill) < 1e-6, JSON.stringify(flasks));
+  assert(narrow.speed > wide.speed && wide.speed > 0, JSON.stringify(flasks));
+  assert(narrow.crest > wide.crest && wide.crest > 0, JSON.stringify(flasks));
+  await requirePage(`document.querySelector(".replay-animation")`, "no replay after the final tick");
+  await page.evaluate(`(() => {
+    window.firstCrest = document.querySelector(".foam-plume");
+    document.querySelector(".replay-animation").click();
+  })()`);
+  await requirePage(`window.firstCrest && !window.firstCrest.isConnected && document.querySelector(".foam-plume")`,
+    "replay did not restart the crest");
+  assert.deepEqual(await readFlasks(), flasks, "replay changed the amount or timing of the burst");
+  console.log("Fluid rendering: equal flask doses, faster narrow crest and repeatable replay");
 } finally {
   await page?.close();
   server.close();

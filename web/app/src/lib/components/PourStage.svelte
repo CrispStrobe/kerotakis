@@ -7,10 +7,9 @@
    */
   import { onMount } from "svelte";
   import { KINDS } from "../glassware";
-  import { profileFor } from "../fx/glassProfile";
   import { liquidOpacity } from "../fx/liquidMix";
   import type { PourRun } from "../fx/liquidMotion";
-  import { CARRY_MS, carried, drift, fallMs, smooth, stream, tilt } from "../fx/pourMotion";
+  import { CARRY_MS, fallMs, pourRoute, stream } from "../fx/pourMotion";
 
   let { run, targetKind, onover }: {
     run: PourRun;
@@ -24,9 +23,6 @@
   let gleam: SVGPathElement | undefined = $state();
   let origin = $state({ x: 0, y: 0, scale: 0 });
 
-  /** Units between the lip and the target's rim. */
-  const CLEAR = 9;
-
   onMount(() => {
     const bench = marker.closest<HTMLElement>(".bench");
     const sourceBtn = bench?.querySelector<HTMLElement>(`[data-vessel-id="${run.source}"] .glassbtn`);
@@ -37,11 +33,12 @@
       const gone = setTimeout(onover);
       return () => clearTimeout(gone);
     }
-    const glass = profileFor(KINDS[targetKind] ?? KINDS.beaker!);
-    const mouth = glass.rimRight - glass.rimLeft;
+    const target = KINDS[targetKind] ?? KINDS.beaker!;
+    const surface = holder.closest(".work-surface");
     let raf = 0;
     let lifted = false;
-    let move = { x: 0, y: 0 };
+    let route: ReturnType<typeof pourRoute> | undefined;
+    let start: [number, number] = [0, 0];
     let pivot = "";
     const intoBtn = into.closest<HTMLElement>(".glassbtn");
 
@@ -59,15 +56,13 @@
       const ks = s.width / 100;
       const kt = t.width / 100;
       if (!(ks > 0 && kt > 0)) return;
-      const lipY = glass.rimY - CLEAR;
-      // Aimed so that the stream, which drifts as it falls, lands near the
-      // middle and clears both sides of a narrow mouth on the way in.
-      const lean = Math.min(drift(run.surfaceY - lipY), mouth * 0.22);
-      run.lipAt = { x: (glass.rimLeft + glass.rimRight) / 2 - run.plan.side * lean, y: lipY };
-      const at = { x: t.left + run.lipAt.x * kt, y: t.top + run.lipAt.y * kt };
       const lip = { x: s.left + run.plan.lip[0] * ks, y: s.top + run.plan.lip[1] * ks };
-      move = { x: at.x - lip.x, y: at.y - lip.y };
-      run.travel = move.x / ks;
+      start = [(lip.x - t.left) / kt, (lip.y - t.top) / kt];
+      const clipY = ((surface?.getBoundingClientRect().top ?? b.top) - t.top) / kt;
+      route = pourRoute(run.plan, target, start, ks / kt, run.surfaceY, clipY);
+      run.lipAt = route.lipAt;
+      run.travel = (run.lipAt.x - start[0]) * kt / ks;
+      const at = { x: t.left + run.lipAt.x * kt, y: t.top + run.lipAt.y * kt };
       pivot = `${lip.x - box.left}px ${lip.y - box.top}px`;
       origin = { x: at.x - b.left + bench.scrollLeft, y: at.y - b.top + bench.scrollTop, scale: kt };
     };
@@ -75,19 +70,16 @@
     const frame = (now: number): void => {
       raf = 0;
       const ms = now - run.start;
+      // It may have stood in line, and the bench may have moved meanwhile.
+      if (ms >= 0 && !lifted) { lifted = true; measure(); }
       const drop = run.surfaceY - run.lipAt.y;
       if (ms >= run.plan.totalMs + fallMs(drop) || !sourceBtn.isConnected) { release(); onover(); return; }
-      if (ms >= 0) {
-        // It may have stood in line, and the bench may have moved meanwhile.
-        if (!lifted) { lifted = true; measure(); }
-        const over = carried(run.plan, ms);
-        // Up before across, and down after it, as a hand would.
-        const up = smooth(Math.min(1, over * 1.35));
-        const hop = -10 * Math.sin(Math.PI * Math.min(1, over)) * (origin.scale || 1);
+      if (ms >= 0 && route) {
+        const { x, y, angle } = route.frame(ms);
         // Every frame, because an earlier pour of this glass clears it on leaving.
         sourceBtn.style.transformOrigin = pivot;
         sourceBtn.style.transform = ms < run.plan.totalMs
-          ? `translate(${(move.x * over).toFixed(2)}px, ${(move.y * up + hop).toFixed(2)}px) rotate(${tilt(run.plan, ms).toFixed(4)}rad)`
+          ? `translate(${((x - start[0]) * origin.scale).toFixed(2)}px, ${((y - start[1]) * origin.scale).toFixed(2)}px) rotate(${angle.toFixed(4)}rad)`
           : "";
         holder.style.zIndex = "7";
       }

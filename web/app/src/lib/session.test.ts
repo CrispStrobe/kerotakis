@@ -1770,6 +1770,42 @@ describe("Session", () => {
     expect(s.canReplayAnimation).toBe(false);
   });
 
+  it("keeps a burst and its replay through the final automatic drainage tick", async () => {
+    const host = new FakeHost();
+    const s = new Session(host);
+    const step = (overflow: number, producing: boolean) => {
+      host.runScript = async () => ({
+        steps: [{ operator: { op: "wait", seconds: 1 }, events: [
+          ...(producing ? [
+            { event: "gas_produced", vessel: 0, moles: .04, rate_moles_per_second: .04 },
+            { event: "gas_evolved", vessel: 0, species: "O2", moles: .04 },
+          ] : []),
+          { event: "foam_changed", vessel: 0, height_cm: 8, half_life_seconds: 90, overflow_liters: overflow },
+        ], rendered: ["v1: foam"] }],
+        scene: { scene: 1, vessels: [{ id: 0, foam: {
+          volume_liters: overflow + .14, overflow_liters: overflow,
+        } }] } as Scene,
+      });
+    };
+    const active = () => s.vesselEffects[0]?.find((e) => e.kind === "foam");
+    step(.888, true);
+    await s.submit("wait 1s");
+    const burst = active();
+    expect(burst?.foamPulse?.addedLiters).toBe(.888);
+    step(.884, false);
+    await s.submit("wait 1s", { clock: true });
+    expect(s.scene?.vessels[0]?.foam?.overflow_liters).toBe(.884);
+    expect(active()).toBe(burst);
+    expect(s.replayLatestAnimation()).toBe(0);
+    expect(active()?.foamReplay).toBeDefined();
+    expect(active()?.foamPulse).toEqual(burst?.foamPulse);
+
+    step(.880, false);
+    await s.submit("wait 1s");
+    expect(active()?.foamPulse?.addedLiters).toBe(0);
+    expect(s.canReplayAnimation).toBe(false);
+  });
+
   it("tracks overflow per vessel across a script and preserves the pulse on replay", async () => {
     const host = new FakeHost();
     const s = new Session(host);

@@ -309,6 +309,19 @@ mod numerical_water_activity_tests {
     }
 
     #[test]
+    fn bubble_target_ignores_roundoff_but_resolves_a_pressure_change() {
+        let mut vessel = Vessel::new(VesselId(0), "open glass");
+        vessel.deposit(SpeciesId::new("water"), Moles(55.51), Phase::Liquid);
+        let target = super::effervescence_log_partial_pressure(&vessel);
+        let pressure = kerotakis_core::gas_boundary::bubble_pressure_atm(&vessel);
+        assert!((10_f64.powf(target) / pressure - 1.0).abs() < 1.2e-12);
+        vessel.pressure.0 += 1e-10;
+        assert_eq!(super::effervescence_log_partial_pressure(&vessel), target);
+        vessel.pressure.0 += 1e-3;
+        assert!(super::effervescence_log_partial_pressure(&vessel) > target);
+    }
+
+    #[test]
     fn cold_and_icy_inputs_preserve_both_source_solvent_budgets_and_temperature() {
         use kerotakis_core::{Kelvin, Moles, Phase, SpeciesId, Vessel, VesselId};
         for (temperature, ice) in [(260.12345678912345, false), (285.12345678912345, true)] {

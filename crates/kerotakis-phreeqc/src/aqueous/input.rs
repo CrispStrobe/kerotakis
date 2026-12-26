@@ -156,7 +156,13 @@ pub(super) const SWEPT_LOG_PARTIAL_PRESSURE: f64 = -12.0;
 /// Saturation index at which a dissolved gas can form bubbles: log10 of
 /// [`kerotakis_core::gas_boundary::bubble_pressure_atm`].
 pub(super) fn effervescence_log_partial_pressure(vessel: &Vessel) -> f64 {
-    kerotakis_core::gas_boundary::bubble_pressure_atm(vessel).log10()
+    // Vapour pressure, activity and log10 can each differ in the last
+    // bits between native and wasm. Pose the derived log pressure to 12
+    // decimal places (about 1.2e-12 relative precision in pressure). The
+    // actual solver input is the cache key. Keep all measured quantities,
+    // including the water budget of a partially frozen solution, intact.
+    let si = kerotakis_core::gas_boundary::bubble_pressure_atm(vessel).log10();
+    (si * 1e12).round() / 1e12
 }
 
 /// What the electrons in a vessel add up to, and the input that lets

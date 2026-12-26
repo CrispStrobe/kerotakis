@@ -172,6 +172,23 @@ describe("flow through the opening", () => {
     expect(sim.goalArea).toBeLessThan(full + 100);
   }, 30_000);
 
+  it("a drainage reading during the first tenth of a second leaves the crest time to rise", () => {
+    const glass = bottle(12);
+    const sim = new FoamSim(glass, 134, 3);
+    const plan = { ...target(glass.areaBetween(glass.rimY, surfaceY), 930),
+      surfaceY, exitSpeed: 120, pulseArea: 930 };
+    sim.setTarget(plan);
+    run(sim, .09);
+    expect(sim.spilledArea()).toBe(0);
+    let peak = 0;
+    for (let frame = 0; frame < 150; frame++) {
+      sim.setTarget({ ...plan, spillArea: 926, pulseArea: 926 });
+      sim.step();
+      peak = Math.max(peak, glass.rimY - sim.headTop());
+    }
+    expect(peak).toBeGreaterThan(20);
+  });
+
   it("a settled pool does not sap the next pulse's momentum", () => {
     const peak = (old: number) => {
       const glass = bottle(12);
