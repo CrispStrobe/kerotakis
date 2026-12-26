@@ -115,6 +115,10 @@ pub trait Equilibrator {
     fn applies(&self, _vessel: &Vessel) -> bool {
         true
     }
+    /// Whether this solver lets water freeze and ice melt.
+    fn settles_ice(&self) -> bool {
+        false
+    }
     /// Cheap probe: only a curated row with typed aqueous overlap requires
     /// the stack to seek a later trusted owner.
     fn has_delegable_aqueous_overlap(&self, _vessel: &Vessel) -> bool {
@@ -661,7 +665,10 @@ impl SolverStack {
     /// temperature the ice beside them has not let the vessel reach.
     fn begin_on(&mut self, vessel: &mut Vessel) -> Result<Vec<Event>, SolveError> {
         self.begin_equilibration();
-        if overheated_ice(vessel) {
+        let ice_can_form = self.solvers.iter().any(|solver| solver.settles_ice());
+        if ice_can_form && crate::cold_brine::owns(vessel) {
+            Ok(crate::cold_brine::settle(vessel))
+        } else if overheated_ice(vessel) {
             settle_states_first(&mut StateEquilibrator, vessel)
         } else {
             Ok(Vec::new())

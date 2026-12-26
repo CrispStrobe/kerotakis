@@ -598,6 +598,10 @@ calcium = "calcium"
 "magnesium phosphate" = "phosphate de magnésium"
 "calcium sulfite hemihydrate" = "sulfite de calcium hémihydraté"
 "silver sulfite" = "sulfite d'argent"
+"sodium chloride dihydrate (hydrohalite)" = "chlorure de sodium dihydraté (hydrohalite)"
+"magnesium chloride octahydrate" = "chlorure de magnésium octahydraté"
+"magnesium chloride dodecahydrate" = "chlorure de magnésium dodécahydraté"
+"magnesium sulfate undecahydrate (meridianiite)" = "sulfate de magnésium undécahydraté (méridianiite)"
 # END generated bulk reagent names
 
 "over-burned calcium sulfate (dead-burned anhydrite)" = "sulfate de calcium surcuit (anhydrite morte)"

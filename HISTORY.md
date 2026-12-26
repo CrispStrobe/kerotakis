@@ -45,6 +45,25 @@ remainder bubble off. A gas that dissolves also warms the water, by the slope of
 
 ## 2026-12-25
 
+**Four more crystals melt in their own water**: potassium alum, iron(III) chloride and
+nitrate, barium hydroxide. The missing number was the heat of a solution as strong as the
+crystal, and it follows from the heat of melting. What it taught: look for the quantity
+that was measured, not for the one the table asks for.
+
+**The same heat, in one dose or in fifteen.** Two red tests about baryta looked like
+limits to move. Cooling it in small doses instead ended 22 degrees off, and a check by
+hand found three faults: hydroxide has two names and the melt knew one; a salt that takes
+up heat as it crystallises came out for nothing (`let_crystals_out`, any salt); and dry
+salt beside a melt made one content of heat fit two temperatures. What it taught: split a
+dose before believing a number, and never move a limit before the heat adds up.
+
+**Mixed brines have a lowest point of their own.** Ice, crystals and liquid are shared out
+by least Gibbs energy with the ColdChem model, and the heat of the vessel picks the
+temperature; no point of a mixture is stored. Table salt forms its dihydrate in the cold.
+What it taught: at −60 °C the model's energy is not convex for very strong brines, and a
+Newton step judged by its slope alone went round in circles. Each step has to lower the
+energy itself.
+
 **Hydrogen sulfide leaves water with time.** Acid on weak sulfide used to send all its gas
 off at once, below the strength at which a bubble can form, and acid on strong sulfide kept
 what saturates the water for ever. Both now follow one rule, the one of ammonia and carbon

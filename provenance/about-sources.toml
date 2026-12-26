@@ -50,9 +50,9 @@ attribution = "United States Geological Survey and the database contributors cit
 licence = "LicenseRef-USGS-User-Rights-Notice"
 terms_url = "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits"
 source_url = "https://github.com/phreeqc-dev/iphreeqc"
-version = "Pinned vendored phreeqc.dat, wateq4f.dat, minteq.v4.dat and pitzer.dat"
-usage_en = "Thermodynamic databases for the PHREEQC routes, including the minteq.v4 Tartarate constants used by the T5 tartaric-acid teaching species."
-usage_de = "Thermodynamische Datenbanken für die PHREEQC-Routen, einschließlich der MINTEQ-v4-Tartrat-Konstanten der T5-Lehrstoffspezies Weinsäure."
+version = "Pinned vendored phreeqc.dat, wateq4f.dat, minteq.v4.dat and pitzer.dat, and ColdChem.dat"
+usage_en = "Thermodynamic databases for the PHREEQC routes, including the minteq.v4 Tartarate constants used by the T5 tartaric-acid teaching species, and the ColdChem model of J. D. Toner and D. C. Catling for brines below 0 °C."
+usage_de = "Thermodynamische Datenbanken für die PHREEQC-Routen, einschließlich der MINTEQ-v4-Tartrat-Konstanten der T5-Lehrstoffspezies Weinsäure, dazu das ColdChem-Modell von J. D. Toner und D. C. Catling für Solen unter 0 °C."
 modifications_en = "The base databases are embedded as pinned vendored bytes; Kerotakis appends separately reviewed slices (USBM IC 9429, Sander HBr, Goldberg-Parker SO2, lactate, malate, hypochlorite, thiosulfate and tetrathionate) and routes selected species to them. Database comments and citations are preserved."
 modifications_de = "Die Basisdatenbanken werden als gepinnte vendor-Dateien eingebettet; Kerotakis hängt getrennt geprüfte Ausschnitte an (USBM IC 9429, Sander HBr, Goldberg-Parker SO2, Lactat, Malat, Hypochlorit, Thiosulfat und Tetrathionat) und leitet ausgewählte Spezies dorthin. Kommentare und Zitate der Datenbanken bleiben erhalten."
 evidence = [
@@ -60,6 +60,7 @@ evidence = [
     "vendor/iphreeqc/database/wateq4f.dat",
     "vendor/iphreeqc/database/minteq.v4.dat",
     "vendor/iphreeqc/database/pitzer.dat",
+    "data/thermo/coldchem.dat",
     "crates/kerotakis-phreeqc/src/derived.rs",
 ]
 

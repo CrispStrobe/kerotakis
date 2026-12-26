@@ -3900,6 +3900,10 @@ impl Equilibrator for PhreeqcEquilibrator {
             }
             return Ok(events);
         }
+        // Ice and the crystals of cold brines are not in the databases.
+        if kerotakis_core::cold_brine::owns(vessel) {
+            return Ok(kerotakis_core::cold_brine::settle(vessel));
+        }
         let start = vessel.clone();
         let refused = match self.settle_with_crystals(vessel) {
             Err(refused) => refused,

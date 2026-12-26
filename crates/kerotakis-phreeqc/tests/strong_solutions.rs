@@ -294,7 +294,12 @@ fn crystals_warm_a_cold_solution_to_their_melting_point() {
     );
     let crystals = moles(&bench, "Ba(OH)2·8H2O", Phase::Solid);
     let dissolved = moles(&bench, "Ba+2", Phase::Aqueous);
-    assert!(crystals > 0.3 && dissolved > 0.03, "{crystals} {dissolved}");
+    // Corrected 2026-12-25 (was more than 0.3 mol, at 83 kJ/mol): cooling the
+    // melt to 78 °C takes 8.4 of the 30 kJ, and at 95 kJ/mol the rest sets 0.227.
+    assert!(
+        (0.21..0.24).contains(&crystals) && dissolved > 0.03,
+        "{crystals} {dissolved}"
+    );
     let base = moles(&bench, "base_equivalents", Phase::Aqueous);
     assert!((base - 2.0 * dissolved).abs() < 1e-3, "{base}");
 }
@@ -314,8 +319,12 @@ fn a_melt_that_has_set_goes_on_cooling() {
         _ => None,
     });
     assert!((given.unwrap() - 60_000.0).abs() < 1.0, "{given:?}");
+    // Corrected 2026-12-25 (was -10 to 20 °C, from a heat of setting that the
+    // solubility gave, 83 kJ/mol). 171 g of melt cool from 103 to 78 °C for
+    // 8.4 kJ, 0.513 mol set for 48.8 at the 95 kJ/mol that were measured, and
+    // the 2.8 left cool the crystals by 14 degrees.
     assert!(
-        (-10.0..20.0).contains(&celsius(&bench)),
+        (60.0..68.0).contains(&celsius(&bench)),
         "{}",
         celsius(&bench)
     );

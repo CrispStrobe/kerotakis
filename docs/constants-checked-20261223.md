@@ -460,7 +460,7 @@ For seven crystals no heat was found for a solution as strong as their melt. The
 
 Zinc nitrate tests the rule, because nothing about its melting was used: it takes up 42.7 kJ/mol where 38.6 was measured in the same table, 11 % too much. Sodium acetate takes up 36.9; the table has no value for it.
 
-Limits. The melting points are the registry's. For seven of the nine salts the solubility at that temperature is a little under the strength of the crystal, so some dry salt is left beside the melt; the lower hydrates that lie there in truth are not on the shelf, except for calcium chloride. Disodium phosphate melts at 42 °C, where its curve reaches the strength of its crystal; 36 °C was measured. The heat capacity of a thiosulfate melt is that of its water alone.
+Limits. The melting points are the registry's. For seven of the nine salts the solubility at that temperature is a little under the strength of the crystal; the lower hydrates that lie beside the melt there in truth are not on the shelf, except for calcium chloride. Dry salt lies there in their place, but only where the melt then holds more heat the warmer it is (sodium acetate, aluminium sulfate). For the others, among them thiosulfate, calcium and magnesium nitrate and barium hydroxide, it would dissolve with more warmth than the heating takes, so their melt holds all of the salt. (Corrected later the same day; before, it was dry salt for all, and the three points of thiosulfate, calcium chloride and magnesium nitrate were derived with it: -270.52, -205.11 and -206.56 kcal/mol, now -270.14, -204.88 and -206.20.) Disodium phosphate melts at 42 °C, where its curve reaches the strength of its crystal; 36 °C was measured. The heat capacity of a thiosulfate melt is that of its water alone.
 
 ## Six more salts with their heats of dilution (2026-12-25)
 
@@ -507,3 +507,37 @@ Ammonium sulfate with 10 waters and lead nitrate with 40 to 200 are Thomsen's (*
 ## Zinc ammines (2026-12-25)
 
 The four constants are differences of formation Gibbs energies in the NBS tables of 1982 (pp. 2-138 and 2-141): log K 2.13, 4.37, 6.61 and 8.56. They replace those of llnl.dat (2.05, 4.26, 6.47 and 8.37). The heat of the fourth was already from the same tables. Ammonia still dissolves too little zinc hydroxide: 0.013 mol/L at 1.9 N, where 0.062 was measured; another preparation gave 0.089 at 1.3 N (Bonsdorff 1904, in Seidell 1919, p. 752).
+
+## Cold brines (2026-12-25)
+
+Mixtures of the chlorides and sulfates of sodium, potassium, calcium and magnesium below the freezing point of water follow the ColdChem model of Toner and Catling, distributed with PHREEQC (`data/thermo/coldchem.dat`, unchanged). No lowest point is stored. Computed and measured, °C:
+
+| Salts | Computed | Measured |
+|---|---|---|
+| NaCl | −21.1 | −21.1 |
+| KCl | −10.7 | −10.7 |
+| MgCl2 | −33.2 | −33.5 |
+| CaCl2 | −50.5 | −50.5 |
+| NaCl + KCl | −23.1 | −22.9 |
+| NaCl + MgCl2 | −35.3 | −35 |
+| NaCl + CaCl2 | −51.4 | −52 |
+| Dry salt to dihydrate | 0.17 | 0.1 |
+
+Single salts keep their measured points in `cryohydrate.rs`. Four hydrates came to the shelf: NaCl·2H2O, MgCl2·8H2O, MgCl2·12H2O and MgSO4·11H2O. Their heats of formation are not measured ones: they are the NBS heats of the ions and water less the heat of dissolving that the model gives at 25 °C.
+
+**Limits.** Double salts such as carnallite are not on the shelf, so single salts crystallise in their place. The pH of a cold mixture is not given.
+
+## Four more crystals that melt in their own water (2026-12-25)
+
+A melt is a solution as strong as its crystal. Its heat is the heat of melting less the heat of dissolving the crystal, so one measured heat of melting is enough.
+
+| Crystal | Melts, °C | Heat of melting, J/g | Source | Other values |
+|---|---|---|---|---|
+| FeCl3·6H2O | 36.9 | 206 | [Hirschey 2021](https://www.osti.gov/servlets/purl/1813229), middle of 186 to 226 | 212 from Lemoine's heats of dilution, carried on by eye before the heat of melting was used |
+| Fe(NO3)3·9H2O | 46.9 | 173 | the same, middle of 155 to 190.5 | |
+| Ba(OH)2·8H2O | 77.9 | 301 | [Kanwischer and Tamme](https://ntrs.nasa.gov/citations/19850011200), who measured 304 | 266, [Xie 2017](https://www.mdpi.com/2076-3417/7/12/1317) |
+| KAl(SO4)2·12H2O | 92.9 | 261 | [Molecules 24 (2019) 363](https://pmc.ncbi.nlm.nih.gov/articles/PMC6359154) | ammonium alum, 264 in the same work |
+
+Lemoine's heats of diluting iron(III) chloride (Berthelot, *Thermochimie* II, p. 287) are 10.4, 3.0 and 2.0 kcal for two of iron, from 3 to 1, 1 to 0.5 and 0.5 to 0.25 mol of iron in a litre. The recognised text of that page has the first step wrong; the numbers are from the page image.
+
+**Limits.** The heat of the alum stands with aluminium and sulfate, because potassium sulfate has no row. Aluminium sulfate with 18 waters takes its heat of melting from there and was not checked. Rochelle salt still does not melt: no heat of melting was found, and its tartrate is booked as an acid and a base.

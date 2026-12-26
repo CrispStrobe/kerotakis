@@ -342,10 +342,11 @@ fn concentrated_cooling_protocols_settle_without_report_activity_quantization_cy
             // boundary at 252 K, which was named). The lowest freezing point
             // of salt water is measured, so nothing is left to refuse.
             assert!(!cap_refusal(&events), "{salt}: {events:?}");
+            // With two waters: below 0.1 C that is what crystallises.
             let crystals: f64 = settled
                 .contents
                 .iter()
-                .filter(|p| p.species.0 == "NaCl" && p.phase == Phase::Solid)
+                .filter(|p| p.species.0 == "NaCl·2H2O" && p.phase == Phase::Solid)
                 .map(|p| p.moles.0)
                 .sum();
             assert!((crystals - 1.0 / 58.44).abs() < 1e-4, "{crystals}");

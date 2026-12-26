@@ -345,6 +345,11 @@ impl Row {
         self.crystal_until_k
     }
 
+    /// The temperature of the last reading, K.
+    pub(crate) fn read_to_k(&self) -> f64 {
+        self.grams_per_kg[self.grams_per_kg.len() - 1].0 + ZERO_CELSIUS_K
+    }
+
     /// What crystallises at `kelvin`: the hydrate up to where it melts, the
     /// drier solid that is on the shelf above that, or nothing.
     fn crystal_at(&self, kelvin: f64) -> Option<&str> {

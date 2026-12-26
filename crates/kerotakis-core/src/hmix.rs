@@ -126,6 +126,11 @@ fn crystals_gave_back(before: &Vessel, vessel: &Vessel) -> Option<f64> {
     released
 }
 
+/// Steps in which a temperature below the chilled one is looked for, and how
+/// far below, K.
+const COLDER_BY_K: f64 = 2.0;
+const COLDEST_BY_K: f64 = 60.0;
+
 /// Let what a chilled solution can no longer hold crystallise, and let the
 /// crystals warm it: the temperature it comes to is the one it holds the rest
 /// at. The vessel is left as it is where nothing comes out, or where the heat
@@ -164,6 +169,17 @@ pub fn let_crystals_out(vessel: &mut Vessel) -> Vec<crate::solubility::Crystals>
     }
     // The warmer it gets, the less comes out: one temperature fits.
     let (mut low, mut high) = (chilled, hottest.max(chilled));
+    if hottest < chilled {
+        // A salt that dissolves with warmth takes heat up as it comes out: the
+        // vessel gets colder than it was chilled to, and more comes out.
+        low = hottest;
+        while out_at(low).is_some_and(|(_, _, warmed)| warmed < low) {
+            low -= COLDER_BY_K;
+            if low < chilled - COLDEST_BY_K {
+                return Vec::new();
+            }
+        }
+    }
     for _ in 0..60 {
         let middle = 0.5 * (low + high);
         match out_at(middle) {

@@ -107,6 +107,10 @@ struct HeatRow {
     cation: String,
     anion: String,
     source: String,
+    /// Where the other points of the row are from.
+    #[allow(dead_code)]
+    #[serde(default)]
+    also_from: Vec<String>,
     #[allow(dead_code)]
     page: String,
     infinite_kcal: f64,
@@ -564,12 +568,27 @@ pub fn heat_was_measured(cation: &str, anion: &str) -> bool {
     find(&tables().heat, cation, anion).is_some()
 }
 
-/// Whether that heat was measured in a solution as strong as `waters` moles of
-/// water to a mole of the salt.
-pub(crate) fn heat_reaches(cation: &str, anion: &str, waters: f64) -> bool {
-    let strength = equivalents_per_formula(cation, anion) / (waters * WATER_MOLAR_MASS_KG_PER_MOL);
-    find(&tables().heat, cation, anion)
-        .is_some_and(|pair| pair.points[pair.points.len() - 1].0 >= strength * (1.0 - 1e-6))
+/// Whether that heat was measured in a solution of these ions as strong as
+/// `waters` moles of water to a mole of the salt. In a double salt the pair
+/// with most of the charge decides: potassium alum is aluminium sulfate with
+/// a little potassium.
+pub(crate) fn heat_reaches(ions: &[(String, f64)], waters: f64) -> bool {
+    let of_sign = |sign: f64| {
+        let charge = move |(ion, count): &(String, f64)| charge_of(ion) * sign * count;
+        let ours: Vec<_> = ions.iter().filter(|ion| charge(ion) > 0.0).collect();
+        let most = ours
+            .iter()
+            .max_by(|a, b| charge(a).total_cmp(&charge(b)))
+            .map(|(ion, _)| ion.as_str());
+        (most, ours.iter().map(|ion| charge(ion)).sum::<f64>())
+    };
+    let ((Some(cation), positive), (Some(anion), negative)) = (of_sign(1.0), of_sign(-1.0)) else {
+        return false;
+    };
+    let strength = positive / (waters * WATER_MOLAR_MASS_KG_PER_MOL);
+    (positive - negative).abs() < 1e-9
+        && find(&tables().heat, cation, anion)
+            .is_some_and(|pair| pair.points[pair.points.len() - 1].0 >= strength * (1.0 - 1e-6))
 }
 
 /// The two ions a dissolved strong electrolyte comes apart into, when the

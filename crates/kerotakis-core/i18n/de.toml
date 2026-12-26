@@ -633,6 +633,10 @@ calcium = "Calcium"
 "magnesium phosphate" = "Magnesiumphosphat"
 "calcium sulfite hemihydrate" = "Calciumsulfit-Hemihydrat"
 "silver sulfite" = "Silbersulfit"
+"sodium chloride dihydrate (hydrohalite)" = "Natriumchlorid-Dihydrat (Hydrohalit)"
+"magnesium chloride octahydrate" = "Magnesiumchlorid-Octahydrat"
+"magnesium chloride dodecahydrate" = "Magnesiumchlorid-Dodecahydrat"
+"magnesium sulfate undecahydrate (meridianiite)" = "Magnesiumsulfat-Undecahydrat (Meridianiit)"
 # END generated bulk reagent names
 
 "over-burned calcium sulfate (dead-burned anhydrite)" = "überbranntes Calciumsulfat (totgebrannter Anhydrit)"

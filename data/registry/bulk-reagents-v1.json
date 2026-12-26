@@ -20,6 +20,8 @@
   "dibromides": "Densities 1.79 and 1.74 g/cm3: supplier listings, https://www.chemicalbook.com/ChemicalProductProperty_EN_CB2277103.htm and https://chemicalbook.com/ChemicalProductProperty_EN_CB3232628.htm . Melting point of (1,2-dibromoethyl)benzene 346.2 K: NIST Chemistry WebBook, SRD 69, https://webbook.nist.gov/cgi/cbook.cgi?ID=C93527&Mask=4 . Read as search excerpts, 2026-12-24.",
   "icsc": "ILO/WHO International Chemical Safety Cards, density and transitions: potassium oxide 0769, phosphorus pentoxide 0545, sulfur trioxide 1202 (beta form), chromium(VI) oxide 1194, https://chemicalsafety.ilo.org/dyn/icsc/showcard.display?p_card_id=1194&p_version=2&p_lang=en , read 2026-12-25.",
   "wikipedia-pyrosulfates": "Wikipedia, 'Potassium pyrosulfate' and 'Sodium pyrosulfate', infobox density, melting and decomposition points, read 2026-12-25; secondary quotation.",
+  "coldchem": "Heat of solution from the slope of the solubility product, J. D. Toner and D. C. Catling, A low-temperature aqueous thermodynamic model for the Na-K-Ca-Mg-Cl-SO4 system (data/thermo/coldchem.dat, distributed with PHREEQC), read at 25 C, taken from the ions and the water of nbs-1982: docs/constants-checked-20261223.md. Melting points: where the same model changes the crystal of the saturated solution.",
+  "frezchem": "Molar volumes of the low-temperature minerals in frezchem.dat, distributed with PHREEQC (USGS User Rights Notice).",
   "vogel-flame": "Characteristic flame colour of the cation: G. Svehla, Vogel's Qualitative Inorganic Analysis, 7th ed. (1996), flame tests."
  },
  "species": [
@@ -10880,6 +10882,186 @@
    "database_phases": [
     "Silver_sulfite"
    ]
+  },
+  {
+   "key": "NaCl·2H2O",
+   "name": "sodium chloride dihydrate (hydrohalite)",
+   "name_de": "Natriumchlorid-Dihydrat (Hydrohalit)",
+   "name_fr": "chlorure de sodium dihydraté (hydrohalite)",
+   "formula": "NaCl·2H2O",
+   "phase": "solid",
+   "molar_mass": 94.47,
+   "density": 1.63,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -997.67,
+   "melting_k": 273.3,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "bright yellow",
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "frezchem"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "coldchem"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "coldchem"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   },
+   "database_phases": []
+  },
+  {
+   "key": "MgCl2·8H2O",
+   "name": "magnesium chloride octahydrate",
+   "name_de": "Magnesiumchlorid-Octahydrat",
+   "name_fr": "chlorure de magnésium octahydraté",
+   "formula": "MgCl2·8H2O",
+   "phase": "solid",
+   "molar_mass": 239.325,
+   "density": 1.5,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -3100.97,
+   "melting_k": 269.7,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "frezchem"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "coldchem"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "coldchem"
+    }
+   },
+   "database_phases": []
+  },
+  {
+   "key": "MgCl2·12H2O",
+   "name": "magnesium chloride dodecahydrate",
+   "name_de": "Magnesiumchlorid-Dodecahydrat",
+   "name_fr": "chlorure de magnésium dodécahydraté",
+   "formula": "MgCl2·12H2O",
+   "phase": "solid",
+   "molar_mass": 311.385,
+   "density": 1.43,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -4273.61,
+   "melting_k": 256.7,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "frezchem"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "coldchem"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "coldchem"
+    }
+   },
+   "database_phases": []
+  },
+  {
+   "key": "MgSO4·11H2O",
+   "name": "magnesium sulfate undecahydrate (meridianiite)",
+   "name_de": "Magnesiumsulfat-Undecahydrat (Meridianiit)",
+   "name_fr": "sulfate de magnésium undécahydraté (méridianiite)",
+   "formula": "MgSO4·11H2O",
+   "phase": "solid",
+   "molar_mass": 318.526,
+   "density": 1.54,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -4577.35,
+   "melting_k": 275.1,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "frezchem"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "coldchem"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "coldchem"
+    }
+   },
+   "database_phases": []
   }
  ]
 }

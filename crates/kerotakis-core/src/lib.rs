@@ -41,6 +41,7 @@ pub mod chemiluminescence;
 pub mod chlorine;
 pub mod clock;
 pub mod co_boiling;
+pub mod cold_brine;
 pub mod combustion;
 pub mod compartment;
 pub mod complex_optics;

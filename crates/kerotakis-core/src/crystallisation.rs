@@ -332,6 +332,7 @@ pub fn dissolution_enthalpy_kj(salt: &str) -> Option<f64> {
         .get()
         .and_then(|price| price(salt))
         .or_else(|| species::lookup_key(salt).and_then(|d| d.dissolution_enthalpy_kj))
+        .or_else(|| crate::cold_brine::dissolution_enthalpy_kj(salt))
         .filter(|h| h.is_finite())
 }
 
