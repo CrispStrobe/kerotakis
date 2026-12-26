@@ -47,6 +47,7 @@ fn assert_known_ledger_closed(expected: &Vessel, actual: &Vessel, events: &[Even
     let mut after_input = ConservedLedger::from_vessel(expected);
     // Signed crossings are the only external matter in this zero-time or
     // acid-add step. Contained gas stays in the actual vessel ledger.
+    let water = SpeciesId::new("water");
     for event in events {
         let (vessel, species, n, sign) = match event {
             Event::GasEvolved {
@@ -59,6 +60,7 @@ fn assert_known_ledger_closed(expected: &Vessel, actual: &Vessel, events: &[Even
                 species,
                 moles,
             } => (vessel, species, moles.0, 1.0),
+            Event::VapourCarried { vessel, moles } => (vessel, &water, moles.0, -1.0),
             _ => continue,
         };
         assert_eq!(

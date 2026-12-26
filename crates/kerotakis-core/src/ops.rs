@@ -2579,6 +2579,22 @@ impl Event {
         }
     }
 
+    /// What this event took out of a vessel as gas or vapour. Every balance of
+    /// matter counts these.
+    pub fn left_as_gas(&self) -> Option<(VesselId, SpeciesId, Moles)> {
+        match self {
+            Event::GasEvolved {
+                vessel,
+                species,
+                moles,
+            } => Some((*vessel, species.clone(), *moles)),
+            Event::VapourCarried { vessel, moles } | Event::Evaporated { vessel, moles } => {
+                Some((*vessel, SpeciesId::new("water"), *moles))
+            }
+            _ => None,
+        }
+    }
+
     /// Whether a person would notice this.
     ///
     /// The event stream is the *ledger*: it has to account for everything

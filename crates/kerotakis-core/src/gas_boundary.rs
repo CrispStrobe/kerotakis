@@ -147,12 +147,13 @@ pub(crate) fn carry_vapour(vessel: &mut Vessel, gas: f64, heat_kept: f64) -> f64
 
 /// The gas (mol) that bubbled out of the liquid of `vessel` in these events of
 /// one step. Not a flame's, which never was in the liquid; not what boiling
-/// drove off, whose steam is booked; and on a wait not a gas that water holds
-/// well, which leaves by the surface.
+/// drove off, whose steam is booked; not the `surface` parcels of the film
+/// clock, nor on a wait chlorine, which leaves the same way.
 pub(crate) fn bubbled_through(
     events: &[Event],
     vessel: crate::vessel::VesselId,
     wait: bool,
+    surface: f64,
 ) -> f64 {
     let mut gas = 0.0;
     for event in events {
@@ -170,11 +171,8 @@ pub(crate) fn bubbled_through(
                 if species.0 == "water" {
                     return 0.0;
                 }
-                let by_the_surface = wait
-                    && matches!(
-                        open_owner(&species.0),
-                        OpenOwner::HenryUptake | OpenOwner::ChlorinePool
-                    );
+                let by_the_surface =
+                    wait && matches!(open_owner(&species.0), OpenOwner::ChlorinePool);
                 if !by_the_surface && moles.0.is_finite() {
                     gas += moles.0.max(0.0);
                 }
@@ -182,7 +180,20 @@ pub(crate) fn bubbled_through(
             _ => {}
         }
     }
-    gas
+    (gas - surface).max(0.0)
+}
+
+/// What the film clock lets out by the surface in this step, mol: parcels that
+/// wait in the vessel for the solve to spend them.
+pub(crate) fn surface_parcels(vessel: &Vessel) -> f64 {
+    [
+        vessel.pending_co2_transfer_mol,
+        vessel.pending_h2s_transfer_mol,
+        vessel.pending_nh3_transfer_mol,
+    ]
+    .iter()
+    .map(|parcel| (-parcel).max(0.0))
+    .sum()
 }
 
 /// Who owns a gas that a route made in an open vessel.

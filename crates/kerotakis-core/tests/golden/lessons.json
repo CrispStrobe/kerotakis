@@ -2324,7 +2324,7 @@
     ]
   },
   "elephant-toothpaste": {
-    "event_count": 36,
+    "event_count": 38,
     "events_sample": [
       "v1: +101.000 g 3% hydrogen peroxide (2 known ingredient(s))",
       "v1: +10.300 g dish soap (1 known ingredient(s))",
@@ -2342,10 +2342,10 @@
       "v1: 0.0445 mol reacted in 10 s, sped up by catalase  —  2 H₂O₂ → 2 H₂O + O₂↑",
       "v1: 0.0445 mol oxygen ↑ (gas escapes the open vessel)",
       "v1: foam 1.029 L, 28.6 cm high, overflow 0.828 L",
-      "v1: 42.9 °C → 42.8 °C",
+      "v1: 42.9 °C → 42.5 °C",
+      "v1: the bubbles carried 0.004 mol water away as vapour",
       "v2: 25.0 °C → 26.7 °C",
-      "v2: +1.1035 mol water — 6.5417 mol now in vessel",
-      "v2: +1.000 g dry yeast (1 known ingredient(s))"
+      "v2: +1.1035 mol water — 6.5417 mol now in vessel"
     ],
     "lesson": "elephant-toothpaste.lab",
     "vessels": [
@@ -2362,14 +2362,14 @@
             "species": "catalase"
           },
           {
-            "moles": 7.08823687,
+            "moles": 7.08417094,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 314.9694
+        "temperature_k": 314.6598
       },
       {
         "contents": [
@@ -2384,19 +2384,19 @@
             "species": "catalase"
           },
           {
-            "moles": 6.63084026,
+            "moles": 6.6264866,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 316.0503
+        "temperature_k": 315.6975
       }
     ]
   },
   "elephant-toothpaste-catalyst-dose": {
-    "event_count": 21,
+    "event_count": 23,
     "events_sample": [
       "v1: +101.000 g 3% hydrogen peroxide (2 known ingredient(s))",
       "v1: +10.300 g dish soap (1 known ingredient(s))",
@@ -2434,14 +2434,14 @@
             "species": "KI"
           },
           {
-            "moles": 5.89592496,
+            "moles": 5.8959204,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.2112
+        "temperature_k": 298.2108
       },
       {
         "contents": [
@@ -2456,14 +2456,14 @@
             "species": "KI"
           },
           {
-            "moles": 5.89677226,
+            "moles": 5.89675381,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.3947
+        "temperature_k": 298.3929
       }
     ]
   },
@@ -5047,7 +5047,7 @@
     ]
   },
   "longer-waits-advance-peroxide-kinetics": {
-    "event_count": 51,
+    "event_count": 61,
     "events_sample": [
       "v1: +11.0686 mol water",
       "v1: +0.0100 mol hydrogen peroxide",
@@ -5055,6 +5055,7 @@
       "v1: peroxide-decomposition released 0.24 J",
       "v1: 1.22 µmol reacted in 30 s  —  2 H₂O₂ → 2 H₂O + O₂↑",
       "v1: 1.22 µmol oxygen ↑ (gas escapes the open vessel)",
+      "v1: the bubbles carried 0.000 mol water away as vapour",
       "v2: new vessel",
       "v2: +11.0686 mol water",
       "v2: +0.0100 mol hydrogen peroxide",
@@ -5066,9 +5067,8 @@
       "v2: peroxide-decomposition released 0.48 J",
       "v2: 2.44 µmol reacted in 60 s  —  2 H₂O₂ → 2 H₂O + O₂↑",
       "v2: 2.44 µmol oxygen ↑ (gas escapes the open vessel)",
-      "v3: new vessel",
-      "v3: +11.0686 mol water",
-      "v3: +0.0100 mol hydrogen peroxide"
+      "v1: the bubbles carried 0.000 mol water away as vapour",
+      "v2: the bubbles carried 0.000 mol water away as vapour"
     ],
     "lesson": "longer-waits-advance-peroxide-kinetics.lab",
     "vessels": [
@@ -5080,7 +5080,7 @@
             "species": "H2O2"
           },
           {
-            "moles": 11.06859048,
+            "moles": 11.0685899,
             "phase": "Liquid",
             "species": "water"
           }
@@ -5097,7 +5097,7 @@
             "species": "H2O2"
           },
           {
-            "moles": 11.06858805,
+            "moles": 11.06858751,
             "phase": "Liquid",
             "species": "water"
           }
@@ -5114,7 +5114,7 @@
             "species": "H2O2"
           },
           {
-            "moles": 11.06858319,
+            "moles": 11.06858272,
             "phase": "Liquid",
             "species": "water"
           }
@@ -5131,7 +5131,7 @@
             "species": "H2O2"
           },
           {
-            "moles": 11.06857346,
+            "moles": 11.06857315,
             "phase": "Liquid",
             "species": "water"
           }

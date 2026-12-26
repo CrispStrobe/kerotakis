@@ -40,8 +40,8 @@ fn run_and_close(bench: &mut Bench) -> Vec<Event> {
     // when comparing the operator's complete matter/charge transaction.
     let mut system = bench.vessel(VesselId(0)).unwrap().clone();
     for event in &events {
-        if let Event::GasEvolved { species, moles, .. } = event {
-            system.deposit(species.clone(), *moles, Phase::Gas);
+        if let Some((_, species, moles)) = event.left_as_gas() {
+            system.deposit(species, moles, Phase::Gas);
         }
     }
     let after = ConservedLedger::from_vessel(&system);
@@ -58,6 +58,17 @@ fn run_and_close(bench: &mut Bench) -> Vec<Event> {
         );
     }
     events
+}
+
+/// The water that left as vapour in the bubbles.
+fn vapour(events: &[Event]) -> f64 {
+    events
+        .iter()
+        .filter_map(|event| match event {
+            Event::VapourCarried { moles, .. } => Some(moles.0),
+            _ => None,
+        })
+        .sum()
 }
 
 fn evolved(events: &[Event], species: &str) -> f64 {
@@ -95,7 +106,10 @@ fn chloralkali_hydrogen_consumes_water_and_leaves_charge_balancing_hydroxide() {
     close(amount(final_vessel, "Na+"), 0.01);
     close(amount(final_vessel, "Cl-"), 0.01 - ELECTRONS);
     close(amount(final_vessel, "OH-"), ELECTRONS);
-    close(amount(final_vessel, "water"), 1.0 - ELECTRONS);
+    close(
+        amount(final_vessel, "water") + vapour(&events),
+        1.0 - ELECTRONS,
+    );
     close(evolved(&events, "H2"), ELECTRONS / 2.0);
     close(evolved(&events, "Cl2"), ELECTRONS / 2.0);
 }
@@ -109,7 +123,10 @@ fn sulfate_water_splitting_leaves_no_net_acid_and_retains_supporting_salt() {
     let vessel = bench.vessel(VesselId(0)).unwrap();
     close(amount(vessel, "H+"), 0.0);
     close(amount(vessel, "OH-"), 0.0);
-    close(amount(vessel, "water"), 1.0 - ELECTRONS / 2.0);
+    close(
+        amount(vessel, "water") + vapour(&events),
+        1.0 - ELECTRONS / 2.0,
+    );
     close(amount(vessel, "Na+"), 0.02);
     close(amount(vessel, "SO4-2"), 0.01);
     close(evolved(&events, "H2"), ELECTRONS / 2.0);
@@ -147,7 +164,10 @@ fn metal_plating_and_its_hydrogen_remainder_keep_distinct_electron_accounts() {
         close(amount(vessel, "Cu"), metal_electrons / 2.0);
         close(amount(vessel, "Cu+2"), copper - metal_electrons / 2.0);
         close(amount(vessel, "H+"), metal_electrons);
-        close(amount(vessel, "water"), 1.0 - ELECTRONS / 2.0);
+        close(
+            amount(vessel, "water") + vapour(&events),
+            1.0 - ELECTRONS / 2.0,
+        );
         close(evolved(&events, "H2"), hydrogen_electrons / 2.0);
         close(evolved(&events, "O2"), ELECTRONS / 4.0);
     }
@@ -199,9 +219,9 @@ fn solvent_electrolysis_refuses_overdraw_and_dry_endpoint_without_partial_mutati
         // A dose leaving actual aqueous solvent is admitted; the refused
         // endpoint above is a dry-phase model boundary, not a current clamp.
         let mut bench = electrolyte_with_water(required * 1.01, chloride);
-        run_and_close(&mut bench);
+        let events = run_and_close(&mut bench);
         close(
-            amount(bench.vessel(VesselId(0)).unwrap(), "water"),
+            amount(bench.vessel(VesselId(0)).unwrap(), "water") + vapour(&events),
             required * 0.01,
         );
     }
@@ -272,7 +292,10 @@ fn admitted_metal_half_cells_book_only_the_uncancelled_anodic_protons() {
         close(amount(vessel, "SO4-2"), copper);
         close(amount(vessel, "H+"), metal_electrons);
         close(amount(vessel, "OH-"), 0.0);
-        close(amount(vessel, "water"), 1.0 - ELECTRONS / 2.0);
+        close(
+            amount(vessel, "water") + vapour(&events),
+            1.0 - ELECTRONS / 2.0,
+        );
         close(evolved(&events, "O2"), ELECTRONS / 4.0);
         close(evolved(&events, "H2"), (ELECTRONS - metal_electrons) / 2.0);
     }

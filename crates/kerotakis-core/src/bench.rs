@@ -881,6 +881,8 @@ impl Bench {
                 start.heat_kept = crate::clock::heat_share_kept(vessel, *seconds);
             }
             let heat_kept = start.heat_kept;
+            let waits = matches!(op, Operator::Wait { .. });
+            let surface = crate::gas_boundary::surface_parcels(vessel);
             vessel.step_start = Some(start);
             // Every operation without a positive duration has the same gas
             // boundary: separation and native MIX cannot spend time diffusing
@@ -1006,11 +1008,7 @@ impl Bench {
                 });
             }
             // The gas that left went through the liquid and took vapour along.
-            let gas = crate::gas_boundary::bubbled_through(
-                &events,
-                id,
-                matches!(op, Operator::Wait { .. }),
-            );
+            let gas = crate::gas_boundary::bubbled_through(&events, id, waits, surface);
             if gas > 0.0 {
                 let before = vessel.temperature;
                 let moles = crate::gas_boundary::carry_vapour(vessel, gas, heat_kept);
@@ -1031,6 +1029,23 @@ impl Bench {
                             from: before,
                             to: vessel.temperature,
                         });
+                    }
+                    // What is dissolved settles in the water that is left.
+                    if solver.applies(vessel) {
+                        vessel.step_start = Some(crate::vessel::StepStart::capture(vessel));
+                        vessel.zero_time_dose = true;
+                        match solver.equilibrate(vessel) {
+                            Ok(mut more) => events.append(&mut more),
+                            Err(e) => events.push(Event::SolverFailed {
+                                reason: e.owned_reason().cloned().map(Box::new),
+                                vessel: id,
+                                solver: solver.name().to_string(),
+                                detail: e.to_string(),
+                            }),
+                        }
+                        vessel.zero_time_dose = false;
+                        vessel.step_start = None;
+                        vessel.refresh_pressure();
                     }
                 }
             }

@@ -339,6 +339,17 @@ fn complete_carbonated_water_paths_do_not_become_charged_input_gaps() {
     }
 }
 
+/// The water that left as vapour in the bubbles.
+fn vapour(events: &[Event]) -> f64 {
+    events
+        .iter()
+        .filter_map(|event| match event {
+            Event::VapourCarried { moles, .. } => Some(moles.0),
+            _ => None,
+        })
+        .sum()
+}
+
 #[test]
 fn chloralkali_retains_countercharge_and_water_through_the_aqueous_tail() {
     let (bench, events) = execute_complete_input_script(&[
@@ -354,7 +365,9 @@ fn chloralkali_retains_countercharge_and_water_through_the_aqueous_tail() {
     );
     let electrons = 0.5 * 1800.0 / kerotakis_core::displacement::FARADAY;
     assert!(
-        (vessel.moles_of(&SpeciesId::new("water")).0 - (5.534276991396059 - electrons)).abs()
+        (vessel.moles_of(&SpeciesId::new("water")).0 + vapour(&events)
+            - (5.534276991396059 - electrons))
+            .abs()
             < 1e-7
     );
     assert!(vessel.solution.as_ref().unwrap().ph > 11.0);

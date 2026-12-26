@@ -175,6 +175,7 @@ fn assert_gas_adjusted_ledger(
         }
         expected.charge += formula.charge * amount.0;
     }
+    let water = SpeciesId::new("water");
     for event in events {
         let (species_id, moles, sign) = match event {
             Event::GasEvolved {
@@ -192,6 +193,10 @@ fn assert_gas_adjusted_ledger(
             } => {
                 assert_eq!(*vessel, before.id, "{context}: gas-in vessel mismatch");
                 (species, moles.0, 1.0)
+            }
+            Event::VapourCarried { vessel, moles } => {
+                assert_eq!(*vessel, before.id, "{context}: vapour vessel mismatch");
+                (&water, moles.0, -1.0)
             }
             _ => continue,
         };

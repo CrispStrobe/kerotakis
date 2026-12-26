@@ -291,9 +291,11 @@ fn dry_ice_cools_the_water_it_is_dropped_into() {
     // vessel from the sublimation point, so the water pays 25.2 kJ/mol
     // and nothing for warming the sample — the kitchen-thermometer figure
     // the tranche's own sanity check quotes.
+    // Its bubbles leave full of water vapour, 2.6 kPa on the way down from
+    // 25 to 18 °C: 0.0030 mol, 131 J, another 0.31 K.
     assert!(
-        (drop - 6.85).abs() < 0.15,
-        "5 g of dry ice cools 100 g of water by 6.85 K, got {drop:.2} K"
+        (drop - 7.16).abs() < 0.15,
+        "5 g of dry ice cools 100 g of water by 7.16 K, got {drop:.2} K"
     );
     assert!(
         moles(&bench, "dry_ice", Phase::Solid) < 1e-9,
