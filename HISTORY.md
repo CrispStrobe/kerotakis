@@ -17,6 +17,19 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-26
 
+**Damp test paper has a pH of its own.** The litmus test knew ammonia and nothing else: over
+vinegar or sulfur dioxide it had nothing to say. Now the water in the paper takes up every gas that
+reaches it, from a bubbling vessel, a headspace or the vapour over a solution, and a charge balance
+gives its pH (`damp_paper`). Solubilities and acid constants follow from one set of formation data
+(NBS tables 1982) and agree with the measured Henry and acid constants used elsewhere. What arrives
+in half a minute is limited by diffusion, so dilute hydrochloric acid does not turn the paper and
+concentrated acid does. `test v1 blue_litmus` holds blue paper there, which shows acid gases and is
+bleached by chlorine; `litmus` is still the red one.
+
+**Turmeric is an indicator**, yellow to reddish-brown at pH 7.4 to 9.2, and paper soaked in any
+indicator now names its colour. A liquid poured on paper is acid or alkaline by its pH and no longer
+by its name.
+
 **A bubble holds water vapour too.** A gas began to bubble once its own pressure reached that of
 the room, and warm water kept too much of it: a tenth at 45 C, twice as much at 82 C. The
 threshold is now the room's pressure less the vapour of the water, one rule for every gas that

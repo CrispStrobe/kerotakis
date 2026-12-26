@@ -407,6 +407,9 @@ pub fn effective_ph(vessel: &Vessel) -> Option<f64> {
     {
         return Some(ph);
     }
+    if only_dyes_in_water(vessel) {
+        return Some(NEUTRAL_PH);
+    }
     matches!(
         crate::solve::solvent_state(vessel),
         crate::solve::SolventState::Boiling
@@ -415,8 +418,46 @@ pub fn effective_ph(vessel: &Vessel) -> Option<f64> {
     .flatten()
 }
 
+const NEUTRAL_PH: f64 = 7.0;
+
+/// The solver gives no pH for water with a dye whose ions it does not know,
+/// such as the mixture in an ink. As long as nothing else is dissolved, the
+/// other dyes show the colour they have in water.
+fn only_dyes_in_water(vessel: &Vessel) -> bool {
+    let mut dyed = false;
+    let mut watery = false;
+    for portion in &vessel.contents {
+        if portion.moles.0 <= 0.0 || !matches!(portion.phase, Phase::Aqueous | Phase::Liquid) {
+            continue;
+        }
+        let key = portion.species.0.as_str();
+        if matches!(key, "water" | "H2O") {
+            watery = true;
+        } else if crate::paper::dye_key(key) || crate::indicator::is_ph_dependent(key) {
+            dyed = true;
+        } else {
+            return false;
+        }
+    }
+    dyed && watery
+}
+
 /// The step [`crate::appearance`] calls colourless: 12 of 255.
 const FAINTEST_NAMED_ABSORBANCE: f64 = 0.02;
+
+/// Whether one dye carries most of the liquid's absorbance and the others leave
+/// its hue as it is: yellow turmeric with some blue dye is green, not yellow.
+fn decides_the_colour(
+    spectrum: &crate::spectrum::Spectrum,
+    concentration_path: f64,
+    absorbed: &crate::spectrum::Spectrum,
+) -> bool {
+    let own = spectrum.map(|epsilon| epsilon * concentration_path);
+    let seen = |a: &crate::spectrum::Spectrum| {
+        crate::appearance::liquid_colour_word(&crate::spectrum::transmitted_colour(a).into(), 0.0)
+    };
+    own.iter().sum::<f64>() > 0.5 * absorbed.iter().sum::<f64>() && seen(&own) == seen(absorbed)
+}
 
 /// The sourced form word of a two-colour indicator that carries most of
 /// this liquid's visible absorbance, if one does (see
@@ -440,8 +481,11 @@ pub fn indicator_colour_word(vessel: &Vessel) -> Option<&'static str> {
         .filter_map(|p| crate::indicator::lookup(&p.species.0).map(|i| (p, i)))
         .find(|(p, indicator)| {
             let concentration = visible_moles(vessel, &p.species.0, p.moles.0) / litres;
-            let own: f64 = indicator.spectrum_at(ph).iter().sum::<f64>() * concentration * path_cm;
-            own > 0.5 * total
+            decides_the_colour(
+                &indicator.spectrum_at(ph),
+                concentration * path_cm,
+                &absorbed,
+            )
         })
     {
         if let Some(word) = indicator.form_word(ph) {
@@ -455,8 +499,7 @@ pub fn indicator_colour_word(vessel: &Vessel) -> Option<&'static str> {
         .filter_map(|p| crate::indicator::lookup_ladder(&p.species.0).map(|l| (p, l)))
         .find(|(p, ladder)| {
             let concentration = visible_moles(vessel, &p.species.0, p.moles.0) / litres;
-            let own: f64 = ladder.spectrum_at(ph).iter().sum::<f64>() * concentration * path_cm;
-            own > 0.5 * total
+            decides_the_colour(&ladder.spectrum_at(ph), concentration * path_cm, &absorbed)
         })
     {
         return Some(ladder.colour_word(ph));

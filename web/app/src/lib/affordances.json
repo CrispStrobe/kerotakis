@@ -32,7 +32,7 @@
   "magnet": "Transfer tool: tap source, tap target",
   "transport": "Column-train builder (cells, inlet, receiver, steps)",
   "react": "Command line and Research Library scripts",
-  "test": "Inspector gas-test row (pop / splint / limewater / litmus on the headspace)",
+  "test": "Inspector gas-test row (pop / splint / limewater / litmus / blue_litmus on the headspace)",
   "smell": "Instrument tray: safe waft observation at the selected vessel",
   "particles": "Inspector: the particle census (ParticleView), drawn for the selected vessel",
   "stopper": "planned:GUI-033 — mouth-closure control (stopper) in the apparatus form",

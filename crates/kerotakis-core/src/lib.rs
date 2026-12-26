@@ -53,6 +53,7 @@ pub mod cryohydrate;
 pub mod crystallisation;
 pub mod curated;
 pub mod curdling;
+pub(crate) mod damp_paper;
 pub mod delta;
 pub mod displacement;
 pub mod dry_reactions;

@@ -1924,9 +1924,9 @@
               <circle class="lime-particle" cx={point[0]} cy={point[1]} r="1.3" style={`animation-delay:${i * .12}s`} />
             {/each}
           {/if}
-        {:else if gasTest.test === "damp_litmus"}
+        {:else if gasTest.test === "damp_litmus" || gasTest.test === "damp_blue_litmus"}
           <path class="forceps" d="M94 14 L61 30 M94 21 L61 33" />
-          <path class="litmus-strip" class:changed={gasTest.positive} d="M58 27 L45 31 L48 41 L61 35Z" />
+          <path class="litmus-strip" class:blue={gasTest.test === "damp_blue_litmus"} class:changed={gasTest.positive} d="M58 27 L45 31 L48 41 L61 35Z" />
           <path class="water-drop" d="M52 25 Q48 20 52 16 Q56 20 52 25Z" />
         {/if}
         <g class="gas-test-result">
@@ -5115,7 +5115,8 @@
   .limewater-fill.milky { fill: color-mix(in srgb, var(--surface) 86%, var(--cloud)); }
   .lime-particle { fill: var(--cloud); stroke: var(--edge); stroke-width: .35; animation: lime-cloud .7s ease-out both; }
   .litmus-strip { fill: #e85b70; stroke: var(--edge-strong); stroke-width: .6; transition: fill .45s ease; }
-  .litmus-strip.changed { fill: #386fe5; }
+  .litmus-strip.changed, .litmus-strip.blue { fill: #386fe5; }
+  .litmus-strip.blue.changed { fill: #e85b70; }
   .water-drop { fill: var(--cool); opacity: .75; }
   .gas-test-result rect { fill: color-mix(in srgb, var(--surface) 88%, transparent); stroke: var(--edge); stroke-width: .6; }
   .gas-test-result circle { fill: var(--dim); }

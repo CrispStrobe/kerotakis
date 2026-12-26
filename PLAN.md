@@ -3411,7 +3411,10 @@ listed for one experiment.
       iodine with ascorbic acid reports a temperature change.
 - [ ] **Indicators and damp paper** (12). One route from the solved pH, or the pH
       of the film on paper, to every indicator's colour. Sulfite on anthocyanin
-      is done (`anthocyanin_sulfite`). Still to read: Brouillard and El Hage
+      is done (`anthocyanin_sulfite`); damp paper in a gas is done since 2026-12-26
+      (`damp_paper`). Open there: nitrogen dioxide and sulfur trioxide react with the water in
+      the paper and are refused, and `paper::spot_role` still sorts what is dropped on paper by
+      its name before it looks at the pH. Done when both follow from the solver. Still to read: Brouillard and El Hage
       Chahine 1980 itself, for its constant and the competing hydration.
 - [ ] **Bubbles hold water vapour too, second part.** What a gas has to reach before it bubbles is
       the room's pressure less the vapour of the water since 2026-12-26

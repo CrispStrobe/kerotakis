@@ -195,6 +195,9 @@ pub fn record(vessels: &mut [Vessel], events: &[Event], seconds: f64) {
     }
 }
 
+/// Carbon dioxide in the room's air, as a share of it.
+pub(crate) const ROOM_AIR_CO2: f64 = 0.0004;
+
 /// Molar volume of an ideal gas at `t` K and 1 atm, mL/mol.
 fn molar_volume_ml(t: f64) -> f64 {
     crate::volatility::R_LITRE_ATM * t * 1000.0

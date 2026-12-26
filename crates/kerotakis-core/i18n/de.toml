@@ -1603,7 +1603,7 @@ condensed = "kondensierte"
 "unknown-ingredient-did-you-mean" = "unbekannter Stoff oder unbekanntes Material '{name}' — meintest du '{hit}'? ('species' listet die Reinstoffe, 'materials' die Haushalts- und Schulflaschen, 'find {name}' durchsucht beides)"
 "unknown-closure" = "unbekannter Verschluss '{other}' — möglich: cotton, stopper"
 "unknown-vessel-kind" = "unbekannte Gefäßart '{kind}' — bekannt: {known}"
-"unknown-gas-test" = "unbekannte Gasprobe '{name}' — möglich: pop, splint, limewater, litmus"
+"unknown-gas-test" = "unbekannte Gasprobe '{name}' — möglich: pop, splint, limewater, litmus, blue_litmus"
 "not-a-comparison" = "'{word}' ist kein Vergleich — schreib `until pe > 8`, `>=`, `<` oder `<=` (oder die Wörter `above`/`below`)"
 "not-an-endpoint" = "'{word}' ist kein Endpunkt — dieses Labor titriert bis `ph <target>`, `pe <op> <value>`, `colour persists` oder `colour disappears`"
 "usage" = "Aufruf: {form}"
@@ -2019,6 +2019,7 @@ sugar-soda-carbon-snake = "die brennende Zucker-Natron-Mischung bläht sich zu s
 
 "litmus-paper-red" = "das feuchte blaue Lackmuspapier wird in der sauren Lösung rot"
 "litmus-paper-blue" = "das feuchte rote Lackmuspapier wird in der alkalischen Lösung blau"
+"indicator-paper" = "das feuchte Papier ist mit {name} {colour}"
 "litmus-paper-neutral" = "das feuchte Lackmuspapier bleibt in der neutralen Lösung purpurblau"
 "litmus-paper-dry" = "das getrocknete mit Lackmus getränkte Testpapier ist bereit zum Eintauchen oder Befeuchten"
 "anthocyanin-paper-bleached" = "das mit Anthocyanin getränkte Papier ist entfärbt: Hydrogensulfit hält den Farbstoff in einer farblosen Form fest, aus der ihn starke Säure wieder freisetzt"
@@ -2327,7 +2328,8 @@ boiling_point = "siedepunkt, siedetemperatur"
 pop = "knallgasprobe, knallgas"
 splint = "glimmspanprobe, glimmspan"
 limewater = "kalkwasser"
-litmus = "lackmus, lackmuspapier"
+litmus = "lackmus, lackmuspapier, rotes lackmuspapier"
+blue_litmus = "blaues lackmuspapier, blauer lackmus"
 
 # What a flame may be. `heat v1 40kJ auf Kerze`.
 [script-source]
@@ -2613,6 +2615,7 @@ no-nucleophile = "kein erkanntes Nucleophil im Gefäß — die Selektivitätstab
 no-selectivity-rule = "keine Selektivitätsregel für Substrat ({substrate}) + Nucleophil ({nucleophile}) bei {temperature} °C — außerhalb der geprüften Tabelle"
 no-product-table = "die Selektivität sagt {mechanism} für {substrate} + {nucleophile} voraus, aber es gibt keinen Eintrag in der Produkttabelle — das ist eine Lücke in der Implementierung"
 nothing-for-verb = "für {verb} ist nichts da — es braucht {needs} zusammen im Gefäß"
+gas-reacts-with-damp-paper = "{gas} reagiert mit dem Wasser im feuchten Papier, und dieses Labor hat kein Modell dafür, wie viel Säure in der kurzen Zeit entsteht"
 gas-already-gone = "nichts zu prüfen — ein offenes Gefäß hält kein Gas, was entsteht, entweicht sofort; fange es zuerst in einem verschlossenen Gefäß auf und führe dann {test} durch"
 boundary-does-not-retain-gas = "die Gefäßgrenze hält kein Gas zurück — verschließe es zuerst und führe dann {test} durch"
 no-henry-path-to-headspace = "{test} liest den Gasraum, und dieses Labor kennt keinen Weg aus gelöstem {target} dorthin (kein geprüfter Henry-Koeffizient) — {dissolved} mol liegen in der Flüssigkeit vor, und `smell` meldet sie von dort, aber der Gasraum, den der Test liest, bleibt leer"
@@ -2734,6 +2737,7 @@ weak = "schwach"
 "glowing splint" = "Glimmspanprobe"
 "limewater" = "Kalkwasserprobe"
 "damp red litmus" = "feuchtes rotes Lackmuspapier"
+"damp blue litmus" = "feuchtes blaues Lackmuspapier"
 
 # Curated rows keyed by their PLACE in the table they came from, the shape
 # `[inert-in-solvent]` introduced: the sentence has no holes, so a key

@@ -157,7 +157,7 @@ pub fn instrument_by_word(word: &str) -> Option<Instrument> {
 
 /// The classical gas tests `test <vessel> <name>` runs. Kept beside the
 /// match that reads them so the alias layer can see the English.
-pub const GAS_TEST_WORDS: &[&str] = &["pop", "splint", "limewater", "litmus"];
+pub const GAS_TEST_WORDS: &[&str] = &["pop", "splint", "limewater", "litmus", "blue_litmus"];
 
 /// The flames `heat … on <source>` accepts, as `HeatSource::by_name`
 /// spells them.
@@ -1775,16 +1775,17 @@ fn parse_op_untyped(line: &str) -> Result<Option<Operator>, Refusal> {
             let test_name = words
                 .get(2)
                 .copied()
-                .ok_or_else(|| usage("test <vessel> pop|splint|limewater|litmus"))?;
+                .ok_or_else(|| usage("test <vessel> pop|splint|limewater|litmus|blue_litmus"))?;
             let test = match test_name {
                 "pop" => crate::gas_tests::GasTest::Pop,
                 "splint" => crate::gas_tests::GasTest::GlowingSplint,
                 "limewater" => crate::gas_tests::GasTest::Limewater,
                 "litmus" => crate::gas_tests::GasTest::DampLitmus,
+                "blue_litmus" => crate::gas_tests::GasTest::DampBlueLitmus,
                 _ => {
                     return Err(Refusal::new(
                         "error.unknown-gas-test",
-                        "unknown gas test '{name}' — options: pop, splint, limewater, litmus",
+                        "unknown gas test '{name}' — options: pop, splint, limewater, litmus, blue_litmus",
                     )
                     .with("name", test_name));
                 }

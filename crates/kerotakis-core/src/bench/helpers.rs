@@ -192,14 +192,17 @@ pub(super) fn trap_boundary_gas(
     const R_LITRE_PASCAL: f64 = 8_314.462_618;
     const AIR_N2: f64 = 0.7901;
     const AIR_O2: f64 = 0.2095;
-    const AIR_CO2: f64 = 0.0004;
     let moles = pressure.0 * volume.0 / (R_LITRE_PASCAL * vessel.temperature.0);
     if matches!(previous, Headspace::Swept { .. }) {
         vessel.deposit(SpeciesId::new("N2"), Moles(moles), Phase::Gas);
     } else {
         vessel.deposit(SpeciesId::new("N2"), Moles(moles * AIR_N2), Phase::Gas);
         vessel.deposit(SpeciesId::new("O2"), Moles(moles * AIR_O2), Phase::Gas);
-        vessel.deposit(SpeciesId::new("CO2"), Moles(moles * AIR_CO2), Phase::Gas);
+        vessel.deposit(
+            SpeciesId::new("CO2"),
+            Moles(moles * crate::gas_boundary::ROOM_AIR_CO2),
+            Phase::Gas,
+        );
     }
     Moles(moles)
 }

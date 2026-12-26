@@ -2903,3 +2903,165 @@ add v1 NaCl 5g
 add v1 hydrogen_sulfide 0.05mol
 """
 celsius = { min = 24.2, max = 24.8 }
+
+[[case]]
+id = "damp-blue-litmus-over-vinegar"
+status = "holds"
+why = "Acetic acid is volatile and a weak acid: the vapour over vinegar turns damp blue litmus red."
+script = """
+register lv3
+add v1 water 100mL
+add v1 CH3COOH 0.09mol
+test v1 blue_litmus
+"""
+text = ["blue litmus turns red"]
+
+[[case]]
+id = "damp-blue-litmus-over-salt-water"
+status = "holds"
+why = "Neither salt nor water gives off an acid; carbon dioxide of the air alone brings water to pH 5.6, where litmus does not change."
+script = """
+register lv3
+add v1 water 100mL
+add v1 NaCl 0.1mol
+test v1 blue_litmus
+test v1 litmus
+"""
+text = ["litmus stays blue", "litmus stays red"]
+absent = ["turns red", "turns blue"]
+
+[[case]]
+id = "damp-litmus-over-citric-acid"
+status = "holds"
+why = "Citric acid does not evaporate from water, however sour the solution."
+script = """
+register lv3
+add v1 water 100mL
+add v1 citric_acid 0.1mol
+test v1 blue_litmus
+"""
+text = ["litmus stays blue"]
+absent = ["turns red"]
+
+[[case]]
+id = "damp-litmus-over-soda-lye"
+status = "holds"
+why = "Sodium hydroxide does not evaporate: red litmus over strong lye stays red unless it touches it."
+script = """
+register lv3
+add v1 water 100mL
+add v1 NaOH 0.1mol
+test v1 litmus
+"""
+text = ["litmus stays red"]
+absent = ["turns blue"]
+
+[[case]]
+id = "damp-litmus-over-ammonium-salt-and-lye"
+status = "holds"
+why = "Lye frees ammonia from an ammonium salt; ammonia turns damp red litmus blue."
+script = """
+register lv3
+add v1 water 50mL
+add v1 NH4Cl 0.02mol
+add v1 KOH 0.02mol
+test v1 litmus
+test v1 blue_litmus
+"""
+text = ["red litmus turns blue", "litmus stays blue"]
+
+[[case]]
+id = "damp-litmus-over-ammonium-salt-alone"
+status = "holds"
+why = "Without a base an ammonium salt keeps its ammonia at pH 5: far too little escapes to turn the paper."
+script = """
+register lv3
+add v1 water 50mL
+add v1 NH4Cl 0.02mol
+test v1 litmus
+"""
+text = ["litmus stays red"]
+absent = ["turns blue"]
+
+[[case]]
+id = "damp-blue-litmus-in-sulfur-dioxide"
+status = "holds"
+why = "Sulfite and acid give sulfur dioxide, whose solution is a moderately strong acid."
+script = """
+register lv3
+add v1 water 50mL
+add v1 Na2SO3 0.02mol
+add v1 HCl 0.05mol
+test v1 blue_litmus
+"""
+text = ["blue litmus turns red"]
+
+[[case]]
+id = "damp-blue-litmus-over-weak-and-strong-hydrochloric-acid"
+status = "holds"
+why = "Concentrated hydrochloric acid fumes; over a hundredth-molar one the pressure of HCl is of the order of 1e-10 atm."
+script = """
+register lv3
+add v1 water 100mL
+add v1 HCl 0.001mol
+test v1 blue_litmus
+new beaker
+add v2 water 50mL
+add v2 HCl 0.5mol
+test v2 blue_litmus
+"""
+text = ["litmus stays blue", "blue litmus turns red"]
+
+[[case]]
+id = "turmeric-paper-in-washing-soda"
+status = "holds"
+why = "Turmeric is yellow in acid and neutral water and reddish-brown above pH 9.2; washing soda is at about pH 11.5."
+script = """
+new filter_paper_strip
+add v2 curcumin 0.000002mol
+add v2 water 1mL
+add v2 Na2CO3 0.0001mol
+look v2
+"""
+text = ["reddish-brown"]
+absent = ["paper is yellow"]
+
+[[case]]
+id = "turmeric-paper-in-vinegar"
+status = "holds"
+why = "Turmeric keeps its yellow in acid."
+script = """
+new filter_paper_strip
+add v2 curcumin 0.000002mol
+add v2 water 1mL
+add v2 CH3COOH 0.001mol
+look v2
+"""
+text = ["yellow"]
+absent = ["reddish-brown"]
+
+[[case]]
+id = "turmeric-in-water-with-other-dyes"
+status = "holds"
+why = "A drop of blue dye makes water neither acid nor alkaline: turmeric keeps its yellow, and yellow with blue is green."
+script = """
+add v1 water 100mL
+add v1 curcumin 0.000005mol
+add v1 indigo_carmine 0.000005mol
+look v1
+"""
+text = ["green"]
+absent = ["reddish-brown"]
+
+[[case]]
+id = "indicator-with-a-second-dye-mixes-its-colour"
+status = "holds"
+why = "Bromothymol blue is yellow in acid; with a blue dye beside it the liquid is green, whichever of the two is the stronger."
+script = """
+add v1 water 100mL
+add v1 CH3COOH 0.001mol
+add v1 bromothymol_blue 0.00001mol
+add v1 indigo_carmine 0.000005mol
+look v1
+"""
+text = ["green"]
