@@ -1,0 +1,20 @@
+running 1 test
+test gas_tests::removing_an_earlier_vessel_does_not_advance_the_gas_clock ... FAILED
+
+failures:
+
+---- gas_tests::removing_an_earlier_vessel_does_not_advance_the_gas_clock stdout ----
+
+thread 'gas_tests::removing_an_earlier_vessel_does_not_advance_the_gas_clock' (15327) panicked at crates/kerotakis-core/tests/gas_tests.rs:522:5:
+assertion `left == right` failed
+  left: -0.0
+ right: 24.4654036729
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    gas_tests::removing_an_earlier_vessel_does_not_advance_the_gas_clock
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2043 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p kerotakis-core --test suite`

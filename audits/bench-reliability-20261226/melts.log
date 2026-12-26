@@ -1,0 +1,61 @@
+running 8 tests
+test mixed_melts::acetate_melts_with_table_salt_in_it ... ok
+CaCl2·6H2O: -12.00 by heat, -5.56 by vapour
+Mg(NO3)2·6H2O: -12.00 by heat, -4.28 by vapour
+bischofite: -12.00 by heat, -9.18 by vapour
+NaCH3COO·3H2O: -3.88 by heat, -1.58 by vapour
+test mixed_melts::heat_and_vapour_say_that_strong_solutions_resist ... ok
+test mixed_melts::dry_alum_stays_alum_beside_another_salt ... ok
+[("Mg(NO3)2·6H2O", 58.7), ("bischofite", 41.3)]: 60.1, measured 59
+[("CaCl2·6H2O", 66.6), ("bischofite", 33.3)]: 27.1, measured 25
+[("Mg(NO3)2·6H2O", 53.0), ("Al(NO3)3·9H2O", 47.0)]: 38.6, measured 63.5
+[("Na2SO4·10H2O", 25.0), ("Na2HPO4·12H2O", 75.0)]: 29.1, measured 31.2
+[("Na2CO3·10H2O", 40.0), ("Na2HPO4·12H2O", 60.0)]: 28.4, measured 27.3
+[("Zn(NO3)2·6H2O", 90.0), ("NaNO3", 10.0)]: 34.1, measured 32.7
+[("Ca(NO3)2·4H2O", 47.0), ("Mg(NO3)2·6H2O", 33.0)]: 33.9, measured 30
+[("Zn(NO3)2·6H2O", 85.0), ("KNO3", 15.0)]: 35.4, measured 22.1
+test mixed_melts::mixtures_begin_to_melt_where_they_were_measured_to_or_are_known_gaps ... ok
+Mg+2 Na+ Cl- 25 °C, Na+ lies: 0.78
+Mg+2 Na+ Cl- 25 °C, Mg+2 lies: 0.08
+Mg+2 Na+ Cl- 0 °C, Na+ lies: 0.59
+Mg+2 Na+ Cl- 0 °C, Mg+2 lies: 0.08
+Mg+2 Na+ Cl- 105 °C, Na+ lies: 0.33
+Mg+2 K+ Cl- 25 °C, K+ lies: 0.24
+Ca+2 K+ Cl- 25 °C, K+ lies: 0.96
+Ca+2 K+ Cl- 25 °C, Ca+2 lies: 0.03
+Ca+2 K+ Cl- 30 °C, K+ lies: 1.13
+Ca+2 Na+ Cl- 25 °C, Na+ lies: 0.36
+Ca+2 Na+ Cl- 25 °C, Ca+2 lies: 0.20
+Ca+2 Na+ Cl- 50 °C, Na+ lies: 0.39
+Ca+2 Na+ Cl- 94.5 °C, Na+ lies: 0.45
+Ca+2 Mg+2 Cl- 25 °C, Ca+2 lies: 0.02
+Ca+2 Mg+2 Cl- 25 °C, Mg+2 lies: 0.02
+Ca+2 Mg+2 Cl- 16.7 °C, Ca+2 lies: 0.34
+Ca+2 Mg+2 Cl- 16.7 °C, Mg+2 lies: 0.04
+Mg+2 Na+ NO3- 25 °C, Mg+2 lies: 0.21
+Mg+2 Na+ NO3- 25 °C, Na+ lies: 0.22
+Ca+2 Na+ NO3- 9 °C, Ca+2 lies: 0.10
+Ca+2 Na+ NO3- 9 °C, Na+ lies: 0.40
+Ca+2 Na+ NO3- 25 °C, Ca+2 lies: 0.08
+Ca+2 Na+ NO3- 25 °C, Na+ lies: 0.31
+Ca+2 Na+ NO3- 50 °C, Na+ lies: 0.27
+Ca+2 Na+ NO3- 94.5 °C, Na+ lies: 0.18
+Ca+2 K+ NO3- 30 °C, Ca+2 lies: 0.22
+Ca+2 K+ NO3- 30 °C, K+ lies: 2.03
+Cu+2 Na+ NO3- 20 °C, Na+ lies: 1.20
+Sr+2 K+ NO3- 20 °C, K+ lies: 0.97
+Sr+2 K+ NO3- 20 °C, Sr+2 lies: 0.45
+Sr+2 K+ NO3- 40 °C, K+ lies: 0.62
+Sr+2 K+ NO3- 40 °C, Sr+2 lies: 0.80
+Ba+2 Na+ NO3- 0 °C, Ba+2 lies: 3.39
+Ba+2 Na+ NO3- 0 °C, Na+ lies: 0.02
+Ba+2 Na+ NO3- 30 °C, Ba+2 lies: 1.66
+Ba+2 Na+ NO3- 30 °C, Na+ lies: 0.02
+Ba+2 Na+ Cl- 30 °C, Na+ lies: 0.08
+all 127: 1.16
+test mixed_melts::salts_hold_each_other_in_solution_as_measured ... ok
+test mixed_melts::second_salts_lower_the_melting_point ... ok
+test mixed_melts::heat_that_went_in_comes_out_again ... ok
+test mixed_melts::the_state_does_not_depend_on_the_way_there ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 854 filtered out; finished in 23.02s

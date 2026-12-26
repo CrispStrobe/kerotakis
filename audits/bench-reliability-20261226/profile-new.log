@@ -1,0 +1,6 @@
+eight_vessels blocks=1247100 bytes=52828594
+mixture blocks=1510042 bytes=70802841
+session blocks=1384732 bytes=59872224
+eight_vessels median_us=1073766 max_us=1845927
+mixture median_us=467271 max_us=838415
+session median_us=951038 max_us=1533620

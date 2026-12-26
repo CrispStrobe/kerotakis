@@ -1,0 +1,45 @@
+running 42 tests
+test composed_locale::a_gap_without_a_recipe_falls_back_to_its_english ... ok
+test composed_locale::a_gap_explains_itself_in_german ... ok
+test composed_locale::a_scene_vessel_without_clauses_falls_back_to_its_english ... ok
+test composed_locale::an_appearance_without_clauses_falls_back_to_its_english ... ok
+test composed_locale::an_unresolved_static_phrase_key_fails_closed - should panic ... ok
+test composed_locale::a_translation_fills_the_same_holes ... ok
+test composed_locale::every_curated_corrosion_verdict_is_translated ... ok
+test composed_locale::every_curated_solvent_verdict_is_translated ... ok
+test composed_locale::every_scene_term_table_is_translated ... ok
+test composed_locale::kinetic_catalyst_names_are_localized_in_every_register ... ok
+test composed_locale::kinetic_reaction_display_names_cover_the_registry_and_render_heat ... ok
+test composed_locale::every_composed_key_is_translated ... ok
+test composed_locale::no_english_reaches_a_german_scene_caption ... ok
+test composed_locale::production_constant_phrase_keys_resolve_without_using_the_english_as_a_key ... ok
+test composed_locale::the_inert_verdict_explains_itself_in_german ... ok
+test composed_locale::unknown_composers_are_declared ... ok
+test render_locale::a_contained_gas_names_its_species_in_german ... ok
+test render_locale::a_dissolution_counts_in_german_and_names_what_dissolved ... ok
+test render_locale::a_refusal_reason_is_german_too ... ok
+test render_locale::a_temperature_change_counts_in_german ... ok
+test render_locale::an_absorbed_or_evolved_gas_names_its_species_in_german ... ok
+test render_locale::an_empty_vessel_says_so_in_german ... ok
+test render_locale::an_ignition_reports_its_flame_colour_in_german_at_every_level ... ok
+test render_locale::an_untranslated_refusal_keeps_its_english ... ok
+test render_locale::an_untranslated_vessel_keeps_its_english_name ... ok
+test render_locale::bounded_acid_metal_cell_is_german_and_names_its_assumption ... ok
+test render_locale::contents_rows_are_german_too_including_their_decimals ... ok
+test render_locale::electrolysis_operating_point_is_german_and_keeps_numeric_evidence ... ok
+test render_locale::english_contents_rows_are_unchanged ... ok
+test render_locale::every_prefix_the_engine_looks_up_has_a_german_section ... ok
+test render_locale::german_names_the_glassware_and_the_boundary ... ok
+test render_locale::german_writes_the_decimal_comma_but_keeps_the_vessel_id ... ok
+test render_locale::locale_parsing_falls_back_to_english_rather_than_failing ... ok
+test render_locale::no_flame_colour_is_really_a_dotted_key_from_another_section ... ok
+test render_locale::no_solver_failed_template_emits_detail_without_a_reason ... ok
+test render_locale::partial_current_efficiency_is_german_and_carries_the_fraction ... ok
+test render_locale::solver_failure_always_leads_with_an_owned_reason ... ok
+test render_locale::the_english_ignition_line_is_unchanged ... ok
+test render_locale::the_english_journal_is_untouched ... ok
+test render_locale::the_english_rendering_is_unchanged ... ok
+test render_locale::the_journal_speaks_german_and_counts_in_german ... ok
+test composed_locale::no_english_reaches_a_german_look ... ok
+
+test result: ok. 42 passed; 0 failed; 0 ignored; 0 measured; 2002 filtered out; finished in 0.11s

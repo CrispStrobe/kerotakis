@@ -1,0 +1,6 @@
+{"vessels":1,"fps":60,"median_ms":1.48127199999999,"p95_ms":2.796515999999883,"over_budget":0,"frames":361}
+{"vessels":1,"fps":24,"median_ms":3.550854999999956,"p95_ms":5.432225000000017,"over_budget":0,"frames":145}
+{"vessels":1,"fps":10,"median_ms":8.461247000000185,"p95_ms":12.988933999999972,"over_budget":0,"frames":61}
+{"vessels":4,"fps":60,"median_ms":5.881034999999883,"p95_ms":6.793753000000834,"over_budget":0,"frames":361}
+{"vessels":4,"fps":24,"median_ms":12.721378000000186,"p95_ms":19.090611999999965,"over_budget":0,"frames":145}
+{"vessels":4,"fps":10,"median_ms":50.439597000000504,"p95_ms":57.21839700000055,"over_budget":0,"frames":61}
