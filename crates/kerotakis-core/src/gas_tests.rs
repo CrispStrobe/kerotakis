@@ -61,6 +61,12 @@ pub const O2_RELIGHT_FLOOR: f64 = 0.25;
 // the atmospheric 0.04%.
 pub const CO2_TRACE_FLOOR: f64 = 0.001;
 
+// Below this ammonia (as a share of 1 atm) red litmus is not said to turn blue.
+// CURATED, not measured: the water in the paper is alkaline far below it
+// (`damp_paper`), but no measured sensitivity of litmus paper in ammonia was
+// found, and lessons and audits rest on this floor.
+pub const NH3_TRACE_FLOOR: f64 = 0.001;
+
 // Curated Ca(OH)₂ consumed per mole of CO₂ in the limewater test.
 // The real reaction is CO₂ + Ca(OH)₂ → CaCO₃↓ + H₂O, 1:1
 // stoichiometry. We consume a fixed small aliquot representing the
@@ -422,8 +428,11 @@ fn litmus_reading(vessel: &Vessel, id: VesselId, test: GasTest) -> Event {
     let (red_below, blue_above) = crate::damp_paper::litmus();
     let red_paper = test == GasTest::DampLitmus;
     let started = if red_paper { "red" } else { "blue" };
+    let faint = red_paper
+        && film.ph > blue_above
+        && film.from.is_some_and(|(_, atm)| atm < NH3_TRACE_FLOOR);
     let turned = if red_paper {
-        film.ph > blue_above
+        film.ph > blue_above && !faint
     } else {
         film.ph < red_below
     };
@@ -453,7 +462,9 @@ fn litmus_reading(vessel: &Vessel, id: VesselId, test: GasTest) -> Event {
             ),
         )
     } else {
-        let other = if red_paper && ph < red_below {
+        let other = if faint {
+            ": alkaline, but less gas than the 0.1% this bench counts as a clear blue"
+        } else if red_paper && ph < red_below {
             "; damp blue litmus shows this acid"
         } else if !red_paper && ph > blue_above {
             "; damp red litmus shows this alkali"

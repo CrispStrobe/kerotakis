@@ -23,7 +23,8 @@ reaches it, from a bubbling vessel, a headspace or the vapour over a solution, a
 gives its pH (`damp_paper`). Solubilities and acid constants follow from one set of formation data
 (NBS tables 1982) and agree with the measured Henry and acid constants used elsewhere. What arrives
 in half a minute is limited by diffusion, so dilute hydrochloric acid does not turn the paper and
-concentrated acid does. `test v1 blue_litmus` holds blue paper there, which shows acid gases and is
+concentrated acid does. For ammonia the old floor of 0.1 % stays until a measured one is found.
+`test v1 blue_litmus` holds blue paper there, which shows acid gases and is
 bleached by chlorine; `litmus` is still the red one.
 
 **Turmeric is an indicator**, yellow to reddish-brown at pH 7.4 to 9.2, and paper soaked in any

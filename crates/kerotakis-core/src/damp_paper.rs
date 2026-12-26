@@ -221,19 +221,23 @@ impl TestGas {
         }
     }
 
-    /// Its pressure (atm) over the vessel's own liquid.
+    /// Its pressure (atm) over the vessel's own liquid. In a closed vessel that
+    /// is no more than all of it would have as a gas.
     fn over_liquid(&self, vessel: &Vessel) -> f64 {
-        let volume = vessel.solvent_volume().0;
-        let condensed = |key: &str| -> f64 {
-            vessel
-                .contents
-                .iter()
-                .filter(|p| p.species.0 == key)
-                .filter(|p| matches!(p.phase, Phase::Aqueous | Phase::Liquid))
-                .map(|p| p.moles.0)
-                .sum()
+        let pressure = self.in_equilibrium(vessel);
+        let Some(room) = vessel.headspace_volume().map(|v| v.0) else {
+            return pressure;
         };
-        let molecules: f64 = self.keys.iter().map(|key| condensed(key)).sum();
+        let source: f64 = match &self.water {
+            In::StrongAcid { anion, .. } => condensed(vessel, anion),
+            _ => self.keys.iter().map(|key| condensed(vessel, key)).sum(),
+        };
+        pressure.min(source * crate::volatility::R_LITRE_ATM * vessel.temperature.0 / room)
+    }
+
+    fn in_equilibrium(&self, vessel: &Vessel) -> f64 {
+        let volume = vessel.solvent_volume().0;
+        let molecules: f64 = self.keys.iter().map(|key| condensed(vessel, key)).sum();
         if volume <= 0.0 {
             // No water: the liquid itself, if it is one.
             return if molecules > 0.0 {
@@ -256,12 +260,22 @@ impl TestGas {
                     .as_ref()
                     .map(|s| s.ph)
                     .filter(|ph| ph.is_finite())
-                    .map_or_else(|| condensed("H+") / volume, |ph| 10f64.powf(-ph));
-                hydrogen * condensed(anion) / volume / solubility
+                    .map_or_else(|| condensed(vessel, "H+") / volume, |ph| 10f64.powf(-ph));
+                hydrogen * condensed(vessel, anion) / volume / solubility
             }
             _ => molecules / volume / solubility,
         }
     }
+}
+
+fn condensed(vessel: &Vessel, key: &str) -> f64 {
+    vessel
+        .contents
+        .iter()
+        .filter(|p| p.species.0 == key)
+        .filter(|p| matches!(p.phase, Phase::Aqueous | Phase::Liquid))
+        .map(|p| p.moles.0)
+        .sum()
 }
 
 /// The most that reaches the paper's water while it is held there, mol/L.
@@ -459,6 +473,20 @@ mod tests {
                 g.name
             );
         }
+    }
+
+    #[test]
+    fn a_closed_vessel_holds_no_more_gas_than_there_is() {
+        use crate::units::{Liters, Moles};
+        let mut vessel = Vessel::new(crate::vessel::VesselId(0), "flask");
+        vessel.deposit(SpeciesId::new("NH3"), Moles(1e-6), Phase::Liquid);
+        assert!(gas("NH₃").over_liquid(&vessel) > 0.5);
+        vessel.headspace = Headspace::Sealed {
+            volume: Liters(0.5),
+        };
+        // 1e-6 mol in half a litre at 25 °C.
+        let atm = gas("NH₃").over_liquid(&vessel);
+        assert!((atm - 4.9e-5).abs() < 1e-6, "{atm}");
     }
 
     #[test]

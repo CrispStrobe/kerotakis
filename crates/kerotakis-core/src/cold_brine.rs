@@ -708,8 +708,8 @@ fn brine(vessel: &Vessel) -> Option<Matter> {
     }
     let balanced = positive.min(negative);
     let left_over = positive.max(negative) - balanced;
-    for i in 0..6 {
-        all.ions[i] *= balanced / if i < ANIONS { positive } else { negative };
+    for (i, ion) in all.ions.iter_mut().enumerate() {
+        *ion *= balanced / if i < ANIONS { positive } else { negative };
     }
     let salts: f64 = all.ions.iter().sum();
     (salts > 1e-9 && foreign.max(left_over) <= FOREIGN * salts).then_some(all)

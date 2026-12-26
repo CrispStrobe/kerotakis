@@ -457,6 +457,15 @@ pub fn spectrum_at_ph(key: &str, ph: f64) -> Option<Spectrum> {
     lookup_ladder(key).map(|ladder| ladder.spectrum_at(ph))
 }
 
+/// The colour of an indicator where no pH is known, for one that the registry
+/// gives a colour of its own: turmeric is a yellow dye before it is an
+/// indicator. The others have none, and what they show then is not said. A
+/// ladder's registry colour is only one of its forms and does not count.
+pub fn spectrum_without_ph(key: &str) -> Option<Spectrum> {
+    lookup(key)?;
+    crate::species::lookup_key(key)?.spectrum.copied()
+}
+
 #[cfg(test)]
 mod ladder_tests {
     use super::*;

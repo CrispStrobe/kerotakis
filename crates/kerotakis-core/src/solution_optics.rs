@@ -226,6 +226,7 @@ pub fn coverage(vessel: &Vessel) -> OpticalCoverage {
             .iter()
             .filter(|p| matches!(p.phase, Phase::Aqueous | Phase::Liquid))
             .filter(|p| p.moles.0 > 0.0 && crate::indicator::is_ph_dependent(&p.species.0))
+            .filter(|p| crate::indicator::spectrum_without_ph(&p.species.0).is_none())
             .filter(|p| visible_moles(vessel, &p.species.0, p.moles.0) > 0.0)
             .map(|p| p.species.0.clone())
             .collect::<std::collections::BTreeSet<_>>()
@@ -407,39 +408,12 @@ pub fn effective_ph(vessel: &Vessel) -> Option<f64> {
     {
         return Some(ph);
     }
-    if only_dyes_in_water(vessel) {
-        return Some(NEUTRAL_PH);
-    }
     matches!(
         crate::solve::solvent_state(vessel),
         crate::solve::SolventState::Boiling
     )
     .then_some(vessel.last_settled_ph)
     .flatten()
-}
-
-const NEUTRAL_PH: f64 = 7.0;
-
-/// The solver gives no pH for water with a dye whose ions it does not know,
-/// such as the mixture in an ink. As long as nothing else is dissolved, the
-/// other dyes show the colour they have in water.
-fn only_dyes_in_water(vessel: &Vessel) -> bool {
-    let mut dyed = false;
-    let mut watery = false;
-    for portion in &vessel.contents {
-        if portion.moles.0 <= 0.0 || !matches!(portion.phase, Phase::Aqueous | Phase::Liquid) {
-            continue;
-        }
-        let key = portion.species.0.as_str();
-        if matches!(key, "water" | "H2O") {
-            watery = true;
-        } else if crate::paper::dye_key(key) || crate::indicator::is_ph_dependent(key) {
-            dyed = true;
-        } else {
-            return false;
-        }
-    }
-    dyed && watery
 }
 
 /// The step [`crate::appearance`] calls colourless: 12 of 255.
@@ -533,24 +507,26 @@ pub fn iodine_colour_word(vessel: &Vessel) -> Option<&'static str> {
 }
 
 /// Whether a dye-bearing liquid is optically deep enough that adding more
-/// indicator visibly deepens/intensifies the hue rather than changing it.
+/// indicator visibly deepens/intensifies the hue rather than changing it: the
+/// indicator, not another dye beside it, gives the liquid its colour.
 /// Editorial dimensionless peak-absorbance teaching floor.
 pub fn indicator_colour_is_deep(vessel: &Vessel) -> bool {
-    let has_indicator = vessel.contents.iter().any(|p| {
-        matches!(p.phase, Phase::Aqueous | Phase::Liquid)
-            && p.moles.0 > 0.0
-            && (crate::indicator::lookup(&p.species.0).is_some()
-                || crate::indicator::lookup_ladder(&p.species.0).is_some())
-    });
-    if !has_indicator {
+    let Some(ph) = effective_ph(vessel) else {
         return false;
-    }
+    };
     let path_cm = crate::vessel::path_cm_for(&vessel.label);
-    absorbance(vessel, path_cm)
-        .iter()
-        .copied()
-        .fold(0.0_f64, f64::max)
-        >= 15.0
+    let absorbed = absorbance(vessel, path_cm);
+    let litres = crate::layers::solution_litres(vessel).max(1e-9);
+    absorbed.iter().copied().fold(0.0_f64, f64::max) >= 15.0
+        && vessel.contents.iter().any(|p| {
+            let key = &p.species.0;
+            matches!(p.phase, Phase::Aqueous | Phase::Liquid)
+                && p.moles.0 > 0.0
+                && crate::indicator::spectrum_at_ph(key, ph).is_some_and(|spectrum| {
+                    let concentration = visible_moles(vessel, key, p.moles.0) / litres;
+                    decides_the_colour(&spectrum, concentration * path_cm, &absorbed)
+                })
+        })
 }
 
 /// Bounded trace-water surface hydration state: anhydrous white copper(II)
@@ -698,7 +674,10 @@ pub fn absorbance(vessel: &Vessel, path_cm: f64) -> [f64; crate::spectrum::BANDS
         }
         let key = &portion.species.0;
         let spectrum = if crate::indicator::is_ph_dependent(key) {
-            effective_ph(vessel).and_then(|ph| crate::indicator::spectrum_at_ph(key, ph))
+            match effective_ph(vessel) {
+                Some(ph) => crate::indicator::spectrum_at_ph(key, ph),
+                None => crate::indicator::spectrum_without_ph(key),
+            }
         } else {
             species::lookup(&portion.species)
                 .and_then(|s| s.spectrum)
