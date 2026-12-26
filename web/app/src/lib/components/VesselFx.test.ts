@@ -113,3 +113,19 @@ describe("one outlet for the static and moving pictures", () => {
     expect(html).not.toContain("foam-overflow");
   });
 });
+
+describe("shared vapour direction at the outlet", () => {
+  const view = (temperature_k: number, boundary = "open") => draw({
+    label: "flask", boundary, temperature_k, foam: undefined, bubbling: false,
+  }, [{ kind: "sublimate", at: Date.now(), reading: .1, unit: "mol", magnitude: .5 }]);
+
+  it("shows cold fog falling on both sides and warm wisps rising", () => {
+    expect(view(257)).toContain('data-vapour-path="overflow"');
+    expect(view(310)).toContain('data-vapour-path="rise"');
+    expect(view(257)).not.toContain('NaN');
+    for (const boundary of ["sealed", "pressure_controlled", "swept"]) {
+      expect(view(257, boundary)).not.toContain("data-vapour-path");
+      expect(view(257, boundary)).not.toContain("data-vapour-puffs-per-second");
+    }
+  });
+});

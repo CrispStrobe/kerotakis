@@ -212,7 +212,7 @@
     const level = waterline?.y ?? plan.surfaceY;
     shown = level === plan.surfaceY ? plan : { ...plan, surfaceY: Math.min(level, plan.floorY) };
     if (plan.foam) {
-      const replay = foam!.forReplay(plan.foam.replay);
+      const replay = foam!.forReplay(plan.foam.replay, plan.foam.pulseId);
       if (replay !== foam) clock.reset();
       foam = replay;
       foam.setTarget({ ...plan.foam, surfaceY: shown.surfaceY });

@@ -55,6 +55,8 @@
   import type { WebGpuMetricsRegistry } from "../webGpuMetricsRegistry";
   import VesselFx from "./VesselFx.svelte";
   import { profileFor, WALL_THICKNESS } from "../fx/glassProfile";
+  import { vapourTrace } from "../fx/vapourPath";
+  import { fitDisc } from "../fx/wetProfile";
   import { frontTiming } from "../fx/foamFront";
   import { foamCascade } from "../fx/foamCascade";
   import { FULL_SPILL_AREA, flamePlan, foamTarget, gasSource, grainFall, parseColour, vapourPlan, type FxPlan } from "../fx/fxPlan";
@@ -537,6 +539,9 @@
   const vapourMag = $derived(vapourIntensity(vapourMoles));
   const boiling = $derived(vessel.liquid !== null && vapourEffect?.kind === "boil");
   const steaming = $derived(!sealed && vapourEffect !== undefined);
+  const plume = $derived(steaming
+    ? vapourPlan(vapourMag, !boiling && vessel.temperature_k < 283, geom.mouthAreaCm2)
+    : null);
   const condensed = $derived(
     effects.filter((effect) => effect.kind === "condense" && Number.isFinite(effect.reading)
       && (effect.reading ?? 0) > 0 && effectAlive(effect, effectWindowMs("condense"), effectClock)).at(-1),
@@ -801,12 +806,12 @@
       floorY: BOTTOM_Y,
       depositY: BOTTOM_Y - solidH,
       liquidColour: unit(topLayer?.srgb ?? [226, 238, 245]),
-      foam: head ? { ...head, tint: unit(foamColour), replay: foamEffect?.foamReplay ?? pulse?.restart } : null,
+      foam: head ? { ...head, tint: unit(foamColour), replay: foamEffect?.foamReplay ?? pulse?.restart,
+        pulseId: pulse?.id, startHeight: foamEffect ? foamStartHeight : foamH } : null,
       gas,
       // A lid keeps its vapour; the sealed vessel's own marks say so.
-      vapour: steaming && vessel.boundary === "open"
-        ? vapourPlan(vapourMag, !boiling && vessel.temperature_k < 283)
-        : null,
+      covered: sealed,
+      vapour: plume,
       grains,
       flame: burning && ignitionFallbackVisible
         ? flamePlan(mag("ignite", effectWindowMs("ignite")), parseColour(latestFlameColour, [1, 0.549, 0]), scatter(vessel.id), glass, solidH > 0 && !wet ? BOTTOM_Y - solidH : surfaceY)
@@ -2032,32 +2037,34 @@
         />
       </g>
     {/if}
-    {#if steaming}
-      <!-- The plume: how many columns there are, how far they climb and how
-           opaque they read all follow the same vapour moles. -->
-      {@const plumeCount = Math.max(2, Math.round(2 + vapourMag * 4))}
-      {@const plumeReach = 12 + vapourMag * 16}
+    {#if plume}
+      {@const plumeCount = Math.round(2 + vapourMag * 4)}
       <g
         class="steam-plume"
+        data-vapour-path={plume.cold ? "overflow" : "rise"}
         data-vapour-intensity={vapourMag.toFixed(3)}
         data-vapour-moles={vapourMoles.toExponential(3)}
         aria-hidden="true"
       >
-        {#each Array.from({ length: plumeCount }, (_, i) => geom.rimInset + (i + 1) / (plumeCount + 1) * (100 - 2 * geom.rimInset)) as x, i (i)}
+        {#each Array.from({ length: plumeCount }, (_, i) => (i + .5) * 2 / plumeCount - 1) as lane, i (i)}
           <path
             class="steam"
-            d={`M ${x} ${geom.rimY} q 3 ${-plumeReach / 2} 0 ${-plumeReach} q -3 ${-plumeReach / 2} 0 ${-plumeReach}`}
-            style={`animation-delay:${(i * 0.42).toFixed(2)}s;--steam-opacity:${(0.3 + vapourMag * 0.7).toFixed(2)}`}
+            pathLength="1000"
+            d={vapourTrace(profileFor(geom), FOOTING_Y + 2.5, plume, lane, scatter(i, 3))}
+            style={`animation-delay:${(-i * .53).toFixed(2)}s;animation-duration:${plume.cold ? 2.9 : 2.1}s;--steam-opacity:${plume.opacity}`}
           />
         {/each}
       </g>
     {/if}
     {#if frosty || active("freeze", effectWindowMs("freeze"))}
-      {@const frostPoints = [[18, 40], [80, 60], [22, 90], [78, 105], [30, 55], [68, 78], [40, 100], [60, 42], [50, 68], [28, 112], [72, 116]]}
+      {@const glass = profileFor(geom)}
       {@const frostCount = Math.round(3 + frostIntensity * 8)}
       <g class="frost" aria-hidden="true" style={`opacity:${0.35 + frostIntensity * 0.65}`}>
-        {#each frostPoints.slice(0, frostCount) as [fx = 0, fy = 0], i (i)}
-          <path d={`M ${fx} ${fy} l 4 0 M ${fx + 2} ${fy - 2} l 0 4 M ${fx} ${fy - 2} l 4 4 M ${fx} ${fy + 2} l 4 -4`} />
+        {#each Array.from({ length: frostCount }, (_, i) => i) as i (i)}
+          {@const fy = glass.rimY + 5 + (glass.floorY - glass.rimY - 10) * scatter(i, 1)}
+          {@const fx = fitDisc(glass, glass.left(fy) + (glass.right(fy) - glass.left(fy)) * scatter(i), fy, 3.4)}
+          <path transform={`translate(${fx} ${fy}) rotate(${60 * scatter(i, 3)})`}
+            d="M -2.7 0 H 2.7 M -1.35 -2.34 L 1.35 2.34 M 1.35 -2.34 L -1.35 2.34" />
         {/each}
       </g>
     {/if}
@@ -2078,8 +2085,9 @@
         {#key dewGain > 0 ? temperatureMotion?.at : 0}
         {#each Array.from({ length: dropCount }, (_, i) => i) as i (i)}
           {@const r = (.55 + condensation * 1.65) * (.73 + .53 * scatter(i, 2))}
-          {@const x = INNER_X + r + (INNER_W - 2 * r) * scatter(i)}
+          {@const glass = profileFor(geom)}
           {@const y = startY + (BOTTOM_Y - startY - 5) * scatter(i, 1)}
+          {@const x = fitDisc(glass, glass.left(y) + (glass.right(y) - glass.left(y)) * scatter(i), y, r * .82, r)}
           {@const growth = dewGain > 0 && i >= growingFrom}
           <g class:dew-growing={growth} style={`--dew-delay:${.6 * scatter(i, 4)}s`}>
             <ellipse class="condensation-drop" cx={x} cy={y} rx={r * .82} ry={r} />
@@ -2252,15 +2260,8 @@
           species: t(absorbEffect.species || "gas"),
         })}
       >
-        {#each Array.from({ length: aCount }, (_, i) => i) as i (i)}
-          <circle
-            class="absorb-bubble"
-            cx={INNER_X + 6 + ((i * 27) % Math.max(1, INNER_W - 12))}
-            cy={BOTTOM_Y - liquidH + 3}
-            r={0.9 + absorbEffect.magnitude * 1.3}
-            style={`--sink:${Math.max(6, liquidH - 8)}px;animation-delay:${(i * 0.18).toFixed(2)}s`}
-          />
-        {/each}
+        <Effervescence mode="absorb" id={vessel.id} glass={geom} surface={suspensionTop} bed={suspensionFloor}
+          strength={absorbEffect.magnitude} count={aCount} running />
       </g>
     {/if}
     {#if supersaturateEffect?.saturation && liquidH > 0}
@@ -2779,15 +2780,8 @@
           period: formatReading(period, 1),
         })}
       >
-        {#each Array.from({ length: fCount }, (_, i) => i) as i (i)}
-          <circle
-            class="ferment-bubble"
-            cx={INNER_X + 6 + ((i * 23) % Math.max(1, INNER_W - 12))}
-            cy={BOTTOM_Y - 4}
-            r={1.1 + fermentEffect.magnitude * 0.9}
-            style={`--rise:${Math.max(6, liquidH - 6)}px;animation-duration:${period.toFixed(2)}s;animation-delay:${((i * period) / fCount).toFixed(2)}s`}
-          />
-        {/each}
+        <Effervescence mode="ferment" id={vessel.id} glass={geom} surface={suspensionTop} bed={suspensionFloor}
+          strength={fermentEffect.magnitude} count={fCount} rate={ferment.molesPerSecond} running />
       </g>
     {/if}
     {#if uvEffect?.uv}
@@ -3188,11 +3182,12 @@
         <Effervescence
           id={vessel.id}
           glass={geom}
-          liquidHeight={liquidH}
+          surface={suspensionTop}
+          bed={suspensionFloor}
           strength={effervescence}
           rate={picturedGas?.gasProduction?.molesPerSecond}
           running={gasRelease !== undefined}
-          surfaceDisturbed={foamH === 0 && !sealed}
+          surfaceDisturbed={!sealed && (vessel.foam?.volume_liters ?? 0) === 0}
         />
       {/key}
     {/if}
@@ -3873,7 +3868,6 @@
   .fx-foam .foam-overflow,
   .fx-gas :global(.gas-production),
   .fx-gas .rolling-boil .boil-bubble,
-  .fx-gas .fermenting .ferment-bubble,
   .fx-gas .vent,
   .fx-vapour .steam,
   .fx-grains .precipitating .falling,
@@ -3900,6 +3894,7 @@
   .awaiting-pour .foam-state,
   .awaiting-pour .foam-overflow,
   .awaiting-pour :global(.gas-production),
+  .awaiting-pour .absorbing,
   .awaiting-pour .vent,
   .awaiting-pour .steam,
   .awaiting-pour .precipitating .falling,
@@ -4387,12 +4382,6 @@
     stroke-width: 0.6;
     stroke-dasharray: 3 1.5;
   }
-  .bubble {
-    fill: none;
-    stroke: var(--dim);
-    stroke-width: 0.8;
-    animation: rise 2.2s linear infinite;
-  }
   .electrode-bubble {
     fill: color-mix(in srgb, white 48%, var(--cool));
     fill-opacity: .38;
@@ -4553,16 +4542,6 @@
     from { transform: translateX(calc(50px - var(--spot-x, 50px))) scale(.65); }
     to { transform: translateX(0) scale(1); }
   }
-  @keyframes rise {
-    from {
-      transform: translateY(0);
-      opacity: 0.9;
-    }
-    to {
-      transform: translateY(calc(-1 * var(--rise, 60px)));
-      opacity: 0;
-    }
-  }
   /* GUI-114. The contact patch where the glassware (or the appliance
      carrying it) meets the bench top. Soft, dark and anchored to the
      drawing's base: it is what makes the object read as standing on the
@@ -4597,20 +4576,15 @@
     stroke-width: 1.4;
     stroke-linecap: round;
     opacity: 0;
-    animation: waft 2.4s ease-out infinite;
+    stroke-dasharray: 185 54 305 456;
+    animation-name: waft;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
   }
   @keyframes waft {
-    0% {
-      opacity: 0;
-      transform: translateY(4px);
-    }
-    25% {
-      opacity: var(--steam-opacity, 0.65);
-    }
-    100% {
-      opacity: 0;
-      transform: translateY(-14px);
-    }
+    from { opacity: 0; stroke-dashoffset: 544; }
+    25%, 60% { opacity: var(--steam-opacity, .65); }
+    to { opacity: 0; stroke-dashoffset: -1000; }
   }
   .frost path {
     stroke: var(--cool);
@@ -4713,14 +4687,6 @@
     48% { transform: translate(var(--resuspend-turn), calc(-.5 * var(--resuspend-rise))); }
     76% { opacity: .88; }
     100% { opacity: 0; transform: translate(calc(-.52 * var(--resuspend-turn)), calc(-1 * var(--resuspend-rise))); }
-  }
-  /* GUI-099 ANIM-5. Every opacity, radius, count and offset below is set
-     inline from an engine number; the rules here only say what the shape
-     is made of and how it moves. */
-  .absorb-bubble { fill: none; stroke: var(--instrument); stroke-width: .7; transform-box: fill-box; transform-origin: center; animation: absorb-sink 2.4s ease-in infinite; }
-  @keyframes absorb-sink {
-    from { transform: translateY(0) scale(1); opacity: .85; }
-    to { transform: translateY(var(--sink, 20px)) scale(.15); opacity: 0; }
   }
   .microscope-control { position: absolute; z-index: 6; inset-block-start: .35rem; inset-inline-start: .35rem; }
   details.microscope-control { inset-inline-end: .35rem; pointer-events: none; }
@@ -4941,14 +4907,6 @@
     fill: color-mix(in srgb, var(--emulsion-colour) 68%, var(--cloud));
     stroke: color-mix(in srgb, var(--emulsion-colour) 48%, var(--edge-strong));
     stroke-width: .5;
-  }
-  .ferment-bubble {
-    fill: none;
-    stroke: var(--dim);
-    stroke-width: 0.7;
-    animation-name: rise;
-    animation-timing-function: linear;
-    animation-iteration-count: infinite;
   }
   .uv-beam .uv-in,
   .uv-beam .uv-out {
@@ -5208,7 +5166,6 @@
     .waft-current { animation: none; opacity: .55; }
     /* The evidence stays — every data-* attribute and every readout is
        still rendered at its engine value; only the movement stops. */
-    .absorb-bubble { animation: none; opacity: .7; }
     .partition-arrow { animation: none; opacity: .8; }
     .unlit-wisp { animation: none; }
     .corrosion-bloom circle { animation: none; }
@@ -5227,9 +5184,7 @@
     .piston-assembly .piston {
       transition: none;
     }
-    .bubble,
     .electrode-bubble,
-    .ferment-bubble,
     .boil-bubble,
     .boil-surface,
     .foam-state.changing,
@@ -5259,6 +5214,7 @@
       animation: none;
     }
     .steam {
+      stroke-dasharray: none;
       opacity: 0.4;
     }
     .dew-growing, .condensing-drop { animation: none; }
