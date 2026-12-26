@@ -28,8 +28,8 @@ concentrated acid does. For ammonia the old floor of 0.1 % stays until a measure
 bleached by chlorine; `litmus` is still the red one.
 
 **Turmeric is an indicator**, yellow to reddish-brown at pH 7.4 to 9.2, and paper soaked in any
-indicator now names its colour. A liquid poured on paper that no name rule knows is acid or alkaline
-by its own pH, not by that of the wet paper. A liquid with two dyes has the word of the mixture: an
+indicator now names its colour. A drop on paper is acid or alkaline by the way it moves the pH,
+and a poured liquid by its own; the lists of names that decided it are gone. A liquid with two dyes has the word of the mixture: an
 indicator gives the word only when the other dye leaves its hue as it is.
 
 **A bubble holds water vapour too.** A gas began to bubble once its own pressure reached that of
