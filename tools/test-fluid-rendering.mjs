@@ -272,6 +272,10 @@ try {
   const readFlasks = async () => JSON.parse(await page.evaluate(`JSON.stringify(
     [...document.querySelectorAll(".glassbtn")].map(btn => ({
       bore: Number(btn.querySelector("[data-mouth-mm]")?.dataset.mouthMm),
+      id: btn.closest("[data-vessel-id]").dataset.vesselId,
+      head: Number(btn.querySelector(".foam-state")?.dataset.foamHeightCm),
+      rise: parseFloat(btn.querySelector(".foam-state")?.style.getPropertyValue("--rise-time")),
+      rim: parseFloat(btn.querySelector(".foam-overflow")?.style.getPropertyValue("--rim-time")),
       spill: Number(btn.querySelector("[data-foam-overflow-l]")?.dataset.foamOverflowL),
       speed: Number(btn.querySelector("[data-foam-exit-speed]")?.dataset.foamExitSpeed),
       crest: Number(btn.querySelector("[data-foam-crest]")?.dataset.foamCrest),
@@ -284,6 +288,8 @@ try {
   assert(wide.spill > 0 && Math.abs(narrow.spill - wide.spill) < 1e-6, JSON.stringify(flasks));
   assert(narrow.speed > wide.speed && wide.speed > 0, JSON.stringify(flasks));
   assert(narrow.crest > wide.crest && wide.crest > 0, JSON.stringify(flasks));
+  assert(narrow.head > wide.head && wide.head > 0, JSON.stringify(flasks));
+  for (const flask of flasks) assert(flask.rise > 0 && flask.rim === flask.rise, JSON.stringify(flask));
   await requirePage(`document.querySelector(".replay-animation")`, "no replay after the final tick");
   await page.evaluate(`(() => {
     window.firstCrest = document.querySelector(".foam-plume");
@@ -293,6 +299,49 @@ try {
     "replay did not restart the crest");
   assert.deepEqual(await readFlasks(), flasks, "replay changed the amount or timing of the burst");
   console.log("Fluid rendering: equal flask doses, faster narrow crest and repeatable replay");
+
+  // Read the measurements the learner sees and check the actual frames
+  // inside the scrolling bench, including the labels and both glass bases.
+  for (const [width, height] of [[320, 650], [390, 844], [810, 780], [1280, 800]]) {
+    await page.cdp.send("Emulation.setDeviceMetricsOverride",
+      { width, height, deviceScaleFactor: 1, mobile: width < 500 }, page.sessionId);
+    await requirePage(`window.innerWidth === ${width} &&
+      document.querySelectorAll(".foam-comparison tbody tr").length === 2`, "comparison table missing");
+    const layout = JSON.parse(await page.evaluate(`JSON.stringify((() => {
+      const bench = document.querySelector(".bench").getBoundingClientRect();
+      const pane = document.querySelector(".bench-pane").getBoundingClientRect();
+      const table = document.querySelector(".foam-comparison");
+      const rows = [...table.querySelectorAll("tbody tr")].map(row => {
+        const id = row.dataset.vessel;
+        const figure = document.querySelector('[data-vessel-id="' + id + '"]');
+        const rect = figure.getBoundingClientRect();
+        const glass = figure.querySelector(".glassbtn").getBoundingClientRect();
+        const label = figure.querySelector(".label").getBoundingClientRect();
+        const ask = document.querySelector(".next-ideas .ask")?.getBoundingClientRect();
+        const covered = ask && ask.left < label.right && ask.right > label.left
+          && ask.top < label.bottom && ask.bottom > label.top;
+        return {
+          id, left: rect.left, right: rect.right, base: glass.bottom,
+          visible: !covered && rect.width > 0 && rect.left >= bench.left && rect.right <= bench.right
+            && rect.top >= Math.max(bench.top, pane.top) && rect.bottom <= Math.min(bench.bottom, pane.bottom),
+          cells: [...row.querySelectorAll("td")].map(cell => cell.textContent.trim()),
+        };
+      }).sort((a, b) => a.left - b.left);
+      return { rows, fits: table.scrollWidth <= table.clientWidth + 1 };
+    })())`));
+    const message = width + "px " + JSON.stringify(layout);
+    assert(layout.fits && layout.rows.every(row => row.visible), message);
+    const [left, right] = layout.rows;
+    assert(left.right < right.left && Math.abs(left.base - right.base) < 1, message);
+    const rounded = number => new Intl.NumberFormat("en", { maximumFractionDigits: 1 }).format(number);
+    for (const flask of flasks) {
+      const row = layout.rows.find(item => item.id === flask.id);
+      assert.deepEqual(row.cells,
+        ["≈ " + Math.round(flask.bore) + " mm", rounded(flask.head) + " cm", rounded(flask.spill * 1000) + " mL"],
+        message);
+    }
+  }
+  console.log("Fluid rendering: both glasses and their readings fit phone, tablet and desktop benches");
 } finally {
   await page?.close();
   server.close();

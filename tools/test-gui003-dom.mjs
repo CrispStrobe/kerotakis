@@ -28,13 +28,13 @@ const { server, origin } = await serve(payload, { handleRequest });
 const page = await browser();
 try {
   await page.goto(`${origin}/app/?selftest=gui003`);
-  const result = await Promise.race([
-    report,
-    new Promise((resolveReport) => setTimeout(
-      () => resolveReport({ ready: false, error: "no GUI-003 report within 180s" }),
-      180000,
-    )),
-  ]);
+  // The deadline guards the report only. Leaving it armed kept a
+  // successful browser job alive until the full three minutes elapsed.
+  const deadline = setTimeout(
+    () => acceptReport({ ready: false, error: "no GUI-003 report within 180s" }),
+    180000,
+  );
+  const result = await report.finally(() => clearTimeout(deadline));
   if (!result.ready || result.scenario_error) {
     throw new Error(result.scenario_error ?? result.error ?? "bench did not become ready");
   }

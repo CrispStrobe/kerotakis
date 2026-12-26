@@ -16,8 +16,9 @@
  */
 
 import { serve, browser, waitFor, PREFIX } from "./lib/headless.mjs";
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
+import { runInNewContext } from "node:vm";
 
 const PAYLOAD = process.argv[2];
 if (!PAYLOAD) {
@@ -45,13 +46,55 @@ const check = (cond, label, detail = "") => {
   if (!cond) failures.push(label + (detail ? ` — ${detail}` : ""));
 };
 
+// Exercise the real install listener even on browsers whose disk cache
+// never exhibits the streaming failure. Only the main module fails here.
+const worker = await readFile(join(PAYLOAD, "sw.js"), "utf8");
+async function failedStream(response) {
+  const handlers = {}, retried = [], stored = [];
+  const cache = {
+    async add(url) {
+      if (url === "kerotakis_wasm_bg.wasm") throw new DOMException("stream interrupted", "NetworkError");
+    },
+    async put(url, result) { stored.push({ url, result }); },
+  };
+  runInNewContext(worker, {
+    self: { addEventListener(name, callback) { handlers[name] = callback; },
+      registration: { active: null }, skipWaiting() {} },
+    caches: { open: async () => cache },
+    Headers, Response,
+    fetch: async url => { retried.push(url); return response; },
+  });
+  let done;
+  handlers.install({ waitUntil(task) { done = task; } });
+  await done;
+  return { retried, stored };
+}
+
+const emptyModule = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]);
+const retry = await failedStream(new Response(emptyModule, {
+  headers: { "content-type": "application/wasm", "content-encoding": "gzip", "content-length": "28" },
+}));
+const recovered = retry.stored[0]?.result;
+check(retry.retried.length === 1 && retry.stored.length === 1 &&
+  retry.stored[0].url === "kerotakis_wasm_bg.wasm" &&
+  !recovered.headers.has("content-encoding") && recovered.headers.get("content-length") === "8" &&
+  WebAssembly.validate(await recovered.arrayBuffer()), "a failed cache stream retries only the affected module");
+for (const response of [
+  new Response("missing", { status: 404 }),
+  new Response("<html>", { headers: { "content-type": "text/html" } }),
+  new Response(emptyModule.slice(0, 5), { headers: { "content-type": "application/wasm" } }),
+]) {
+  const bad = await failedStream(response);
+  check(bad.retried.length === 1 && !bad.stored.length, "an invalid module never replaces the cached engine");
+}
+
 const { server, origin } = await serve(PAYLOAD);
 console.log(`serving ${PAYLOAD} at ${origin}/`);
 const page = await browser();
 
 const finish = async (code) => {
   await page.close();
-  server.close();
+  if (server.listening) server.close();
   process.exit(code);
 };
 
@@ -277,6 +320,11 @@ try {
     { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 },
     page.sessionId);
 
+  // The page's emulated connection can be offline while the service
+  // worker still has a network. Take the origin down for both of them.
+  server.close();
+  server.closeAllConnections();
+
   // The easy case: the document is cached under its own URL.
   await page.goto(`${origin}/app/index.html`);
   check(await benchBooted(), "offline reload of app/index.html boots");
@@ -286,6 +334,17 @@ try {
   // falls back to the document that owns the path.
   await page.goto(`${origin}/app/`);
   check(await benchBooted(), "offline navigation to /app/ falls back to the shell");
+
+  // An app shell can boot with no engine. Fetch the module offline and
+  // check its size and validity against the actual deployment.
+  const engine = await page.evaluate(`(async () => {
+    const response = await fetch("../kerotakis_wasm_bg.wasm");
+    const buffer = await response.arrayBuffer();
+    return { valid: WebAssembly.validate(buffer), length: buffer.byteLength };
+  })()`);
+  const wasm = await stat(join(PAYLOAD, "kerotakis_wasm_bg.wasm"));
+  check(engine.valid && engine.length === wasm.size, "offline bench has the complete WebAssembly engine",
+    engine.length + " bytes");
 
   await page.goto(`${origin}/`);
   check(await benchBooted(), "offline navigation to the console page works");
