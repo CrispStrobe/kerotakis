@@ -155,7 +155,7 @@
   button[aria-pressed=true], .save-trace { border-color: var(--instrument); background: color-mix(in srgb, var(--instrument) 10%, var(--surface)); }
   button:disabled { opacity: .6; }
   dialog { width: min(94vw, 32rem); max-height: 88dvh; padding: 1rem; border-radius: 1rem; color: var(--ink); background: var(--surface); border: 1px solid var(--edge); font-size: .87rem; box-sizing: border-box; font-variant-numeric: tabular-nums; }
-  dialog::backdrop { background: rgb(8 19 32 / .48); }
+  dialog::backdrop { background: var(--scrim); }
   header, footer, .switch { display: flex; align-items: center; justify-content: space-between; gap: .35rem; }
   h2 { font-size: 1.1rem; margin: 0; }
   .switch button { flex: 1; }
