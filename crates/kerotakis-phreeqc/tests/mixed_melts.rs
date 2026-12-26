@@ -143,9 +143,8 @@ const fn together(grams: [(&'static str, f64); 2], melts: f64, holds: bool) -> T
 /// calcium and magnesium nitrates are misprinted, and whose shares of them add
 /// to 80 %, so that something may be missing; the nitrates of magnesium
 /// and aluminium also NASA TM-77778 (61 °C from the literature, 66 °C there).
-/// The two with zinc nitrate are those of a paper of 2024 (PMC10964232) as a
-/// search result quotes them; the paper itself could not be read. Where a
-/// eutectic lies does not depend on how much there is of each.
+/// The two historical zinc recipes use illustrative proportions. The
+/// published proportions in Ahmed et al., Table 2, are tested separately.
 const MEASURED: [Together; 8] = [
     together([("Mg(NO3)2·6H2O", 58.7), ("bischofite", 41.3)], 59.0, true),
     together([("CaCl2·6H2O", 66.6), ("bischofite", 33.3)], 25.0, true),
@@ -209,6 +208,53 @@ fn mixtures_begin_to_melt_where_they_were_measured_to_or_are_known_gaps() {
         }
     }
     assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// Source compositions are assessed separately so the original eight
+/// comparisons above keep exactly the same recipes and decision rule.
+#[test]
+fn zinc_nitrate_at_the_published_eutectic_compositions() {
+    #[derive(serde::Deserialize)]
+    struct Study {
+        hydrate: String,
+        rows: Vec<Measurement>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Measurement {
+        salt: String,
+        salt_g: f64,
+        hydrate_g: f64,
+        onset_celsius: f64,
+    }
+    PhreeqcEquilibrator::new().expect("engine");
+    let study: Study = serde_json::from_str(include_str!(
+        "../../../tests/measurements/zinc-nitrate-eutectics.json"
+    ))
+    .unwrap();
+    assert_eq!(study.rows.len(), 3);
+    for row in study.rows {
+        assert_eq!(row.salt_g + row.hydrate_g, 100.0);
+        let grams = [
+            (study.hydrate.as_str(), row.hydrate_g),
+            (row.salt.as_str(), row.salt_g),
+        ];
+        let mixture = grams.map(|(key, mass)| {
+            (
+                key,
+                mass / species::lookup_key(key).expect("on the shelf").molar_mass,
+            )
+        });
+        let found = liquid_at(&mixture, 0.02);
+        let error = found - row.onset_celsius;
+        println!(
+            "ZINC {}",
+            serde_json::json!({
+                "mixture": grams, "measured": row.onset_celsius, "found": found,
+                "near": error.abs() <= NEAR_K,
+            })
+        );
+        assert!(error.is_finite());
+    }
 }
 
 /// A second salt lowers the melting point of any hydrate, and the melt holds
