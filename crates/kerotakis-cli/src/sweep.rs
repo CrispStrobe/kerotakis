@@ -115,7 +115,9 @@ pub fn check(case: &str, before: &Vessel, after: &Vessel, events: &[Event]) -> V
             Event::Added { species, moles, .. } => (species, moles.0, 1.0),
             // Evaporation and filtration remove matter on purpose; the
             // event carries what left.
-            Event::Evaporated { moles, .. } => (&solvent(), moles.0, -1.0),
+            Event::Evaporated { moles, .. } | Event::VapourCarried { moles, .. } => {
+                (&solvent(), moles.0, -1.0)
+            }
             _ => continue,
         };
         let Some(d) = species::lookup(species) else {

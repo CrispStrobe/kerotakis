@@ -38,6 +38,8 @@ the room, and warm water kept too much of it: a tenth at 45 C, twice as much at 
 threshold is now the room's pressure less the vapour of the water, one rule for every gas that
 bubbles off, for doses and for the oxygen that air gives to water. Measured amounts of hydrogen
 sulfide between 20 and 60 C (Winkler) and of the oxygen of air between 5 and 25 C are met.
+The vapour leaves with the gas, and its heat with it (`gas_boundary::carry_vapour`): a cold fizz is
+0.2 K cooler and a hot one several, as far as the room has not warmed it again on a long wait.
 Hydrogen sulfide and nitrogen got the temperature curves of phreeqc.dat where a dataset had only
 one constant heat for them; at 60 C that heat was 15 % off (`gas_phases::MEASURED_CURVES`).
 

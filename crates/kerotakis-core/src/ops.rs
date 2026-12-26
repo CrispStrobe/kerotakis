@@ -1790,6 +1790,11 @@ pub enum Event {
         attracted: Vec<SpeciesId>,
         remained: Vec<SpeciesId>,
     },
+    /// Water left as vapour inside the bubbles of a gas.
+    VapourCarried {
+        vessel: VesselId,
+        moles: Moles,
+    },
     /// Water left as vapour.
     Evaporated {
         vessel: VesselId,
@@ -2593,6 +2598,8 @@ impl Event {
                 overflow_liters,
                 ..
             } => return *volume_liters >= OBSERVABLE_FOAM_LITERS || *overflow_liters > 0.0,
+            // A tenth of a gram, what a kitchen balance shows.
+            Event::VapourCarried { moles, .. } => return moles.0 >= 0.0055,
             Event::Dissolved { moles, .. }
             | Event::Precipitated { moles, .. }
             | Event::GasEvolved { moles, .. }

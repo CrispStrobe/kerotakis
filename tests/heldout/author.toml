@@ -3092,3 +3092,31 @@ add v1 NO2 0.001mol
 test v1 blue_litmus
 """
 text = ["blue litmus turns red"]
+
+[[case]]
+id = "a-hot-fizz-is-cooled-by-its-own-steam"
+status = "holds"
+why = "0.15 mol of carbon dioxide through water at about 70 C carries roughly p/(P-p) = 0.45 mol of vapour a mole at first (steam tables: 31 kPa at 70 C), 44 kJ each: near 0.05 mol and 2 kJ, 4 to 5 K for 110 g."
+script = """
+register lv3
+add v1 water 100mL
+heat v1 23kJ
+add v1 citric_acid 0.05mol
+add v1 NaHCO3 0.15mol
+inspect v1
+"""
+celsius = { min = 60.5, max = 64.5 }
+text = ["left as vapour in the bubbles"]
+
+[[case]]
+id = "a-cold-fizz-loses-no-water-worth-telling"
+status = "holds"
+why = "At 13 to 23 C a bubble is 2 % vapour: 0.003 mol of water, a twentieth of a gram."
+script = """
+add v1 water 100mL
+add v1 citric_acid 0.05mol
+add v1 NaHCO3 0.15mol
+inspect v1
+"""
+celsius = { min = 11.5, max = 14.5 }
+absent = ["mol water away as vapour"]
