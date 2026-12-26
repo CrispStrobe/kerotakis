@@ -3535,14 +3535,17 @@ listed for one experiment.
         by itself stays one until it dries at 155 C, since the heats of its solutions end
         at 3 waters for a salt and the melt has 1.8; and the crystal with two waters that
         lies below 12.5 C is not on the shelf.
-      - [ ] **Crystals that lose their water in steps.** Strontium chloride boils in its
-        solution at 117 C as the hexahydrate, and iron(II) sulfate at 101 C as the
-        heptahydrate: the drier crystals that take their place on the way are not on the
-        shelf. Manganese chloride at 58 C and cobalt sulfate at 41 C turn into the dry salt
-        at once, and not into the crystals with two and six waters. The transitions stand
-        in International Critical Tables IV, pp. 219 to 230. **Taken next:** a row of the
-        solubility table names a chain of crystals, not one. Done: each has its
-        solubility and heat, and the steps are seen.
+      - [x] **Crystals that lose their water in steps** (2026-12-26). A row of the solubility
+        table names the drier crystals that take over as it gets warmer (`then`). Ten of them
+        are on the shelf, for the chlorides of strontium, manganese, cobalt and iron and the
+        sulfates of iron, cobalt, zinc and manganese.
+      - [ ] **Steps still missing.** Magnesium sulfate (12, 7, 6 and 1 waters; at 1.8, 48.2 and
+        68 C) belongs to the equilibrium databases, which know no crystal between epsomite
+        and the dry salt. Nickel sulfate with seven waters and nickel chloride above 72 C
+        are not on the shelf. **Taken next.** Done: each goes through its measured steps,
+        and a database phase and a row of the table never both claim one crystal.
+      - [ ] Without liquid water a hydrate still dries in one step, all the way to the dry salt.
+        Done: it stops at the crystal whose own vapour pressure is next.
       - Rochelle salt, for want of a heat of melting. Chrome alum, aluminium and copper
         nitrate, sodium sulfide, lead acetate and the hydroxide of strontium stay crystals at any heat. Done for
         each when it has a solubility up to its melting point and that heat.

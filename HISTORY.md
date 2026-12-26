@@ -17,6 +17,14 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-26
 
+**Salts lose their crystal water in steps** (`solubility.rs`). A row of the solubility table named
+one crystal, so iron(II) sulfate boiled as the heptahydrate and cobalt sulfate became the dry salt
+at 41 C. A row now names the chain, and the solution lets out whichever crystal lies in it at that
+temperature. Ten crystals came onto the shelf, with the heats and curves of the NBS tables, the
+International Critical Tables and Seidell. What it taught: the shelf had two opinions about where
+a crystal ends, its melting point and its measured transition, and on cooling the solids went back
+and forth between them. A measured transition now decides for both.
+
 **Two metals in one melt act on each other** (`mixed_melt.rs`). A metal that water holds loosely
 takes the place of water around one that it holds tightly, by the difference of the two
 stiffnesses; no number was added. 127 measured solubilities of two salts in one water, from the

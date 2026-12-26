@@ -2,7 +2,7 @@
 #   python3 tools/registry_bulk.py
 # to regenerate data/registry/bulk-reagents-v1.json and the generated locale blocks.
 # Columns (tab separated). Empty cell = not curated.
-#  density g/mL at ~20-25 C; dtier S = secondary-quoted (CRC), E:<method> = estimate with named method, W, P = secondary-quoted (Wikipedia citing primary; K2CO3·1.5H2O SaltWiki; P the pyrosulfates), N = secondary-quoted (NIST WebBook and USCG CHRIS), B = secondary-quoted (the dibromides), I = secondary-quoted (ILO/WHO International Chemical Safety Cards), F = secondary-quoted (molar volumes in frezchem.dat of the PHREEQC distribution)
+#  density g/mL at ~20-25 C; dtier S = secondary-quoted (CRC), E:<method> = estimate with named method, W, P = secondary-quoted (Wikipedia citing primary; K2CO3·1.5H2O SaltWiki; P the pyrosulfates), N = secondary-quoted (NIST WebBook and USCG CHRIS), B = secondary-quoted (the dibromides), I = secondary-quoted (ILO/WHO International Chemical Safety Cards), F = secondary-quoted (molar volumes in frezchem.dat of the PHREEQC distribution), M = secondary-quoted (Webmineral, the mineral of that formula)
 #  cp J/(mol K) at 298.15 K and dhf kJ/mol: NBS/Wagman 1982 values as reproduced in the CRC Handbook (secondary-quoted),
 #     or value@nbs-1982 where the table itself was read.
 #     A solid with no cp is charged by Kopp's rule at runtime (estimated tier, learner note already shipped).
@@ -93,6 +93,7 @@ CaC2	calcium carbide	Calciumcarbid	carbure de calcium	CaC2	s	2.22	S	62.72	-59.8	
 SrO	strontium oxide	Strontiumoxid	oxyde de strontium	SrO	s	4.7	W	45.02@nbs-1982	-592.0@nbs-1982				crimson red	white			
 SrCl2	strontium chloride	Strontiumchlorid	chlorure de strontium	SrCl2	s	3.05	S	75.6	-828.9	1147			crimson red	white	53.8	
 SrCl2·6H2O	strontium chloride hexahydrate	Strontiumchlorid-Hexahydrat	chlorure de strontium hexahydraté	SrCl2·6H2O	s	1.93	S		-2623.8@nbs-1982				crimson red	colourless to white crystals	52.9@seidell-1919	
+SrCl2·2H2O	strontium chloride dihydrate	Strontiumchlorid-Dihydrat	chlorure de strontium dihydraté	SrCl2·2H2O	s	2.67	S	160.2	-1438.0@nbs-1982				crimson red	colourless to white crystals			
 SrCO3	strontium carbonate	Strontiumcarbonat	carbonate de strontium	SrCO3	s	3.5	S	81.42	-1220.1			1767	crimson red	white	0.00011	Strontianite
 Sr(NO3)2	strontium nitrate	Strontiumnitrat	nitrate de strontium	Sr(NO3)2	s	2.99	S	149.91	-978.22	843			crimson red	white	69.5	
 SrSO4	strontium sulfate	Strontiumsulfat	sulfate de strontium	SrSO4	s	3.96	S		-1453.1	1879			crimson red	white	0.0135	Celestite
@@ -108,6 +109,8 @@ Al2(SO4)3·18H2O	aluminium sulfate octadecahydrate	Aluminiumsulfat-Octadecahydra
 Al(NO3)3·9H2O	aluminium nitrate nonahydrate	Aluminiumnitrat-Nonahydrat	nitrate d'aluminium nonahydraté	Al(NO3)3·9H2O	s	1.72	S		-3757.06@nbs-1982	346				colourless to white crystals		
 ZnCl2	zinc chloride	Zinkchlorid	chlorure de zinc	ZnCl2	s	2.91	S	71.34	-415.05	563				white	408	ZnCl2
 ZnSO4·7H2O	zinc sulfate heptahydrate	Zinksulfat-Heptahydrat	sulfate de zinc heptahydraté	ZnSO4·7H2O	s	1.97	S		-3077.75@nbs-1982					colourless to white crystals	57.9@seidell-1919	Goslarite
+ZnSO4·6H2O	zinc sulfate hexahydrate	Zinksulfat-Hexahydrat	sulfate de zinc hexahydraté	ZnSO4·6H2O	s	2.03	M	357.69	-2777.46@nbs-1982					colourless to white crystals			
+ZnSO4·H2O	zinc sulfate monohydrate	Zinksulfat-Monohydrat	sulfate de zinc monohydraté	ZnSO4·H2O	s	3.195	M		-1304.49@nbs-1982					colourless to white crystals			
 Zn(NO3)2·6H2O	zinc nitrate hexahydrate	Zinknitrat-Hexahydrat	nitrate de zinc hexahydraté	Zn(NO3)2·6H2O	s	2.07	S		-2306.64@nbs-1982	309				colourless to white crystals	115.1@seidell-1919	Zn(NO3)2:6H2O
 Zn(CH3COO)2·2H2O	zinc acetate dihydrate	Zinkacetat-Dihydrat	acétate de zinc dihydraté	Zn(CH3COO)2·2H2O	s	1.735	S		-1672.3@nbs-1982					white	34.7@seidell-1919	
 CuCl	copper(I) chloride	Kupfer(I)-chlorid	chlorure de cuivre(I)	CuCl	s	4.14	S	48.5	-137.2	696			blue-green	white		Nantokite
@@ -117,6 +120,7 @@ Cu(CH3COO)2·H2O	copper(II) acetate monohydrate	Kupfer(II)-acetat-Monohydrat	ac�
 CuI	copper(I) iodide	Kupfer(I)-iodid	iodure de cuivre(I)	CuI	s	5.67	S	54.06	-67.8	879			blue-green	white		CuI
 FeCl2	iron(II) chloride	Eisen(II)-chlorid	chlorure de fer(II)	FeCl2	s	3.16	S	76.65	-341.79	950				pale green	68.5	
 FeCl2·4H2O	iron(II) chloride tetrahydrate	Eisen(II)-chlorid-Tetrahydrat	chlorure de fer(II) tétrahydraté	FeCl2·4H2O	s	1.93	S		-1549.3@nbs-1982					pale green	66.2@seidell-1919	
+FeCl2·2H2O	iron(II) chloride dihydrate	Eisen(II)-chlorid-Dihydrat	chlorure de fer(II) dihydraté	FeCl2·2H2O	s	2.35	M		-953.1@nbs-1982					pale green			
 FeC2O4·2H2O	iron(II) oxalate dihydrate	Eisen(II)-oxalat-Dihydrat	oxalate de fer(II) dihydraté	FeC2O4·2H2O	s	2.28	W		-1482.4@nbs-1982					yellow		Humboldtine
 CuC2O4	copper(II) oxalate	Kupfer(II)-oxalat	oxalate de cuivre(II)	CuC2O4	s	4.0	E:molar volume of manganese(II) oxalate dihydrate less 18 mL per water							pale blue		Copper_oxalate
 ZnC2O4·2H2O	zinc oxalate dihydrate	Zinkoxalat-Dihydrat	oxalate de zinc dihydraté	ZnC2O4·2H2O	s	2.6	E:molar volume of manganese(II) oxalate dihydrate		-1564.8@nbs-1982					white		Zinc_oxalate
@@ -125,6 +129,8 @@ PbC2O4	lead(II) oxalate	Blei(II)-oxalat	oxalate de plomb(II)	PbC2O4	s	5.28	W		-8
 Ag2C2O4	silver oxalate	Silberoxalat	oxalate d'argent	Ag2C2O4	s	5.03	W		-673.2@nbs-1982					white		Silver_oxalate
 FeCl3·6H2O	iron(III) chloride hexahydrate	Eisen(III)-chlorid-Hexahydrat	chlorure de fer(III) hexahydraté	FeCl3·6H2O	s	1.82	S		-2223.8@nbs-1982	310				yellow-brown powder	91.85@seidell-1919	
 FeSO4·7H2O	iron(II) sulfate heptahydrate	Eisen(II)-sulfat-Heptahydrat	sulfate de fer(II) heptahydraté	FeSO4·7H2O	s	1.895	S		-3014.57@nbs-1982					pale green	26.56@seidell-1919	Melanterite
+FeSO4·4H2O	iron(II) sulfate tetrahydrate	Eisen(II)-sulfat-Tetrahydrat	sulfate de fer(II) tétrahydraté	FeSO4·4H2O	s	2.29	M		-2129.2@nbs-1982					pale green			
+FeSO4·H2O	iron(II) sulfate monohydrate	Eisen(II)-sulfat-Monohydrat	sulfate de fer(II) monohydraté	FeSO4·H2O	s	3.05	M		-1243.69@nbs-1982					white to pale yellow			
 Fe(NO3)3·9H2O	iron(III) nitrate nonahydrate	Eisen(III)-nitrat-Nonahydrat	nitrate de fer(III) nonahydraté	Fe(NO3)3·9H2O	s	1.68	S		-3285.3@nbs-1982	320				very pale pink		
 Fe2(SO4)3	iron(III) sulfate	Eisen(III)-sulfat	sulfate de fer(III)	Fe2(SO4)3	s	3.1	S		-2581.5					pale yellow		Fe2(SO4)3
 FeO	iron(II) oxide	Eisen(II)-oxid	oxyde de fer(II)	FeO	s	5.7	S		-272.0	1650				black		
@@ -136,12 +142,16 @@ Ni(NO3)2·6H2O	nickel(II) nitrate hexahydrate	Nickel(II)-nitrat-Hexahydrat	nitra
 NiO	nickel(II) oxide	Nickel(II)-oxid	oxyde de nickel(II)	NiO	s	6.67	S	44.3	-239.7	2228				green		Bunsenite
 CoSO4	cobalt(II) sulfate	Cobalt(II)-sulfat	sulfate de cobalt(II)	CoSO4	s	3.71	S		-888.3			1008		red	38.3	CoSO4
 CoSO4·7H2O	cobalt(II) sulfate heptahydrate	Cobalt(II)-sulfat-Heptahydrat	sulfate de cobalt(II) heptahydraté	CoSO4·7H2O	s	2.03	S		-2979.93@nbs-1982	314				pink	36.21@seidell-1919	
+CoSO4·6H2O	cobalt(II) sulfate hexahydrate	Cobalt(II)-sulfat-Hexahydrat	sulfate de cobalt(II) hexahydraté	CoSO4·6H2O	s	1.97	M	353.38	-2683.6@nbs-1982					pink			
 CoCl2·6H2O	cobalt(II) chloride hexahydrate	Cobalt(II)-chlorid-Hexahydrat	chlorure de cobalt(II) hexahydraté	CoCl2·6H2O	s	1.92	S		-2115.4@nbs-1982	359				red crystals	50.4@seidell-1919	CoCl2:6H2O
+CoCl2·2H2O	cobalt(II) chloride dihydrate	Cobalt(II)-chlorid-Dihydrat	chlorure de cobalt(II) dihydraté	CoCl2·2H2O	s	2.477	S		-923.0@nbs-1982					violet			
 CoO	cobalt(II) oxide	Cobalt(II)-oxid	oxyde de cobalt(II)	CoO	s	6.44	S	55.2	-237.94	2103				grey-black		CoO
 MnSO4	manganese(II) sulfate	Mangan(II)-sulfat	sulfate de manganèse(II)	MnSO4	s	3.25	S	100.5	-1065.25	983				very pale pink	52	declined: freely soluble (52 g/100 g), never a bench precipitate; posing the wateq4f MnSO4 phase only renamed dissolved manganese(II) sulfate and broke the colour readback of the permanganate/oxalate endpoint (corpus c05)
 MnSO4·H2O	manganese(II) sulfate monohydrate	Mangan(II)-sulfat-Monohydrat	sulfate de manganèse(II) monohydraté	MnSO4·H2O	s	2.95	S		-1376.5@nbs-1982					very pale pink		
+MnSO4·5H2O	manganese(II) sulfate pentahydrate	Mangan(II)-sulfat-Pentahydrat	sulfate de manganèse(II) pentahydraté	MnSO4·5H2O	s	2.03	M	326	-2553.1@nbs-1982					pale pink			
 MnCl2	manganese(II) chloride	Mangan(II)-chlorid	chlorure de manganèse(II)	MnCl2	s	2.98	S	72.93	-481.29	923				pink	73.9	
 MnCl2·4H2O	manganese(II) chloride tetrahydrate	Mangan(II)-chlorid-Tetrahydrat	chlorure de manganèse(II) tétrahydraté	MnCl2·4H2O	s	2.01	S		-1687.4@nbs-1982	331				pink	73.9@seidell-1919	MnCl2:4H2O
+MnCl2·2H2O	manganese(II) chloride dihydrate	Mangan(II)-chlorid-Dihydrat	chlorure de manganèse(II) dihydraté	MnCl2·2H2O	s	2.27	S		-1092.0@nbs-1982					pink			
 MnO	manganese(II) oxide	Mangan(II)-oxid	oxyde de manganèse(II)	MnO	s	5.37	S	45.44	-385.22	2115				green		
 Mn(OH)2	manganese(II) hydroxide	Mangan(II)-hydroxid	hydroxyde de manganèse(II)	Mn(OH)2	s	3.26	S		-695.4					white		Pyrochroite
 CaMg(CO3)2	dolomite	Dolomit	dolomite	CaMg(CO3)2	s	2.86	S	157.53	-2326.3@nbs-1982				brick red	white		Dolomite(d),Dolomite,Dolomite(ordered),Dolomite(disordered)

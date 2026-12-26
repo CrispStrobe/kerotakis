@@ -630,4 +630,27 @@ Ammonium alum: solubility from Smithsonian 1920, Table 165, p. 169, from the pag
 
 The new curve replaces the one of Seidell 1919, which ended at 100 °C. The tables name a crystal with two waters below 12.5 °C. It is not on the shelf, and its solubility stands for the monohydrate there.
 
-**Limits.** The heats of lithium chloride solutions end at 3 waters for a salt, and a melt of the monohydrate at 98 °C has 1.8. So the melting of the crystal by itself is not worked out, and the bench says so. The rule for transitions knows the crystal and the dry salt only: manganese chloride (58 °C, to the dihydrate; the same work, p. 224) and cobalt sulfate lose all their water in one step here.
+**Limits.** The heats of lithium chloride solutions end at 3 waters for a salt, and a melt of the monohydrate at 98 °C has 1.8. So the melting of the crystal by itself is not worked out, and the bench says so.
+
+## Salts that lose their water in steps (2026-12-26)
+
+Heats and Gibbs energies of formation, kJ/mol, from the [NBS tables of 1982](https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf). Transitions and solubilities from the [International Critical Tables IV](https://archive.org/details/international-critical-tables_1928_4), read on the page images; those of zinc sulfate from [Seidell 1919](https://archive.org/details/2ndsolubilitieso00seiduoft), p. 754, whose curve the bench had already.
+
+| Crystal | From, °C | Page | Heat | Gibbs energy | NBS page | Density, g/mL |
+|---|---|---|---|---|---|---|
+| SrCl2·2H2O | 61.34 | 231 | -1438.0 | -1281.8 | 2-277 | 2.67, [Wikipedia](https://en.wikipedia.org/wiki/Strontium_chloride) |
+| MnCl2·2H2O | 58.09 | 224 | -1092.0 | -942.1 | 2-191 | 2.27, [Merck](https://www.merckmillipore.com/INTL/en/product/ManganeseII-chloride-dihydrate,MDA_CHEM-105934) |
+| CoCl2·2H2O | 56, in brackets there | 225 | -923.0 | -764.7 | 2-170 | 2.477, [WebElements](https://winter.group.shef.ac.uk/webelements/compounds/cobalt/cobalt_dichloride_dihydrate.html) |
+| FeCl2·2H2O | 65 | 224 | -953.1 | none | 2-177 | 2.35, [rokuhnite](https://webmineral.com/data/Rokuhnite.shtml) |
+| FeSO4·4H2O | 56.6 | 224 | -2129.2 | none | 2-179 | 2.29, [rozenite](https://webmineral.com/data/Rozenite.shtml) |
+| FeSO4·H2O | 64 | 225 | -1243.69 | none | 2-179 | 3.05, [szomolnokite](https://webmineral.com/data/Szomolnokite.shtml) |
+| CoSO4·6H2O | 40.7 | 225 | -2683.6 | -2235.36 | 2-171 | 1.97, [moorhouseite](https://webmineral.com/data/Moorhouseite.shtml) |
+| ZnSO4·6H2O | 39 | Seidell 754 | -2777.46 | -2324.44 | 2-140 | 2.03, [bianchite](https://webmineral.com/data/Bianchite.shtml) |
+| ZnSO4·H2O | 70 | Seidell 754 | -1304.49 | -1131.99 | 2-140 | 3.195, [gunningite](https://webmineral.com/data/Gunningite.shtml) |
+| MnSO4·5H2O | below 27 | 224 | -2553.1 | none | 2-192 | 2.03, [jokokuite](https://webmineral.com/data/Jokokuite.shtml) |
+
+The densities are quoted, not measured values of a named paper. The heat of a transition is not a datum of its own: it follows from the heats of formation. The tables also give 60.3 °C for the step of iron(II) sulfate from seven waters straight to one. It is metastable and was not used.
+
+With the six new crystals whose Gibbs energies are known, the entropy that crystal water gains is still 147 J/(mol K) in the mean. Crystals of more than two waters stay within 20 K of the temperature it gives; those of one or two scatter up to 46 K (zinc sulfate, one water).
+
+**Limits.** Magnesium sulfate, nickel sulfate and nickel chloride go without their steps. Between two forms the vessel rests over half a kelvin, not at one temperature. A dry crystal without liquid water still loses all of it at once.

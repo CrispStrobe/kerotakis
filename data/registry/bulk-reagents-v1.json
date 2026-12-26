@@ -22,6 +22,7 @@
   "wikipedia-pyrosulfates": "Wikipedia, 'Potassium pyrosulfate' and 'Sodium pyrosulfate', infobox density, melting and decomposition points, read 2026-12-25; secondary quotation.",
   "coldchem": "Heat of solution from the slope of the solubility product, J. D. Toner and D. C. Catling, A low-temperature aqueous thermodynamic model for the Na-K-Ca-Mg-Cl-SO4 system (data/thermo/coldchem.dat, distributed with PHREEQC), read at 25 C, taken from the ions and the water of nbs-1982: docs/constants-checked-20261223.md. Melting points: where the same model changes the crystal of the saturated solution.",
   "frezchem": "Molar volumes of the low-temperature minerals in frezchem.dat, distributed with PHREEQC (USGS User Rights Notice).",
+  "webmineral": "Webmineral, https://webmineral.com, density of the mineral of that formula: bianchite, gunningite, rokuhnite, rozenite, szomolnokite, moorhouseite, jokokuite, read 2026-12-26. Of rokuhnite the site prints one water; the mineral has two.",
   "vogel-flame": "Characteristic flame colour of the cation: G. Svehla, Vogel's Qualitative Inorganic Analysis, 7th ed. (1996), flame tests."
  },
  "species": [
@@ -3757,6 +3758,49 @@
    "database_phases": []
   },
   {
+   "key": "SrCl2·2H2O",
+   "name": "strontium chloride dihydrate",
+   "name_de": "Strontiumchlorid-Dihydrat",
+   "name_fr": "chlorure de strontium dihydraté",
+   "formula": "SrCl2·2H2O",
+   "phase": "solid",
+   "molar_mass": 194.55,
+   "density": 2.67,
+   "heat_capacity": 160.2,
+   "formation_enthalpy_kj": -1438.0,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "crimson red",
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   },
+   "database_phases": []
+  },
+  {
    "key": "SrCO3",
    "name": "strontium carbonate",
    "name_de": "Strontiumcarbonat",
@@ -4473,6 +4517,85 @@
    ]
   },
   {
+   "key": "ZnSO4·6H2O",
+   "name": "zinc sulfate hexahydrate",
+   "name_de": "Zinksulfat-Hexahydrat",
+   "name_fr": "sulfate de zinc hexahydraté",
+   "formula": "ZnSO4·6H2O",
+   "phase": "solid",
+   "molar_mass": 269.526,
+   "density": 2.03,
+   "heat_capacity": 357.69,
+   "formation_enthalpy_kj": -2777.46,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "webmineral"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    }
+   },
+   "database_phases": []
+  },
+  {
+   "key": "ZnSO4·H2O",
+   "name": "zinc sulfate monohydrate",
+   "name_de": "Zinksulfat-Monohydrat",
+   "name_fr": "sulfate de zinc monohydraté",
+   "formula": "ZnSO4·H2O",
+   "phase": "solid",
+   "molar_mass": 179.451,
+   "density": 3.195,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -1304.49,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "webmineral"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    }
+   },
+   "database_phases": []
+  },
+  {
    "key": "Zn(NO3)2·6H2O",
    "name": "zinc nitrate hexahydrate",
    "name_de": "Zinknitrat-Hexahydrat",
@@ -4900,6 +5023,46 @@
    "database_phases": []
   },
   {
+   "key": "FeCl2·2H2O",
+   "name": "iron(II) chloride dihydrate",
+   "name_de": "Eisen(II)-chlorid-Dihydrat",
+   "name_fr": "chlorure de fer(II) dihydraté",
+   "formula": "FeCl2·2H2O",
+   "phase": "solid",
+   "molar_mass": 162.775,
+   "density": 2.35,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -953.1,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "pale green",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "webmineral"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    }
+   },
+   "database_phases": []
+  },
+  {
    "key": "FeC2O4·2H2O",
    "name": "iron(II) oxalate dihydrate",
    "name_de": "Eisen(II)-oxalat-Dihydrat",
@@ -5242,6 +5405,86 @@
    "database_phases": [
     "Melanterite"
    ]
+  },
+  {
+   "key": "FeSO4·4H2O",
+   "name": "iron(II) sulfate tetrahydrate",
+   "name_de": "Eisen(II)-sulfat-Tetrahydrat",
+   "name_fr": "sulfate de fer(II) tétrahydraté",
+   "formula": "FeSO4·4H2O",
+   "phase": "solid",
+   "molar_mass": 223.961,
+   "density": 2.29,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -2129.2,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "pale green",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "webmineral"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    }
+   },
+   "database_phases": []
+  },
+  {
+   "key": "FeSO4·H2O",
+   "name": "iron(II) sulfate monohydrate",
+   "name_de": "Eisen(II)-sulfat-Monohydrat",
+   "name_fr": "sulfate de fer(II) monohydraté",
+   "formula": "FeSO4·H2O",
+   "phase": "solid",
+   "molar_mass": 169.916,
+   "density": 3.05,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -1243.69,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white to pale yellow",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "webmineral"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    }
+   },
+   "database_phases": []
   },
   {
    "key": "Fe(NO3)3·9H2O",
@@ -5749,6 +5992,45 @@
    "database_phases": []
   },
   {
+   "key": "CoSO4·6H2O",
+   "name": "cobalt(II) sulfate hexahydrate",
+   "name_de": "Cobalt(II)-sulfat-Hexahydrat",
+   "name_fr": "sulfate de cobalt(II) hexahydraté",
+   "formula": "CoSO4·6H2O",
+   "phase": "solid",
+   "molar_mass": 263.079,
+   "density": 1.97,
+   "heat_capacity": 353.38,
+   "formation_enthalpy_kj": -2683.6,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "pink",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "webmineral"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    }
+   },
+   "database_phases": []
+  },
+  {
    "key": "CoCl2·6H2O",
    "name": "cobalt(II) chloride hexahydrate",
    "name_de": "Cobalt(II)-chlorid-Hexahydrat",
@@ -5797,6 +6079,46 @@
    "database_phases": [
     "CoCl2:6H2O"
    ]
+  },
+  {
+   "key": "CoCl2·2H2O",
+   "name": "cobalt(II) chloride dihydrate",
+   "name_de": "Cobalt(II)-chlorid-Dihydrat",
+   "name_fr": "chlorure de cobalt(II) dihydraté",
+   "formula": "CoCl2·2H2O",
+   "phase": "solid",
+   "molar_mass": 165.863,
+   "density": 2.477,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -923.0,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "violet",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    }
+   },
+   "database_phases": []
   },
   {
    "key": "CoO",
@@ -5931,6 +6253,45 @@
    "database_phases": []
   },
   {
+   "key": "MnSO4·5H2O",
+   "name": "manganese(II) sulfate pentahydrate",
+   "name_de": "Mangan(II)-sulfat-Pentahydrat",
+   "name_fr": "sulfate de manganèse(II) pentahydraté",
+   "formula": "MnSO4·5H2O",
+   "phase": "solid",
+   "molar_mass": 241.069,
+   "density": 2.03,
+   "heat_capacity": 326.0,
+   "formation_enthalpy_kj": -2553.1,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "pale pink",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "webmineral"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    }
+   },
+   "database_phases": []
+  },
+  {
    "key": "MnCl2",
    "name": "manganese(II) chloride",
    "name_de": "Mangan(II)-chlorid",
@@ -6026,6 +6387,46 @@
    "database_phases": [
     "MnCl2:4H2O"
    ]
+  },
+  {
+   "key": "MnCl2·2H2O",
+   "name": "manganese(II) chloride dihydrate",
+   "name_de": "Mangan(II)-chlorid-Dihydrat",
+   "name_fr": "chlorure de manganèse(II) dihydraté",
+   "formula": "MnCl2·2H2O",
+   "phase": "solid",
+   "molar_mass": 161.868,
+   "density": 2.27,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -1092.0,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "pink",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    }
+   },
+   "database_phases": []
   },
   {
    "key": "MnO",

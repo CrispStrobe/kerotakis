@@ -40,15 +40,14 @@ fn near(got: f64, want: f64, by: f64, what: &str) {
 }
 
 /// A crystal lying in its strong solution does not outlive its transition: it
-/// rests there until all of it has become the dry salt, and on the way back
-/// the dry salt takes the water up again. More heat never leaves less of the
-/// dry salt, and nothing says that a melting was left out.
+/// rests there until all of it has become the drier solid, which takes the
+/// water up again on the way back. Nothing says that a melting was left out.
 #[test]
-fn a_wet_crystal_turns_into_the_dry_salt_and_back() {
+fn a_wet_crystal_turns_into_the_drier_one_and_back() {
     for (hydrate, dry, transition, grams, water, joules, steps) in [
         ("LiCl·H2O", "LiCl", 98.0, 60, 3, 2, 9),
-        ("MnCl2·4H2O", "MnCl2", 58.0, 60, 5, 2, 6),
-        ("CoSO4·7H2O", "CoSO4", 40.85, 60, 5, 2, 8),
+        ("MnCl2·4H2O", "MnCl2·2H2O", 58.1, 60, 5, 1, 8),
+        ("CoSO4·7H2O", "CoSO4·6H2O", 40.7, 60, 5, 1, 12),
     ] {
         let start = format!("new beaker\nadd v1 water {water}mL\nadd v1 {hydrate} {grams}g\n");
         let warm = format!("heat v1 {joules}kJ\n").repeat(steps);
@@ -73,6 +72,33 @@ fn a_wet_crystal_turns_into_the_dry_salt_and_back() {
         );
         assert!(solid(&bench, dry) < 1e-6 && solid(&bench, hydrate) > 0.1);
         near(back[steps - 1], read[2], 2.0, hydrate);
+    }
+}
+
+/// Green and white vitriol lose their water in two steps each. Warmed and
+/// cooled in small doses the glass stands at both temperatures on the way up
+/// and on the way down, and ends with the crystals it began with.
+#[test]
+fn a_salt_rests_at_each_of_its_transitions() {
+    for (hydrate, last, transitions, steps) in [
+        ("FeSO4·7H2O", "FeSO4·H2O", [56.6, 64.0], 12),
+        ("ZnSO4·7H2O", "ZnSO4·H2O", [39.0, 70.0], 10),
+    ] {
+        let start = format!("new beaker\nadd v1 water 5mL\nadd v1 {hydrate} 60g\n");
+        let warm = "heat v1 1.5kJ\n".repeat(steps);
+        let (bench, up, _) = run(&(start.clone() + &warm));
+        assert!(solid(&bench, last) > 0.01 && solid(&bench, hydrate) < 1e-6);
+        let cold = "cool v1 1.5kJ\n".repeat(steps);
+        let (bench, all, _) = run(&(start + &warm + &cold));
+        let down = &all[up.len()..];
+        for transition in transitions {
+            for way in [&up[..], down] {
+                let rests = way.iter().any(|t| (t - transition).abs() < 0.6);
+                assert!(rests, "{hydrate} at {transition}: {way:?}");
+            }
+        }
+        assert!(solid(&bench, last) < 1e-6 && solid(&bench, hydrate) > 0.1);
+        near(down[steps - 1], up[2], 2.0, hydrate);
     }
 }
 

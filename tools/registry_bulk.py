@@ -51,6 +51,7 @@ SOURCES = {
     "wikipedia-pyrosulfates": "Wikipedia, 'Potassium pyrosulfate' and 'Sodium pyrosulfate', infobox density, melting and decomposition points, read 2026-12-25; secondary quotation.",
     "coldchem": "Heat of solution from the slope of the solubility product, J. D. Toner and D. C. Catling, A low-temperature aqueous thermodynamic model for the Na-K-Ca-Mg-Cl-SO4 system (data/thermo/coldchem.dat, distributed with PHREEQC), read at 25 C, taken from the ions and the water of nbs-1982: docs/constants-checked-20261223.md. Melting points: where the same model changes the crystal of the saturated solution.",
     "frezchem": "Molar volumes of the low-temperature minerals in frezchem.dat, distributed with PHREEQC (USGS User Rights Notice).",
+    "webmineral": "Webmineral, https://webmineral.com, density of the mineral of that formula: bianchite, gunningite, rokuhnite, rozenite, szomolnokite, moorhouseite, jokokuite, read 2026-12-26. Of rokuhnite the site prints one water; the mineral has two.",
     "vogel-flame": "Characteristic flame colour of the cation: G. Svehla, Vogel's Qualitative Inorganic Analysis, 7th ed. (1996), flame tests.",
 }
 
@@ -190,6 +191,8 @@ def build():
             t["density"] = tier("secondary_quoted", "icsc")
         elif dt == "F":
             t["density"] = tier("secondary_quoted", "frezchem")
+        elif dt == "M":
+            t["density"] = tier("secondary_quoted", "webmineral")
         elif dt.startswith("E:"):
             t["density"] = tier("estimated", "crc-97", dt[2:])
         else:

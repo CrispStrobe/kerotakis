@@ -1698,8 +1698,10 @@ mod tests {
         // where these formation values have 14.1: 116.9.
         let borax = dissolution_enthalpy_kj("Na2B4O7·10H2O").unwrap();
         assert!((borax - 118.2).abs() < 1.5, "{borax}");
-        for row in kerotakis_core::solubility::rows() {
-            let key = row.crystal.as_str();
+        let drier = |row: &'static kerotakis_core::solubility::Row| {
+            std::iter::once(&row.crystal).chain(row.then.iter().map(|(_, solid)| solid))
+        };
+        for key in kerotakis_core::solubility::rows().iter().flat_map(drier) {
             let Some(heat) = dissolution_enthalpy_kj(key) else {
                 continue;
             };

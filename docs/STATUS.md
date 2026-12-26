@@ -30,14 +30,18 @@ counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-
 
 - **Lithium chloride monohydrate** is on the shelf. Dry lithium chloride in little
   water takes it up below 98 °C.
-- **A crystal in its own strong solution becomes the dry salt** where it would melt:
-  lithium chloride at 98 °C, manganese chloride at 58 °C, cobalt sulfate at 41 °C. The
+- **A crystal in its own strong solution becomes the drier solid** where it would melt:
+  lithium chloride at 98 °C. The
   temperature rests there until all of it has turned, and again on the way down.
-- For manganese chloride and cobalt sulfate that is one step too far: they become
-  crystals with two and six waters first, which are not on the shelf.
 - Alone, without water, lithium chloride monohydrate is still heated as a crystal
-  until it dries at 155 °C. Strontium chloride and iron(II) sulfate still boil as
-  their wettest crystals, because the drier ones are not on the shelf.
+  until it dries at 155 °C.
+- **Eight salts lose their water in steps** in their strong solution. Iron(II) sulfate
+  goes from seven waters to four at 56.6 °C and to one at 64 °C, zinc sulfate from seven
+  to six at 39 °C and to one at 70 °C, manganese sulfate from five to one at 27 °C. The
+  chlorides of strontium (61.3 °C), manganese (58.1 °C), cobalt (56 °C) and iron (65 °C)
+  end at two waters, cobalt sulfate at six (40.7 °C). Cooled, they go back the same way.
+- Magnesium sulfate and nickel sulfate still go without their steps. Dry crystals without
+  liquid water still lose all their water at once.
 
 ## More hydrates dry (2026-12-26)
 

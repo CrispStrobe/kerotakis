@@ -104,12 +104,13 @@ grams_per_kg = [[0, 316], [10, 333], [20, 357], [30, 382], [40, 408], [50, 436],
 source = "smithsonian-1920-165"
 
 [[salt]]
-# The dihydrate takes over near 50 C; it is not on the shelf.
+# The work puts its transition in brackets, with the value measured at 60 C.
 dissolves = "CoCl2"
 crystal = "CoCl2·6H2O"
+then = [[56, "CoCl2·2H2O"]]
 ions = [["Co+2", 1], ["Cl-", 2]]
-grams_per_kg = [[0, 405], [10, 450], [20, 500], [30, 565], [40, 650], [50, 935], [60, 940], [70, 950], [80, 960], [100, 1030]]
-source = "smithsonian-1920-165"
+moles_per_kg = [[-20, 2.62], [-10, 2.90], [0, 3.20], [10, 3.55], [20, 3.95], [30, 4.42], [40, 5.03], [50, 6.00], [56, 7.30], [60, 7.30], [70, 7.39], [80, 7.52], [90, 7.70], [100, 7.96], [110, 8.35]]
+source = "ict-1928-4"
 
 [[salt]]
 dissolves = "CuSO4"
@@ -129,17 +130,18 @@ source = "smithsonian-1920-165"
 [[salt]]
 dissolves = "FeCl2"
 crystal = "FeCl2·4H2O"
+then = [[65, "FeCl2·2H2O"]]
 ions = [["Fe+2", 1], ["Cl-", 2]]
-grams_per_kg = [[20, 685], [50, 820], [80, 1040], [90, 1050], [100, 1060]]
-source = "smithsonian-1920-165"
+moles_per_kg = [[10, 4.74], [20, 5.18], [60, 6.98], [65, 7.20], [70, 7.32], [110, 8.26]]
+source = "ict-1928-4"
 
 [[salt]]
-# Above 57 C the monohydrate, which is not on the shelf.
 dissolves = "FeSO4"
 crystal = "FeSO4·7H2O"
+then = [[56.6, "FeSO4·4H2O"], [64, "FeSO4·H2O"]]
 ions = [["Fe+2", 1], ["SO4-2", 1]]
-grams_per_kg = [[0, 156], [10, 208], [20, 264], [30, 330], [40, 402], [50, 486], [60, 550], [70, 560], [80, 506], [90, 430]]
-source = "smithsonian-1920-165"
+moles_per_kg = [[0, 1.030], [10, 1.35], [20, 1.74], [30, 2.16], [40, 2.65], [50, 3.17], [56.6, 3.60], [60, 3.62], [64, 3.66], [70, 3.36], [80, 2.88], [90, 2.46]]
+source = "ict-1928-4"
 
 [[salt]]
 dissolves = "K2CO3"
@@ -255,12 +257,12 @@ grams_per_kg = [[0, 272], [30, 425], [50, 502], [60, 548], [70, 594], [80, 632],
 source = "smithsonian-1920-165"
 
 [[salt]]
-# Above 61 C the dihydrate, which is not on the shelf.
 dissolves = "SrCl2"
 crystal = "SrCl2·6H2O"
+then = [[61.34, "SrCl2·2H2O"]]
 ions = [["Sr+2", 1], ["Cl-", 2]]
-grams_per_kg = [[0, 442], [10, 483], [20, 539], [30, 600], [40, 667], [50, 744], [60, 831], [70, 896], [80, 924], [90, 962], [100, 1019]]
-source = "smithsonian-1920-165"
+moles_per_kg = [[0, 2.81], [10, 3.05], [20, 3.33], [30, 3.69], [40, 4.13], [50, 4.65], [60, 5.24], [61.34, 5.31], [70, 5.54], [80, 5.82], [90, 6.08]]
+source = "ict-1928-4"
 
 [[salt]]
 # Below 29 C the crystals hold 4 H2O; on the shelf there is only the dry salt.
@@ -345,20 +347,21 @@ grams_per_kg = [[0, 1020], [10, 1153], [20, 1293], [30, 1526], [40, 1959], [45, 
 source = "seidell-1919"
 
 [[salt]]
-# Above 58 C the dihydrate, which is not on the shelf.
 dissolves = "MnCl2"
 crystal = "MnCl2·4H2O"
+then = [[58.09, "MnCl2·2H2O"]]
 ions = [["Mn+2", 1], ["Cl-", 2]]
-grams_per_kg = [[0, 634], [10, 681], [20, 739], [30, 807.1], [40, 885.9], [50, 981.5], [60, 1086], [70, 1106], [80, 1127], [90, 1141], [100, 1153]]
-source = "seidell-1919"
+moles_per_kg = [[0, 5.04], [10, 5.47], [20, 5.93], [30, 6.42], [40, 7.04], [50, 7.77], [58.09, 8.63], [60, 8.65], [100, 9.24]]
+source = "ict-1928-4"
 
 [[salt]]
-# Below 26 C richer hydrates, which are not on the shelf.
+# Below 9 C a crystal with seven waters, which is not on the shelf.
 dissolves = "MnSO4"
-crystal = "MnSO4·H2O"
+crystal = "MnSO4·5H2O"
+then = [[27, "MnSO4·H2O"]]
 ions = [["Mn+2", 1], ["SO4-2", 1]]
-grams_per_kg = [[0, 532.3], [9, 593.3], [15, 610.8], [25, 647.8], [41.4, 608.7], [50, 581.7], [60, 550], [70, 520], [80, 480], [90, 425], [100, 340]]
-source = "seidell-1919"
+moles_per_kg = [[0, 3.76], [10, 3.94], [20, 4.16], [27, 4.36], [30, 4.31], [40, 4.10], [50, 3.85], [60, 3.60], [70, 3.32], [80, 3.02], [90, 2.52], [100, 2.39]]
+source = "ict-1928-4"
 
 [[salt]]
 # Nothing was measured above 25 C, and it holds much more there.
@@ -393,9 +396,9 @@ grams_per_kg = [[0, 840], [18, 989], [41, 1271], [55, 1614], [62, 1694], [70, 18
 source = "seidell-1919"
 
 [[salt]]
-# Above 39 C drier hydrates, which are not on the shelf.
 dissolves = "ZnSO4"
 crystal = "ZnSO4·7H2O"
+then = [[39, "ZnSO4·6H2O"], [70, "ZnSO4·H2O"]]
 ions = [["Zn+2", 1], ["SO4-2", 1]]
 grams_per_kg = [[0.1, 419.3], [9.1, 470.9], [15, 508.8], [25, 579], [35, 666.1], [39, 700.5], [50, 768.4], [70, 887], [80, 866], [90, 837], [100, 808]]
 source = "seidell-1919"
@@ -680,8 +683,9 @@ source = "ict-1928-4"
 [[salt]]
 dissolves = "CoSO4"
 crystal = "CoSO4·7H2O"
+then = [[40.7, "CoSO4·6H2O"]]
 ions = [["Co+2", 1], ["SO4-2", 1]]
-moles_per_kg = [[0, 1.64], [10, 1.95], [20, 2.33], [30, 2.72], [40, 3.14], [50, 3.49], [100, 5.25]]
+moles_per_kg = [[0, 1.64], [10, 1.95], [20, 2.33], [30, 2.72], [40, 3.14], [40.7, 3.17], [50, 3.49], [100, 5.25]]
 source = "ict-1928-4"
 
 [[salt]]
