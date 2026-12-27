@@ -911,11 +911,11 @@ impl Limits {
             if partly_out || !crystals.iter().chain(&more).any(of_it) {
                 continue;
             }
-            let holds = row.grams_per_kg_at(settled.temperature.0) / 1000.0;
+            let solubility = row.grams_per_kg_at(settled.temperature.0) / 1000.0;
             let dissolved = row.dissolved_moles(settled);
             let taken = dissolved * row.takes_up_water * WATER_MOLAR_MASS_G_PER_MOL;
             let strength = dissolved * row.dry_g_per_mol() / (water + taken);
-            let off = strength / holds;
+            let off = strength / solubility;
             if (off - 1.0).abs() < SETTLED || !off.is_finite() || off <= 0.0 {
                 continue;
             }
