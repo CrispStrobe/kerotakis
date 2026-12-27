@@ -10,7 +10,7 @@ changing the foam trace, comparison dialog or recording format.
    a same-time addition. Derive first overflow from each series on its
    own clock. Extra video frames and missing volume readings must never
    move the simulation's overflow interval.
-2. [ ] **GLASS-7 — Measure a local recording.** Mark the rim, base,
+2. [x] **GLASS-7 — Measure a local recording.** Mark the rim, base,
    liquid and foam surface on a fixed-camera clip. Align its clock and
    distinguish visible overflow from a measured volume. Keep the video
    on the device and export reproducible readings.
