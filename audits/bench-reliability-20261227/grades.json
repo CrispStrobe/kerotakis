@@ -1,0 +1,2360 @@
+{
+ "revision": null,
+ "experiments": 145,
+ "run": 145,
+ "passed": 129,
+ "pass_rate": 0.8896551724137931,
+ "per_category": {
+  "acid-base": {
+   "passed": 12,
+   "run": 13
+  },
+  "acid-metal": {
+   "passed": 2,
+   "run": 4
+  },
+  "alkali-metal": {
+   "passed": 2,
+   "run": 2
+  },
+  "amphoteric": {
+   "passed": 2,
+   "run": 4
+  },
+  "colligative": {
+   "passed": 2,
+   "run": 3
+  },
+  "colour-complex": {
+   "passed": 2,
+   "run": 3
+  },
+  "combustion": {
+   "passed": 7,
+   "run": 9
+  },
+  "dehydration": {
+   "passed": 1,
+   "run": 1
+  },
+  "displacement": {
+   "passed": 4,
+   "run": 4
+  },
+  "electrochemistry": {
+   "passed": 4,
+   "run": 5
+  },
+  "electrolysis": {
+   "passed": 6,
+   "run": 6
+  },
+  "flame-test": {
+   "passed": 2,
+   "run": 2
+  },
+  "gas": {
+   "passed": 8,
+   "run": 9
+  },
+  "indicator": {
+   "passed": 5,
+   "run": 5
+  },
+  "kinetics": {
+   "passed": 4,
+   "run": 4
+  },
+  "organic": {
+   "passed": 3,
+   "run": 3
+  },
+  "phase-change": {
+   "passed": 2,
+   "run": 2
+  },
+  "precipitation": {
+   "passed": 25,
+   "run": 25
+  },
+  "redox": {
+   "passed": 8,
+   "run": 9
+  },
+  "separation": {
+   "passed": 2,
+   "run": 2
+  },
+  "solubility": {
+   "passed": 3,
+   "run": 3
+  },
+  "spectroscopy": {
+   "passed": 1,
+   "run": 1
+  },
+  "synthesis": {
+   "passed": 1,
+   "run": 1
+  },
+  "thermal-decomposition": {
+   "passed": 7,
+   "run": 10
+  },
+  "thermochemistry": {
+   "passed": 10,
+   "run": 11
+  },
+  "titration": {
+   "passed": 4,
+   "run": 4
+  }
+ },
+ "results": [
+  {
+   "id": "c01",
+   "status": "fail",
+   "checks": [
+    {
+     "type": "colour",
+     "ok": true,
+     "got": "'the liquid is deep blue and cloudy, the clear deep blue colour comes from the dissolved copper(ii) ammine complex, a pal' (want any of ['blue', 'violet'])"
+    },
+    {
+     "type": "species",
+     "ok": false,
+     "got": "Cu(OH)2 solid 0.0004027 mol (want -inf..0.0001)"
+    }
+   ],
+   "category": "colour-complex",
+   "title": "Copper(II) with excess ammonia turns deep blue"
+  },
+  {
+   "id": "c02",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "colour",
+     "ok": true,
+     "got": "'the liquid is red and clear. the colour of feoh+2, iron(iii) ion, fe(oh)2+, fe(scn)2+, fe2(oh)2+4, fecl+2, fe3(oh)4+5, f' (want any of ['red'])"
+    }
+   ],
+   "category": "colour-complex",
+   "title": "Iron(III) and thiocyanate give blood-red colour"
+  },
+  {
+   "id": "c03",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Ag2CrO4 solid 0.0009935 mol (want 0.0009..inf)"
+    },
+    {
+     "type": "colour",
+     "ok": true,
+     "got": "'the liquid is orange and cloudy, there is red silver chromate at the bottom. the colour of chromate ion, hydrogen chroma' (want any of ['red', 'brown'])"
+    }
+   ],
+   "category": "precipitation",
+   "title": "Silver chromate red precipitate"
+  },
+  {
+   "id": "c04",
+   "status": "fail",
+   "checks": [
+    {
+     "type": "species",
+     "ok": false,
+     "got": "Cr+3 aqueous 3.225e-06 mol (want 0.0015..inf)"
+    },
+    {
+     "type": "colour",
+     "ok": false,
+     "got": "'the liquid is orange and clear. the colour of hydrogen chromate ion, dichromate ion and chromate ion is drawn from its r' (want any of ['green'])"
+    }
+   ],
+   "category": "redox",
+   "title": "Acidified dichromate oxidises ethanol (breathalyser)"
+  },
+  {
+   "id": "c05",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "MnO4- aqueous 0 mol (want -inf..2e-05)"
+    },
+    {
+     "type": "colour",
+     "ok": true,
+     "got": "'the liquid is colourless and clear. the colour of manganese(ii) ion and manganese(ii) sulfate is drawn from its reported' (want any of ['colourless'])"
+    }
+   ],
+   "category": "redox",
+   "title": "Permanganate decolourised by oxalic acid"
+  },
+  {
+   "id": "c06",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "I2 any 0 mol (want -inf..2e-05)"
+    }
+   ],
+   "category": "redox",
+   "title": "Vitamin C decolourises iodine"
+  },
+  {
+   "id": "c07",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "gas",
+     "ok": true,
+     "got": "H2 gas 0.005 mol (left 0.005, held 0; want 0.0045..inf)"
+    },
+    {
+     "type": "ph",
+     "ok": true,
+     "got": "12.3 (want 12..12.8)"
+    }
+   ],
+   "category": "alkali-metal",
+   "title": "Calcium reacts with water"
+  },
+  {
+   "id": "c08",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "gas",
+     "ok": true,
+     "got": "H2 gas 0.0025 mol (left 0.0025, held 0; want 0.0024..inf)"
+    },
+    {
+     "type": "ph",
+     "ok": true,
+     "got": "12.53 (want 12.4..13)"
+    }
+   ],
+   "category": "alkali-metal",
+   "title": "Potassium reacts violently with water"
+  },
+  {
+   "id": "c09",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "ph",
+     "ok": true,
+     "got": "10.38 (want 9.8..11)"
+    }
+   ],
+   "category": "acid-base",
+   "title": "Magnesium oxide in water is mildly basic"
+  },
+  {
+   "id": "c10",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "ph",
+     "ok": true,
+     "got": "2.191 (want 1.9..2.5)"
+    }
+   ],
+   "category": "acid-base",
+   "title": "Sulfur dioxide dissolves to an acid"
+  },
+  {
+   "id": "c11",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "H2 any 0 mol (want -inf..0.0001)"
+    },
+    {
+     "type": "species",
+     "ok": true,
+     "got": "water any 0.004 mol (want 0.0039..inf)"
+    }
+   ],
+   "category": "combustion",
+   "title": "Hydrogen-oxygen explosion in a sealed vessel"
+  },
+  {
+   "id": "c12",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "NH4Cl solid 0 mol (want -inf..0.002)"
+    }
+   ],
+   "category": "thermal-decomposition",
+   "title": "Ammonium chloride decomposes on heating"
+  },
+  {
+   "id": "c13",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "MgO solid 0.01 mol (want 0.009..inf)"
+    }
+   ],
+   "category": "thermal-decomposition",
+   "title": "Heating magnesium hydroxide gives magnesia"
+  },
+  {
+   "id": "c14",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "gas",
+     "ok": true,
+     "got": "H2 gas 0.001555 mol (left 0.00155, held 0; want 0.0014..0.0017)"
+    },
+    {
+     "type": "gas",
+     "ok": true,
+     "got": "O2 gas 0.0007773 mol (left 0.000777, held 0; want 0.0007..0.00085)"
+    }
+   ],
+   "category": "electrolysis",
+   "title": "Electrolysis of sodium hydroxide solution"
+  },
+  {
+   "id": "c15",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "voltage",
+     "ok": true,
+     "got": "1.531 (want 1.44..1.56)"
+    }
+   ],
+   "category": "electrochemistry",
+   "title": "Zinc-silver cell voltage"
+  },
+  {
+   "id": "c16",
+   "status": "fail",
+   "checks": [
+    {
+     "type": "voltage",
+     "ok": false,
+     "got": "0.0362 (want 0.039..0.079)"
+    }
+   ],
+   "category": "electrochemistry",
+   "title": "Copper concentration cell"
+  },
+  {
+   "id": "c17",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "colour",
+     "ok": true,
+     "got": "'the liquid is blue-black and very slightly hazy, bubbles of gas are rising through it, there is blue starch and yellow s' (want any of ['blue', 'black'])"
+    }
+   ],
+   "category": "kinetics",
+   "title": "Iodine clock with peroxide and thiosulfate"
+  },
+  {
+   "id": "c18",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "PbCl2 solid 0.00162 mol (want 0.0015..inf)"
+    },
+    {
+     "type": "species",
+     "ok": true,
+     "got": "PbCl2 solid 0 mol (want -inf..0.0003)"
+    }
+   ],
+   "category": "solubility",
+   "title": "Lead chloride more soluble in hot water"
+  },
+  {
+   "id": "c19",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "chalcanthite/CuSO4 solid 0.08887 mol (want 0.02..inf)"
+    }
+   ],
+   "category": "solubility",
+   "title": "Copper sulfate crystallises on cooling"
+  },
+  {
+   "id": "c20",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "temperature",
+     "ok": true,
+     "got": "19.39 (want 18.5..21.5)"
+    }
+   ],
+   "category": "thermochemistry",
+   "title": "Potassium chloride dissolving cools water"
+  },
+  {
+   "id": "c21",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "temperature",
+     "ok": true,
+     "got": "42.03 (want 39..49)"
+    }
+   ],
+   "category": "thermochemistry",
+   "title": "Diluting sulfuric acid warms water"
+  },
+  {
+   "id": "c22",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Br2 any 0 mol (want -inf..2e-05)"
+    }
+   ],
+   "category": "organic",
+   "title": "Bromine water decolourised by cyclohexene"
+  },
+  {
+   "id": "c23",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "CO2 any 0.003016 mol (want 0.0028..inf)"
+    },
+    {
+     "type": "species",
+     "ok": true,
+     "got": "propane any 0 mol (want -inf..5e-05)"
+    }
+   ],
+   "category": "combustion",
+   "title": "Propane burns in air"
+  },
+  {
+   "id": "c24",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "colour",
+     "ok": true,
+     "got": "'the liquid is yellowish-brown and clear, the hexane layer on top is deep purple.' (want any of ['violet', 'purple', 'pink'])"
+    }
+   ],
+   "category": "separation",
+   "title": "Iodine extracted from water into hexane"
+  },
+  {
+   "id": "c25",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "NaCl solid 0.08555 mol (want 0.08..inf)"
+    }
+   ],
+   "category": "separation",
+   "title": "Evaporating salt water leaves crystals"
+  },
+  {
+   "id": "c26",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "titration_volume_ml",
+     "ok": true,
+     "got": "20.04 (want 18..21)"
+    }
+   ],
+   "category": "titration",
+   "title": "Phosphoric acid titrated with NaOH"
+  },
+  {
+   "id": "c27",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "titration_volume_ml",
+     "ok": true,
+     "got": "20 (want 18.5..21.5)"
+    }
+   ],
+   "category": "titration",
+   "title": "Ammonia titrated with hydrochloric acid"
+  },
+  {
+   "id": "c28",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Cu solid 0.005 mol (want 0.0045..inf)"
+    }
+   ],
+   "category": "redox",
+   "title": "Hydrogen reduces hot copper oxide"
+  },
+  {
+   "id": "c29",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "event",
+     "ok": true,
+     "got": "1 'measured' event(s)"
+    }
+   ],
+   "category": "spectroscopy",
+   "title": "Copper sulfate absorbance at 800 nm"
+  },
+  {
+   "id": "c30",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "gypsum solid 0 mol (want -inf..0.001)"
+    }
+   ],
+   "category": "thermal-decomposition",
+   "title": "Gypsum loses its water on heating"
+  },
+  {
+   "id": "d01",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "temperature",
+     "ok": true,
+     "got": "35.76 (want 33.5..37.5)"
+    },
+    {
+     "type": "ph",
+     "ok": true,
+     "got": "13.5 (want 13.4..14.2)"
+    }
+   ],
+   "category": "thermochemistry",
+   "title": "Sodium hydroxide pellets warm water on dissolving"
+  },
+  {
+   "id": "d02",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "temperature",
+     "ok": true,
+     "got": "14.3 (want 10.5..15.5)"
+    }
+   ],
+   "category": "thermochemistry",
+   "title": "Ammonium nitrate cold pack cools water"
+  },
+  {
+   "id": "d03",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Cu(OH)2/brochantite solid 0.0009974 mol (want 0.0009..inf)"
+    },
+    {
+     "type": "colour",
+     "ok": true,
+     "got": "'the liquid is blue and cloudy, a pale blue precipitate of copper(ii) hydroxide is at the bottom. the colour of copper(ii' (want any of ['blue'])"
+    }
+   ],
+   "category": "precipitation",
+   "title": "Copper(II) hydroxide blue precipitate"
+  },
+  {
+   "id": "d04",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Fe(OH)3 solid 0.001 mol (want 0.0009..inf)"
+    },
+    {
+     "type": "colour",
+     "ok": true,
+     "got": "'the liquid is orange and cloudy, a yellow-brown precipitate of iron(iii) hydroxide is at the bottom. the colour of iron(' (want any of ['brown', 'orange', 'rust'])"
+    }
+   ],
+   "category": "precipitation",
+   "title": "Iron(III) hydroxide rust-brown precipitate"
+  },
+  {
+   "id": "d05",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "CaCO3 solid 0.0009907 mol (want 0.0008..inf)"
+    },
+    {
+     "type": "colour",
+     "ok": true,
+     "got": "'the liquid is colourless and cloudy, there is white chalk (calcium carbonate) at the bottom.' (want any of ['white', 'cloudy', 'milky'])"
+    }
+   ],
+   "category": "precipitation",
+   "title": "Calcium carbonate precipitates from washing soda"
+  },
+  {
+   "id": "d06",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Mg(OH)2 solid 0.0009887 mol (want 0.0008..inf)"
+    }
+   ],
+   "category": "precipitation",
+   "title": "Magnesium hydroxide white precipitate"
+  },
+  {
+   "id": "d07",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Ag2O solid 0.0004959 mol (want 0.00045..inf)"
+    },
+    {
+     "type": "colour",
+     "ok": true,
+     "got": "'the liquid is colourless and cloudy, there is reddish brown silver(i) oxide at the bottom.' (want any of ['brown', 'black'])"
+    }
+   ],
+   "category": "precipitation",
+   "title": "Silver oxide brown precipitate from silver nitrate and NaOH"
+  },
+  {
+   "id": "d08",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Cu solid 0.002 mol (want 0.0019..inf)"
+    },
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Fe+2 aqueous 0.002 mol (want 0.0018..inf)"
+    }
+   ],
+   "category": "displacement",
+   "title": "Iron nail in copper sulfate"
+  },
+  {
+   "id": "d09",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Cu solid 0.002 mol (want 0.0019..inf)"
+    }
+   ],
+   "category": "displacement",
+   "title": "Magnesium ribbon in copper sulfate"
+  },
+  {
+   "id": "d10",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "temperature",
+     "ok": true,
+     "got": "37.26 (want 35.5..38.5)"
+    },
+    {
+     "type": "ph",
+     "ok": true,
+     "got": "6.75 (want 6.3..7.7)"
+    }
+   ],
+   "category": "thermochemistry",
+   "title": "Neutralisation HCl + NaOH warms solution"
+  },
+  {
+   "id": "d11",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "gas",
+     "ok": true,
+     "got": "CO2 gas 0.01214 mol (left 0.0121, held 0; want 0.009..inf)"
+    },
+    {
+     "type": "temperature",
+     "ok": true,
+     "got": "22.71 (want 17..24.5)"
+    }
+   ],
+   "category": "gas",
+   "title": "Citric acid and baking soda cool and fizz"
+  },
+  {
+   "id": "d12",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "CaCO3 solid 0.0009877 mol (want 0.0008..inf)"
+    }
+   ],
+   "category": "gas",
+   "title": "Limewater turns milky with CO2 gas"
+  },
+  {
+   "id": "d13",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "CaCO3 solid 0.004987 mol (want 0.0045..inf)"
+    },
+    {
+     "type": "ph",
+     "ok": true,
+     "got": "13.13 (want 12.7..13.5)"
+    }
+   ],
+   "category": "precipitation",
+   "title": "Causticising washing soda with slaked lime"
+  },
+  {
+   "id": "d14",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "MgO solid 0.01 mol (want 0.009..inf)"
+    }
+   ],
+   "category": "combustion",
+   "title": "Magnesium ribbon burns in air"
+  },
+  {
+   "id": "d15",
+   "status": "fail",
+   "checks": [
+    {
+     "type": "gas",
+     "ok": false,
+     "got": "O2 gas 0 mol (left 0, held 0; want 0.004..inf)"
+    },
+    {
+     "type": "species",
+     "ok": false,
+     "got": "MnO2 solid 0 mol (want 0.004..inf)"
+    }
+   ],
+   "category": "thermal-decomposition",
+   "title": "Heating potassium permanganate releases oxygen"
+  },
+  {
+   "id": "d16",
+   "status": "fail",
+   "checks": [
+    {
+     "type": "species",
+     "ok": false,
+     "got": "CuO solid 0 mol (want 0.009..inf)"
+    },
+    {
+     "type": "colour",
+     "ok": false,
+     "got": "'there is a pale blue precipitate of copper(ii) hydroxide, after a few seconds of heating, dark streaks begin to form loc' (want any of ['black'])"
+    }
+   ],
+   "category": "thermal-decomposition",
+   "title": "Heating copper(II) hydroxide gives black oxide"
+  },
+  {
+   "id": "d17",
+   "status": "fail",
+   "checks": [
+    {
+     "type": "gas",
+     "ok": false,
+     "got": "H2 gas 2.915e-05 mol (left 2.92e-05, held 0; want 0.004..inf)"
+    },
+    {
+     "type": "species",
+     "ok": false,
+     "got": "Al+3 aqueous 1.943e-05 mol (want 0.003..inf)"
+    }
+   ],
+   "category": "acid-metal",
+   "title": "Aluminium in hydrochloric acid"
+  },
+  {
+   "id": "d18",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Cu solid 0.001555 mol (want 0.0014..inf)"
+    },
+    {
+     "type": "gas",
+     "ok": true,
+     "got": "Cl2 gas 0.001555 mol (left 0.00155, held 0; want 0.0008..inf)"
+    }
+   ],
+   "category": "electrolysis",
+   "title": "Electrolysis of copper(II) chloride"
+  },
+  {
+   "id": "d19",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "voltage",
+     "ok": true,
+     "got": "0.7885 (want 0.73..0.85)"
+    }
+   ],
+   "category": "electrochemistry",
+   "title": "Iron-copper cell voltage"
+  },
+  {
+   "id": "d20",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "ethyl_acetate any 0.03333 mol (want 0.02..inf)"
+    }
+   ],
+   "category": "organic",
+   "title": "Ethyl acetate from ethanol and acetic acid"
+  },
+  {
+   "id": "d21",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "ph",
+     "ok": true,
+     "got": "1.527 (want 1..2.2)"
+    }
+   ],
+   "category": "gas",
+   "title": "Sodium sulfite and acid release sulfur dioxide"
+  },
+  {
+   "id": "d22",
+   "status": "fail",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Cl2 any 0.004155 mol (want 0.002..inf)"
+    },
+    {
+     "type": "gas",
+     "ok": false,
+     "got": "Cl2 gas 0.004155 mol (left 0.000535, held 0.00362; want -inf..0.004)"
+    }
+   ],
+   "category": "gas",
+   "title": "Bleach and acid release chlorine"
+  },
+  {
+   "id": "d23",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "gas",
+     "ok": true,
+     "got": "O2 gas 0.007103 mol (left 0.0071, held 0; want 0.0005..0.012)"
+    }
+   ],
+   "category": "kinetics",
+   "title": "Potassium iodide catalyses peroxide decomposition"
+  },
+  {
+   "id": "d24",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "ph",
+     "ok": true,
+     "got": "10.56 (want 10.2..11.8)"
+    }
+   ],
+   "category": "gas",
+   "title": "Ammonium sulfate with warm NaOH releases ammonia"
+  },
+  {
+   "id": "d25",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "temperature",
+     "ok": true,
+     "got": "101 (want 100.6..101.3)"
+    }
+   ],
+   "category": "colligative",
+   "title": "Salt raises the boiling point of water"
+  },
+  {
+   "id": "d26",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "temperature",
+     "ok": true,
+     "got": "-16.43 (want -21.2..-3.4)"
+    },
+    {
+     "type": "species",
+     "ok": true,
+     "got": "water solid 4.24 mol (want 1..inf)"
+    }
+   ],
+   "category": "colligative",
+   "title": "Salt water freezes below 0 C"
+  },
+  {
+   "id": "d27",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "BaSO4 solid 0.0009995 mol (want 0.0009..inf)"
+    },
+    {
+     "type": "ph",
+     "ok": true,
+     "got": "6.978 (want 6..8)"
+    }
+   ],
+   "category": "precipitation",
+   "title": "Barium hydroxide and sulfuric acid"
+  },
+  {
+   "id": "d28",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Fe+2 aqueous 0 mol (want -inf..0.0001)"
+    }
+   ],
+   "category": "redox",
+   "title": "Hydrogen peroxide oxidises iron(II) to iron(III)"
+  },
+  {
+   "id": "d29",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "ph",
+     "ok": true,
+     "got": "13.08 (want 12.8..13.6)"
+    }
+   ],
+   "category": "amphoteric",
+   "title": "Zinc oxide is amphoteric in NaOH"
+  },
+  {
+   "id": "d30",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "temperature",
+     "ok": true,
+     "got": "24.74 (want 24.25..25.25)"
+    },
+    {
+     "type": "colour",
+     "ok": true,
+     "got": "'the liquid is colourless and clear, without shaking sucrose dissolves slowly, leaving a local concentrated layer near th' (want any of ['colourless', 'clear'])"
+    }
+   ],
+   "category": "thermochemistry",
+   "title": "Sugar dissolves in water"
+  },
+  {
+   "id": "e01",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Ca(OH)2 solid 0.008687 mol (want 0.007..inf)"
+    }
+   ],
+   "category": "precipitation",
+   "title": "Calcium hydroxide white precipitate from CaCl2 and NaOH"
+  },
+  {
+   "id": "e02",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Ni(OH)2 solid 0.0009995 mol (want 0.0009..inf)"
+    },
+    {
+     "type": "colour",
+     "ok": true,
+     "got": "'the liquid is green and cloudy, there is green nickel(ii) hydroxide at the bottom. the colour of nioh+, nickel(ii) hydro' (want any of ['green'])"
+    }
+   ],
+   "category": "precipitation",
+   "title": "Nickel hydroxide green precipitate"
+  },
+  {
+   "id": "e03",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Mn(OH)2/pyrochroite solid 0.0009968 mol (want 0.0009..inf)"
+    }
+   ],
+   "category": "precipitation",
+   "title": "Manganese(II) hydroxide precipitate"
+  },
+  {
+   "id": "e04",
+   "status": "fail",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Pb(OH)2/PbO solid 0 mol (want -inf..0.0001)"
+    },
+    {
+     "type": "species",
+     "ok": false,
+     "got": "Pb+2 aqueous 0.001 mol (want -inf..0.0001)"
+    }
+   ],
+   "category": "amphoteric",
+   "title": "Lead hydroxide redissolves in excess NaOH"
+  },
+  {
+   "id": "e05",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "BaCO3 solid 0.0009915 mol (want 0.0009..inf)"
+    }
+   ],
+   "category": "precipitation",
+   "title": "Barium carbonate white precipitate"
+  },
+  {
+   "id": "e06",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "CaC2O4/whewellite solid 0.0009948 mol (want 0.0009..inf)"
+    }
+   ],
+   "category": "precipitation",
+   "title": "Calcium oxalate precipitate"
+  },
+  {
+   "id": "e07",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Ag3PO4 solid 0.0009936 mol (want 0.0009..inf)"
+    },
+    {
+     "type": "colour",
+     "ok": true,
+     "got": "'the liquid is yellow and cloudy, there is yellow silver phosphate at the bottom.' (want any of ['yellow'])"
+    }
+   ],
+   "category": "precipitation",
+   "title": "Silver phosphate yellow precipitate"
+  },
+  {
+   "id": "e08",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Cu2(OH)2CO3/malachite/azurite solid 0.0009763 mol (want 0.0005..inf)"
+    },
+    {
+     "type": "colour",
+     "ok": true,
+     "got": "'the liquid is green and cloudy, there is green malachite (basic copper carbonate) at the bottom. the colour of copper su' (want any of ['blue', 'green'])"
+    }
+   ],
+   "category": "precipitation",
+   "title": "Copper carbonate precipitate from CuSO4 and washing soda"
+  },
+  {
+   "id": "e09",
+   "status": "fail",
+   "checks": [
+    {
+     "type": "gas",
+     "ok": false,
+     "got": "H2 gas 0.0001209 mol (left 0.000121, held 0; want 0.0005..inf)"
+    }
+   ],
+   "category": "acid-metal",
+   "title": "Zinc in sulfuric acid gives hydrogen"
+  },
+  {
+   "id": "e10",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Cu solid 0.005 mol (want 0.00499..inf)"
+    },
+    {
+     "type": "gas",
+     "ok": true,
+     "got": "H2 gas 0 mol (left 0, held 0; want -inf..1e-06)"
+    }
+   ],
+   "category": "acid-metal",
+   "title": "Copper does not react with dilute HCl"
+  },
+  {
+   "id": "e11",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Pb solid 0.002 mol (want 0.0019..inf)"
+    }
+   ],
+   "category": "displacement",
+   "title": "Zinc displaces lead from lead nitrate (lead tree)"
+  },
+  {
+   "id": "e12",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Zn solid 0 mol (want -inf..1e-06)"
+    },
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Cu solid 0.005 mol (want 0.00499..inf)"
+    }
+   ],
+   "category": "displacement",
+   "title": "Copper does not displace zinc"
+  },
+  {
+   "id": "e13",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "voltage",
+     "ok": true,
+     "got": "1.104 (want 1.07..1.13)"
+    }
+   ],
+   "category": "electrochemistry",
+   "title": "Zinc-copper cell (Daniell, 1 M)"
+  },
+  {
+   "id": "e14",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "gas",
+     "ok": true,
+     "got": "H2 gas 0.003109 mol (left 0.00311, held 0; want 0.0029..0.0032)"
+    },
+    {
+     "type": "gas",
+     "ok": true,
+     "got": "O2 gas 0.001555 mol (left 0.00155, held 0; want 0.0014..0.0016)"
+    }
+   ],
+   "category": "electrolysis",
+   "title": "Electrolysis of dilute sulfuric acid gas volumes"
+  },
+  {
+   "id": "e15",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Zn solid 0.001555 mol (want 0.001..inf)"
+    }
+   ],
+   "category": "electrolysis",
+   "title": "Electrolysis of zinc sulfate plates zinc"
+  },
+  {
+   "id": "e16",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "temperature",
+     "ok": true,
+     "got": "16.5 (want 15..19)"
+    }
+   ],
+   "category": "thermochemistry",
+   "title": "Potassium nitrate dissolving cools water"
+  },
+  {
+   "id": "e17",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "temperature",
+     "ok": true,
+     "got": "31.31 (want 29..33)"
+    },
+    {
+     "type": "ph",
+     "ok": true,
+     "got": "12.24 (want 12.1..12.7)"
+    },
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Ca(OH)2 solid 0.0191 mol (want 0.015..inf)"
+    }
+   ],
+   "category": "thermochemistry",
+   "title": "Calcium oxide (quicklime) slakes exothermically"
+  },
+  {
+   "id": "e18",
+   "status": "fail",
+   "checks": [
+    {
+     "type": "temperature",
+     "ok": false,
+     "got": "33.87 (want 34..38)"
+    },
+    {
+     "type": "gas",
+     "ok": true,
+     "got": "H2 gas 0.005 mol (left 0.005, held 0; want 0.0049..inf)"
+    }
+   ],
+   "category": "thermochemistry",
+   "title": "Magnesium in HCl enthalpy of reaction"
+  },
+  {
+   "id": "e19",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "titration_volume_ml",
+     "ok": true,
+     "got": "25 (want 24..26)"
+    }
+   ],
+   "category": "titration",
+   "title": "Acetic acid titrated with NaOH (equivalence pH)"
+  },
+  {
+   "id": "e20",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "titration_volume_ml",
+     "ok": true,
+     "got": "20 (want 19..21)"
+    }
+   ],
+   "category": "titration",
+   "title": "Sulfuric acid titrated with NaOH"
+  },
+  {
+   "id": "e21",
+   "status": "fail",
+   "checks": [
+    {
+     "type": "temperature",
+     "ok": false,
+     "got": "-20.23 (want -14.5..-1.86)"
+    },
+    {
+     "type": "species",
+     "ok": true,
+     "got": "water solid 2.767 mol (want 0.5..inf)"
+    }
+   ],
+   "category": "colligative",
+   "title": "Sugar solution freezes below 0 C"
+  },
+  {
+   "id": "e22",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "C/graphite solid 0.1091 mol (want 0.1..inf)"
+    },
+    {
+     "type": "temperature",
+     "ok": true,
+     "got": "101.6 (want 80..400)"
+    },
+    {
+     "type": "colour",
+     "ok": true,
+     "got": "'the liquid is black and so cloudy you cannot see through it, bubbles of gas are rising through it, there is black carbon' (want any of ['black'])"
+    }
+   ],
+   "category": "dehydration",
+   "title": "Sucrose dehydrated by concentrated sulfuric acid"
+  },
+  {
+   "id": "e23",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "methyl_acetate any 0.03333 mol (want 0.02..inf)"
+    }
+   ],
+   "category": "organic",
+   "title": "Esterification: methanol + acetic acid"
+  },
+  {
+   "id": "e24",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "gas",
+     "ok": true,
+     "got": "CO2 gas 0.03 mol (left 0.03, held 0; want 0.025..inf)"
+    },
+    {
+     "type": "species",
+     "ok": true,
+     "got": "glucose solid 0 mol (want -inf..0.0005)"
+    }
+   ],
+   "category": "combustion",
+   "title": "Glucose combustion"
+  },
+  {
+   "id": "e25",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "S solid 0.008933 mol (want 1e-05..inf)"
+    },
+    {
+     "type": "species",
+     "ok": true,
+     "got": "S solid 0.004983 mol (want 1e-05..inf)"
+    }
+   ],
+   "category": "kinetics",
+   "title": "Sodium thiosulfate + acid gives a sulfur cloud"
+  },
+  {
+   "id": "e26",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "flame_colour",
+     "ok": true,
+     "got": "flame 'lilac' (want any of ['lilac', 'violet'])"
+    }
+   ],
+   "category": "flame-test",
+   "title": "Flame test potassium (lilac)"
+  },
+  {
+   "id": "e27",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "flame_colour",
+     "ok": true,
+     "got": "flame 'crimson red' (want any of ['crimson', 'red'])"
+    }
+   ],
+   "category": "flame-test",
+   "title": "Flame test lithium (crimson)"
+  },
+  {
+   "id": "e28",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "colour",
+     "ok": true,
+     "got": "'the liquid is yellow and clear.' (want any of ['yellow'])"
+    },
+    {
+     "type": "colour",
+     "ok": true,
+     "got": "'the liquid is blue and clear, the colour is deeper and more intense where more indicator dye is present, without changin' (want any of ['blue'])"
+    }
+   ],
+   "category": "indicator",
+   "title": "Bromothymol blue in acid and base"
+  },
+  {
+   "id": "e29",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "KNO3/niter solid 0.3964 mol (want 0.2..inf)"
+    }
+   ],
+   "category": "solubility",
+   "title": "Potassium nitrate solubility rises with temperature"
+  },
+  {
+   "id": "e30",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "ph",
+     "ok": true,
+     "got": "11.27 (want 11..11.6)"
+    }
+   ],
+   "category": "acid-base",
+   "title": "Ammonia gas dissolves to an alkaline solution"
+  },
+  {
+   "id": "n01",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "ph",
+     "ok": true,
+     "got": "1.082 (want 0.96..1.2)"
+    }
+   ],
+   "category": "acid-base",
+   "title": "0.1 M hydrochloric acid pH"
+  },
+  {
+   "id": "n02",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "ph",
+     "ok": true,
+     "got": "12.85 (want 12.73..13.03)"
+    }
+   ],
+   "category": "acid-base",
+   "title": "0.1 M sodium hydroxide pH"
+  },
+  {
+   "id": "n03",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "ph",
+     "ok": true,
+     "got": "2.881 (want 2.76..3)"
+    }
+   ],
+   "category": "acid-base",
+   "title": "0.1 M acetic acid pH"
+  },
+  {
+   "id": "n04",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "ph",
+     "ok": true,
+     "got": "11.12 (want 10.95..11.25)"
+    }
+   ],
+   "category": "acid-base",
+   "title": "0.1 M ammonia pH"
+  },
+  {
+   "id": "n05",
+   "status": "fail",
+   "checks": [
+    {
+     "type": "ph",
+     "ok": false,
+     "got": "11.36 (want 11.4..11.8)"
+    }
+   ],
+   "category": "acid-base",
+   "title": "0.1 M sodium carbonate pH"
+  },
+  {
+   "id": "n06",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "ph",
+     "ok": true,
+     "got": "5.222 (want 4.93..5.33)"
+    }
+   ],
+   "category": "acid-base",
+   "title": "0.1 M ammonium chloride pH"
+  },
+  {
+   "id": "n07",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "ph",
+     "ok": true,
+     "got": "8.747 (want 8.68..9.08)"
+    }
+   ],
+   "category": "acid-base",
+   "title": "0.1 M sodium acetate pH"
+  },
+  {
+   "id": "n08",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "ph",
+     "ok": true,
+     "got": "8.133 (want 8.1..8.5)"
+    }
+   ],
+   "category": "acid-base",
+   "title": "0.1 M sodium bicarbonate pH"
+  },
+  {
+   "id": "n09",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "ph",
+     "ok": true,
+     "got": "1.642 (want 1.48..1.78)"
+    }
+   ],
+   "category": "acid-base",
+   "title": "0.1 M phosphoric acid pH"
+  },
+  {
+   "id": "n10",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "ph",
+     "ok": true,
+     "got": "1.865 (want 1.7..2)"
+    }
+   ],
+   "category": "acid-base",
+   "title": "Acetate buffer is not needed: 0.01 M sulfuric acid"
+  },
+  {
+   "id": "n11",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "colour",
+     "ok": true,
+     "got": "'the liquid is pink and clear, the colour is deeper and more intense where more indicator dye is present, without changin' (want any of ['pink', 'magenta', 'red', 'purple'])"
+    }
+   ],
+   "category": "indicator",
+   "title": "Phenolphthalein turns pink in alkali"
+  },
+  {
+   "id": "n12",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "colour",
+     "ok": true,
+     "got": "'the liquid is colourless and clear.' (want any of ['colourless', 'clear'])"
+    }
+   ],
+   "category": "indicator",
+   "title": "Phenolphthalein stays colourless in acid"
+  },
+  {
+   "id": "n13",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "colour",
+     "ok": true,
+     "got": "'the liquid is red and clear, the colour is deeper and more intense where more indicator dye is present, without changing' (want any of ['red', 'pink'])"
+    }
+   ],
+   "category": "indicator",
+   "title": "Methyl orange is red in acid"
+  },
+  {
+   "id": "n14",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "colour",
+     "ok": true,
+     "got": "'the liquid is yellow and clear, the colour is deeper and more intense where more indicator dye is present, without chang' (want any of ['yellow', 'orange'])"
+    }
+   ],
+   "category": "indicator",
+   "title": "Methyl orange is yellow in alkali"
+  },
+  {
+   "id": "n15",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "AgCl solid 0.0009992 mol (want 0.00099..inf)"
+    },
+    {
+     "type": "colour",
+     "ok": true,
+     "got": "'the liquid is colourless and cloudy, there is white silver chloride at the bottom.' (want any of ['white'])"
+    }
+   ],
+   "category": "precipitation",
+   "title": "Silver chloride white precipitate"
+  },
+  {
+   "id": "n16",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "AgBr solid 0.001 mol (want 0.00099..inf)"
+    },
+    {
+     "type": "colour",
+     "ok": true,
+     "got": "'the liquid is yellow and cloudy, there is cream silver bromide at the bottom.' (want any of ['cream', 'yellow', 'white'])"
+    }
+   ],
+   "category": "precipitation",
+   "title": "Silver bromide cream precipitate"
+  },
+  {
+   "id": "n17",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "AgI solid 0.001 mol (want 0.00099..inf)"
+    },
+    {
+     "type": "colour",
+     "ok": true,
+     "got": "'the liquid is yellow and cloudy, there is yellow silver iodide at the bottom.' (want any of ['yellow'])"
+    }
+   ],
+   "category": "precipitation",
+   "title": "Silver iodide yellow precipitate"
+  },
+  {
+   "id": "n18",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "PbI2 solid 0.0008893 mol (want 0.0007..inf)"
+    },
+    {
+     "type": "colour",
+     "ok": true,
+     "got": "'the liquid is yellow and cloudy, there is yellow lead(ii) iodide at the bottom.' (want any of ['yellow', 'gold'])"
+    }
+   ],
+   "category": "precipitation",
+   "title": "Lead iodide golden precipitate"
+  },
+  {
+   "id": "n19",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "BaSO4 solid 0.0009989 mol (want 0.00099..inf)"
+    },
+    {
+     "type": "colour",
+     "ok": true,
+     "got": "'the liquid is colourless and cloudy, there is white barium sulfate at the bottom.' (want any of ['white'])"
+    }
+   ],
+   "category": "precipitation",
+   "title": "Barium sulfate white precipitate"
+  },
+  {
+   "id": "n20",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "CuS/covellite solid 0.001 mol (want 0.0009..inf)"
+    },
+    {
+     "type": "colour",
+     "ok": true,
+     "got": "'the liquid is grey and cloudy, there is black copper(ii) sulfide at the bottom.' (want any of ['black', 'brown'])"
+    }
+   ],
+   "category": "precipitation",
+   "title": "Copper sulfide black precipitate"
+  },
+  {
+   "id": "n21",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "PbS/galena solid 0.001 mol (want 0.0009..inf)"
+    },
+    {
+     "type": "colour",
+     "ok": true,
+     "got": "'the liquid is grey and cloudy, there is black lead(ii) sulfide at the bottom.' (want any of ['black'])"
+    }
+   ],
+   "category": "precipitation",
+   "title": "Lead sulfide black precipitate"
+  },
+  {
+   "id": "n22",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "ZnS/sphalerite solid 0.001 mol (want 0.0009..inf)"
+    },
+    {
+     "type": "colour",
+     "ok": true,
+     "got": "'the liquid is colourless and cloudy, there is white zinc sulfide at the bottom.' (want any of ['white'])"
+    }
+   ],
+   "category": "precipitation",
+   "title": "Zinc sulfide white precipitate"
+  },
+  {
+   "id": "n23",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Fe(OH)2 solid 0.0009989 mol (want 0.0008..inf)"
+    },
+    {
+     "type": "colour",
+     "ok": true,
+     "got": "'the liquid is green and cloudy, there is green iron(ii) hydroxide at the bottom. the colour of iron(ii) sulfate, feoh+, ' (want any of ['green'])"
+    }
+   ],
+   "category": "precipitation",
+   "title": "Iron(II) hydroxide green precipitate"
+  },
+  {
+   "id": "n24",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Al(OH)3/gibbsite solid 0.0009996 mol (want 0.0008..inf)"
+    }
+   ],
+   "category": "precipitation",
+   "title": "Aluminium hydroxide white precipitate"
+  },
+  {
+   "id": "n25",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Al(OH)3/gibbsite solid 0 mol (want -inf..0.0001)"
+    }
+   ],
+   "category": "amphoteric",
+   "title": "Aluminium hydroxide redissolves in excess NaOH"
+  },
+  {
+   "id": "n26",
+   "status": "fail",
+   "checks": [
+    {
+     "type": "species",
+     "ok": false,
+     "got": "Zn(OH)2/ZnO solid 0.000737 mol (want -inf..0.0002)"
+    }
+   ],
+   "category": "amphoteric",
+   "title": "Zinc hydroxide redissolves in excess NaOH"
+  },
+  {
+   "id": "n27",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "gas",
+     "ok": true,
+     "got": "CO2 gas 0.005 mol (left 0.005, held 0; want 0.003..inf)"
+    },
+    {
+     "type": "species",
+     "ok": true,
+     "got": "CaCO3 solid 0 mol (want -inf..0.0005)"
+    }
+   ],
+   "category": "gas",
+   "title": "Marble chips in hydrochloric acid"
+  },
+  {
+   "id": "n28",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "gas",
+     "ok": true,
+     "got": "CO2 gas 0.005 mol (left 0.005, held 0; want 0.003..inf)"
+    }
+   ],
+   "category": "gas",
+   "title": "Washing soda in hydrochloric acid"
+  },
+  {
+   "id": "n29",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "gas",
+     "ok": true,
+     "got": "CO2 gas 0.00996 mol (left 0.00996, held 0; want 0.006..inf)"
+    },
+    {
+     "type": "temperature",
+     "ok": true,
+     "got": "23.63 (want 19..24.8)"
+    }
+   ],
+   "category": "gas",
+   "title": "Baking soda and vinegar"
+  },
+  {
+   "id": "n30",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "CaO solid 0.01 mol (want 0.009..inf)"
+    },
+    {
+     "type": "gas",
+     "ok": true,
+     "got": "CO2 gas 0.01 mol (left 0.01, held 0; want 0.009..inf)"
+    }
+   ],
+   "category": "thermal-decomposition",
+   "title": "Heating limestone gives quicklime"
+  },
+  {
+   "id": "n31",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "CuO solid 0.01 mol (want 0.009..inf)"
+    },
+    {
+     "type": "colour",
+     "ok": true,
+     "got": "'there is black copper(ii) oxide in the crucible.' (want any of ['black'])"
+    }
+   ],
+   "category": "thermal-decomposition",
+   "title": "Heating malachite gives black copper oxide"
+  },
+  {
+   "id": "n32",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Na2CO3 solid 0.01 mol (want 0.009..inf)"
+    },
+    {
+     "type": "gas",
+     "ok": true,
+     "got": "CO2 gas 0.01 mol (left 0.01, held 0; want 0.009..inf)"
+    }
+   ],
+   "category": "thermal-decomposition",
+   "title": "Heating baking soda"
+  },
+  {
+   "id": "n33",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "PbO solid 0.005 mol (want 0.0045..inf)"
+    },
+    {
+     "type": "gas",
+     "ok": true,
+     "got": "NO2 gas 0.01 mol (left 0.01, held 0; want 0.008..inf)"
+    }
+   ],
+   "category": "thermal-decomposition",
+   "title": "Heating lead nitrate gives brown gas"
+  },
+  {
+   "id": "n34",
+   "status": "fail",
+   "checks": [
+    {
+     "type": "gas",
+     "ok": false,
+     "got": "O2 gas 0 mol (left 0, held 0; want 0.013..inf)"
+    },
+    {
+     "type": "species",
+     "ok": false,
+     "got": "KCl solid 0 mol (want 0.009..inf)"
+    }
+   ],
+   "category": "thermal-decomposition",
+   "title": "Potassium chlorate with manganese dioxide releases oxygen"
+  },
+  {
+   "id": "n35",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "gas",
+     "ok": true,
+     "got": "O2 gas 0.015 mol (left 0.015, held 0; want 0.01..inf)"
+    }
+   ],
+   "category": "kinetics",
+   "title": "Manganese dioxide catalyses peroxide decomposition"
+  },
+  {
+   "id": "n36",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "gas",
+     "ok": true,
+     "got": "H2 gas 0.001555 mol (left 0.00155, held 0; want 0.0014..0.0017)"
+    },
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Cl2 any 0.001555 mol (want 0.0005..inf)"
+    }
+   ],
+   "category": "electrolysis",
+   "title": "Electrolysis of brine"
+  },
+  {
+   "id": "n37",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Cu solid 0.001555 mol (want 0.0014..inf)"
+    },
+    {
+     "type": "gas",
+     "ok": true,
+     "got": "O2 gas 0.0007773 mol (left 0.000777, held 0; want 0.0006..0.0009)"
+    }
+   ],
+   "category": "electrolysis",
+   "title": "Electrolysis of copper sulfate plates copper"
+  },
+  {
+   "id": "n38",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Br2 any 0.001 mol (want 0.0007..inf)"
+    },
+    {
+     "type": "colour",
+     "ok": true,
+     "got": "'the liquid is orange and clear.' (want any of ['orange', 'yellow', 'brown'])"
+    }
+   ],
+   "category": "redox",
+   "title": "Chlorine displaces bromine from bromide"
+  },
+  {
+   "id": "n39",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "I2 any 0.0005 mol (want 0.00045..inf)"
+    },
+    {
+     "type": "colour",
+     "ok": true,
+     "got": "'the liquid is brown and clear.' (want any of ['brown', 'yellow', 'orange'])"
+    }
+   ],
+   "category": "redox",
+   "title": "Bromine displaces iodine from iodide"
+  },
+  {
+   "id": "n40",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "MnO4- aqueous 0 mol (want -inf..2e-05)"
+    },
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Fe+3 aqueous 0.0045 mol (want 0.0043..inf)"
+    }
+   ],
+   "category": "redox",
+   "title": "Permanganate titration of iron(II) decolourises"
+  },
+  {
+   "id": "n41",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "colour",
+     "ok": true,
+     "got": "'the liquid is blue-black and very slightly hazy.' (want any of ['blue', 'black'])"
+    }
+   ],
+   "category": "colour-complex",
+   "title": "Starch turns blue-black with iodine"
+  },
+  {
+   "id": "n42",
+   "status": "fail",
+   "checks": [
+    {
+     "type": "species",
+     "ok": false,
+     "got": "CO2 any 0.001235 mol (want 0.0019..inf)"
+    },
+    {
+     "type": "species",
+     "ok": false,
+     "got": "ethanol any 0.0003906 mol (want -inf..5e-05)"
+    }
+   ],
+   "category": "combustion",
+   "title": "Ethanol burns in a sealed flask of air"
+  },
+  {
+   "id": "n43",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "CO2 any 0.003016 mol (want 0.00285..inf)"
+    },
+    {
+     "type": "species",
+     "ok": true,
+     "got": "methane any 0 mol (want -inf..5e-05)"
+    }
+   ],
+   "category": "combustion",
+   "title": "Methane burns in a sealed flask of air"
+  },
+  {
+   "id": "n44",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "gas",
+     "ok": true,
+     "got": "CO2 gas 0.0125 mol (left 0.0125, held 0; want 0.01..inf)"
+    },
+    {
+     "type": "species",
+     "ok": true,
+     "got": "paraffin solid 0 mol (want -inf..5e-05)"
+    }
+   ],
+   "category": "combustion",
+   "title": "Candle wax burns in air"
+  },
+  {
+   "id": "n45",
+   "status": "fail",
+   "checks": [
+    {
+     "type": "gas",
+     "ok": false,
+     "got": "CO2 gas 0 mol (left 0, held 0; want 0.02..inf)"
+    },
+    {
+     "type": "species",
+     "ok": false,
+     "got": "sucrose solid 0.002 mol (want -inf..0.0002)"
+    }
+   ],
+   "category": "combustion",
+   "title": "Table sugar burns in air"
+  },
+  {
+   "id": "n46",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "FeS solid 0.01 mol (want 0.009..inf)"
+    }
+   ],
+   "category": "synthesis",
+   "title": "Iron and sulfur form iron sulfide"
+  },
+  {
+   "id": "n47",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "gas",
+     "ok": true,
+     "got": "H2 gas 0.005 mol (left 0.005, held 0; want 0.0005..inf)"
+    },
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Fe+2 aqueous 0.005 mol (want 0.0005..inf)"
+    }
+   ],
+   "category": "acid-metal",
+   "title": "Iron filings in hydrochloric acid"
+  },
+  {
+   "id": "n48",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "temperature",
+     "ok": true,
+     "got": "18.13 (want 17.3..20.3)"
+    }
+   ],
+   "category": "thermochemistry",
+   "title": "Ammonium chloride dissolving cools water"
+  },
+  {
+   "id": "n49",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "temperature",
+     "ok": true,
+     "got": "44.73 (want 39..47)"
+    }
+   ],
+   "category": "thermochemistry",
+   "title": "Calcium chloride dissolving warms water"
+  },
+  {
+   "id": "n50",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "temperature",
+     "ok": true,
+     "got": "100 (want 99.7..100.3)"
+    }
+   ],
+   "category": "phase-change",
+   "title": "Pure water boils at 100 C"
+  },
+  {
+   "id": "n51",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "temperature",
+     "ok": true,
+     "got": "0 (want -0.3..0.3)"
+    },
+    {
+     "type": "species",
+     "ok": true,
+     "got": "water solid 1.59 mol (want 0.5..inf)"
+    }
+   ],
+   "category": "phase-change",
+   "title": "Pure water freezes at 0 C"
+  },
+  {
+   "id": "n52",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Ag solid 0.002 mol (want 0.0019..inf)"
+    },
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Cu+2 aqueous 0.001 mol (want 0.0009..inf)"
+    }
+   ],
+   "category": "redox",
+   "title": "Copper wire in silver nitrate grows silver crystals"
+  },
+  {
+   "id": "n53",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "voltage",
+     "ok": true,
+     "got": "0.6199 (want 0.55..0.67)"
+    }
+   ],
+   "category": "electrochemistry",
+   "title": "Zinc-lead cell voltage"
+  },
+  {
+   "id": "n54",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Fe any 0.02 mol (want 0.018..inf)"
+    },
+    {
+     "type": "species",
+     "ok": true,
+     "got": "Al2O3 any 0.01 mol (want 0.009..inf)"
+    }
+   ],
+   "category": "combustion",
+   "title": "Thermite: aluminium reduces iron(III) oxide"
+  },
+  {
+   "id": "n55",
+   "status": "pass",
+   "checks": [
+    {
+     "type": "ph",
+     "ok": true,
+     "got": "10.19 (want 9.8..11.8)"
+    }
+   ],
+   "category": "gas",
+   "title": "Ammonium chloride and sodium hydroxide release ammonia on warming"
+  }
+ ]
+}

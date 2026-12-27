@@ -1,0 +1,14 @@
+baa84bc3c0da19ca902d000b8140881f734e6fa9 027de8aad2aeebe9f5f5fc3619e19d96d0e38afc
+091f77697fda061fe8bc686f156f84f5a7147231b9cb740109df794c8f578d50  Cargo.lock
+rustc 1.101.0 (4fe83d837 2026-12-22)
+cargo 1.101.0 (6b5fa4792 2026-12-16)
+v22.23.5
+cargo-deny 0.22.3
+4f807f2b25bdffdee6102c6e1bb527b85531de82e8b3aade6d059dc376fa5eb2  target/debug/build/kerotakis-cea/9a840f54813e9d08/out/suite-9a840f54813e9d08
+ae7bc77f03ad57067f938074148f576f9f75019599d6e638b5343bb2871c215e  target/debug/build/kerotakis-data/92ca05c12e8622e0/out/suite-92ca05c12e8622e0
+d861bf557dbd626a607c46c0fc0c4e1aee141232166e87ceddded38426f61ec6  target/debug/build/kerotakis-thermo/e19c0674c48b0747/out/suite-e19c0674c48b0747
+aec349ee3c9fecc32100ecbc89186201bbb7c6565fa18254d3369c73cf3b5bf6  target/debug/build/kerotakis-phreeqc/03eaf65e92b601c1/out/suite-03eaf65e92b601c1
+f2fb0fb22e3cb8d4a1ed5512309e1c3047647c4fed6db644d83e0d0ecb4c3a82  target/debug/build/kerotakis-cli/333bd469388beff3/out/suite-333bd469388beff3
+fcf13a6c23250db1d5280f21035b50e5f03ae554feea97c82875528c6ea3465a  target/debug/build/kerotakis-core/5d22e6d1bcfddd6d/out/suite-5d22e6d1bcfddd6d
+cc69b013c274ca691f066f2dfa0c87f96e017a20d5874c45a7533595d8e1ea2a  target/release/kero
+7c6d99eb704d568a2b25483ca05d9f8ae7e3182d9d8ee7b60c1c56f70e4711ec  target/wasm32-unknown-unknown/debug/kerotakis_wasm.wasm
