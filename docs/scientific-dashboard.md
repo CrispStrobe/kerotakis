@@ -130,15 +130,20 @@ Run timed and instrumented measurements separately on an idle worker.
 cargo build -p kerotakis-core --example replay_profile
 KERO_ALLOCATIONS=1 target/debug/examples/replay_profile
 target/debug/examples/replay_profile
+cargo build --release -p kerotakis-cli
 cargo build -p kerotakis-wasm --target wasm32-unknown-unknown
 wasm-bindgen --target nodejs --out-dir "$out/node" target/wasm32-unknown-unknown/debug/kerotakis_wasm.wasm
-node tools/bench-replay.mjs "$out/node"
+node tools/bench-replay.mjs "$out/node" target/release/kero
 (cd web/app && node tools/bench-fx.mjs)
 ```
 
 Use the wasm-bindgen version in Cargo.lock. Native measures parsing and core
-bench steps. WebAssembly measures the portable Lab with serialization and
-JSON parsing. Compare like with like. Each warms once before 11 timed runs.
+bench steps. WebAssembly measures offline replay in the portable Lab, including
+serialization and JSON parsing. The first six-salt replay failed because
+the cache was empty. The benchmark now generates results with the matching
+native engine and stores the scripts and cache beneath the bindings directory.
+Cache generation, loading and bench reset are outside the timed interval.
+A missing result or safety veto still fails the run. Compare like with like. Each warms once before 11 timed runs.
 The animation probe reports CPU time per frame and missed budgets for one
 and four simulated vessels. It fixes the step count across display rates and
 checks the same final state. Real browser paint, GPU and battery costs require
