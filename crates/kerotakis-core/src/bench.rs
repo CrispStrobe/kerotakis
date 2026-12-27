@@ -808,7 +808,13 @@ impl Bench {
                 start.heat_kept = crate::clock::heat_share_kept(vessel, *seconds);
             }
             let heat_kept = start.heat_kept;
-            let began = vessel.temperature.0;
+            // A dose of heat stands on the thermometer before anything in the
+            // vessel has answered it. It came in while that happened, so what
+            // the vessel began at is the temperature before the dose.
+            let began = heat_start
+                .filter(|(heated, ..)| *heated == id)
+                .map_or(vessel.temperature, |(_, before, _)| before)
+                .0;
             let waits = matches!(op, Operator::Wait { .. });
             let surface = crate::gas_boundary::surface_parcels(vessel);
             vessel.step_start = Some(start);
