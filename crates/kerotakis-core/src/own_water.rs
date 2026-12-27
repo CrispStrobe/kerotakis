@@ -11,7 +11,9 @@
 //! A salt and a given amount of water have one state at each temperature, and
 //! so one at each content of heat. Melting, setting, and the warmth a seed
 //! crystal sets free in a cold melt are that state read at another heat, and
-//! what the crystals took up on melting they give back.
+//! what the crystals took up on melting they give back. (A dry salt that takes
+//! up heat as it comes out can make two states of one heat; the vessel is then
+//! in the one next to where it was.)
 //!
 //! The rule speaks for one salt whose heat was measured, near the strength of
 //! its own crystal. A melt with other salts in it is handed on to
@@ -33,6 +35,9 @@ const NEAR: f64 = 1.5;
 const FOREIGN: f64 = 0.01;
 /// How far from the start a temperature is looked for, K.
 const REACH_K: f64 = 200.0;
+const COLDEST_K: f64 = 150.0;
+/// The first step on the way there, K; each one after is twice as long.
+const NEXT_K: f64 = 0.125;
 /// A change of temperature or matter too small to tell.
 const STILL_K: f64 = 1e-6;
 
@@ -417,7 +422,27 @@ pub fn settle(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
             let there = melt.vessel_at(vessel, kelvin)?;
             Some(melt.enthalpy_j(&there)? - heat)
         };
-        let (mut low, mut high) = ((from.0 - REACH_K).max(150.0), from.0 + REACH_K);
+        // More than one temperature can fit, where a salt that comes out takes
+        // up heat. The vessel comes to rest at the one nearest to it.
+        let Some(too_warm) = over(from.0).map(|over| over > 0.0) else {
+            return false;
+        };
+        let (mut near, mut step) = (from.0, NEXT_K);
+        let mut far = near;
+        while (far - from.0).abs() < REACH_K && far > COLDEST_K {
+            far = if too_warm {
+                (near - step).max(COLDEST_K)
+            } else {
+                near + step
+            };
+            match over(far) {
+                Some(over) if (over > 0.0) == too_warm => near = far,
+                Some(_) => break,
+                None => return false,
+            }
+            step *= 2.0;
+        }
+        let (mut low, mut high) = (near.min(far), near.max(far));
         for _ in 0..60 {
             let middle = 0.5 * (low + high);
             match over(middle) {

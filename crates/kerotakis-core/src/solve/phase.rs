@@ -972,10 +972,13 @@ fn boil_less(
     earlier: &[Event],
     events: &mut Vec<Event>,
 ) -> Result<(), SolveError> {
-    const ROUNDS: usize = 10;
+    const ROUNDS: usize = 8;
+    /// As near to the boiling point as this it is not looked for, K: every
+    /// round asks the chemistry again.
+    const NEAR_K: f64 = 0.5;
     let boiling = vessel_transitions(hot).0.boiling_k;
     let short = short_of_the_boil_j(vessel, boiling);
-    if short <= 0.0 {
+    if short <= NEAR_K * vessel.heat_capacity() {
         return Ok(());
     }
     let most = hot.energy_between(boiling, hot.temperature.0);
@@ -995,7 +998,7 @@ fn boil_less(
         let steam = StateEquilibrator.equilibrate(&mut trial)?;
         settle_after_boiling(chemistry, &mut trial, steam, earlier, &mut said)?;
         let missing = short_of_the_boil_j(&trial, boiling) - held_back;
-        let close = missing.abs() <= AT_THE_BOIL_K * trial.heat_capacity();
+        let close = missing.abs() <= NEAR_K * trial.heat_capacity();
         if missing > 0.0 {
             low = (held_back, missing);
         } else {
