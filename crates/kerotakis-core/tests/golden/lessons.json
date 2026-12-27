@@ -2410,13 +2410,13 @@
       "v2: 6.02 mmol potassium iodide dissolved",
       "v1: 25.0 °C → 25.1 °C",
       "v1: 0.000141 mol O2 produced (1.412e-5 mol/s)",
-      "v1: peroxide-decomposition released 27.74 J",
+      "v1: peroxide-decomposition released 27.73 J",
       "v1: 141 µmol reacted in 10 s, sped up by potassium iodide  —  2 H₂O₂ → 2 H₂O + O₂↑",
       "v1: 141 µmol oxygen ↑ (gas escapes the open vessel)",
       "v1: foam 0.003 L, 0.1 cm high, overflow 0.000 L",
       "v2: 25.0 °C → 25.2 °C",
-      "v2: 0.000565 mol O2 produced (5.649e-5 mol/s)",
-      "v2: peroxide-decomposition released 110.94 J",
+      "v2: 0.000565 mol O2 produced (5.648e-5 mol/s)",
+      "v2: peroxide-decomposition released 110.93 J",
       "v2: 565 µmol reacted in 10 s, sped up by potassium iodide  —  2 H₂O₂ → 2 H₂O + O₂↑",
       "v2: 565 µmol oxygen ↑ (gas escapes the open vessel)"
     ],
@@ -2425,7 +2425,7 @@
       {
         "contents": [
           {
-            "moles": 0.088809,
+            "moles": 0.08880902,
             "phase": "Liquid",
             "species": "H2O2"
           },
@@ -2435,7 +2435,7 @@
             "species": "KI"
           },
           {
-            "moles": 5.89590006,
+            "moles": 5.89590004,
             "phase": "Liquid",
             "species": "water"
           }
@@ -2447,7 +2447,7 @@
       {
         "contents": [
           {
-            "moles": 0.08796171,
+            "moles": 0.08796179,
             "phase": "Liquid",
             "species": "H2O2"
           },
@@ -2457,14 +2457,14 @@
             "species": "KI"
           },
           {
-            "moles": 5.89673239,
+            "moles": 5.89673231,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.3909
+        "temperature_k": 298.3908
       }
     ]
   },
@@ -5055,7 +5055,7 @@
     "events_sample": [
       "v1: +11.0686 mol water",
       "v1: +0.0100 mol hydrogen peroxide",
-      "v1: 0.000001 mol O2 produced (4.062e-8 mol/s)",
+      "v1: 0.000001 mol O2 produced (4.061e-8 mol/s)",
       "v1: peroxide-decomposition released 0.24 J",
       "v1: 1.22 µmol reacted in 30 s  —  2 H₂O₂ → 2 H₂O + O₂↑",
       "v1: 1.22 µmol oxygen ↑ (gas escapes the open vessel)",
@@ -5064,11 +5064,11 @@
       "v2: new vessel",
       "v2: +11.0686 mol water",
       "v2: +0.0100 mol hydrogen peroxide",
-      "v1: 0.000002 mol O2 produced (4.059e-8 mol/s)",
+      "v1: 0.000002 mol O2 produced (4.057e-8 mol/s)",
       "v1: peroxide-decomposition released 0.48 J",
-      "v1: 2.44 µmol reacted in 60 s  —  2 H₂O₂ → 2 H₂O + O₂↑",
-      "v1: 2.44 µmol oxygen ↑ (gas escapes the open vessel)",
-      "v2: 0.000002 mol O2 produced (4.061e-8 mol/s)",
+      "v1: 2.43 µmol reacted in 60 s  —  2 H₂O₂ → 2 H₂O + O₂↑",
+      "v1: 2.43 µmol oxygen ↑ (gas escapes the open vessel)",
+      "v2: 0.000002 mol O2 produced (4.060e-8 mol/s)",
       "v2: peroxide-decomposition released 0.48 J",
       "v2: 2.44 µmol reacted in 60 s  —  2 H₂O₂ → 2 H₂O + O₂↑",
       "v2: 2.44 µmol oxygen ↑ (gas escapes the open vessel)",
@@ -5079,12 +5079,12 @@
       {
         "contents": [
           {
-            "moles": 0.00996356,
+            "moles": 0.0099636,
             "phase": "Liquid",
             "species": "H2O2"
           },
           {
-            "moles": 11.06756528,
+            "moles": 11.06756524,
             "phase": "Liquid",
             "species": "water"
           }
@@ -5096,12 +5096,12 @@
       {
         "contents": [
           {
-            "moles": 0.00996598,
+            "moles": 0.00996601,
             "phase": "Liquid",
             "species": "H2O2"
           },
           {
-            "moles": 11.06763078,
+            "moles": 11.06763074,
             "phase": "Liquid",
             "species": "water"
           }
@@ -5113,12 +5113,12 @@
       {
         "contents": [
           {
-            "moles": 0.00997082,
+            "moles": 0.00997085,
             "phase": "Liquid",
             "species": "H2O2"
           },
           {
-            "moles": 11.06776195,
+            "moles": 11.06776192,
             "phase": "Liquid",
             "species": "water"
           }
@@ -5130,12 +5130,12 @@
       {
         "contents": [
           {
-            "moles": 0.00998052,
+            "moles": 0.00998055,
             "phase": "Liquid",
             "species": "H2O2"
           },
           {
-            "moles": 11.06802501,
+            "moles": 11.06802498,
             "phase": "Liquid",
             "species": "water"
           }

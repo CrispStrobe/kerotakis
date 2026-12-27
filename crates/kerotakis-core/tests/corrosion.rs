@@ -364,17 +364,33 @@ fn rusting_loses_its_heat_to_the_room_as_it_goes() {
             _ => None,
         })
         .fold(0.0, f64::max);
-    // The water that dries in that hour, about 0.1 g, takes 0.3 kJ along: spread
-    // over it that is half a kelvin at 0.17 W/K.
-    // Keep the original warming requirement relative to an open control
-    // with the same surface and no reaction. The upper limit is absolute.
-    let (control, _) = run(&["add v1 water 5mL", "wait 1h"]);
-    let room = kerotakis_core::clock::ROOM_TEMPERATURE.0;
-    let lost = room - control.vessels[0].temperature.0;
-    assert!(lost > 0.0 && lost < 0.7, "{lost} K");
+    // At the end of the reaction clock the heat still meets the original
+    // limit. Then surface evaporation draws heat from the open beaker.
+    let (mut control, _) = run(&setup);
+    let mut before_drying = Vec::new();
+    kerotakis_core::clock::advance(
+        &mut control.vessels[0],
+        3600.0,
+        kerotakis_core::clock::ClockContext::default(),
+        &mut before_drying,
+    )
+    .unwrap();
+    let warm = control.vessels[0].temperature.0;
+    assert!((299.0..306.0).contains(&warm), "{warm} K");
+    assert!(events.iter().any(|e| matches!(
+        e,
+        Event::VapourCarried {
+            path: kerotakis_core::ops::VapourPath::Surface,
+            ..
+        }
+    )));
     assert!(
-        hottest + lost >= 299.0 && hottest < 306.0,
-        "{hottest} K, cooling {lost} K"
+        hottest > kerotakis_core::clock::ROOM_TEMPERATURE.0 && hottest < warm,
+        "{hottest} K"
+    );
+    assert!(
+        warm - hottest < 0.7,
+        "{warm} K before drying, {hottest} K after"
     );
     let rust = (amount(&one, "Fe2O3"), amount(&many, "Fe2O3"));
     assert!((rust.0 / rust.1 - 1.0).abs() < 0.01, "{rust:?}");

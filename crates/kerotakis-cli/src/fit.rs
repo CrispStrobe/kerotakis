@@ -62,8 +62,10 @@ pub fn fit_command(args: &[String]) {
     if data.len() < 2 {
         die("kero fit: data needs at least two rows");
     }
+    let isothermal = args.iter().any(|arg| arg == "--isothermal");
+    let replay = |a| predict(&ops, &data, id, &species, vessel, a, isothermal);
     let endpoint_sse = |candidate: f64| {
-        predict(&ops, &data, id, &species, vessel, candidate)
+        replay(candidate)
             .iter()
             .zip(&data)
             .map(|(prediction, datum)| (datum.y - prediction).powi(2))
@@ -80,7 +82,7 @@ pub fn fit_command(args: &[String]) {
     let mut evals = 0usize;
     let mut objective = |x: f64| {
         evals += 1;
-        let sse = predict(&ops, &data, id, &species, vessel, x.exp())
+        let sse = replay(x.exp())
             .iter()
             .zip(&data)
             .map(|(p, d)| (d.y - p).powi(2))
@@ -92,7 +94,7 @@ pub fn fit_command(args: &[String]) {
     };
     let (log_a, sse) = golden(lo.ln(), hi.ln(), &mut objective);
     let fitted = log_a.exp();
-    let predictions = predict(&ops, &data, id, &species, vessel, fitted);
+    let predictions = replay(fitted);
     let residuals: Vec<[f64; 2]> = data
         .iter()
         .zip(&predictions)
@@ -106,10 +108,16 @@ pub fn fit_command(args: &[String]) {
         ],
     ];
     let at_boundary = (fitted / lo - 1.0).abs() < 1e-6 || (fitted / hi - 1.0).abs() < 1e-6;
+    let thermal = if isothermal {
+        "observed vessel is held at its post-setup temperature during each wait"
+    } else {
+        "observed vessel follows the lesson's thermal conditions"
+    };
     let provenance = format!(
-        "residual = observed - predicted; measurements: {data_path}; each prediction: fresh \
-         replay of {lab}, then wait(t), with only {selector} overridden; search bounds \
-         {lo}..{hi} are user-supplied optimizer bounds, not parameter uncertainty; {}",
+        "Residuals are observed minus predicted. The measurements come from {data_path}. \
+         Each prediction uses a fresh replay of {lab}, then wait(t), with {selector} overridden. \
+         The {thermal}. The user supplied {lo}..{hi} as search bounds. \
+         They do not quantify uncertainty. {}",
         reaction.provenance
     );
     let chart = Chart {
@@ -138,7 +146,7 @@ pub fn fit_command(args: &[String]) {
       "parameter":{"selector":selector,"fitted_value":fitted,"unit":"rate-law dependent","bounds":[lo,hi],"at_boundary":at_boundary,
         "curated_value":reaction.forward.arrhenius.pre_exponential,"provenance":reaction.provenance,"source_ids":reaction.source_ids,
         "validity":{"note":reaction.validity.note},"uncertainty":{"relative":reaction.uncertainty.relative,"note":reaction.uncertainty.note}},
-      "observation":{"selector":observe,"unit":"mol"},"loss":{"name":"sse","value":sse,"n":data.len()},
+      "observation":{"selector":observe,"unit":"mol","isothermal":isothermal},"loss":{"name":"sse","value":sse,"n":data.len()},
       "convergence":{"method":"golden_section_log_parameter","iterations":32,"evaluations":evals},"chart":chart,"provenance":provenance
     })).unwrap());
 }
@@ -150,6 +158,7 @@ fn predict(
     species: &str,
     vessel: VesselId,
     a: f64,
+    isothermal: bool,
 ) -> Vec<f64> {
     kerotakis_core::kinetics::with_pre_exponential_override(id, a, || {
         let mut engine = kerotakis_phreeqc::PhreeqcEquilibrator::new()
@@ -157,15 +166,25 @@ fn predict(
         data.iter()
             .map(|d| {
                 let mut bench = Bench::new();
-                for op in ops
-                    .iter()
-                    .cloned()
-                    .chain(std::iter::once(Operator::Wait { seconds: d.t }))
-                {
+                let mut step = |bench: &mut Bench, op| {
                     bench
                         .step_with(op, &mut engine, &kerotakis_safety::ReactiveGroupScreen)
                         .unwrap_or_else(|e| die(&format!("kero fit: replay failed: {e}")));
+                };
+                for op in ops {
+                    step(&mut bench, op.clone());
                 }
+                // A thermostatted measurement holds the sample at its own
+                // starting temperature. Preparation and evaporation still run.
+                if isothermal {
+                    let sample = bench
+                        .vessels
+                        .iter_mut()
+                        .find(|v| v.id == vessel)
+                        .unwrap_or_else(|| die("kero fit: missing observation vessel after setup"));
+                    sample.thermal_mode = ThermalMode::Thermostatted(sample.temperature);
+                }
+                step(&mut bench, Operator::Wait { seconds: d.t });
                 bench
                     .vessel(vessel)
                     .unwrap_or_else(|e| die(&format!("kero fit: observation vessel: {e}")))

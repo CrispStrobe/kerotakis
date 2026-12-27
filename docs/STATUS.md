@@ -15,6 +15,10 @@ covers the 1.0.1 app and the work from #882 and #883.
   separately from boiling and vapour carried by bubbles. The rate calculation
   estimates near-room water cooling before the final surface loss is booked.
   Competition between slow reactions and evaporation is still approximate.
+- For measurements in a constant-temperature bath, `kero fit --isothermal`
+  holds the observed vessel at its post-setup temperature during each wait.
+  Evaporation still removes material. Without this option the lesson’s thermal
+  conditions apply. The fit report records which mode was used.
 - [Crystal drying](../PLAN.md) now distinguishes the last two waters of
   strontium chloride. Low hydrates still have large uncertainty. The measured
   pressures for the earlier steps do not validate the final step.
