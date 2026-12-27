@@ -113,7 +113,7 @@ covers the 1.0.1 app and the work from #882 and #883.
 - Above its last reading, the solubility of a salt without its hydrates stays
   level. This is a rule, not a measurement.
 - 15 of the 115 still go back. Potassium bicarbonate (23 K) and magnesium
-  sulfate (57 K, near 900 °C) take up heat as they fall apart. Copper nitrate goes back
+  sulfate (60 K, near 900 °C) take up heat as they fall apart. Copper nitrate goes back
   by 16 K. Ammonium carbonate, by 7 K, loses its gases. The others are below 10 K, and
   four of these dry a little below the boiling point of their own solution.
 

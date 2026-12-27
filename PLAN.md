@@ -3668,7 +3668,7 @@ listed for one experiment.
         (`heating_never_cools.rs`).
       - [ ] What is left of that: 15 of the 115 still go back, 11 of them by less than 10 K. Copper
         nitrate goes back 16 K and potassium bicarbonate 23 K, which falls apart at 100 C once
-        it is dry. Magnesium sulfate falls apart above 880 C and goes back 57 K. And
+        it is dry. Magnesium sulfate falls apart above 880 C and goes back 60 K. And
         the crystals of four salts dry a few degrees below the boiling point of their own
         solution, which cannot be. Done: a hydrate that lies in its boiling solution does not
         dry below that temperature.
