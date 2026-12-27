@@ -68,9 +68,10 @@
   });
 
   function save() {
-    if (!active) return;
+    if (!active || !glass) return;
     const file = {
       format: "kerotakis-foam-1", calibrated: false,
+      glassware: { capacityMl: glass.capacity_ml, insideCm: glass.heightCm, mouthMm: glass.mouthMm },
       units: { seconds: "s", heightCm: "cm", outsideMl: "mL" },
       commands: log, model: active, observation: observation ?? null, comparison: report,
     };

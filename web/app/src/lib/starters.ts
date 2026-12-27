@@ -1,5 +1,5 @@
 import raw from "./starters.json";
-import { customFlaskKind } from "./glassware";
+import { customFlaskKind, type FlaskSize } from "./glassware";
 
 /** One-tap openings for an empty bench. `expect` is what the engine test
  * (`crates/kerotakis-phreeqc/tests/suggestions.rs`) holds each one to. */
@@ -29,13 +29,13 @@ export function startersFor(shelf: readonly { key: string }[]): Starter[] {
 export const STARTER_GLASSES = ["beaker", "flask", "wide_flask"] as const;
 export type StarterPreset = typeof STARTER_GLASSES[number] | "pair";
 export type StarterChoice = StarterPreset | "custom" | "custom_pair";
-export type FlaskDimensions = { mouth: number; neck: number; shoulder: number };
+export type FlaskDimensions = { mouth: number; neck: number; shoulder: number; capacity?: FlaskSize };
 export type StarterGlass = StarterPreset | { kinds: readonly [string] | readonly [string, string] };
 
 /** Snapshot both profiles before the first async command. Preview and replay
  * use these same labels, even if a slider changes while a dose is pending. */
 export function starterGlass(choice: StarterChoice, a: FlaskDimensions, b: FlaskDimensions): StarterGlass {
-  const kind = (f: FlaskDimensions) => customFlaskKind(f.mouth, f.neck, f.shoulder);
+  const kind = (f: FlaskDimensions) => customFlaskKind(f.mouth, f.neck, f.shoulder, f.capacity);
   if (choice === "custom_pair") return { kinds: [kind(a), kind(b)] };
   if (choice === "custom") return { kinds: [kind(a)] };
   return choice;

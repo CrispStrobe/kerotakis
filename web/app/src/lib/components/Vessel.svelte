@@ -110,6 +110,7 @@
     apparatusValues = {},
     gpuIgnition = null,
     gpuMetricsRegistry = null,
+    drawingScale = 1,
     roomy = false,
     crowded = false,
   }: {
@@ -141,6 +142,7 @@
      * room. See the width rule on the `<svg>` below for what that buys and
      * what it costs.
      */
+    drawingScale?: number;
     roomy?: boolean;
     /** Two rows of glass: smaller, and bound to the height that has to hold both. */
     crowded?: boolean;
@@ -894,6 +896,7 @@
   {/if}
   <button
     class="glassbtn"
+    style:--drawing-scale={drawingScale}
     class:pouring={rocking}
     aria-label={`${t(vesselName(vessel.label))} v${vessel.id + 1}: ${t(vessel.words)}${transferTarget ? ` · ${t("transfer target")}` : ""}${apparatusRelationship ? ` · ${apparatusRelationship}` : ""}`}
     aria-pressed={selected}
@@ -937,7 +940,7 @@
     class:releasing-vapour={steaming}
     class:overflowing-foam={foamOverflow > 0 && !sealed}
     role="img"
-    style="width:var(--glass-width)"
+    style="width:calc(var(--glass-width) * var(--drawing-scale))"
   >
     <title>{t(vessel.words)}</title>
     <circle data-mouth-mm={geom.mouthMm.toFixed(2)} data-pour-mouth cx="50" cy={geom.rimY} r="0.5" opacity="0" aria-hidden="true" />
@@ -3704,6 +3707,10 @@
       box-shadow 160ms ease;
   }
   .glassbtn {
+    /* Keep the same 140-unit slot. Scale the SVG and its canvas overlays
+       together about the floor at y=127, including during a pour. */
+    margin-block: calc(var(--glass-width) * (1 - var(--drawing-scale)) * 1.27)
+      calc(var(--glass-width) * (1 - var(--drawing-scale)) * .13);
     background: none;
     border: 0;
     padding: 0;

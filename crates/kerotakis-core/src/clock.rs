@@ -958,6 +958,7 @@ pub const GLASSWARE_THERMAL: &[GlasswareThermal] = &[
 /// beaker, exactly as `vessel::path_cm_for` does for the light path.
 pub fn glassware_thermal(label: &str) -> &'static GlasswareThermal {
     // The flask pair varies the bore while holding the thermal model fixed.
+    let label = crate::vessel::glassware_family(label);
     let label = if label == "wide_flask" {
         "flask"
     } else {
@@ -975,6 +976,9 @@ pub fn glassware_thermal(label: &str) -> &'static GlasswareThermal {
 /// which is most of what a hot beaker loses upward ([`crate::drying`]); the
 /// warmth the air itself carries off is left out.
 pub fn exchange_area_m2(label: &str) -> f64 {
+    if let Some(glass) = crate::foam::custom_flask(label) {
+        return glass.wall_m2();
+    }
     let g = glassware_thermal(label);
     std::f64::consts::PI * g.diameter_m * g.height_m
         + std::f64::consts::PI * g.diameter_m * g.diameter_m / 4.0
@@ -1049,8 +1053,11 @@ pub const ATMOSPHERIC_CO2_ATM: f64 = 3.9083e-4;
 /// holding 5 mL is credited the same area as one holding 200. That is
 /// exact for the cylinder each row is modelled as, and for the conical
 /// flask it inherits the same mean-diameter approximation already taken
-/// for heat.
+/// for heat. Adjustable flasks instead specify the actual bore.
 pub fn free_surface_area_m2(label: &str) -> f64 {
+    if let Some([mouth, ..]) = crate::vessel::flask_dimensions(label) {
+        return std::f64::consts::PI * (mouth / 2000.0).powi(2);
+    }
     let g = glassware_thermal(label);
     std::f64::consts::PI * g.diameter_m * g.diameter_m / 4.0
 }
@@ -1099,7 +1106,13 @@ const OIL_PERMEABILITY_M2_PER_S: f64 = 2.3e-10 * 1.69e-3 / 2.79e-4;
 
 /// What the empty vessel itself can hold, J/K.
 pub fn wall_heat_capacity_j_per_k(label: &str) -> f64 {
-    glassware_thermal(label).wall_mass_g * WALL_SPECIFIC_HEAT_J_PER_G_K
+    // Estimate a constant glass mass per wall area from the stock flask.
+    let scale = if crate::vessel::flask_dimensions(label).is_some() {
+        exchange_area_m2(label) / exchange_area_m2("flask")
+    } else {
+        1.0
+    };
+    glassware_thermal(label).wall_mass_g * scale * WALL_SPECIFIC_HEAT_J_PER_G_K
 }
 
 /// `h·A` for a vessel, W/K — the whole ambient model in one number.
