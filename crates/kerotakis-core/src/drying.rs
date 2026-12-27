@@ -256,6 +256,70 @@ const SETTLES_AGAIN_K: f64 = 0.01;
 /// Over so many kelvin the pressure of a vapour is taken as straight.
 const STRAIGHT_K: f64 = 2.0;
 
+/// First-order estimate for rates evaluated before the surface actually
+/// dries. Linearise the water flux at the start of a near-ambient wait.
+/// This only shifts the temperature used by a rate law. `dry_after_step`
+/// still owns the entire change in mass and temperature.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct SurfaceCooling {
+    drop_k: f64,
+    per_second: f64,
+}
+
+impl SurfaceCooling {
+    pub(crate) fn predict(vessel: &Vessel, conductance: f64) -> Self {
+        let t = vessel.temperature.0;
+        let room = crate::clock::ROOM_TEMPERATURE.0;
+        if conductance <= 0.0
+            || !matches!(vessel.thermal_mode, crate::vessel::ThermalMode::Adiabatic)
+            || !matches!(vessel.headspace, crate::vessel::Headspace::Open)
+            || (t - room).abs() > STRAIGHT_K
+        {
+            return Self::default();
+        }
+        let liquids = crate::co_boiling::volatiles(vessel);
+        let Some(water) = liquids.iter().position(|l| l.key == "water") else {
+            return Self::default();
+        };
+        let area = crate::clock::free_surface_area_m2(&vessel.label);
+        let capacity = vessel.heat_capacity();
+        if capacity <= 0.0
+            || crate::material::floating_oil_l(vessel) / 1000.0 / area >= OIL_COVERS_M
+        {
+            return Self::default();
+        }
+        let glass = crate::clock::glassware_thermal(&vessel.label);
+        let mouth = Mouth {
+            width: glass.diameter_m,
+            below: (glass.height_m - vessel.liquid_volume().0 / 1000.0 / area).max(0.0),
+        };
+        let activity = crate::solve::vessel_water_activity(vessel);
+        let power = |t| {
+            flow(&liquids, t, room, activity, mouth).leaving[water]
+                * crate::solve::water_vaporisation_j(t, false)
+        };
+        let taken = power(t);
+        let pull = conductance + ((taken - power(t - 0.5)) / 0.5).max(0.0);
+        Self {
+            drop_k: taken / pull,
+            per_second: pull / capacity,
+        }
+    }
+
+    pub(crate) fn at(self, seconds: f64) -> f64 {
+        -self.drop_k * (-seconds * self.per_second).exp_m1()
+    }
+
+    pub(crate) fn mean(self, seconds: f64) -> f64 {
+        let x = seconds * self.per_second;
+        if x > 0.0 {
+            self.drop_k * (1.0 + (-x).exp_m1() / x)
+        } else {
+            0.0
+        }
+    }
+}
+
 /// A stretch of time that an open vessel stands in the room.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Airing {
@@ -505,6 +569,21 @@ mod tests {
         let airing = airing(vessel, seconds);
         dry(vessel, &airing, 0.0, &mut Vec::new());
         was - vessel.moles_of(&SpeciesId::new("water")).0
+    }
+
+    #[test]
+    fn cooling_for_rates_tracks_the_surface_without_spending_water_twice() {
+        let mut vessel = beaker(&[("water", 12.0, Phase::Liquid)]);
+        let g = crate::clock::ambient_conductance_w_per_k(&vessel.label);
+        let before = vessel.clone();
+        let cooling = SurfaceCooling::predict(&vessel, g);
+        assert!(cooling.mean(120.0) > 0.0 && cooling.mean(120.0) < cooling.at(120.0));
+        assert_eq!(vessel.temperature, before.temperature);
+        assert!(dried(&mut vessel, 120.0) > 0.0);
+        let actual = before.temperature.0 - vessel.temperature.0;
+        assert!((actual - cooling.at(120.0)).abs() < 1e-4);
+        vessel.thermal_mode = crate::vessel::ThermalMode::Thermostatted(vessel.temperature);
+        assert_eq!(SurfaceCooling::predict(&vessel, g).at(120.0), 0.0);
     }
 
     /// Water in air at 25 °C has 0.25 cm²/s, ethanol 0.12 and acetone 0.11.

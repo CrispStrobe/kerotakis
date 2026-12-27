@@ -2549,6 +2549,11 @@ min = 0.0098
 max = 0.01001
 [[case.amount]]
 species = "ethanol"
+include_surface_export = true
+min = 0.008
+max = 0.01001
+[[case.amount]]
+species = "ethanol"
 max = 0.01001
 
 [[case]]

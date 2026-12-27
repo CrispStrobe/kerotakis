@@ -101,13 +101,9 @@ fn left_after(waits: &[u32], celsius: Option<f64>) -> (f64, f64) {
 /// Splitting the time does not change how far it gets, but for two things that
 /// happen between the waits. What evaporates in the first leaves the second a
 /// stronger solution: by half of all that goes, for the half of the copper that
-/// is still to come. And without a bath a wait takes the attack at the
-/// temperature it begins with, so what the reaction warms and the drying cools
-/// in it counts for the next one only: a beaker of water rests a third of a
-/// degree below the room. That is worth less than half a degree. (Until
-/// 2026-12-25 this was one limit of 2e-5 mol without a bath; the heat of
-/// iron(III) chloride in 100 to 200 waters, since read from Berthelot, warms
-/// the vessel more and made it 2.02e-5.)
+/// is still to come. The mean exposure temperature includes cooling by the
+/// room and surface. The heat of reaction still affects only the next wait,
+/// worth less than a quarter of a degree.
 #[test]
 fn one_wait_equals_two() {
     let (metal, wet) = left_after(&[], Some(25.0));
@@ -120,7 +116,7 @@ fn one_wait_equals_two() {
     assert!(in_warm.max(in_cold) < 2e-6, "{in_warm} {in_cold}");
     let a_degree = cold - warm;
     let (_, free) = split(None);
-    assert!(free < 0.5 * a_degree, "{free}, a degree {a_degree}");
+    assert!(free < 0.25 * a_degree, "{free}, a degree {a_degree}");
 }
 
 /// 2 FeCl3 + Cu -> 2 FeCl2 + CuCl2 by the solutions in the NBS tables of 1982

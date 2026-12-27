@@ -29,6 +29,8 @@ struct Case {
     absent: Vec<String>,
     #[serde(default)]
     amount: Vec<Amount>,
+    /// Last balance reading plus the mass lost from the surface, in grams.
+    balance_with_surface_g: Option<Range>,
     /// Final temperature, °C.
     celsius: Option<Range>,
     /// Final pH.
@@ -51,6 +53,9 @@ enum Status {
 #[serde(deny_unknown_fields)]
 struct Amount {
     species: String,
+    /// Count product lost by surface evaporation over the whole script.
+    #[serde(default)]
+    include_surface_export: bool,
     min: Option<f64>,
     max: Option<f64>,
 }
@@ -121,6 +126,47 @@ fn left(json: &str, number: u64, species: &str) -> f64 {
         .sum()
 }
 
+/// Only losses at the free surface belong here. Steam from boiling and
+/// vapour carried by bubbles must still be missing from the balance.
+fn surface_export(json: &str, number: u64, species: Option<&str>) -> f64 {
+    let mut exported = 0.0;
+    for line in json.lines() {
+        let row: serde_json::Value = serde_json::from_str(line).expect("JSON");
+        for event in row["events"].as_array().expect("events") {
+            if event["event"] != "vapour_carried"
+                || event["vessel"] != number - 1
+                || event["path"] != "surface"
+            {
+                continue;
+            }
+            let key = event["species"].as_str().expect("species");
+            let moles = event["moles"].as_f64().expect("moles");
+            assert!(moles.is_finite() && moles >= 0.0);
+            match species {
+                Some(wanted) if key == wanted => exported += moles,
+                Some(_) => (),
+                None => {
+                    exported += moles * kerotakis_core::species::lookup_key(key).unwrap().molar_mass
+                }
+            }
+        }
+    }
+    exported
+}
+
+#[test]
+fn the_surface_ledger_stays_with_its_vessel_and_path() {
+    let json = r#"{"events":[
+        {"event":"vapour_carried","vessel":0,"path":"surface","species":"water","moles":0.1},
+        {"event":"vapour_carried","vessel":1,"path":"surface","species":"water","moles":1.0},
+        {"event":"vapour_carried","vessel":0,"path":"bubbles","species":"water","moles":0.3},
+        {"event":"vapour_carried","vessel":0,"path":"surface","species":"ethanol","moles":0.2}
+    ]}"#
+    .replace('\n', "");
+    assert_eq!(surface_export(&json, 1, Some("water")), 0.1);
+    assert!((surface_export(&json, 1, None) - 11.015).abs() < 0.002);
+}
+
 /// The transcript as evidence of how things ended: of the colour changes it
 /// announces, only the last new colour of each vessel. A colour that was there
 /// before, or passed by, proves nothing.
@@ -179,11 +225,34 @@ fn failures(case: &Case) -> Vec<String> {
         }
     }
     for amount in &case.amount {
-        let n = left(&json, case.vessel, &amount.species);
+        let mut n = left(&json, case.vessel, &amount.species);
+        if amount.include_surface_export {
+            n += surface_export(&json, case.vessel, Some(&amount.species));
+        }
         if amount.min.is_some_and(|min| n < min) || amount.max.is_some_and(|max| n > max) {
             wrong.push(format!(
                 "{n:.3e} mol {} left, wanted {:?}..{:?}",
                 amount.species, amount.min, amount.max
+            ));
+        }
+    }
+    if let Some(range) = &case.balance_with_surface_g {
+        let last: serde_json::Value = serde_json::from_str(json.lines().last().unwrap()).unwrap();
+        let reading = last["events"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|e| {
+                e["vessel"] == case.vessel - 1
+                    && e["event"] == "measured"
+                    && e["instrument"] == "balance"
+            })
+            .expect("script must end with a balance reading");
+        let mass = reading["value"].as_f64().unwrap() + surface_export(&json, case.vessel, None);
+        if !(range.min..=range.max).contains(&mass) {
+            wrong.push(format!(
+                "{mass:.3} g including surface loss, wanted {}..{}",
+                range.min, range.max
             ));
         }
     }
