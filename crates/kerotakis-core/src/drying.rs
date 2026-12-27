@@ -244,6 +244,13 @@ impl Strength {
     }
 }
 
+/// Share of a liquid that may go in one step of the clock before its strength is
+/// read again.
+const TURNOVER: f64 = 0.05;
+
+/// Over so many kelvin the pressure of a vapour is taken as straight.
+const STRAIGHT_K: f64 = 2.0;
+
 /// A stretch of time that an open vessel stands in the room.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Airing {
@@ -379,6 +386,17 @@ fn dry(vessel: &mut Vessel, airing: &Airing, colder: f64, events: &mut Vec<Event
         };
         let now = flow(&liquids, t, room_k, activity, mouth);
         let mut dt = left.min(seconds / 48.0);
+        // Something hot, or a solution that grows stronger, is not the same for
+        // that long.
+        if mixed || strength.solution.is_some() {
+            let turnover = liquids
+                .iter()
+                .zip(&now.leaving)
+                .filter(|(l, rate)| **rate > 0.0 && l.moles > 0.0)
+                .map(|(l, rate)| TURNOVER * l.moles / rate)
+                .fold(f64::INFINITY, f64::min);
+            dt = dt.min(turnover.max(seconds / 960.0));
+        }
         let mut to = t;
         let mut rates = now;
         if let Some((conductance, towards)) = room.filter(|_| capacity > 0.0) {
@@ -390,6 +408,9 @@ fn dry(vessel: &mut Vessel, airing: &Airing, colder: f64, events: &mut Vec<Event
             let pull = (conductance + steep).max(1e-12);
             dt = dt.max((0.5 * capacity / pull).min(left));
             let gap = (conductance * (towards - t) - taken) / pull;
+            if gap.abs() > STRAIGHT_K {
+                dt = dt.min(-(-STRAIGHT_K / gap.abs()).ln_1p() * capacity / pull);
+            }
             let x = pull * dt / capacity;
             to = t + gap * -(-x).exp_m1();
             let mean = t + gap * (1.0 + (-x).exp_m1() / x);
@@ -587,6 +608,36 @@ mod tests {
         assert_eq!(vessel.moles_of(&SpeciesId::new("water")).0, 0.0);
         let below = crate::clock::ROOM_TEMPERATURE.0 - vessel.temperature.0;
         assert!(below.abs() < 0.01, "{below}");
+    }
+
+    /// A hot solution, a solution that turns to crystals: one long wait is worth
+    /// many short ones.
+    #[test]
+    fn long_waits_do_not_run_ahead_of_themselves() {
+        let left = |salt: [(&str, f64); 2], kelvin: f64, waits: usize, days: f64| {
+            let mut vessel = beaker(&[
+                ("water", 0.2767, Phase::Liquid),
+                (salt[0].0, salt[0].1, Phase::Aqueous),
+                (salt[1].0, salt[1].1, Phase::Aqueous),
+            ]);
+            vessel.temperature = Kelvin(kelvin);
+            for _ in 0..waits {
+                dried(&mut vessel, days * DAY / waits as f64);
+            }
+            vessel.moles_of(&SpeciesId::new("water")).0
+        };
+        let bittern = [("Mg+2", 0.01), ("Cl-", 0.02)];
+        let (one, many) = (
+            left(bittern, 370.0, 1, 40.0),
+            left(bittern, 370.0, 120, 40.0),
+        );
+        assert!((0.09..0.19).contains(&many), "{many}");
+        assert!((one / many - 1.0).abs() < 0.03, "{one} {many}");
+        let brine = [("Na+", 0.0171), ("Cl-", 0.0171)];
+        let (one, many) = (left(brine, 298.15, 1, 4.0), left(brine, 298.15, 96, 4.0));
+        assert!((one / many - 1.0).abs() < 0.03, "{one} {many}");
+        assert_eq!(left(brine, 298.15, 1, 20.0), 0.0);
+        assert_eq!(left(brine, 298.15, 40, 20.0), 0.0);
     }
 
     #[test]
