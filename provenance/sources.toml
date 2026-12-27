@@ -626,7 +626,7 @@ origin = "https://cameochemicals.noaa.gov/chris/FMA.pdf"
 terms = "https://www.uscg.mil/disclaim/"
 copyright = "U.S. Coast Guard CHRIS manual physical-property fields; no third-party marking on selected fields"
 retrieved = "2026-12-22"
-attribution = "U.S. Coast Guard, CHRIS Chemical Hazards Response Information System, June 1999, FMA, BRX, EGL, GCR, MAL, EAL, PAL, IPA, BAN, ACT, ETA, HXA, CHX, TOL, EET and AAC, sections 4.1, 4.2 and 9.25. NOAA-hosted original manual PDFs. See provenance/uscg-chris-still-review.md."
+attribution = "U.S. Coast Guard, CHRIS Chemical Hazards Response Information System, June 1999, FMA, BRX, EGL, GCR, MAL, EAL, PAL, IPA, BAN, ACT, ETA, HXA, CHX, TOL, EET, AAC, ATN, STY, CHN, DMS, MMM, BCN and IAC, sections 4.1, 4.2 and 9.25. NOAA-hosted original manual PDFs. See provenance/uscg-chris-still-review.md."
 paths = ["data/thermo/uscg-chris-vapour-pressure.tsv", "data/thermo/uscg-chris-flammability.tsv"]
 allowed_outputs = ["embedded-runtime-data"]
 targets = ["native", "web", "ios", "android"]
@@ -635,7 +635,7 @@ notes = "Two printed vapour-pressure rows per substance, and for thirteen liquid
 
 [[source.checksum]]
 path = "data/thermo/uscg-chris-vapour-pressure.tsv"
-sha256 = "683edaae2f9638c426653ec015ea7f1fe3f107f0a56168e525419b9f6fff05db"
+sha256 = "0bbcbdcafdd33bd7688fec555448c104d8267754772fccc12a86802356ad91c8"
 
 [[source.checksum]]
 path = "data/thermo/uscg-chris-flammability.tsv"

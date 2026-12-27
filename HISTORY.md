@@ -33,6 +33,17 @@ times off to 1.3, 1.2 and 1.2 (ethanol, 1-propanol, acetone). 1-Propanol can be 
 What it taught: with only the water corrected, methanol and ethanol no longer parted on the column.
 The limit in that test was right, and the fault lay in the other solvent.
 
+**Every liquid of the shelf has a vapour pressure with a measurement or a tested rule behind it**
+(`dryness.rs`, `vapour-pressure-v1.toml`). Below their boiling points most followed Trouton's rule
+or a straight line. At 20 °C that made octane 1.6 times and butanoic acid over 5 times too volatile,
+and aniline 2.6 times at 60 °C. 23 more liquids now have the curves of the International Critical Tables, and seven
+the data sheet of the U.S. Coast Guard. The heat of vaporisation falls as a liquid warms, by one
+number for all of them, water included. The rest take a rule fitted to the curves, off by 6 % in
+the mean where Trouton's was off by 16. The mixtures with water that Lecat boiled in 1918, which had no
+part in it, are now met within 0.8 K in the mean, before 1.1. What it taught: printed tables carry
+the wrong substance too. The row for amyl alcohol reaches one atmosphere six degrees below the
+boiling point printed beside it.
+
 **Nine liquids have measured vapour pressures** (`vapour-pressure-v1.toml`). Checking the above
 against partial pressures of 1928 showed ethanol 5 % and 1-propanol 13 % too low as pure liquids: each
 had a line through one point of a safety sheet, printed to two digits, and the boiling point.

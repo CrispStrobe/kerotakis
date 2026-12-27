@@ -3531,9 +3531,12 @@ listed for one experiment.
       Also, the pairs still marked `SOURCE_1975` name a paper that has other groups and numbers (COH;
       CH2/H2O 1452 and 657.7); the values agree with later tables. Done when the 18 are in from a
       source that was read, and every line names the one it stands in.
-- [ ] **Vapour pressures, second part.** Nine liquids have measured curves (`vapour-pressure-v1.toml`);
-      the others a line through one data-sheet point and the boiling point. Done when each has a
-      curve or a comparison that puts the line within 5 %.
+- [ ] **Vapour pressures, third part.** Every liquid of the shelf has a curve (32), a data sheet or
+      the rule tested on the curves (`dryness.rs`, since 2026-12-27). Left: aniline, benzaldehyde and
+      butanoic acid, for which the tables of 1928 and the sheets of 1999 lie 10 to 30 % apart when
+      cool; and the vapour that a liquid gives off in a closed vessel, which holds air alone: 5 mL of
+      octane or water in a sealed litre leave the pressure as it was. Done when the three have
+      a third measurement, and a sealed flask of water at 25 °C stands 3.2 kPa above the room.
 - [ ] **Gas pressure and suck-back** (8). Steam now condenses in a cooling closed vessel.
 - [ ] **Beaker rims, second part.** Foam now has the 0.33 L that a 250 mL beaker holds
       to its rim (ISO 3819). The dome of water still stands on the 250 mL mark, because

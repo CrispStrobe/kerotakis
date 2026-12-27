@@ -1,14 +1,17 @@
 # Vapour pressures of pure liquids, measured.
 #
 # H. R. Raikes and E. J. Bowen, Vapor Pressures of Organic Liquids,
-# International Critical Tables, vol. III (1928), pp. 215-221, public domain in
+# International Critical Tables, vol. III (1928), pp. 215-225, public domain in
 # the United States, https://archive.org/details/international-critical-tables_1928_3
+# Bromine: A. W. C. Menzies, the same volume, p. 201.
 #
 # `mm_hg` are pairs of degrees Celsius and mm of mercury, every ten degrees
 # where the table is closer. `boils_celsius` is the table's boiling point; it
 # counts only where the registry has none. Read by
 # crates/kerotakis-core/src/dryness.rs. How the numbers were compared:
-# docs/constants-checked-20261223.md.
+# docs/constants-checked-20261223.md. The volume's row for amyl alcohol (p. 220)
+# is not here: it reaches 731 mm at 130 C and gives 137.75 C as the boiling
+# point, so its pressures are those of an isomer.
 
 schema = 1
 
@@ -69,3 +72,152 @@ key = "ethylene_glycol"
 page = 217
 boils_celsius = 197.0
 mm_hg = [[120, 39], [130, 62], [140, 96.8], [150, 147.9], [160, 218.8], [170, 316.2], [180, 446.2], [190, 615.9]]
+
+[[liquid]]
+key = "formic_acid"
+page = 215
+boils_celsius = 100.5
+mm_hg = [[10, 18.9], [20, 33.1], [30, 52.2], [40, 82.6], [50, 125.9], [60, 189.7], [70, 279.6], [80, 398.1], [90, 552.1], [100, 753.4]]
+
+[[liquid]]
+key = "chloroform"
+page = 215
+boils_celsius = 61.2
+mm_hg = [[-30, 10], [-20, 19.6], [-10, 34.75], [0, 61], [10, 100.5], [20, 159.6], [30, 246], [40, 366.4], [50, 526], [60, 739.6], [70, 1019], [80, 1403]]
+
+[[liquid]]
+key = "dichloromethane"
+page = 215
+mm_hg = [[0, 147], [10, 229.7], [20, 348.9], [30, 511.4]]
+
+[[liquid]]
+key = "bromoethane"
+page = 217
+boils_celsius = 38.4
+mm_hg = [[-20, 59], [-10, 101], [0, 165], [10, 257], [20, 386], [30, 564], [40, 802], [50, 1113], [60, 1512]]
+
+# The table gives log10 p = 8.715 - 0.05223 * 46150 / T; these are its values.
+[[liquid]]
+key = "propanoic_acid"
+page = 218
+boils_celsius = 140.0
+mm_hg = [[20, 3.108], [40, 10.42], [60, 30.18], [80, 77.54], [100, 180], [120, 383.7], [140, 759.9]]
+
+[[liquid]]
+key = "ethyl_formate"
+page = 218
+boils_celsius = 54.5
+mm_hg = [[-20, 22.5], [-10, 41.5], [0, 72.4], [10, 120.3], [20, 192.5], [30, 297.5], [40, 446.7], [50, 649.4], [60, 917.9], [70, 1266]]
+
+[[liquid]]
+key = "methyl_acetate"
+page = 218
+boils_celsius = 57.1
+mm_hg = [[-20, 19], [-10, 35.1], [0, 62.1], [10, 104.8], [20, 169.8], [30, 265.8], [40, 400.4], [50, 588.2], [60, 837.5], [70, 1167]]
+
+# The table gives log10 p = 8.688 - 0.05223 * 45585 / T; these are its values.
+[[liquid]]
+key = "acetic_anhydride"
+page = 218
+boils_celsius = 139.55
+mm_hg = [[100, 203], [110, 297.8], [120, 428.6], [130, 605.7], [140, 841.8]]
+
+# Its 300 mm at 50 C lies 7 % off the curve from 40 C to the boiling point and is left out.
+[[liquid]]
+key = "butanone"
+page = 218
+boils_celsius = 79.6
+mm_hg = [[20, 77.5], [30, 121.4], [40, 188.4]]
+
+# The table gives log10 p = 9.010 - 0.05223 * 51103 / T from 80 C on; these are its values.
+[[liquid]]
+key = "butanoic_acid"
+page = 219
+boils_celsius = 162.4
+mm_hg = [[20, 0.75], [30, 1.5], [40, 3], [50, 5.25], [60, 9.35], [80, 28.31], [100, 71.96], [120, 166.3], [140, 354.5], [160, 704.5]]
+
+[[liquid]]
+key = "ethyl_propanoate"
+page = 220
+boils_celsius = 99.1
+mm_hg = [[-10, 4.05], [0, 8.3], [10, 15.55], [20, 27.75], [40, 77.9], [60, 188], [80, 403.6], [100, 785], [120, 1383]]
+
+[[liquid]]
+key = "propyl_acetate"
+page = 220
+boils_celsius = 101.7
+mm_hg = [[-10, 3.6], [0, 7], [20, 25], [40, 70.9], [60, 171.9], [80, 373], [90, 525], [100, 723.8], [110, 976.1], [120, 1291]]
+
+# The table gives log10 p = 7.558 - 0.05223 * 27691 / T; these are its values.
+[[liquid]]
+key = "pentane"
+page = 220
+boils_celsius = 36.1
+mm_hg = [[-20, 69.95], [-10, 115.3], [0, 183.3], [10, 281.9], [20, 421.1], [30, 612.5], [40, 869.8], [50, 1209]]
+
+# The table gives log10 p = 7.9622 - 0.05223 * 34172 / T up to 42 C and 7.6546 - 0.05223 * 32295 / T above; these are its values.
+[[liquid]]
+key = "benzene"
+page = 221
+boils_celsius = 80.1
+mm_hg = [[0, 26.79], [10, 45.58], [20, 74.79], [30, 118.8], [40, 183.1], [50, 272.2], [60, 390.4], [70, 548.4], [80, 755.5], [90, 1023], [100, 1362]]
+
+# The table gives log10 p = 8.1278 - 0.05223 * 45951.6 / T from 145 C on; these are its values.
+# Its 2.4 mm at 50 C lies off the curve through the points above and is left out.
+[[liquid]]
+key = "aniline"
+page = 221
+boils_celsius = 184.3
+mm_hg = [[60, 5.7], [70, 10.6], [80, 18], [90, 29.2], [100, 45.7], [110, 69.2], [120, 96.6], [130, 144.5], [140, 204], [150, 285.7], [165, 446.8], [185, 774.9]]
+
+[[liquid]]
+key = "cyclohexane"
+page = 222
+boils_celsius = 80.75
+mm_hg = [[0, 27.55], [10, 47.05], [20, 76.9], [30, 121.3], [40, 181.6], [50, 269.2], [60, 385], [70, 540.8], [80, 741.3], [90, 992], [100, 1304]]
+
+# The table gives log10 p = 8.399 - 0.05223 * 35162.7 / T below -10 C and 7.724 - 0.05223 * 31679 / T above; these are its values.
+[[liquid]]
+key = "hexane"
+page = 222
+boils_celsius = 68.95
+mm_hg = [[-50, 1.475], [-40, 3.326], [-30, 7.012], [-20, 13.94], [0, 46.4], [10, 75.94], [20, 120.2], [30, 184.5], [40, 275.6], [50, 401.6], [60, 572.1], [70, 798.4], [80, 1093], [90, 1472]]
+
+# Its values at 30, 40 and 80 C lie 10 % or so off the curve through the others and are left out.
+[[liquid]]
+key = "benzaldehyde"
+page = 223
+boils_celsius = 178.3
+mm_hg = [[50, 5], [60, 8.9], [70, 15.3], [90, 39.8], [100, 60.5], [110, 90.7], [120, 132], [130, 188], [140, 263], [150, 353], [160, 469], [170, 614], [180, 790]]
+
+# The table gives log10 p = 8.330 - 0.05223 * 39198 / T up to 15 C; these are its values.
+[[liquid]]
+key = "toluene"
+page = 223
+boils_celsius = 110.7
+mm_hg = [[-30, 0.8129], [-20, 1.748], [-10, 3.548], [0, 6.836], [10, 12.58], [30, 36.7], [40, 59.1], [50, 92.6], [60, 139.5], [70, 202.4], [80, 289.7], [90, 404.6], [100, 557.2]]
+
+[[liquid]]
+key = "heptane"
+page = 224
+boils_celsius = 98.42
+mm_hg = [[0, 11.45], [10, 20.5], [20, 35.5], [30, 58.35], [40, 92.05], [50, 140.9], [60, 208.9], [70, 302.3], [80, 426.6], [90, 588.8], [100, 795.2], [110, 1047], [120, 1367]]
+
+# The table gives log10 p = 8.008 - 0.05223 * 48670 / T; these are its values.
+[[liquid]]
+key = "methyl_salicylate"
+page = 224
+boils_celsius = 222.89
+mm_hg = [[175, 216.6], [185, 288.1], [195, 378.5], [205, 491.6], [215, 631.7]]
+
+[[liquid]]
+key = "octane"
+page = 225
+boils_celsius = 125.8
+mm_hg = [[-30, 0.28], [-20, 0.64], [-10, 1.39], [0, 2.94], [10, 5.62], [20, 10.45], [30, 18.4], [40, 30.85], [50, 49.35], [60, 77.55], [70, 117.9], [80, 174.8], [90, 253.4], [100, 353.6], [110, 481.9], [120, 646.4], [130, 859], [140, 1114], [150, 1425]]
+
+[[liquid]]
+key = "Br2"
+page = 201
+boils_celsius = 58.78
+mm_hg = [[-5, 50.5], [0, 65.9], [10, 109], [20, 173], [30, 264], [40, 392], [50, 564]]
