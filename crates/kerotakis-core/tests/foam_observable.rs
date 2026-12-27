@@ -634,3 +634,37 @@ fn paired_starter_keeps_the_same_dose_and_clock_after_removing_the_beaker() {
     assert!((narrow.overflow_liters - wide.overflow_liters).abs() < 1e-10);
     assert!(narrow.height_cm > wide.height_cm);
 }
+
+#[test]
+fn sized_flasks_replay_the_same_starter_with_different_room_for_foam() {
+    let mut bench = Bench::new();
+    for line in [
+        "new flask_18_30_45",
+        "new flask_18_30_45_500_200",
+        "remove v1",
+        "add v2 hydrogen_peroxide_3_percent 100mL",
+        "add v3 hydrogen_peroxide_3_percent 100mL",
+        "add v2 dish_soap 10mL",
+        "add v3 dish_soap 10mL",
+        "add v2 dry_yeast 2g",
+        "add v3 dry_yeast 2g",
+        "wait 1s",
+    ] {
+        bench.step(parse_op(line).unwrap().unwrap()).unwrap();
+    }
+    let restored: Bench = serde_json::from_slice(&serde_json::to_vec(&bench).unwrap()).unwrap();
+    let scene = |id| kerotakis_core::scene_vessel(restored.vessel(VesselId(id)).unwrap());
+    let small = scene(1);
+    let large = scene(2);
+    assert_eq!(large.label, "flask_18_30_45_500_200");
+    let a = small.foam.unwrap();
+    let b = large.foam.unwrap();
+    assert!(a.overflow_liters > b.overflow_liters);
+    for (head, liquid, capacity) in [
+        (a, small.liquid.unwrap(), 0.25),
+        (b, large.liquid.unwrap(), 0.50),
+    ] {
+        let expected = (liquid.volume_l + head.volume_liters - capacity).max(0.0);
+        assert!((head.overflow_liters - expected).abs() < 1e-9);
+    }
+}

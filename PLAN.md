@@ -2,20 +2,22 @@
 
 ## Sized glassware and bottle comparisons (2026-12-27)
 
-Codex reserves these tasks on `improve/sized-glassware`, in order, from
-#1047. Keep the separate evaporation, hydrate and fill-to-rim work with
-its current owners. The existing recording and comparison tools stay
-compatible with saved 250 mL designs.
+The implementation on `improve/sized-glassware` builds on #1050.
+See [Compare bottles](docs/FOAM-READINGS.md#compare-bottles) for sizes
+and limits. The geometry sweep covered 56,916 shapes per size, checking
+integrated capacity and the remaining fraction at full tilt. Browser
+component checks covered 360 and 1280 px widths and JSON export.
+Independent video calibration and the full release gate remain open.
 
-1. [ ] **GLASS-10 — Size the vessel.** Carry rim capacity and inside
+1. [x] **GLASS-10 — Size the vessel.** Carry rim capacity and inside
    height through the script, saved bench and physical profile. Check
    the bore, wall, gas exchange, rim and foam calculations, including
    a 500 mL bottle. Preserve old commands and reject impossible sizes.
-2. [ ] **GLASS-11 — Compare at one scale.** Add bottle dimensions to
+2. [x] **GLASS-11 — Compare at one scale.** Add bottle dimensions to
    the designer. Show the same dose in both previews, then align the
    vessels on the bench at a common scale. Check the glass, fill,
    outflow, foam and reduced-motion views on phones and desktops.
-3. [ ] **GLASS-12 — Verify the comparison.** Exercise equal-dose
+3. [x] **GLASS-12 — Verify the comparison.** Exercise equal-dose
    elephant toothpaste, replay and recording export with unlike sizes.
    Cross-check the browser geometry against the engine, document the
    dimensions and keep illustrative sizes separate from measured data.

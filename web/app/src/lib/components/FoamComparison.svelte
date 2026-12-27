@@ -10,7 +10,7 @@
   // transient drawing of a crest has no height in physical units.
   const rows = $derived(vessels.flatMap(({ id, label, boundary, foam }) =>
     foam && foam.volume_liters > 0
-      ? [{ id, mouth: knownGlass(label)?.mouthMm, height: foam.height_cm,
+      ? [{ id, capacity: label.startsWith("flask_") ? knownGlass(label)?.capacity_ml : undefined, mouth: knownGlass(label)?.mouthMm, height: foam.height_cm,
           outside: boundary === "open" ? foam.overflow_liters * 1000 : 0 }]
       : []));
   const number = $derived(new Intl.NumberFormat(formatLocale(), { maximumFractionDigits: 1 }));
@@ -33,7 +33,7 @@
       <tbody>
         {#each rows as row (row.id)}
           <tr data-vessel={row.id}>
-            <th scope="row">v{row.id + 1}</th>
+            <th scope="row">v{row.id + 1}{#if row.capacity} · {row.capacity} mL{/if}</th>
             <td>{row.mouth ? `≈ ${Math.round(row.mouth)} mm` : "—"}</td>
             <td>{reading(row.height)} cm</td>
             <td>{reading(row.outside)} mL</td>

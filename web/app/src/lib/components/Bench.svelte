@@ -2,6 +2,7 @@
   import { onMount, type ComponentProps } from "svelte";
   import type { Scene } from "../host/EngineHost";
   import type { Effect } from "../magnitudes";
+  import { flaskFrame, flaskScale } from "../glassware";
   import Vessel from "./Vessel.svelte";
   import BenchEffect from "./BenchEffect.svelte";
   import PourStage from "./PourStage.svelte";
@@ -307,6 +308,7 @@
   // The full four-column counter scrolls on a phone. A well-spaced pair
   // can share the visible width, including its outflow and labels. Use
   // committed positions so a drag never moves its coordinate system.
+  const frameCm = $derived(flaskFrame(scene?.vessels.map(v => v.label) ?? []));
   const paired = $derived.by(() => {
     if (scene?.vessels.length !== 2 || deployedTool) return false;
     const [left, right] = scene.vessels.map(v => standing(v.id).x).sort((a, b) => a - b);
@@ -657,6 +659,7 @@
           <Vessel
             {vessel}
             {register}
+            drawingScale={flaskScale(vessel.label, frameCm)}
             roomy={(scene?.vessels.length ?? 0) === 1}
             crowded={(scene?.vessels.length ?? 0) > 4}
             selected={vessel.id === selected}

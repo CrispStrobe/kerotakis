@@ -135,9 +135,12 @@ its last centimetre and gives the higher, narrower crest at equal flow.
 
 **Design a flask** and **Compare two designs** let you set the inside
 diameter (12–42 mm), straight neck (10–45 mm) and vertical shoulder
-length (10–60 mm) separately. Each flask stands 125 mm high inside.
-The body diameter adjusts to keep capacity at 250 mL. The command
-`new flask_18_30_45` encodes those three dimensions in millimetres.
+length (10–60 mm) separately. Choose a rim capacity and inside height
+of 250 mL / 125 mm, 500 mL / 200 mm or 750 mL / 250 mm. The body
+diameter adjusts to hold the chosen volume. The original command
+`new flask_18_30_45` keeps the 250 mL size. For the taller bottles
+use `new flask_18_30_45_500_200` or `new flask_18_30_45_750_250`.
+See [comparing bottles](FOAM-READINGS.md#compare-bottles) for model limits.
 The engine validates the same bounds on replay. A wider mouth can
 change the visible height and discharge without changing the dose.
 

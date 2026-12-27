@@ -152,7 +152,7 @@ pub(super) fn op_touches(op: &Operator) -> Vec<VesselId> {
 /// Conservative deterministic break thresholds in N·s. Unknown glassware
 /// uses the beaker threshold; replay therefore never depends on scene timing.
 pub(super) fn impact_threshold_ns(kind: &str) -> f64 {
-    match kind {
+    match crate::vessel::glassware_family(kind) {
         "tube" => 0.8,
         "flask" | "wide_flask" => 1.2,
         "cylinder" => 1.0,

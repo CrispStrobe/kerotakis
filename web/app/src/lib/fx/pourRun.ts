@@ -55,6 +55,12 @@ export function pourRunFor(
   const other = alongside.find((run) => run.target === target && run.id.startsWith(`${effect.at}:`));
   if (other?.plan.side === side) side = side === 1 ? -1 : 1;
   const plan = pourPlan(glassFor(from.kind), liquidBefore.source.volumeL, fraction, side, liquidBefore.source.material);
+  // The jet is drawn in receiver units. Leave room for drift along a tall neck.
+  const receiver = glassFor(into.kind);
+  if (into.kind.startsWith("flask_")) {
+    const bore = 100 - 2 * receiver.rimInset;
+    plan.width = Math.min(plan.width, (bore - 1) / Math.sqrt(1 + (plan.pulses?.strength ?? 0)));
+  }
   const wish = clock.frame - Math.max(0, age);
   const start = pourStart(wish, { source, target, side }, alongside);
   if (start - wish > MAX_WAIT_MS) return null;
@@ -70,6 +76,6 @@ export function pourRunFor(
     before: liquidBefore,
     lipAt: { x: 50, y: -4 },
     travel: 0,
-    surfaceY: glassFor(into.kind).by - 1,
+    surfaceY: receiver.by - 1,
   };
 }
