@@ -1347,7 +1347,7 @@ mod tests {
         let water = water_g(&vessel);
         assert!(water < 99.0, "{water}");
         assert!(
-            (grams / water - 0.255).abs() < 1e-3,
+            (grams / water - 0.2442).abs() < 1e-3,
             "{grams} g in {water} g"
         );
     }

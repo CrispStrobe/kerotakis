@@ -2,7 +2,7 @@
 #   python3 tools/registry_bulk.py
 # to regenerate data/registry/bulk-reagents-v1.json and the generated locale blocks.
 # Columns (tab separated). Empty cell = not curated.
-#  density g/mL at ~20-25 C; dtier S = secondary-quoted (CRC), E:<method> = estimate with named method, W, P = secondary-quoted (Wikipedia citing primary; K2CO3·1.5H2O SaltWiki; P the pyrosulfates), N = secondary-quoted (NIST WebBook and USCG CHRIS), B = secondary-quoted (the dibromides), I = secondary-quoted (ILO/WHO International Chemical Safety Cards), F = secondary-quoted (molar volumes in frezchem.dat of the PHREEQC distribution), M = secondary-quoted (Webmineral, the mineral of that formula)
+#  density g/mL at ~20-25 C; dtier S = secondary-quoted (CRC), E:<method> = estimate with named method, W, P = secondary-quoted (Wikipedia citing primary; K2CO3·1.5H2O SaltWiki; P the pyrosulfates), N = secondary-quoted (NIST WebBook and USCG CHRIS), B = secondary-quoted (the dibromides), I = secondary-quoted (ILO/WHO International Chemical Safety Cards), F = secondary-quoted (molar volumes in frezchem.dat of the PHREEQC distribution), M = secondary-quoted (Webmineral, the mineral of that formula), H = the same from the Handbook of Mineralogy, I = from Mindat
 #  cp J/(mol K) at 298.15 K and dhf kJ/mol: NBS/Wagman 1982 values as reproduced in the CRC Handbook (secondary-quoted),
 #     or value@nbs-1982 where the table itself was read.
 #     A solid with no cp is charged by Kopp's rule at runtime (estimated tier, learner note already shipped).
@@ -115,6 +115,8 @@ Zn(NO3)2·6H2O	zinc nitrate hexahydrate	Zinknitrat-Hexahydrat	nitrate de zinc he
 Zn(CH3COO)2·2H2O	zinc acetate dihydrate	Zinkacetat-Dihydrat	acétate de zinc dihydraté	Zn(CH3COO)2·2H2O	s	1.735	S		-1672.3@nbs-1982					white	34.7@seidell-1919	
 CuCl	copper(I) chloride	Kupfer(I)-chlorid	chlorure de cuivre(I)	CuCl	s	4.14	S	48.5	-137.2	696			blue-green	white		Nantokite
 CuCl2·2H2O	copper(II) chloride dihydrate	Kupfer(II)-chlorid-Dihydrat	chlorure de cuivre(II) dihydraté	CuCl2·2H2O	s	2.51	S		-821.3@nbs-1982				blue-green	blue-green	75.6@seidell-1919	
+CuSO4·3H2O	copper(II) sulfate trihydrate	Kupfer(II)-sulfat-Trihydrat	sulfate de cuivre(II) trihydraté	CuSO4·3H2O	s	2.663	H	205.0	-1684.31@nbs-1982					pale blue		
+CuSO4·H2O	copper(II) sulfate monohydrate	Kupfer(II)-sulfat-Monohydrat	sulfate de cuivre(II) monohydraté	CuSO4·H2O	s	3.30	I	134.0	-1085.83@nbs-1982					very pale blue		
 Cu(NO3)2·3H2O	copper(II) nitrate trihydrate	Kupfer(II)-nitrat-Trihydrat	nitrate de cuivre(II) trihydraté	Cu(NO3)2·3H2O	s	2.32	S		-1217.1@nbs-1982	387			blue-green	deep blue crystals	127.4@seidell-1919	
 Cu(CH3COO)2·H2O	copper(II) acetate monohydrate	Kupfer(II)-acetat-Monohydrat	acétate de cuivre(II) monohydraté	Cu(CH3COO)2·H2O	s	1.88	S		-1189.1@nbs-1982				blue-green	dark blue powder		
 CuI	copper(I) iodide	Kupfer(I)-iodid	iodure de cuivre(I)	CuI	s	5.67	S	54.06	-67.8	879			blue-green	white		CuI

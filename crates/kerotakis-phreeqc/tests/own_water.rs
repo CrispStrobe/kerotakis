@@ -103,6 +103,47 @@ fn a_salt_rests_at_each_of_its_transitions() {
     }
 }
 
+/// Heated without liquid water a crystal gives its water off in steps too. It
+/// rests at each while two crystals lie side by side, and nothing dissolves in
+/// the water that is part of them.
+#[test]
+fn a_dry_crystal_gives_its_water_off_in_steps() {
+    for chain in [
+        &["chalcanthite", "CuSO4·3H2O", "CuSO4·H2O", "CuSO4"][..],
+        &["epsomite", "MgSO4·6H2O", "MgSO4·H2O", "MgSO4"],
+        &["MnCl2·4H2O", "MnCl2·2H2O", "MnCl2"],
+    ] {
+        let start = format!("new beaker\nadd v1 {} 10g\n", chain[0]);
+        let formula_units = solid(&run(&start).0, chain[0]);
+        let (mut seen, mut script) = (vec![false; chain.len() - 1], start);
+        for _ in 0..36 {
+            script += "heat v1 0.6kJ\n";
+        }
+        let lines: Vec<&str> = script.lines().collect();
+        let mut before = 0.0;
+        for end in 3..=lines.len() {
+            let (bench, read, said) = run(&lines[..end].join("\n"));
+            let held: Vec<f64> = chain.iter().map(|key| solid(&bench, key)).collect();
+            near(held.iter().sum(), formula_units, 1e-9, chain[0]);
+            assert_eq!(
+                bench.vessels[0].contents.len(),
+                held.iter().filter(|n| **n > 0.0).count()
+            );
+            assert!(!said.iter().any(|e| matches!(e, Event::Dissolved { .. })));
+            let now = read[end - 1];
+            for step in 0..seen.len() {
+                let both = held[step] > 1e-6 && held[step + 1] > 1e-6;
+                seen[step] |= both && (now - before).abs() < 0.5;
+            }
+            before = now;
+            if held[chain.len() - 1] > formula_units * 0.999 {
+                break;
+            }
+        }
+        assert!(seen.iter().all(|rested| *rested), "{chain:?}: {seen:?}");
+    }
+}
+
 /// International Critical Tables V, p. 131, kJ/mol. The first was not used for
 /// the tables of the bench: there the heat follows from the heats of solution
 /// and dilution alone.

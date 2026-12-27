@@ -3610,8 +3610,13 @@ listed for one experiment.
         sulfate with six waters (blue, and green above 53.6 C). The International Critical
         Tables leave open which crystal the chloride becomes; the NBS tables have two and four
         waters. Done: a second source names it, and each is on the shelf.
-      - [ ] Without liquid water a hydrate still dries in one step, all the way to the dry salt.
-        Done: it stops at the crystal whose own vapour pressure is next.
+      - [x] **Dry crystals give their water off in steps** (2026-12-27). Of the drier crystals
+        on the shelf a hydrate becomes the one over which its steam reaches one atmosphere at
+        the lowest temperature. Copper sulfate got its crystals with three waters and with one.
+      - [ ] The temperatures of these steps are worked out from heats and Gibbs energies at
+        25 C, for the salts with iron, zinc and manganese in part from the heat alone. None was
+        compared with a measured one. Done: vapour pressures measured over at least five pairs
+        of hydrates (International Critical Tables VII has them) stand beside them.
       - Rochelle salt, for want of a heat of melting. Chrome alum, aluminium and copper
         nitrate, sodium sulfide, lead acetate and the hydroxide of strontium stay crystals at any heat. Done for
         each when it has a solubility up to its melting point and that heat.

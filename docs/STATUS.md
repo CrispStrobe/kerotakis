@@ -43,7 +43,11 @@ counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-
 - **Epsom salt** goes to six waters at 48.2 °C and to one at 68 °C, nickel sulfate from
   seven to six at 31.5 °C. Near 100 °C a kilogram of water now holds the 5.9 mol of
   magnesium sulfate that were measured. It held over 7 mol before.
-- Dry crystals without liquid water still lose all their water at once.
+- Without liquid water they give their water off in steps as well (2026-12-27). Copper
+  sulfate goes from five waters to three at 101 °C, to one at 107 °C and is dry at 200 °C.
+  Epsom salt goes to six at 93 °C, to one at 108 °C and is dry at 265 °C. The temperatures
+  are worked out, not measured, except where the last water leaves these two.
+- Crystals heated in a dry crucible no longer dissolve in the water that is part of them.
 
 ## More hydrates dry (2026-12-26)
 

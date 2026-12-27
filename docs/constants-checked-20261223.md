@@ -670,3 +670,34 @@ Gibbs energies of Epsom salt (-2871.5, p. 2-263) and dry magnesium sulfate (-117
 The curve of magnesium sulfate replaces that of the Smithsonian Tables, which stood by for melts only, and the ion model for how much dissolves. Hot, the two disagree with one another: at 100 °C the Smithsonian Tables have 6.1 mol/kg and the critical tables 5.9.
 
 **Limits.** The two crystals of nickel sulfate with six waters, blue to 53.6 °C and green above, are one here. The solubility of kieserite is given without an accuracy in the source.
+
+## Dry crystals that lose their water in steps (2026-12-27)
+
+The rule is `drying_steps` in `crates/kerotakis-core/src/phase_route.rs`: a crystal becomes, of the drier ones on the shelf, the one over which its steam reaches one atmosphere at the lowest temperature. That temperature follows from the heats and Gibbs energies of formation at 25 °C, with a constant heat of drying. Where only the heat is known, the mean entropy of crystal water (147 J/(mol K)) stands in for the Gibbs energy. A tabulated temperature of dehydration holds for the last water.
+
+| Crystal | Steps, waters left at °C |
+|---|---|
+| CuSO4·5H2O | 3 at 101, 1 at 107, dry at 200 (tabulated) |
+| MgSO4·7H2O | 6 at 93, 1 at 108, dry at 265 (tabulated) |
+| FeSO4·7H2O | 4 at 89, 1 at 89, dry at 226 |
+| ZnSO4·7H2O | 6 at 84, 1 at 94, dry at 223 |
+| MnSO4·5H2O | 1 at 82, dry at 198 |
+| CoSO4·7H2O | 6 at 88, dry at 118 |
+| NiSO4·7H2O | 6 at 85, dry at 130 |
+| MnCl2·4H2O | 2 at 108, dry at 185 |
+| CoCl2·6H2O | 2 at 102, dry at 151 |
+| SrCl2·6H2O | 2 at 102, dry at 184 |
+| FeCl2·4H2O | 2 at 109, dry at 160 |
+
+Copper sulfate:
+
+| Quantity | CuSO4·3H2O | CuSO4·H2O | Source |
+|---|---|---|---|
+| Heat of formation, kJ/mol | -1684.31 | -1085.83 | [NBS tables 1982](https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf), copper, from the page image |
+| Gibbs energy of formation, kJ/mol | -1399.96 | -918.11 | the same; five waters -1879.745, dry -661.8 |
+| Heat capacity, J/(mol K) | 205 | 134 | the same |
+| Density, g/mL | 2.663 | 3.30 | [Handbook of Mineralogy](https://www.handbookofmineralogy.org/pdfs/bonattite.pdf), bonattite; [Mindat](https://www.mindat.org/min-3249.html), poitevinite |
+
+Its solubility now comes from the [International Critical Tables IV](https://archive.org/details/international-critical-tables_1928_4), p. 222, read on the page image, from -1.6 to 130 °C, with the crystal of three waters from 101 °C. The tables put a question mark behind that crystal. The curve replaces that of the Smithsonian Tables, which ended at 100 °C; at 30 °C it holds 4 % less.
+
+**Limits.** The steps were not compared with measured ones. Iron(II) sulfate goes through four waters to one within half a degree, closer than the rule can tell. The crystals of cobalt and nickel sulfate with one water are not on the shelf, so these two dry too early. The mineral poitevinite holds iron in place of some copper, so its density stands in for that of the pure salt.

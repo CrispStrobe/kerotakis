@@ -15,6 +15,16 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ---
 
+## 2026-12-27
+
+**Dry crystals give their water off in steps** (`phase_route.rs`). Heated in a crucible, blue
+vitriol went from five waters to none at one temperature. A hydrate now becomes, of all the drier
+crystals on the shelf, the one over which its steam reaches one atmosphere first. Copper sulfate
+got its crystals with three waters and with one. What it taught: a tabulated temperature of
+dehydration says where the last water leaves, and had been used for the first. And the aqueous
+engine counted crystal water as solvent, so a dry monohydrate "dissolved in itself" at 107 C and
+came out as a mixture. Crystals of one salt with nothing beside them are now left alone.
+
 ## 2026-12-26
 
 **Epsom salt and nickel sulfate lose their crystal water in steps** (`solubility-v1.toml`). Three
