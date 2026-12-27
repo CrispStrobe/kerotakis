@@ -3620,7 +3620,10 @@ listed for one experiment.
         most (`steam_over_wet_crystals_is_what_was_measured`).
       - [ ] The last one or two waters are not settled. The old pressures over the sulfates with
         one water lie 60 to 90 K from what the heats of formation give, those over strontium
-        chloride with two waters 41 to 53 K. Done: a thermogravimetric or calorimetric source
+        chloride with two waters 41 to 53 K. Strontium chloride goes by way of one water (NBS:
+        -1136.8 and -1036.3 kJ/mol), which leaves 15 to 17 K; its last water gains only 132
+        J/(mol K), 51 K away by the mean entropy, and that has to be understood before it goes
+        on the shelf. Done: a thermogravimetric or calorimetric source
         for at least three of them decides, and the rule holds within 10 K or says it does not.
       - [ ] Crystals lose water in dry air and take it up in damp air at room temperature, by the
         same pressures. The bench does this only for the liquids. Done: washing soda and blue

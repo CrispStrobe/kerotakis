@@ -2441,7 +2441,8 @@ mod tests {
     /// is given by formulas there, worked out at both ends of their range.
     #[test]
     fn steam_over_wet_crystals_is_what_was_measured() {
-        let measured: [(&str, &str, &[(f64, f64)]); 11] = [
+        type Pressures = &'static [(f64, f64)];
+        let measured: [(&str, &str, Pressures); 11] = [
             (
                 "chalcanthite",
                 "CuSO4·3H2O",
