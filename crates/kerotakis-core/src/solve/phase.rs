@@ -901,7 +901,7 @@ const BOILING_ROUNDS: usize = 8;
 ///
 /// A solution no engine answers for at the boil stays as the steam left it,
 /// and the honesty pass says so. `steam` is what the boil said, `earlier` what
-/// was said before it. The answer is the temperature the last of it left at.
+/// was said before it. The answer is the hottest that any of it left at.
 fn settle_after_boiling(
     chemistry: &mut dyn Equilibrator,
     vessel: &mut Vessel,
@@ -944,7 +944,7 @@ fn settle_after_boiling(
         events.retain(|event| !doubts.contains(event));
         doubts = steam.iter().filter(|e| is_doubt(e)).cloned().collect();
         events.extend(steam);
-        steam_left = vessel.temperature;
+        steam_left = Kelvin(steam_left.0.max(vessel.temperature.0));
     }
     // A doubt about how hot it boils is no doubt any more once the crystals
     // are out and what is left was measured.
@@ -974,7 +974,7 @@ fn short_of_the_boil_j(vessel: &Vessel, left: Kelvin) -> f64 {
 /// ends colder than it boils: too much of the heat went into the steam. So a
 /// part of it is held back from the boil, just as much as the rest of the step
 /// goes on to need, and both are paid. `hot` is the vessel before the boil,
-/// and the other the one after it, with the temperature its steam left it at.
+/// and the other the one after it, with the temperature its steam left it at at most.
 /// A closed vessel keeps its steam and the heat in it.
 fn boil_less(
     chemistry: &mut dyn Equilibrator,

@@ -112,10 +112,12 @@ const MAX_CANONICAL_AQUEOUS_PASSES: usize = 12;
 const ENGINE_AGREEMENT: f64 = 1e-7;
 /// From this pass on, answers that agree within [`ENGINE_AGREEMENT`] are the
 /// same answer. Where that is more than the absolute tolerances allow, the
-/// passes would swing between neighbours for ever. Now and then one answer
-/// lies further off than the rest (strong sodium sulfide at its boil), so there
-/// are a few passes to meet it in, not the last two alone.
-const PASSES_BEFORE_ENGINE_AGREEMENT: usize = MAX_CANONICAL_AQUEOUS_PASSES - 4;
+/// passes would swing between neighbours for ever. Strong sodium sulfide at
+/// its boil has two answers 7e-5 of a pH unit apart and goes from one to the
+/// other every few passes, so there have to be several in which two in a row
+/// may agree. By the fifth each pass has long closed the gap to a fraction of
+/// the last, and what is left of it is smaller still.
+const PASSES_BEFORE_ENGINE_AGREEMENT: usize = 5;
 /// A salt that gives off gas while it dissolves goes on for longer: what
 /// leaves lets more of it dissolve, and each pass moves a fixed share of the
 /// last. As long as the gas of a pass is well below that of the one before,
