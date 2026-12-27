@@ -31,9 +31,23 @@ def sugar_conductivity():
     ))
 
 
+def peroxide_in_parts():
+    """An open beaker dries, and stands a few thousandths of a kelvin colder for it.
+
+    A wait in parts lets its later parts react in the cooled water, where the
+    decay is slower. The parts of two minutes differ by 4e-7 of the peroxide,
+    with all the water that evaporated counted.
+    """
+    return ('kinetics-boundaries.json', 'v2b-kinetics-boundaries-time-partition', dict(
+        id='v2b-kinetics-boundaries-time-partition-as-cooled',
+        parameters={'species': ['H2O2', 'water', 'O2'], 'atol': 1e-9, 'rtol': 1e-6},
+    ))
+
+
 SUCCESSORS = {
     'source-fleets-2-closed-carbon-v1': [closed_carbon('v1')],
-    'source-fleets-2-reviewed-20261224': [closed_carbon('v2'), sugar_conductivity()],
+    'source-fleets-2-reviewed-20261224': [closed_carbon('v2'), sugar_conductivity(),
+                                           peroxide_in_parts()],
 }
 
 

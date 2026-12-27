@@ -108,7 +108,7 @@ def _before(record, operator):
 
 def _net_gas_export(rows, composition, elements):
     totals = dict.fromkeys(elements, 0.0)
-    directions = {"gas_evolved": 1.0, "gas_absorbed": -1.0}
+    directions = {"gas_evolved": 1.0, "gas_absorbed": -1.0, "vapour_carried": 1.0}
     for row in rows:
         for event in row.get("events", []):
             direction = directions.get(event["event"])
@@ -146,6 +146,30 @@ def _inventory(bench, relation):
                 continue
             key = f"{portion['species']}|{portion['phase']}"
             result[key] = result.get(key, 0.0) + float(portion["moles"])
+    return result
+
+
+def _dried(record, relation):
+    """What the open vessels lost to the room's air by drying, by inventory key.
+
+    A path or a wait that takes longer dries more. Material that evaporated was
+    neither invented nor destroyed, so a comparison of inventories counts it.
+    """
+    wanted, phases = relation.get("species"), relation.get("phases")
+    result = {}
+    if phases is not None and "Liquid" not in phases and "liquid" not in phases:
+        return result
+    for row in record["rows"]:
+        for event in row.get("events", []):
+            if event["event"] != "vapour_carried" or event.get("path") != "surface":
+                continue
+            if wanted is not None and event["species"] not in wanted:
+                continue
+            moles = float(event["moles"])
+            if not math.isfinite(moles) or moles < 0:
+                raise ValueError("drying requires a finite nonnegative amount")
+            key = f"{event['species']}|liquid"
+            result[key] = result.get(key, 0.0) + moles
     return result
 
 
@@ -201,6 +225,9 @@ def _relation(relation, records, composition):
                       for record, dose in zip(selected, doses)]
     if assertion == "final-inventory-equal":
         values = [_inventory(record["final"], relation) for record in selected]
+        for value, record in zip(values, selected):
+            for key, moles in _dried(record, relation).items():
+                value[key] = value.get(key, 0.0) + moles
         return _equal_maps(values, relation), values
     if assertion == "final-elements-equal":
         values = [_elements(record["final"], composition, relation) for record in selected]
@@ -516,6 +543,17 @@ def self_test():
     rows[1]["events"][0]["event"] = "gas_produced"
     assert not _relation(relation, records, composition)[0]
     tests["gas-export-and-production"] = "passed"
+    dried = {"vessels": [{"contents": [{"species": "water", "phase": "liquid", "moles": 1.5}]}]}
+    wet = {"vessels": [{"contents": [{"species": "water", "phase": "liquid", "moles": 2.0}]}]}
+    vapour = {"event": "vapour_carried", "species": "water", "moles": 0.5, "path": "surface"}
+    records = {"long": {"id": "long", "rows": [{"events": [vapour]}], "final": dried},
+               "short": {"id": "short", "rows": [{"events": []}], "final": wet}}
+    relation = {"assertion": "final-inventory-equal", "cases": ["long", "short"],
+                "species": ["water"], "atol": 1e-12, "rtol": 1e-12}
+    assert _relation(relation, records, composition)[0]
+    vapour["moles"] = 0.4
+    assert not _relation(relation, records, composition)[0]
+    tests["drying-is-counted"] = "passed"
     print(json.dumps({"safe_assertions": sorted(ASSERTIONS), "mutation_tests": tests}))
 
 

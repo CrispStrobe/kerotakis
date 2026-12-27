@@ -323,7 +323,9 @@ pub(crate) fn settle(vessel: &mut Vessel) -> Vec<Event> {
     if matches!(vessel.thermal_mode, crate::vessel::ThermalMode::Adiabatic)
         && vessel.heat_capacity() > 0.0
     {
-        let to = crate::units::Kelvin(vessel.temperature_after(q));
+        // During a wait the room makes good most of it.
+        let kept = vessel.step_start.as_ref().map_or(1.0, |s| s.heat_kept);
+        let to = crate::units::Kelvin(vessel.temperature_after(q * kept));
         vessel.temperature = to;
         // A salt solution gains or loses a little of this in almost every
         // step; what no thermometer shows is booked without a sentence.

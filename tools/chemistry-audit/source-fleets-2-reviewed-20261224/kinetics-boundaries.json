@@ -197,7 +197,7 @@
       }
     },
     {
-      "id": "v2b-kinetics-boundaries-time-partition",
+      "id": "v2b-kinetics-boundaries-time-partition-as-cooled",
       "kind": "metamorphic",
       "assertion": "final-inventory-equal",
       "cases": [
@@ -213,7 +213,7 @@
           "O2"
         ],
         "atol": 1e-09,
-        "rtol": 1e-07
+        "rtol": 1e-06
       }
     },
     {
