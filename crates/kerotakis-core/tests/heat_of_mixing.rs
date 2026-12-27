@@ -214,9 +214,10 @@ fn told_of_mixing(events: &[Event]) -> Vec<String> {
 #[test]
 fn a_pair_without_a_measurement_says_so_once() {
     let mut bench = Bench::new();
-    let mut said = Vec::new();
-    said.push(told_of_mixing(&add(&mut bench, "hexane", 0.5)));
-    said.push(told_of_mixing(&add(&mut bench, "ethanol", 0.005)));
+    let said = [
+        told_of_mixing(&add(&mut bench, "hexane", 0.5)),
+        told_of_mixing(&add(&mut bench, "ethanol", 0.005)),
+    ];
     assert!(said.iter().all(Vec::is_empty), "a trace: {said:?}");
     let events = add(&mut bench, "ethanol", 0.3);
     assert_eq!(told_of_mixing(&events), ["not-modeled.mixing-heat"]);

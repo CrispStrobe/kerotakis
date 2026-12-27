@@ -102,12 +102,9 @@ pub fn unmeasured_mixing(vessel: &Vessel) -> Vec<Phrase> {
                 let with_water = *a == "water" || *b == "water";
                 let room = with_water && !crate::volumetrics::mixture_known(a, b);
                 let heat = !verified_pair(a, b);
-                let (key, text) = match (heat, room) {
-                    (true, true) => ("not-modeled.mixing-heat-and-volume", "what heat {one} and {other} give off or take up on mixing, and how much less room they take together, is not in this lab's tables: temperature and volume are worked out as if they did neither"),
-                    (true, false) => ("not-modeled.mixing-heat", "what heat {one} and {other} give off or take up on mixing is not in this lab's tables: the temperature is worked out as if it were none"),
-                    (false, true) => ("not-modeled.mixing-volume", "how much less room {one} and {other} take together is not in this lab's tables: the volume is the sum of the two"),
-                    (false, false) => continue,
-                };
+                if !heat && !room {
+                    continue;
+                }
                 let weight = n_a * n_b / both;
                 if weightiest.as_ref().is_some_and(|(most, _)| *most >= weight) {
                     continue;
@@ -121,7 +118,24 @@ pub fn unmeasured_mixing(vessel: &Vessel) -> Vec<Phrase> {
                 // The same two in the same order, whichever was poured first.
                 let (one, other) = if a < b { (a, b) } else { (b, a) };
                 let slots = vec![("one".into(), name(one)), ("other".into(), name(other))];
-                weightiest = Some((weight, Phrase::new(key, text, slots)));
+                let phrase = match (heat, room) {
+                    (true, true) => Phrase::new(
+                        "not-modeled.mixing-heat-and-volume",
+                        "what heat {one} and {other} give off or take up on mixing, and how much less room they take together, is not in this lab's tables: temperature and volume are worked out as if they did neither",
+                        slots,
+                    ),
+                    (true, false) => Phrase::new(
+                        "not-modeled.mixing-heat",
+                        "what heat {one} and {other} give off or take up on mixing is not in this lab's tables: the temperature is worked out as if it were none",
+                        slots,
+                    ),
+                    _ => Phrase::new(
+                        "not-modeled.mixing-volume",
+                        "how much less room {one} and {other} take together is not in this lab's tables: the volume is the sum of the two",
+                        slots,
+                    ),
+                };
+                weightiest = Some((weight, phrase));
             }
         }
         said.extend(weightiest.map(|(_, phrase)| phrase));
