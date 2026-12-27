@@ -91,6 +91,9 @@ struct DensityRow {
 struct HeatRow {
     species: String,
     with: String,
+    /// The aqueous engine takes `species` up as a dissolved molecule.
+    #[serde(default)]
+    dissolves_as_molecule: bool,
     evolved: Vec<EvolvedRow>,
     source: String,
 }
@@ -174,6 +177,7 @@ impl Mixture {
 struct MixingHeat {
     species: String,
     with: String,
+    dissolves_as_molecule: bool,
     /// `(Celsius, [(mole fraction, heat evolved / x(1−x), J/mol)])`. Divided
     /// like this every measured pair is nearly a straight line.
     rows: Vec<(f64, Vec<(f64, f64)>)>,
@@ -280,6 +284,7 @@ fn tables() -> &'static Tables {
                 MixingHeat {
                     species: row.species.clone(),
                     with: row.with.clone(),
+                    dissolves_as_molecule: row.dissolves_as_molecule,
                     rows,
                 }
             })
@@ -463,6 +468,18 @@ pub fn mixing_heat_known(a: &str, b: &str) -> bool {
         let (x, y) = pair.names();
         (x == a && y == b) || (x == b && y == a)
     })
+}
+
+/// Heat a mole of a liquid acid takes up as it dissolves in endless water,
+/// J/mol: the thin end of its row. `None` for a liquid that stays one in water.
+pub fn dissolving_enthalpy_j_per_mol(key: &str) -> Option<f64> {
+    let pair = tables()
+        .heats
+        .iter()
+        .find(|pair| pair.dissolves_as_molecule && pair.species == key)?;
+    Some(-between_rows(&pair.rows, MIXING_HEAT_CELSIUS, |points| {
+        interpolate(points, 0.0)
+    }))
 }
 
 /// Excess enthalpy of the measured pairs among `moles`, J. Negative where

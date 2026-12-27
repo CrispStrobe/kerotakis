@@ -43,6 +43,12 @@ water had its heat from the group model, "checked in sign and shape". The size w
 and was a quarter of the measured one. Set against all the pairs, the model finds a third to a half
 of the heat between organic liquids, so it fills no gaps here.
 
+**Strong acids of vinegar's family warm or cool the water they are poured into** (`hmix.rs`,
+`enthalpy.rs`). Formic acid warms its own volume of water by 5.6 °C, propanoic acid cools it by 5;
+both used to do nothing. A row of measured heats alone would have been wrong: when an alkali took
+the acid away, the mixing heat would have come back out. The dissolved molecule is now counted from
+endless dilution, as ions are, and the neat liquid carries the heat of getting there.
+
 **The numbers of the browser's reference are an ordinary test** (`browser_snapshot.rs`). A last
 digit that moved in a lesson had passed every check before the merge and turned main red after it.
 

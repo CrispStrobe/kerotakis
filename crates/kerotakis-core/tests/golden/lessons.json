@@ -451,10 +451,12 @@
     ]
   },
   "buffer": {
-    "event_count": 11,
+    "event_count": 13,
     "events_sample": [
       "v1: +55.3428 mol water",
       "v1: +0.1000 mol acetic acid",
+      "v1: 25.0 °C → 25.0 °C",
+      "v1: heat of mixing released 45.5 J",
       "v1: +0.1000 mol sodium acetate",
       "v1: not yet modelled — sodium acetate in contact with liquid: no wired solver models this dissolution/reaction",
       "v1: not yet modelled — the pH meter reads nothing — no aqueous solution has been characterised in this vessel",
@@ -492,7 +494,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.1609
       },
       {
         "contents": [
@@ -559,7 +561,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.1501
       },
       {
         "contents": [
@@ -950,7 +952,7 @@
     ]
   },
   "conductivity": {
-    "event_count": 11,
+    "event_count": 13,
     "events_sample": [
       "v2: new vessel",
       "v3: new vessel",
@@ -961,6 +963,8 @@
       "v1: not yet modelled — the pH meter reads nothing — no aqueous solution has been characterised in this vessel",
       "v2: +11.0686 mol water",
       "v2: +0.0999 mol acetic acid",
+      "v2: 25.0 °C → 25.1 °C",
+      "v2: heat of mixing released 45.2 J",
       "v2: not yet modelled — the conductivity meter reads nothing — no aqueous solution has been characterised",
       "v2: not yet modelled — the pH meter reads nothing — no aqueous solution has been characterised in this vessel"
     ],
@@ -998,7 +1002,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.2034
       },
       {
         "contents": [],
@@ -1054,7 +1058,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.1511
       },
       {
         "contents": [
@@ -1076,7 +1080,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.1511
       },
       {
         "contents": [
@@ -1098,7 +1102,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.1511
       },
       {
         "contents": [
@@ -1120,7 +1124,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.1511
       }
     ]
   },
@@ -1797,7 +1801,7 @@
         ],
         "headspace": "Open",
         "label": "cylinder",
-        "temperature_k": 298.15
+        "temperature_k": 298.1502
       },
       {
         "contents": [
@@ -2609,8 +2613,8 @@
       "v1: +0.0100 mol ethanol",
       "v1: not yet modelled — what heat acetic acid and ethanol give off or take up on mixing is not in this lab's tables: the temperature is worked out as if it were none",
       "v1: esterification ran — CH3COOH + C2H5OH ⇌ CH3COOC2H5 + H2O (6.67 mmol reacted)",
-      "v1: 25.0 °C → 23.3 °C",
-      "v1: heat of mixing absorbed 4.1 J",
+      "v1: 25.0 °C → 23.2 °C",
+      "v1: heat of mixing absorbed 4.3 J",
       "v1: not yet modelled — what heat ethyl acetate and water give off or take up on mixing, and how much less room they take together, is not in this lab's tables: temperature and volume are worked out as if they did neither",
       "v1: not yet modelled — a mixed solvent that is mostly organic (water is 33% of the liquid): the shipped activity models assume water as the solvent, and in this dielectric environment their equilibrium constants do not apply, so ionic speciation here is reported uncharacterised",
       "v2: new vessel",
@@ -2619,8 +2623,8 @@
       "v2: two layers — ethyl acetate floating on water; neither takes up more than a little of the other",
       "v2: esterification ran — CH3COOH + C2H5OH ⇌ CH3COOC2H5 + H2O (-3.33 mmol reacted)",
       "v2: the two layers become one — ethyl acetate and water are now one solution",
-      "v2: 25.0 °C → 23.3 °C",
-      "v2: heat of mixing absorbed 4.1 J",
+      "v2: 25.0 °C → 23.2 °C",
+      "v2: heat of mixing absorbed 4.3 J",
       "v2: not yet modelled — what heat ethyl acetate and water give off or take up on mixing, and how much less room they take together, is not in this lab's tables: temperature and volume are worked out as if they did neither",
       "v2: not yet modelled — a mixed solvent that is mostly organic (water is 33% of the liquid): the shipped activity models assume water as the solvent, and in this dielectric environment their equilibrium constants do not apply, so ionic speciation here is reported uncharacterised"
     ],
@@ -2651,7 +2655,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 296.4542
+        "temperature_k": 296.3659
       },
       {
         "contents": [
@@ -2678,7 +2682,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 296.4542
+        "temperature_k": 296.3659
       }
     ]
   },
@@ -2920,7 +2924,7 @@
     ]
   },
   "fizz": {
-    "event_count": 8,
+    "event_count": 10,
     "events_sample": [
       "v1: +13.8357 mol water",
       "v1: +0.0500 mol baking soda (sodium bicarbonate)",
@@ -2928,6 +2932,8 @@
       "v1 balance: 253.45 g",
       "v1 thermometer: 25.00 °C",
       "v1: +0.0599 mol acetic acid",
+      "v1: 25.0 °C → 25.0 °C",
+      "v1: heat of mixing released 27.2 J",
       "v1 balance: 257.05 g",
       "v1: not yet modelled — the pH meter reads nothing — no aqueous solution has been characterised in this vessel"
     ],
@@ -2953,7 +2959,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.1758
       }
     ]
   },
@@ -5631,7 +5637,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.1464
       },
       {
         "contents": [
@@ -5683,7 +5689,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.1469
       }
     ]
   },
@@ -7178,7 +7184,7 @@
     ]
   },
   "sealed-gas": {
-    "event_count": 11,
+    "event_count": 13,
     "events_sample": [
       "v2: new vessel",
       "v1: +5.5343 mol water",
@@ -7188,9 +7194,11 @@
       "v1 pressure gauge: 101.33 kPa",
       "v1 volume meter: 200.00 mL",
       "v1: +0.0599 mol acetic acid",
-      "v1 pressure gauge: 101.33 kPa",
+      "v1: 25.0 °C → 25.1 °C",
+      "v1: heat of mixing released 27.1 J",
+      "v1 pressure gauge: 101.35 kPa",
       "v1 volume meter: 200.00 mL",
-      "v1 thermometer: 25.00 °C"
+      "v1 thermometer: 25.06 °C"
     ],
     "lesson": "sealed-gas.lab",
     "vessels": [
@@ -7229,7 +7237,7 @@
         ],
         "headspace": "Sealed { volume: Liters(0.2) }",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.2131
       },
       {
         "contents": [],
@@ -7891,22 +7899,25 @@
     ]
   },
   "there-and-back": {
-    "event_count": 14,
+    "event_count": 17,
     "events_sample": [
       "v1: +11.0686 mol water",
       "v1: +0.1000 mol acetic acid",
+      "v1: 25.0 °C → 25.1 °C",
+      "v1: heat of mixing released 45.2 J",
+      "v1: 25.1 °C → 25.1 °C",
       "v1: +0.1000 mol ethanol",
-      "v1: 25.0 °C → 26.1 °C",
-      "v1: heat of mixing released 908.3 J",
+      "v1: 25.1 °C → 26.1 °C",
+      "v1: heat of mixing released 899.8 J",
       "v1: esterification ran — CH3COOH + C2H5OH ⇌ CH3COOC2H5 + H2O (3.37 mmol reacted)",
-      "v1: 26.1 °C → 26.0 °C",
-      "v1: heat of mixing absorbed 30.8 J",
+      "v1: 26.1 °C → 26.1 °C",
+      "v1: heat of mixing absorbed 31.7 J",
       "v1: The liquid is colourless and clear.",
       "v1: +0.1000 mol sodium hydroxide",
       "v1: not yet modelled — sodium hydroxide in contact with liquid: no wired solver models this dissolution/reaction",
       "v1: saponification ran — CH3COOC2H5 + NaOH → NaOAc + C2H5OH (3.37 mmol reacted)",
-      "v1: 26.0 °C → 26.1 °C",
-      "v1: heat of mixing released 30.8 J"
+      "v1: 26.1 °C → 26.1 °C",
+      "v1: heat of mixing released 30.5 J"
     ],
     "lesson": "there-and-back.lab",
     "vessels": [
@@ -7940,7 +7951,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 299.2018
+        "temperature_k": 299.243
       }
     ]
   },

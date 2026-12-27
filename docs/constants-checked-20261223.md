@@ -40,6 +40,7 @@ The parameters for caustic soda and caustic potash are fitted to 6 and 5.5 mol/k
 | heats of mixing of 33 organic pairs, and glycol with water | International Critical Tables V, pp. 154-157 (Table 3) | point by point against their neighbours; five pairs against Table 4 below |
 | heats of mixing of eight pairs, given as joules a gram | the same, pp. 157-158 (Table 4) | five more pairs stand in both tables, from different laboratories at 14 to 18 and at 25 °C. Table 4 against Table 3: chloroform with ether 2 to 8 per cent less, ethyl acetate with ether 7 to 18 less, chloroform with benzene 12 to 23 less, chloroform with acetone 13 to 22 more. Ethyl acetate with benzene, 0.1 kJ/mol in all, is up to twice as much. The rows of Table 3 at 25 °C are used |
 | heat of mixing 1-propanol with water | the same, pp. 159-160 (Table 6) | |
+| heats of mixing of four fatty acids with water | the same, p. 159 (Table 5, kilojoules a mole of acid) | smooth from point to point. Formic and acetic acid have no temperature printed. For thin acetic acid a second laboratory in the same table gives 1.1 kJ/mol given off, not 0.45 |
 | 1-propanol, glycerol, formic and acetic acid with water | International Critical Tables III, pp. 119-124 | pure ends against the registry |
 | tert-butanol and ethylene glycol with water | the same, p. 112, formulas | pure ends against the registry |
 

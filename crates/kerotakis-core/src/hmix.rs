@@ -58,13 +58,25 @@ fn layers(vessel: &Vessel) -> [Vec<(&str, f64)>; 2] {
 }
 
 /// The excess enthalpy of the liquids that dissolve in one another, each layer
-/// by itself.
+/// by itself. An acid the water has dissolved is counted from endless dilution,
+/// as the ions are: the heat of getting there belongs to the step that
+/// dissolved it, and an alkali that takes the acid away must not give it back.
 fn total_excess_j(vessel: &Vessel) -> f64 {
-    layers(vessel)
+    let dissolved: f64 = vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Aqueous && p.moles.0 > 0.0)
+        .filter_map(|p| {
+            let heat = crate::volumetrics::dissolving_enthalpy_j_per_mol(&p.species.0)?;
+            Some(p.moles.0 * heat)
+        })
+        .sum();
+    let mixed: f64 = layers(vessel)
         .iter()
         .filter(|liquids| liquids.len() > 1)
         .map(|liquids| crate::volumetrics::mixing_enthalpy_j(liquids))
-        .sum()
+        .sum();
+    mixed - dissolved
 }
 
 /// `x(1 − x)` of a pair from which a heat of mixing is felt. Two organic
@@ -415,9 +427,9 @@ pub(crate) fn settle(vessel: &mut Vessel) -> Vec<Event> {
         let kept = vessel.step_start.as_ref().map_or(1.0, |s| s.heat_kept);
         let to = crate::units::Kelvin(vessel.temperature_after(q * kept));
         vessel.temperature = to;
-        // A salt solution gains or loses a little of this in almost every
-        // step; what no thermometer shows is booked without a sentence.
-        if (to.0 - from.0).abs() < ANNOUNCED_K && total_excess_j(vessel) == 0.0 {
+        // A solution gains or loses a little of this in almost every step;
+        // what no thermometer shows is booked without a sentence.
+        if (to.0 - from.0).abs() < ANNOUNCED_K {
             return events;
         }
         events.push(Event::TemperatureChanged {

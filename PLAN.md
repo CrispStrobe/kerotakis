@@ -3603,17 +3603,15 @@ listed for one experiment.
       the SnSO4 row is corrected from a source or not reported.
 - [x] **Mixed liquids, second part** (2026-12-27). A pair without a row says so
       (`hmix.rs`, `unmeasured_mixing`), and 37 more pairs have one.
-- [ ] **Mixed liquids, third part.** Left: the heat of mixing acids with water.
-      International Critical Tables V, p. 159, has it for formic (warms, 1.5 kJ
-      a mole), acetic (cools when strong, warms when thin), propanoic and butanoic
-      acid (cool, up to 2.6 kJ). A row alone would be wrong: the bench books
-      nothing when an acid goes from liquid to dissolved, and the heat would come
-      back out when an alkali takes the acid away. Count dissolved acid against
-      endless dilution, as `electrolyte.rs` does for salts, and book the rest on
-      dissolving. Also: propanoic, butanoic and lactic acid and acetonitrile have
-      densities in water only up to 16 to 62 per cent (vol. III, p. 112). Done:
-      50 mL of formic acid warm 50 mL of water as measured, and the heat of
-      neutralising thin vinegar stays what it is.
+- [x] **Mixed liquids, third part** (2026-12-27). Formic, acetic, propanoic and
+      butanoic acid warm or cool water as measured (`volumetrics.rs`,
+      `dissolving_enthalpy_j_per_mol`). Dissolved acid is counted from endless
+      dilution, and the neat liquid is priced with the heat of getting there.
+- [ ] **Mixed liquids, fourth part.** Propanoic, butanoic and lactic acid and
+      acetonitrile have densities in water only up to 16 to 62 per cent
+      (International Critical Tables III, p. 112). A row holds a whole range from
+      water to the pure liquid. Two laboratories differ on thin acetic acid (0.45
+      and 1.1 kJ/mol). Done: a row may cover a part, and says so beyond it.
 - [ ] **The strong melts of hydrates.** Fourteen salts melt in their own water,
       thiosulfate at 48 C, the salt of heat packs at 58 C and, since 2026-12-26,
       magnesium chloride at 117 C among them (`own_water.rs`): how much is crystal follows from the solubility, the warmth from

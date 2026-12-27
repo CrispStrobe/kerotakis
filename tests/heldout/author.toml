@@ -105,6 +105,16 @@ measure v1 density
 text = ["1.05 g/mL"]
 
 [[case]]
+id = "propanoic-acid-cools-water"
+status = "holds"
+why = "Half a mole of propanoic acid with half a mole of water takes up 1.2 kJ (International Critical Tables V, p. 159). The 46 g hold 0.10 to 0.13 kJ/K: 9 to 12 °C colder."
+script = """
+add v1 water 9.0g
+add v1 propanoic_acid 37.04g
+"""
+celsius = { min = 12.5, max = 16.5 }
+
+[[case]]
 id = "formic-acid-boils"
 status = "holds"
 why = "Pure formic acid boils near 101 °C."
