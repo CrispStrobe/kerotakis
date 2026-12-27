@@ -30,7 +30,13 @@ fn naked_egg_owns_its_inventory_and_osmosis_conserves_mass() {
     assert!(events
         .iter()
         .any(|e| matches!(e, Event::OsmosisChanged { mass_change_g, .. } if *mass_change_g > 0.0)));
-    assert!((bench.vessels[0].mass().0 - before).abs() < 1e-8);
+    // But for the water that dried away meanwhile.
+    let dried: f64 = events
+        .iter()
+        .filter_map(Event::left_as_gas)
+        .map(|(_, _, moles)| moles.0 * kerotakis_core::constants::WATER_MOLAR_MASS_G_PER_MOL)
+        .sum();
+    assert!((bench.vessels[0].mass().0 + dried - before).abs() < 1e-8);
 
     let scene = kerotakis_core::scene::scene(&bench);
     let object = &scene.vessels[0].material_objects[0];

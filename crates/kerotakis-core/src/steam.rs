@@ -340,6 +340,20 @@ impl Solution {
         (!solution.leaving.is_empty()).then_some(solution)
     }
 
+    /// The solution as the air over its surface finds it. Only the acids with a
+    /// measured vapour leave that way; dissolved gases are held back by the
+    /// water, and the film clocks own them.
+    pub fn acids_by_the_surface(vessel: &Vessel) -> Option<Self> {
+        let mut solution = Self::read(vessel, vessel.temperature.0)?;
+        let families = &solution.families;
+        solution.leaving.retain(|&(f, i)| {
+            families[f][i]
+                .vapour
+                .is_some_and(|vapour| !matches!(vapour, Vapour::Gas(_)))
+        });
+        (!solution.leaving.is_empty()).then_some(solution)
+    }
+
     /// Moles that leave beside a mole of water vapour, all together, from the
     /// liquid at `k` with the water's vapour at `water` atm over it.
     pub fn beside_vapour(&mut self, k: f64, water: f64) -> f64 {

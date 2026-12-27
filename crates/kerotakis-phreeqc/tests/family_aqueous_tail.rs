@@ -430,5 +430,13 @@ fn cold_alkaline_ester_hydrolyses_on_wait_by_its_rate_row() {
         bench.vessel(v).unwrap().contents
     );
     assert!(moles(&bench, v, "ethyl_acetate") < 1e-9);
-    assert!((moles(&bench, v, "ethanol") - SCALE).abs() < 1e-6);
+    // The alcohol it gives is there or on its way into the room.
+    let gone: f64 = waited
+        .iter()
+        .filter_map(Event::left_as_gas)
+        .filter(|(_, species, _)| species.0 == "ethanol")
+        .map(|(_, _, moles)| moles.0)
+        .sum();
+    assert!(gone < 0.02 * SCALE, "{gone}");
+    assert!((moles(&bench, v, "ethanol") + gone - SCALE).abs() < 1e-6);
 }

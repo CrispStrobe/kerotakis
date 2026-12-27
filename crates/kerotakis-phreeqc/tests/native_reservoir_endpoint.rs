@@ -54,6 +54,7 @@ fn step(bench: &mut Bench, solver: &mut SolverStack, op: Operator) {
                 vessel,
                 species,
                 moles,
+                ..
             } => (vessel, species, moles.0, -1.0),
             _ => continue,
         };

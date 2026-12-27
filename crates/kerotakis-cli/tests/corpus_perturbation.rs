@@ -1560,6 +1560,17 @@ const ORDER_DEPARTURES: &[(&str, &str)] = &[
 ];
 
 const SCALE_DEPARTURES: &[(&str, &str)] = &[
+    // An open beaker dries through its mouth, and twice the contents stand in
+    // the same beaker: they lose no more, and a volatile liquid keeps more than
+    // twice as much. The room's side does not scale, and is not meant to.
+    (
+        "aq-021",
+        "the open beaker dries through the same mouth, whatever it holds",
+    ),
+    (
+        "mat-098",
+        "hexane evaporates through the same mouth, whatever the beaker holds",
+    ),
     // Water, 40 kJ, one minute: the beaker is AT its boiling point, and
     // the doubled one is too. A vessel sitting on a phase boundary
     // amplifies any difference in where exactly it landed, and 1.8% in

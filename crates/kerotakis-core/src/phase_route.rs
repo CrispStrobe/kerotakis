@@ -508,6 +508,40 @@ fn next_drier_form(
     (taken > TRACE && taken <= free_water).then_some(target)
 }
 
+/// Whether a salt here takes water back into its crystal on the way from one
+/// temperature to another. It sets free the heat the crystal melted with, and
+/// while it does the vessel stays where the crystal melts.
+pub(crate) fn takes_water_back_between(vessel: &Vessel, from: f64, to: f64) -> bool {
+    let free_water = moles_in_phase(vessel, &SpeciesId::new("water"), Phase::Liquid);
+    if to >= from || free_water <= TRACE {
+        return false;
+    }
+    // A vessel held there by the setting stands a rounding below the limit.
+    let passes = |form: &CrystalForm| {
+        form.waters > 0.0 && (to..=from + 2.0 * LIMIT_TOLERANCE_K).contains(&form.limit_k)
+    };
+    hydrating_salts().iter().any(|forms| {
+        if !forms.iter().any(passes) {
+            return false;
+        }
+        let (mut solid, mut bound) = (0.0, 0.0);
+        for form in forms {
+            let units = moles_in_phase(vessel, &SpeciesId::new(form.key), Phase::Solid);
+            solid += units;
+            bound += units * form.waters;
+        }
+        let Some(solute) = Solute::of(vessel, forms[0].key, solid) else {
+            return false;
+        };
+        let salt = solid + solute.units;
+        let wettest = forms.iter().map(|form| form.waters).fold(0.0, f64::max);
+        // With more water than that a solution is left, the aqueous engine's.
+        salt > TRACE
+            && (bound + free_water <= wettest * salt * (1.0 + 1e-9)
+                || salt * MOL_WATER_PER_KG > MELT_MOLALITY_CEILING * free_water)
+    })
+}
+
 /// Heat released by carrying out the conversions, J, by Hess's law over what
 /// they change.
 fn hydration_heat_j(vessel: &Vessel, forms: &[CrystalForm], steps: &[(usize, usize, f64)]) -> f64 {

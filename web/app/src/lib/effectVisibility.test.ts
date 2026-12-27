@@ -103,7 +103,7 @@ const REPORTED_NOT_DRAWN: Readonly<Record<string, string>> = {
   spill_recovered: "the recovery is bookkeeping; the spill itself is drawn",
   stock_exhausted: "a bottle running out is a shelf fact",
   transition_point_read: "a reading taken off a curve",
-  vapour_carried: "clear vapour inside the bubbles, which the evolved gas draws",
+  vapour_carried: "clear vapour, inside bubbles that the evolved gas draws or off the open surface",
   vessel_created: "the vessel appearing IS the drawing",
   vessel_opened: "the boundary badge carries it",
   vessel_removed: "the vessel leaving IS the drawing",

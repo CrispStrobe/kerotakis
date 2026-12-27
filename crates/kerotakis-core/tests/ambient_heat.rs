@@ -199,7 +199,8 @@ fn the_thermometer_stays_at_the_sublimation_point_while_the_block_lasts() {
     );
 }
 
-/// A beaker of hot water cools, and by how much is arithmetic:
+/// A beaker of hot water cools, and by how much is arithmetic. Through the glass
+/// alone:
 ///
 /// ```text
 /// 50 mL water = 50/18.015          = 2.7755 mol
@@ -208,10 +209,11 @@ fn the_thermometer_stays_at_the_sublimation_point_while_the_block_lasts() {
 /// dT          = 45 K * (1 - e^(-600/1207)) = 45 * 0.3917 = 17.6 K
 /// ```
 ///
-/// So 70 °C becomes 52 °C in ten minutes — the 10–30 K band a bench sheet
-/// would accept, and nothing like the "still 70 °C" the bench used to say.
+/// By its surface it steams, and every gram takes 2.35 kJ along (steam tables,
+/// 60 C). So it cools by more than 17.6 K, and what it cools by beyond the heat
+/// that went through the glass is what the vapour took.
 #[test]
-fn a_beaker_of_seventy_degree_water_loses_about_eighteen_kelvin_in_ten_minutes() {
+fn a_beaker_of_seventy_degree_water_cools_by_its_glass_and_by_its_steam() {
     let mut bench = Bench::new();
     let mut stack = stack();
     let water_moles = 50.0 / 18.015;
@@ -225,18 +227,27 @@ fn a_beaker_of_seventy_degree_water_loses_about_eighteen_kelvin_in_ten_minutes()
         "the water should be at 70 °C, not {started} K"
     );
 
-    wait(&mut bench, &mut stack, 600.0);
+    let events = wait(&mut bench, &mut stack, 600.0);
     let ended = vessel_of(&bench).temperature.0;
     let dropped = started - ended;
-    let newton = 45.0 * (1.0 - (-600.0 * BEAKER_UA / capacity).exp());
+    let steamed: f64 = events
+        .iter()
+        .filter_map(Event::left_as_gas)
+        .map(|(_, _, moles)| moles.0)
+        .sum();
+    let by_steam = steamed * 18.015 * 2350.0;
+    // The mean excess over the room of something that relaxes towards it.
+    let (hot, warm) = (started - ROOM_K, ended - ROOM_K);
+    let by_glass = BEAKER_UA * 600.0 * (hot - warm) / (hot / warm).ln();
+    let lost = dropped * capacity;
     assert!(
-        (dropped - newton).abs() < 0.5,
-        "cooled {dropped} K; Newton's law with hA = {BEAKER_UA} W/K and C = {capacity} J/K \
-         says {newton} K"
+        (lost / (by_glass + by_steam) - 1.0).abs() < 0.03,
+        "lost {lost} J: {by_glass} J through the glass and {by_steam} J with {steamed} mol"
     );
+    let glass_alone = 45.0 * (1.0 - (-600.0 * BEAKER_UA / capacity).exp());
     assert!(
-        (10.0..=30.0).contains(&dropped),
-        "cooled {dropped} K, which is outside the 10–30 K a bench sheet would accept"
+        dropped > glass_alone && (10.0..=30.0).contains(&dropped),
+        "cooled {dropped} K, {glass_alone} K by the glass alone; a bench sheet says 10 to 30 K"
     );
 }
 

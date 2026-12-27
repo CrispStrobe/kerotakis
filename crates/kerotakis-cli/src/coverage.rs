@@ -511,14 +511,20 @@ fn increment_group<K: Ord>(
 }
 
 /// Water left standing takes up the room's carbon dioxide and turns slightly
-/// acidic. That happens to every glass and answers no question about what else
-/// is in it.
-fn room_air_in_water(event: &Event) -> bool {
+/// acidic; some of it evaporates, and it cools a little by that. That happens to
+/// every glass and answers no question about what else is in it.
+fn water_in_the_room(event: &Event) -> bool {
     /// Water in equilibrium with air has an ionic strength of 2.3e-6 mol/kg.
     const AIRED_WATER: f64 = 5e-6;
     match event {
         Event::GasAbsorbed { species, .. } => species.0 == "CO2",
         Event::SolutionCharacterized { ionic_strength, .. } => *ionic_strength < AIRED_WATER,
+        Event::VapourCarried {
+            species,
+            path: kerotakis_core::ops::VapourPath::Surface,
+            ..
+        } => species.0 == "water",
+        Event::TemperatureChanged { from, to, .. } => (0.0..1.0).contains(&(from.0 - to.0)),
         _ => false,
     }
 }
@@ -542,7 +548,7 @@ fn unsupported_observation(events: &[Event]) -> Option<(Disposition, &'static st
                     | Event::SolutionRouted { .. }
                     | Event::NotYetModeled { .. }
                     | Event::Observed { .. }
-            ) || room_air_in_water(event)
+            ) || water_in_the_room(event)
         })
     {
         return None;

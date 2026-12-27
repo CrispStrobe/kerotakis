@@ -1105,17 +1105,28 @@ pub fn holds_too_much(vessel: &Vessel) -> bool {
 /// vessel's temperature, salt by salt, the one furthest past its limit first.
 /// Matter only; the heat is the caller's.
 pub fn crystallise(vessel: &mut Vessel) -> Vec<Crystals> {
+    crystallise_by(vessel, &rows().iter().collect::<Vec<_>>())
+}
+
+/// The same by the measured curves alone, also of the salts whose solutions
+/// the aqueous engine keeps: for a reading where no engine is at hand.
+pub(crate) fn crystallise_by_the_curves(vessel: &mut Vessel) -> Vec<Crystals> {
+    crystallise_by(vessel, &rows_for_melts().collect::<Vec<_>>())
+}
+
+fn crystallise_by(vessel: &mut Vessel, rows: &[&'static Row]) -> Vec<Crystals> {
     let mut out: Vec<Crystals> = Vec::new();
     if water_g(vessel) <= 0.0 {
         return out;
     }
-    for row in rows() {
+    for row in rows {
         become_what_lies_here(vessel, row, &mut out);
     }
     let mut partly_out: Vec<&str> = Vec::new();
-    for _ in 0..rows().len() {
-        let worst = rows()
+    for _ in 0..rows.len() {
+        let worst = rows
             .iter()
+            .copied()
             .filter(|row| !partly_out.contains(&row.dissolves.as_str()))
             .filter(|row| row.can_begin(vessel))
             .filter_map(|row| {

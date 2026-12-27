@@ -104,7 +104,7 @@ fn repeated_equilibration_preserves_exchange_inventory_and_state() {
     let (mut bench, mut solver) = prepare_batch(true);
     let first = bench.vessel(VesselId(0)).unwrap().clone();
 
-    step(
+    let events = step(
         &mut bench,
         &mut solver,
         Operator::Stir {
@@ -124,7 +124,13 @@ fn repeated_equilibration_preserves_exchange_inventory_and_state() {
         assert!((inventory(settled, ion) - inventory(&first, ion)).abs() < 2e-8);
         assert!((bound(settled, ion) - bound(&first, ion)).abs() < 2e-8);
     }
-    assert!((settled.mass().0 - first.mass().0).abs() < 2e-5);
+    let dried: f64 = events
+        .iter()
+        .filter_map(Event::left_as_gas)
+        .map(|(_, _, moles)| moles.0)
+        .sum();
+    let grams = dried * kerotakis_core::constants::WATER_MOLAR_MASS_G_PER_MOL;
+    assert!((settled.mass().0 + grams - first.mass().0).abs() < 2e-5);
     assert!(settled.exchanges[0].has_valid_capacity());
 }
 

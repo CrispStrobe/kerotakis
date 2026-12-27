@@ -595,7 +595,7 @@ max = 0.0000001
 [[case]]
 id = "peroxide-boils-instead-of-overheating"
 status = "holds"
-why = "Heat of 0.3 mol peroxide in 20 mL: 29.5 kJ, of which about 8 kJ warm the liquid to 100 C. The rest boils off half a mole of water, in one long wait too."
+why = "Heat of 0.3 mol peroxide in 20 mL: 29.5 kJ, of which about 8 kJ warm the liquid to 100 C. The rest boils off half a mole of water, in one long wait too: 0.9 mol stay. They cool from 100 C in the open; their 5.3 kJ would steam off another 0.12 mol if none went through the glass."
 absent = ["276"]
 script = """
 add v1 water 20mL
@@ -605,8 +605,8 @@ wait 1h
 """
 [[case.amount]]
 species = "water"
-min = 0.85
-max = 0.95
+min = 0.77
+max = 0.90
 
 [[case]]
 id = "peroxide-boils-the-same-in-short-waits"
@@ -625,8 +625,8 @@ wait 10min
 """
 [[case.amount]]
 species = "water"
-min = 0.85
-max = 0.95
+min = 0.77
+max = 0.90
 
 [[case]]
 id = "standing-water-turns-slightly-acid"
@@ -3145,3 +3145,58 @@ inspect v1
 """
 amount = [{ species = "ethanol", min = 0.2925, max = 0.2975 }]
 text = ["ethanol left as vapour in the bubbles"]
+
+[[case]]
+id = "open-water-dries-by-a-gram-or-three-a-day"
+status = "holds"
+why = "Vapour spreads through the 7 cm of air up to the rim: D c (p - p_room) A / L = 0.25 cm2/s x 41 mol/m3 x 0.0156 x 38.5 cm2 / 7 cm = 0.076 mol a day by diffusion alone, up to two and a half times that where the air turns over."
+script = """
+add v1 water 100mL
+wait 24h
+"""
+amount = [{ species = "water", min = 5.35, max = 5.47 }]
+celsius = { min = 22.0, max = 25.0 }
+
+[[case]]
+id = "covered-water-stays"
+status = "holds"
+why = "Under a lid the air is full of vapour after a few milligrams, and then nothing more goes."
+script = """
+add v1 water 100mL
+seal v1 200mL
+wait 24h
+"""
+amount = [{ species = "water", min = 5.530, max = 5.5345 }]
+
+[[case]]
+id = "salt-water-dries-to-salt"
+status = "holds"
+why = "Brine at its strongest holds 75 % humidity over it (Greenspan 1977), the room 50 %: 5 g of water go at half a gram a day or more, and the salt is left."
+script = """
+add v1 water 5mL
+add v1 NaCl 1g
+wait 480h
+"""
+amount = [{ species = "NaCl", min = 0.0170, max = 0.0172 }, { species = "water", max = 0.0001 }]
+
+[[case]]
+id = "magnesium-chloride-never-dries"
+status = "holds"
+why = "Saturated magnesium chloride holds 33 % humidity over it (Greenspan 1977), less than the room's 50 %: water stops leaving while the salt is still dissolved, stronger than 3 and weaker than the saturated 5.8 mol/kg."
+script = """
+add v1 water 5mL
+add v1 MgCl2 0.01mol
+wait 960h
+"""
+amount = [{ species = "water", min = 0.096, max = 0.185 }]
+
+[[case]]
+id = "thin-spirit-loses-its-alcohol-slowly"
+status = "known-gap"
+why = "Over 0.1 mol/L ethanol stand 5e-4 atm of it (Henry's constant 190 mol/kg/bar, Butler 1935, in the NIST WebBook) and water is 0.0156 atm above the room's; ethanol spreads half as fast. Beside the 0.14 mol of water of a day go 0.0022 mol of ethanol, and 0.0078 stay."
+script = """
+add v1 water 100mL
+add v1 ethanol 0.01mol
+wait 24h
+"""
+amount = [{ species = "ethanol", min = 0.0072, max = 0.0085 }]

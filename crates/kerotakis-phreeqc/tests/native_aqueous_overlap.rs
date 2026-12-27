@@ -197,6 +197,7 @@ fn assert_gas_adjusted_ledger(
                 vessel,
                 species,
                 moles,
+                ..
             } => {
                 assert_eq!(*vessel, before.id, "{context}: vapour vessel mismatch");
                 (species, moles.0, -1.0)

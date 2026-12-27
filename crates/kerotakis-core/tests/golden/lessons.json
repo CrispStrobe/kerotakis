@@ -2133,7 +2133,7 @@
     ]
   },
   "electrode": {
-    "event_count": 15,
+    "event_count": 16,
     "events_sample": [
       "v2: new vessel",
       "v1: +11.0686 mol water",
@@ -2148,6 +2148,7 @@
       "v1: 5.27 µmol reacted in 60 s  —  2 Zn + O₂ + 2 H₂O → 2 Zn(OH)₂↓",
       "v1: 5.27 µmol oxygen absorbed from the gas boundary",
       "v1: not yet modelled — zinc hydroxide in contact with liquid: no wired solver models this dissolution/reaction",
+      "v1: 0.000 mol water evaporated into the room's air",
       "v1: The liquid is colourless and clear, there is grey zinc and white copper sulfate at the bottom.",
       "v1 balance: 204.40 g"
     ],
@@ -2171,14 +2172,14 @@
             "species": "Zn(OH)2"
           },
           {
-            "moles": 11.06854343,
+            "moles": 11.06840598,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.1545
+        "temperature_k": 298.1473
       },
       {
         "contents": [],
@@ -2324,7 +2325,7 @@
     ]
   },
   "elephant-toothpaste": {
-    "event_count": 38,
+    "event_count": 46,
     "events_sample": [
       "v1: +101.000 g 3% hydrogen peroxide (2 known ingredient(s))",
       "v1: +10.300 g dish soap (1 known ingredient(s))",
@@ -2344,8 +2345,8 @@
       "v1: foam 1.029 L, 5.5 cm high, overflow 0.830 L",
       "v1: 42.9 °C → 42.5 °C",
       "v1: the bubbles carried 0.004 mol water away as vapour",
-      "v2: 25.0 °C → 26.7 °C",
-      "v2: +1.1035 mol water — 6.5417 mol now in vessel"
+      "v1: 0.000 mol water evaporated into the room's air",
+      "v1: 0.000 mol water evaporated into the room's air"
     ],
     "lesson": "elephant-toothpaste.lab",
     "vessels": [
@@ -2362,14 +2363,14 @@
             "species": "catalase"
           },
           {
-            "moles": 7.08417094,
+            "moles": 7.08100362,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 314.6598
+        "temperature_k": 314.412
       },
       {
         "contents": [
@@ -2384,19 +2385,19 @@
             "species": "catalase"
           },
           {
-            "moles": 6.6264866,
+            "moles": 6.62304414,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 315.6975
+        "temperature_k": 315.4107
       }
     ]
   },
   "elephant-toothpaste-catalyst-dose": {
-    "event_count": 23,
+    "event_count": 25,
     "events_sample": [
       "v1: +101.000 g 3% hydrogen peroxide (2 known ingredient(s))",
       "v1: +10.300 g dish soap (1 known ingredient(s))",
@@ -2434,14 +2435,14 @@
             "species": "KI"
           },
           {
-            "moles": 5.8959204,
+            "moles": 5.89590006,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.2108
+        "temperature_k": 298.2088
       },
       {
         "contents": [
@@ -2456,14 +2457,14 @@
             "species": "KI"
           },
           {
-            "moles": 5.89675381,
+            "moles": 5.89673239,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.3929
+        "temperature_k": 298.3909
       }
     ]
   },
@@ -3051,7 +3052,7 @@
     ]
   },
   "float-or-sink": {
-    "event_count": 23,
+    "event_count": 28,
     "events_sample": [
       "v1: +11.0686 mol water",
       "v1: +0.1188 mol polypropylene",
@@ -3063,6 +3064,8 @@
       "v2: +0.0480 mol polystyrene",
       "v2: polystyrene does not react — polystyrene does not dissolve in water: its reviewed solubility is 0 g per 100 mL, which is below anything a beaker would show. It is still all there",
       "v2: 97% of the suspended particles settle in 120 s",
+      "v1: 0.000 mol water evaporated into the room's air",
+      "v2: 0.000 mol water evaporated into the room's air",
       "v2: The liquid is colourless and very slightly hazy, there is white polystyrene at the bottom.",
       "v3: new vessel",
       "v3: +11.0686 mol water",
@@ -3070,9 +3073,7 @@
       "v3: polyethylene terephthalate does not react — polyethylene terephthalate does not dissolve in water: its reviewed solubility is 0 g per 100 mL, which is below anything a beaker would show. It is still all there",
       "v2: 97% of the suspended particles settle in 120 s",
       "v3: 100% of the suspended particles settle in 120 s",
-      "v3: The liquid is colourless and clear, there is white polyethylene terephthalate at the bottom.",
-      "v4: new vessel",
-      "v4: +11.0686 mol water"
+      "v1: 0.000 mol water evaporated into the room's air"
     ],
     "lesson": "float-or-sink.lab",
     "vessels": [
@@ -3084,14 +3085,14 @@
             "species": "PP"
           },
           {
-            "moles": 11.06855398,
+            "moles": 11.06800645,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.1223
       },
       {
         "contents": [
@@ -3101,14 +3102,14 @@
             "species": "PS"
           },
           {
-            "moles": 11.06855398,
+            "moles": 11.06800646,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.1222
       },
       {
         "contents": [
@@ -3118,14 +3119,14 @@
             "species": "PET"
           },
           {
-            "moles": 11.06855398,
+            "moles": 11.06827968,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.1359
       },
       {
         "contents": [
@@ -3439,7 +3440,7 @@
     ]
   },
   "hand-warmer": {
-    "event_count": 23,
+    "event_count": 26,
     "events_sample": [
       "v1: 25.0 °C → 60.0 °C",
       "v1: +2.7287 mol water",
@@ -3448,19 +3449,19 @@
       "v1: not yet modelled — sodium acetate in contact with liquid: no wired solver models this dissolution/reaction",
       "v1 thermometer: 53.85 °C",
       "v1: 100% of the suspended particles settle in 36000 s",
-      "v1: 53.8 °C → 25.0 °C",
-      "v1 thermometer: 25.00 °C",
+      "v1: 53.8 °C → 24.6 °C",
+      "v1: 0.086 mol water evaporated into the room's air",
+      "v1 thermometer: 24.59 °C",
       "v1: +735 µmol sodium acetate trihydrate",
       "v1: not yet modelled — sodium acetate trihydrate in contact with liquid: no wired solver models this dissolution/reaction",
-      "v1 thermometer: 25.00 °C",
+      "v1 thermometer: 24.59 °C",
       "v2: new vessel",
       "v2: +0.3674 mol sodium acetate trihydrate",
       "v2: 25.0 °C → 257.1 °C",
       "v2: 18.00 kJ requested; 18.00 kJ delivered — time model not yet coupled",
       "v2: not yet modelled — no measured heat capacity is tabulated for sodium acetate trihydrate, so its share of this heat balance uses an estimate by Kopp's rule (the sum of tabulated atomic contributions, Kopp 1865); the temperature reached is approximate to that extent",
       "v1: 100% of the suspended particles settle in 10800 s",
-      "v2: 257.1 °C → 25.0 °C",
-      "v2 thermometer: 25.00 °C"
+      "v2: 257.1 °C → 25.0 °C"
     ],
     "lesson": "hand-warmer.lab",
     "vessels": [
@@ -3477,14 +3478,14 @@
             "species": "NaOAc"
           },
           {
-            "moles": 2.72872914,
+            "moles": 2.62360245,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 297.7437
       },
       {
         "contents": [
@@ -4564,7 +4565,7 @@
     ]
   },
   "lactase-and-milk": {
-    "event_count": 17,
+    "event_count": 23,
     "events_sample": [
       "v1: +20.000 g whole milk surrogate (8 known ingredient(s))",
       "v1: not yet modelled — octacalcium phosphate in contact with liquid: no wired solver models this dissolution/reaction",
@@ -4580,9 +4581,12 @@
       "v1: Lactase hydrolysed 0.9034 g of lactose in milk in 3600 s (94.1% converted)",
       "v2: 100% of the suspended particles settle in 3600 s",
       "v3: 100% of the suspended particles settle in 3600 s",
-      "v1: The liquid is white and so cloudy you cannot see through it, there is white octacalcium phosphate at the bottom.",
-      "v2: The liquid is white and so cloudy you cannot see through it, there is white octacalcium phosphate at the bottom.",
-      "v3: The liquid is white and so cloudy you cannot see through it, there is white octacalcium phosphate at the bottom."
+      "v1: 0.006 mol water evaporated into the room's air",
+      "v1: 25.0 °C → 24.6 °C",
+      "v2: 0.006 mol water evaporated into the room's air",
+      "v2: 25.0 °C → 24.6 °C",
+      "v3: 0.006 mol water evaporated into the room's air",
+      "v3: 25.0 °C → 24.6 °C"
     ],
     "lesson": "lactase-and-milk.lab",
     "vessels": [
@@ -4629,14 +4633,14 @@
             "species": "octacalcium_phosphate"
           },
           {
-            "moles": 0.96586178,
+            "moles": 0.96016572,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 297.7563
       },
       {
         "contents": [
@@ -4676,14 +4680,14 @@
             "species": "octacalcium_phosphate"
           },
           {
-            "moles": 0.96586178,
+            "moles": 0.96016613,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 297.7563
       },
       {
         "contents": [
@@ -4728,14 +4732,14 @@
             "species": "octacalcium_phosphate"
           },
           {
-            "moles": 0.96586178,
+            "moles": 0.96016575,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 297.7563
       }
     ]
   },
@@ -5047,7 +5051,7 @@
     ]
   },
   "longer-waits-advance-peroxide-kinetics": {
-    "event_count": 61,
+    "event_count": 78,
     "events_sample": [
       "v1: +11.0686 mol water",
       "v1: +0.0100 mol hydrogen peroxide",
@@ -5056,10 +5060,11 @@
       "v1: 1.22 µmol reacted in 30 s  —  2 H₂O₂ → 2 H₂O + O₂↑",
       "v1: 1.22 µmol oxygen ↑ (gas escapes the open vessel)",
       "v1: the bubbles carried 0.000 mol water away as vapour",
+      "v1: 0.000 mol water evaporated into the room's air",
       "v2: new vessel",
       "v2: +11.0686 mol water",
       "v2: +0.0100 mol hydrogen peroxide",
-      "v1: 0.000002 mol O2 produced (4.060e-8 mol/s)",
+      "v1: 0.000002 mol O2 produced (4.059e-8 mol/s)",
       "v1: peroxide-decomposition released 0.48 J",
       "v1: 2.44 µmol reacted in 60 s  —  2 H₂O₂ → 2 H₂O + O₂↑",
       "v1: 2.44 µmol oxygen ↑ (gas escapes the open vessel)",
@@ -5067,61 +5072,60 @@
       "v2: peroxide-decomposition released 0.48 J",
       "v2: 2.44 µmol reacted in 60 s  —  2 H₂O₂ → 2 H₂O + O₂↑",
       "v2: 2.44 µmol oxygen ↑ (gas escapes the open vessel)",
-      "v1: the bubbles carried 0.000 mol water away as vapour",
-      "v2: the bubbles carried 0.000 mol water away as vapour"
+      "v1: the bubbles carried 0.000 mol water away as vapour"
     ],
     "lesson": "longer-waits-advance-peroxide-kinetics.lab",
     "vessels": [
       {
         "contents": [
           {
-            "moles": 0.0099635,
+            "moles": 0.00996356,
             "phase": "Liquid",
             "species": "H2O2"
           },
           {
-            "moles": 11.0685899,
+            "moles": 11.06756528,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.1541
+        "temperature_k": 298.1028
       },
       {
         "contents": [
           {
-            "moles": 0.00996593,
+            "moles": 0.00996598,
             "phase": "Liquid",
             "species": "H2O2"
           },
           {
-            "moles": 11.06858751,
+            "moles": 11.06763078,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.1538
+        "temperature_k": 298.1058
       },
       {
         "contents": [
           {
-            "moles": 0.00997079,
+            "moles": 0.00997082,
             "phase": "Liquid",
             "species": "H2O2"
           },
           {
-            "moles": 11.06858272,
+            "moles": 11.06776195,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.1533
+        "temperature_k": 298.1118
       },
       {
         "contents": [
@@ -5131,19 +5135,19 @@
             "species": "H2O2"
           },
           {
-            "moles": 11.06857315,
+            "moles": 11.06802501,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.1522
+        "temperature_k": 298.1242
       }
     ]
   },
   "luminol-temperature": {
-    "event_count": 31,
+    "event_count": 32,
     "events_sample": [
       "v1: +20.000 g prepared luminol glow solution (0 known ingredient(s))",
       "v1: +5.000 g 3% hydrogen peroxide (2 known ingredient(s))",
@@ -5198,19 +5202,19 @@
             "species": "H2O2"
           },
           {
-            "moles": 0.25850958,
+            "moles": 0.2530464,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 357.1274
+        "temperature_k": 347.1768
       }
     ]
   },
   "magic-milk": {
-    "event_count": 17,
+    "event_count": 18,
     "events_sample": [
       "v1: +103.000 g whole milk surrogate (8 known ingredient(s))",
       "v1: not yet modelled — octacalcium phosphate in contact with liquid: no wired solver models this dissolution/reaction",
@@ -5227,6 +5231,7 @@
       "v2: +0.200 g blue food colouring (2 known ingredient(s))",
       "v2: magnetic stirrer 300 rpm for 2 s — bar tip 0.393 m/s; 93% resuspension",
       "v2: homogenized 3 surface colour spot(s)",
+      "v2: 0.000 mol water evaporated into the room's air",
       "v2: the liquid turns from white to pink",
       "v2: +0.515 g dish soap (1 known ingredient(s))"
     ],
@@ -5347,14 +5352,14 @@
             "species": "octacalcium_phosphate"
           },
           {
-            "moles": 5.03033028,
+            "moles": 5.03032638,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.1495
       }
     ]
   },
@@ -5680,11 +5685,13 @@
     ]
   },
   "naked-egg-osmosis": {
-    "event_count": 16,
+    "event_count": 22,
     "events_sample": [
       "v1: +8.3264 mol water",
       "v1: +50.000 g naked egg membrane surrogate (2 known ingredient(s))",
       "v1: naked egg membrane surrogate exchanged 0.005981 mol water (+0.108 g)",
+      "v1: 0.007 mol water evaporated into the room's air",
+      "v1: 25.0 °C → 24.7 °C",
       "v1: The liquid is colourless and clear, a piece of naked egg membrane surrogate is at the bottom.",
       "v2: new vessel",
       "v2: +5.5509 mol water",
@@ -5693,47 +5700,49 @@
       "v2: not yet modelled — Some sucrose remains solid here: further dissolution or speciation of this solid is not resolved by a wired engine, so no additional contribution to pH or ionic strength is claimed",
       "v2: +50.000 g naked egg membrane surrogate (2 known ingredient(s))",
       "v2: 0.0157 mol sucrose dissolved",
+      "v1: 24.7 °C → 24.6 °C",
       "v1: naked egg membrane surrogate exchanged 0.005995 mol water (+0.108 g)",
       "v2: 100% of the suspended particles settle in 3600 s",
       "v2: naked egg membrane surrogate exchanged -0.039870 mol water (-0.718 g)",
-      "v2: 4.73 mmol sucrose dissolved",
-      "v2: The liquid is colourless and clear, there is white sucrose at the bottom, a piece of naked egg membrane surrogate floats on top."
+      "v1: 0.007 mol water evaporated into the room's air",
+      "v2: 3.47 mmol sucrose dissolved",
+      "v2: 0.005 mol water evaporated into the room's air"
     ],
     "lesson": "naked-egg-osmosis.lab",
     "vessels": [
       {
         "contents": [
           {
-            "moles": 8.3144189,
+            "moles": 8.30046282,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 297.7351
       },
       {
         "contents": [
           {
-            "moles": 0.6219015,
+            "moles": 0.62063751,
             "phase": "Aqueous",
             "species": "sucrose"
           },
           {
-            "moles": 0.3780985,
+            "moles": 0.37936249,
             "phase": "Solid",
             "species": "sucrose"
           },
           {
-            "moles": 5.5908002,
+            "moles": 5.58551476,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 297.9683
       }
     ]
   },
@@ -6093,20 +6102,23 @@
     ]
   },
   "oobleck": {
-    "event_count": 12,
+    "event_count": 15,
     "events_sample": [
       "v1: +2.7671 mol water",
       "v1: +100.000 g cornstarch (1 known ingredient(s))",
       "v1: starch does not react — starch does not dissolve in water: its reviewed solubility is 0 g per 100 mL, which is below anything a beaker would show. It is still all there",
       "v1: magnetic stirrer 60 rpm for 5 s — bar tip 0.079 m/s; 73% resuspension",
       "v1: 67% starch by mass — a shear-thickening suspension at 1.00 of full strength, sheared at 0.08 m/s",
+      "v1: 0.000 mol water evaporated into the room's air",
       "v1: magnetic stirrer 600 rpm for 5 s — bar tip 0.785 m/s; 100% resuspension",
       "v1: 67% starch by mass — a shear-thickening suspension at 1.00 of full strength, sheared at 0.79 m/s",
+      "v1: 0.000 mol water evaporated into the room's air",
       "v2: new vessel",
       "v2: +11.0686 mol water",
       "v2: +20.000 g cornstarch (1 known ingredient(s))",
       "v2: starch does not react — starch does not dissolve in water: its reviewed solubility is 0 g per 100 mL, which is below anything a beaker would show. It is still all there",
-      "v2: magnetic stirrer 600 rpm for 5 s — bar tip 0.785 m/s; 100% resuspension"
+      "v2: magnetic stirrer 600 rpm for 5 s — bar tip 0.785 m/s; 100% resuspension",
+      "v2: 0.000 mol water evaporated into the room's air"
     ],
     "lesson": "oobleck.lab",
     "vessels": [
@@ -6118,14 +6130,14 @@
             "species": "starch"
           },
           {
-            "moles": 2.7671385,
+            "moles": 2.76711988,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.1472
       },
       {
         "contents": [
@@ -6135,14 +6147,14 @@
             "species": "starch"
           },
           {
-            "moles": 11.06855398,
+            "moles": 11.06854253,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.1494
       }
     ]
   },
@@ -6451,7 +6463,7 @@
     ]
   },
   "protease-and-gelatin": {
-    "event_count": 14,
+    "event_count": 20,
     "events_sample": [
       "v1: +2.7671 mol water",
       "v1: +10.000 g gelatine (dry sheets) (1 known ingredient(s))",
@@ -6464,6 +6476,12 @@
       "v3: +10.000 g gelatine (dry sheets) (1 known ingredient(s))",
       "v3: +833 nmol lactase",
       "v1: Protease hydrolysed 2.4666 g of gelatine protein in 3600 s (27.4% converted)",
+      "v1: 0.006 mol water evaporated into the room's air",
+      "v1: 25.0 °C → 24.6 °C",
+      "v2: 0.006 mol water evaporated into the room's air",
+      "v2: 25.0 °C → 24.6 °C",
+      "v3: 0.006 mol water evaporated into the room's air",
+      "v3: 25.0 °C → 24.6 °C",
       "v1: The liquid is colourless and clear.",
       "v2: The liquid is colourless and clear.",
       "v3: The liquid is colourless and clear."
@@ -6478,26 +6496,26 @@
             "species": "protease"
           },
           {
-            "moles": 2.82264779,
+            "moles": 2.81657713,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 297.7559
       },
       {
         "contents": [
           {
-            "moles": 2.82264779,
+            "moles": 2.81657761,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 297.7559
       },
       {
         "contents": [
@@ -6507,19 +6525,19 @@
             "species": "lactase"
           },
           {
-            "moles": 2.82264779,
+            "moles": 2.81657712,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 297.7559
       }
     ]
   },
   "rates": {
-    "event_count": 19,
+    "event_count": 23,
     "events_sample": [
       "v1: +5.5343 mol water",
       "v1: +5.00 mmol sodium thiosulfate",
@@ -6534,12 +6552,13 @@
       "v2: 8.00 kJ requested; 8.00 kJ delivered — time model not yet coupled",
       "v1: 100% of the suspended particles settle in 20 s",
       "v2: 100% of the suspended particles settle in 20 s",
-      "v2: 44.1 °C → 44.0 °C",
+      "v2: 44.1 °C → 43.9 °C",
+      "v1: 0.000 mol water evaporated into the room's air",
+      "v2: 0.000 mol water evaporated into the room's air",
       "v1: The liquid is colourless and clear, there is white sodium thiosulfate at the bottom.",
       "v2: The liquid is colourless and clear, there is white sodium thiosulfate at the bottom.",
-      "v2: 44.0 °C → 43.7 °C",
-      "v1: The liquid is colourless and clear, there is white sodium thiosulfate at the bottom.",
-      "v2: The liquid is colourless and clear, there is white sodium thiosulfate at the bottom."
+      "v2: 43.9 °C → 43.6 °C",
+      "v1: 0.000 mol water evaporated into the room's air"
     ],
     "lesson": "rates.lab",
     "vessels": [
@@ -6556,14 +6575,14 @@
             "species": "Na2S2O3"
           },
           {
-            "moles": 5.53427699,
+            "moles": 5.53415871,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.1377
       },
       {
         "contents": [
@@ -6578,14 +6597,14 @@
             "species": "Na2S2O3"
           },
           {
-            "moles": 5.53427699,
+            "moles": 5.53313384,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 316.8249
+        "temperature_k": 316.7087
       }
     ]
   },
@@ -7341,7 +7360,7 @@
     ]
   },
   "slime": {
-    "event_count": 20,
+    "event_count": 23,
     "events_sample": [
       "v1: +5.5343 mol water",
       "v1: +52.500 g PVA craft glue (2 known ingredient(s))",
@@ -7349,6 +7368,7 @@
       "v1: +0.050 g borax powder (1 known ingredient(s))",
       "v1: not yet modelled — borax in contact with liquid: no wired solver models this dissolution/reaction",
       "v1: magnetic stirrer 500 rpm for 10 s — bar tip 0.654 m/s; 100% resuspension",
+      "v1: 0.000 mol water evaporated into the room's air",
       "v2: new vessel",
       "v2: +5.5343 mol water",
       "v2: +52.500 g PVA craft glue (2 known ingredient(s))",
@@ -7356,13 +7376,12 @@
       "v2: +0.250 g borax powder (1 known ingredient(s))",
       "v2: not yet modelled — borax in contact with liquid: no wired solver models this dissolution/reaction",
       "v2: magnetic stirrer 500 rpm for 10 s — bar tip 0.654 m/s; 100% resuspension",
+      "v2: 0.000 mol water evaporated into the room's air",
       "v3: new vessel",
       "v3: +5.5343 mol water",
       "v3: +52.500 g PVA craft glue (2 known ingredient(s))",
       "v3: not yet modelled — poly(vinyl alcohol) stays an undissolved solid: the dissolution route has no reviewed aqueous solubility for it, so none of it is counted as dissolved",
-      "v3: +2.000 g borax powder (1 known ingredient(s))",
-      "v3: not yet modelled — borax in contact with liquid: no wired solver models this dissolution/reaction",
-      "v3: magnetic stirrer 500 rpm for 10 s — bar tip 0.654 m/s; 100% resuspension"
+      "v3: +2.000 g borax powder (1 known ingredient(s))"
     ],
     "lesson": "slime.lab",
     "vessels": [
@@ -7379,14 +7398,14 @@
             "species": "PVA"
           },
           {
-            "moles": 7.63252845,
+            "moles": 7.6325094,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.1486
       },
       {
         "contents": [
@@ -7401,14 +7420,14 @@
             "species": "PVA"
           },
           {
-            "moles": 7.63252845,
+            "moles": 7.6325094,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.1486
       },
       {
         "contents": [
@@ -7423,14 +7442,14 @@
             "species": "PVA"
           },
           {
-            "moles": 7.63252845,
+            "moles": 7.6325094,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.1486
       }
     ]
   },
@@ -8635,7 +8654,7 @@
     ]
   },
   "volcano-foam": {
-    "event_count": 12,
+    "event_count": 14,
     "events_sample": [
       "v1: +0.0595 mol baking soda (sodium bicarbonate)",
       "v1: +50.300 g 5% white vinegar (2 known ingredient(s))",
@@ -8648,6 +8667,8 @@
       "v2: +50.300 g 5% white vinegar (2 known ingredient(s))",
       "v2: The liquid is white and so cloudy you cannot see through it.",
       "v2: 100% of the suspended particles settle in 120 s",
+      "v1: 0.000 mol water evaporated into the room's air",
+      "v2: 0.000 mol water evaporated into the room's air",
       "v2: The liquid is colourless and clear, there is white baking soda (sodium bicarbonate) at the bottom."
     ],
     "lesson": "volcano-foam.lab",
@@ -8665,14 +8686,14 @@
             "species": "NaHCO3"
           },
           {
-            "moles": 2.6525118,
+            "moles": 2.65228986,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.106
       },
       {
         "contents": [
@@ -8687,14 +8708,14 @@
             "species": "NaHCO3"
           },
           {
-            "moles": 2.8812101,
+            "moles": 2.88098703,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.109
       }
     ]
   },
@@ -8993,7 +9014,7 @@
     ]
   },
   "yeast-fermentation": {
-    "event_count": 15,
+    "event_count": 20,
     "events_sample": [
       "v1: +5.5343 mol water",
       "v1: +10.000 g granulated table sugar (1 known ingredient(s))",
@@ -9008,8 +9029,13 @@
       "v3: +1.000 g dry yeast (1 known ingredient(s))",
       "v3: 0.004037 mol CO2 produced (6.728e-6 mol/s)",
       "v3: yeast fermented 0.001009 mol sucrose in 600 s → 0.004037 mol ethanol + 0.004037 mol CO2 (0.734 g effective yeast)",
-      "v3: 25.0 °C → 25.1 °C",
-      "v3: heat of mixing released 37.0 J"
+      "v1: 0.001 mol water evaporated into the room's air",
+      "v1: 25.0 °C → 24.9 °C",
+      "v2: 0.001 mol water evaporated into the room's air",
+      "v2: 25.0 °C → 24.9 °C",
+      "v3: 25.0 °C → 25.0 °C",
+      "v3: heat of mixing released 37.0 J",
+      "v3: 0.001 mol water evaporated into the room's air"
     ],
     "lesson": "yeast-fermentation.lab",
     "vessels": [
@@ -9021,14 +9047,14 @@
             "species": "sucrose"
           },
           {
-            "moles": 5.53427699,
+            "moles": 5.53311783,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.0456
       },
       {
         "contents": [
@@ -9038,14 +9064,14 @@
             "species": "catalase"
           },
           {
-            "moles": 5.53427699,
+            "moles": 5.5331124,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.042
       },
       {
         "contents": [
@@ -9070,14 +9096,14 @@
             "species": "sucrose"
           },
           {
-            "moles": 5.53326774,
+            "moles": 5.53211019,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.2357
+        "temperature_k": 298.1219
       }
     ]
   }

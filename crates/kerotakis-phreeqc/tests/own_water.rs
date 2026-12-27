@@ -380,15 +380,27 @@ fn a_heated_hydrate_is_told_without_the_heat_it_never_had() {
 }
 
 /// It sets over hours and takes its water back all along: one line, not one
-/// for every few minutes of the wait.
+/// for every few minutes of the wait, whether it was heated to the boil first
+/// or only melted. (Until 2026-12-27 the clock cooled the melt to the room at
+/// once unless something else in it had a transition to pass.)
 #[test]
 fn glaubers_salt_that_sets_as_it_stands_says_so_once() {
-    let (_, temperatures, said) = run("add v1 Na2SO4·10H2O 60g
-        heat v1 30kJ
-        wait 3h");
-    let taken_back =
-        |e: &&Event| matches!(e, Event::Hydrated { hydrate, .. } if hydrate.0 == "Na2SO4·10H2O");
-    assert_eq!(said.iter().filter(taken_back).count(), 1, "{said:?}");
-    // Still setting: it holds its melting point for as long as that takes.
-    near(*temperatures.last().unwrap(), 32.0, 0.5, "setting");
+    for heat in ["30kJ", "18kJ"] {
+        let (_, temperatures, said) = run(&format!(
+            "add v1 Na2SO4·10H2O 60g
+            heat v1 {heat}
+            wait 3h"
+        ));
+        let taken_back = |e: &&Event| matches!(e, Event::Hydrated { hydrate, .. } if hydrate.0 == "Na2SO4·10H2O");
+        assert_eq!(said.iter().filter(taken_back).count(), 1, "{said:?}");
+        // Still setting: it holds its melting point for as long as that takes,
+        // and is never colder on the way.
+        near(*temperatures.last().unwrap(), 32.0, 0.5, "setting");
+        let coldest = said.iter().filter_map(|e| match e {
+            Event::TemperatureChanged { to, .. } => Some(to.to_celsius()),
+            _ => None,
+        });
+        let coldest = coldest.fold(f64::INFINITY, f64::min);
+        assert!(coldest > 31.0, "{heat}: {coldest}");
+    }
 }

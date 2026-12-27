@@ -155,6 +155,7 @@ fn assert_gas_adjusted_inventory(
                 vessel,
                 species,
                 moles,
+                ..
             } => {
                 assert_eq!(*vessel, before.id, "{context}: vapour-out vessel mismatch");
                 (species, moles.0, -1.0)
