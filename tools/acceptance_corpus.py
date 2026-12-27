@@ -22,9 +22,11 @@ an expectation's `vessel: N` is the same N-th vessel (API vessel id N-1).
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 import urllib.error
@@ -126,7 +128,7 @@ def _vessel_at(body: dict, x: dict) -> dict | None:
     latest observation that shows this vessel."""
     obs = body["observations"]
     at = x.get("at_command")
-    end = min(at, len(obs)) if at else len(obs)
+    end = at if at is not None else len(obs)
     n = x.get("vessel", 1)
     for o in reversed(obs[:end]):
         for v in o["bench"]["vessels"]:
@@ -182,6 +184,8 @@ def _moles(vessel: dict | None, names: list[str], phase: str) -> float:
 
 def g_species(body, x):
     v = _vessel_at(body, x)
+    if v is None or "contents" not in v:
+        return False, "no vessel contents"
     mol = _moles(v, x["species"], x.get("phase", "any"))
     if x.get("phase", "any") in ("any", "gas"):
         # A product that left as gas (open vessel, burst seal) was still made.
@@ -261,33 +265,117 @@ def grade_one(exp: dict, raw: dict | None) -> dict:
     every expectation holds."""
     if raw is None:
         return {"id": exp["id"], "status": "not-run", "checks": []}
+    if not isinstance(raw, dict):
+        return {"id": exp["id"], "status": "http-error", "detail": "invalid envelope", "checks": []}
     if raw.get("status") != 200:
         return {"id": exp["id"], "status": "http-error", "detail": f"HTTP {raw.get('status')}",
                 "checks": []}
     try:
-        body = json.loads(raw["body"])
+        body = json.loads(raw.get("body"))
+        if not isinstance(body, dict):
+            raise ValueError("invalid result")
     except (TypeError, ValueError):
-        return {"id": exp["id"], "status": "http-error", "detail": "body is not JSON", "checks": []}
+        return {"id": exp["id"], "status": "http-error", "detail": "body is not a JSON object", "checks": []}
     if body.get("execution_status") != "completed" or body.get("exit_status") != 0 \
             or not body.get("observations"):
         detail = json.dumps(body.get("diagnostics") or body.get("execution_status"))[:300]
         return {"id": exp["id"], "status": "refused", "detail": detail, "checks": []}
+    rows = body["observations"]
+    if (not isinstance(rows, list) or
+            ("script" in exp and len(rows) != len(commands(exp["script"]))) or
+            any(not isinstance(row, dict) or not isinstance(row.get("events"), list)
+                or not all(isinstance(event, dict) for event in row["events"])
+                or not isinstance(row.get("bench"), dict)
+                or not isinstance(row["bench"].get("vessels"), list) for row in rows)):
+        return {"id": exp["id"], "status": "refused", "detail": "invalid or incomplete observations",
+                "checks": []}
+    if any(event.get("event") == "solver_failed" for event in _events(body)):
+        return {"id": exp["id"], "status": "refused", "detail": "solver failed", "checks": []}
     checks = []
     for x in exp["expect"]:
         try:
+            if not 1 <= x.get("at_command", 1) <= len(rows):
+                raise ValueError("observation index out of range")
             ok, got = GRADERS[x["type"]](body, x)
-        except (KeyError, IndexError, TypeError) as err:
+        except (AttributeError, KeyError, IndexError, TypeError, ValueError) as err:
             ok, got = False, f"grader error: {err!r}"
         checks.append({"type": x["type"], "ok": bool(ok), "got": got})
-    status = "pass" if all(c["ok"] for c in checks) else "fail"
+    status = "pass" if checks and all(c["ok"] for c in checks) else "fail"
     return {"id": exp["id"], "status": status, "checks": checks}
 
 
+def _digest(record: dict) -> str:
+    data = json.dumps(record, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return hashlib.sha256(data.encode()).hexdigest()
+
+
+def _file_hash(path: Path) -> str:
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def _local_source(corpus: dict, binary: Path) -> dict:
+    # The checkout identifies the runner, not the build history of an
+    # externally supplied executable. Identify the latter by its bytes.
+    try:
+        revision = subprocess.check_output(
+            ["git", "-C", str(ROOT), "rev-parse", "--verify", "HEAD"],
+            text=True, stderr=subprocess.DEVNULL).strip()
+        dirty = bool(subprocess.check_output(
+            ["git", "-C", str(ROOT), "status", "--porcelain", "--untracked-files=no"],
+            stderr=subprocess.DEVNULL))
+    except (OSError, subprocess.CalledProcessError):
+        revision = dirty = None
+    lock = ROOT / "Cargo.lock"
+    return {"schema": 1, "mode": "local", "checkout": revision, "tracked_changes": dirty,
+            "binary_sha256": _file_hash(binary),
+            "cargo_lock_sha256": _file_hash(lock) if lock.exists() else None,
+            "corpus_sha256": _digest(corpus)}
+
+
+def _write_once(path: Path, record: dict) -> None:
+    with path.open("x", encoding="utf-8") as handle:
+        json.dump(record, handle, indent=1)
+
+
+def _read_result(path: Path, case: str, source: dict | None) -> dict:
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        raise ValueError(f"{path.name} has an invalid envelope")
+    if source is not None:
+        if raw.get("case") != case or raw.get("source_sha256") != _digest(source):
+            raise ValueError(f"{path.name} does not match the recorded local run")
+    elif "source_sha256" in raw:
+        raise ValueError(f"{path.name} is missing its local run manifest")
+    return raw
+
+
+def _selection(corpus: dict, only: set[str] | None) -> list[dict]:
+    cases = corpus["experiments"]
+    ids = {e["id"] for e in cases}
+    if len({i.casefold() for i in ids}) != len(cases) or not all(re.fullmatch(r"[a-zA-Z0-9_-]+", i) for i in ids):
+        raise ValueError("experiment ids must be unique and filename-safe")
+    if only and not only <= ids:
+        raise ValueError(f"unknown experiment ids: {sorted(only - ids)}")
+    return [e for e in cases if not only or e["id"] in only]
+
+
 def grade_dir(corpus: dict, out: Path) -> dict:
+    manifest = out / "local-run.json"
+    h = out / "health.json"
+    if manifest.exists() and h.exists():
+        raise ValueError("local and deployed observations cannot share a directory")
+    source = json.loads(manifest.read_text(encoding="utf-8")) if manifest.exists() else None
+    if manifest.exists() and (
+            not isinstance(source, dict) or source.get("schema") != 1 or source.get("mode") != "local"
+            or "checkout" not in source or "cargo_lock_sha256" not in source or "tracked_changes" not in source
+            or not re.fullmatch("[0-9a-f]{64}", str(source.get("binary_sha256")))
+            or source.get("corpus_sha256") != _digest(corpus)):
+        raise ValueError("local run manifest does not match the corpus")
     results = []
-    for exp in corpus["experiments"]:
+    for exp in _selection(corpus, None):
         f = out / f"{exp['id']}.raw.json"
-        raw = json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
+        raw = _read_result(f, exp["id"], source) if f.exists() else None
         r = grade_one(exp, raw)
         r["category"] = exp["category"]
         r["title"] = exp["title"]
@@ -300,18 +388,21 @@ def grade_dir(corpus: dict, out: Path) -> dict:
         per[r["category"]][0] += r["status"] == "pass"
     run = sum(v[1] for v in per.values())
     passed = sum(v[0] for v in per.values())
-    meta = {}
-    h = out / "health.json"
-    if h.exists():
-        meta = json.loads(h.read_text(encoding="utf-8"))
-    return {"revision": meta.get("revision"), "experiments": len(results), "run": run,
+    meta = json.loads(h.read_text(encoding="utf-8")) if h.exists() else {}
+    revision = source["checkout"] if source else meta.get("revision")
+    return {"revision": revision, "local_source": source, "experiments": len(results), "run": run,
             "passed": passed, "pass_rate": passed / run if run else None,
             "per_category": {k: {"passed": v[0], "run": v[1]} for k, v in sorted(per.items())},
             "results": results}
 
 
 def print_report(rep: dict) -> None:
-    print(f"revision {rep['revision']}: {rep['passed']}/{rep['run']} pass "
+    if source := rep.get("local_source"):
+        if source["tracked_changes"]:
+            print("runner has tracked changes")
+        print(f"local binary SHA-256 {source['binary_sha256']}")
+    label = "runner checkout" if rep.get("local_source") else "revision"
+    print(f"{label} {rep['revision'] or 'unknown'}: {rep['passed']}/{rep['run']} pass "
           f"({100 * (rep['pass_rate'] or 0):.1f} %), {rep['experiments']} in corpus")
     for k, v in rep["per_category"].items():
         print(f"  {k:24s} {v['passed']:3d}/{v['run']:<3d}")
@@ -335,15 +426,17 @@ def _key(path: str | None) -> str:
 
 def run(corpus: dict, base: str, out: Path, key: str, only: set[str] | None, pause: float) -> None:
     out.mkdir(parents=True, exist_ok=True)
+    selected = _selection(corpus, only)
+    if (out / "local-run.json").exists() or (
+            not (out / "health.json").exists() and any(out.glob("*.raw.json"))):
+        raise ValueError("refusing to mix deployed runs with local or unbound evidence")
     base = base.rstrip("/")
     health = json.load(urllib.request.urlopen(base + "/api/health", timeout=60))
     if not (out / "health.json").exists():
-        (out / "health.json").write_text(json.dumps(health, indent=1), encoding="utf-8")
+        _write_once(out / "health.json", health)
     elif json.loads((out / "health.json").read_text(encoding="utf-8"))["revision"] != health["revision"]:
         raise SystemExit("this output directory belongs to another deployed revision")
-    for exp in corpus["experiments"]:
-        if only and exp["id"] not in only:
-            continue
+    for exp in selected:
         f = out / f"{exp['id']}.raw.json"
         if f.exists():
             continue
@@ -359,35 +452,65 @@ def run(corpus: dict, base: str, out: Path, key: str, only: set[str] | None, pau
             st, b = e.code, e.read().decode()
         except Exception as e:  # network failure is recorded, not retried
             st, b = None, repr(e)
-        f.write_text(json.dumps({"status": st, "seconds": time.time() - t, "body": b}),
-                     encoding="utf-8")
+        _write_once(f, {"status": st, "seconds": time.time() - t, "body": b})
         print(exp["id"], st, round(time.time() - t, 1), flush=True)
         time.sleep(pause)
 
 
 def run_local(corpus: dict, binary: Path, out: Path, only: set[str] | None, jobs: int) -> None:
     """Run the corpus through a `kero` binary, in the shape the API answers."""
-    import subprocess
     import tempfile
     from concurrent.futures import ThreadPoolExecutor
 
-    out.mkdir(parents=True, exist_ok=True)
+    selected = _selection(corpus, only)
     binary = binary.resolve(strict=True)
+    original = binary.stat()
+    source = _local_source(corpus, binary)
+    out.mkdir(parents=True, exist_ok=True)
+    manifest = out / "local-run.json"
+    if (out / "health.json").exists():
+        raise ValueError("refusing to mix local and deployed observations")
+    if manifest.exists():
+        if json.loads(manifest.read_text(encoding="utf-8")) != source:
+            raise ValueError("local source, binary, lock or corpus changed; use a fresh directory")
+    elif any(out.glob("*.raw.json")):
+        raise ValueError("existing observations have no manifest; use a fresh directory")
+    else:
+        _write_once(manifest, source)
+    binding = _digest(source)
 
     def one(exp: dict) -> None:
+        path = out / f"{exp['id']}.raw.json"
+        if path.exists():
+            _read_result(path, exp["id"], source)
+            return
         with tempfile.TemporaryDirectory() as d:
             lab = Path(d) / "input.lab"
             lab.write_text(exp["script"], encoding="utf-8")
-            r = subprocess.run([str(binary), "run", str(lab), "--json"], capture_output=True,
-                               text=True, timeout=300, check=False)
-        body = {"execution_status": "completed" if r.returncode == 0 else "refused",
-                "exit_status": r.returncode, "diagnostics": r.stderr,
-                "observations": [json.loads(line) for line in r.stdout.splitlines()]}
-        (out / f"{exp['id']}.raw.json").write_text(
-            json.dumps({"status": 200, "body": json.dumps(body)}), encoding="utf-8")
+            try:
+                r = subprocess.run([str(binary), "run", str(lab), "--json"], capture_output=True,
+                                   text=True, errors="replace", timeout=300, check=False)
+            except subprocess.TimeoutExpired as error:
+                body = {"execution_status": "refused", "exit_status": None,
+                        "diagnostics": "TimeoutExpired", "observations": [],
+                        "stdout": (error.stdout or b"").decode(errors="replace"),
+                        "stderr": (error.stderr or b"").decode(errors="replace")}
+            else:
+                body = {"execution_status": "completed" if r.returncode == 0 else "refused",
+                        "exit_status": r.returncode, "diagnostics": r.stderr}
+                try:
+                    body["observations"] = [json.loads(line) for line in r.stdout.splitlines()]
+                except json.JSONDecodeError:
+                    body.update(execution_status="refused", observations=[], diagnostics="JSONDecodeError",
+                                stdout=r.stdout, stderr=r.stderr)
+        now = binary.stat()
+        if now.st_ino != original.st_ino or now.st_mtime_ns != original.st_mtime_ns:
+            raise ValueError("binary changed during the local run")
+        _write_once(path, {"case": exp["id"], "source_sha256": binding,
+                           "status": 200, "body": json.dumps(body)})
 
     with ThreadPoolExecutor(jobs) as pool:
-        list(pool.map(one, [e for e in corpus["experiments"] if not only or e["id"] in only]))
+        list(pool.map(one, selected))
 
 
 def main(argv=None) -> int:
@@ -422,11 +545,12 @@ def main(argv=None) -> int:
         for x in problems:
             print(x)
         return 1 if problems else 0
-    if a.cmd == "run":
+    if a.cmd in ("run", "local"):
         problems = lint_corpus(corpus, verbs)
         if problems:
             print("\n".join(problems))
             return 1
+    if a.cmd == "run":
         run(corpus, a.base, Path(a.out), _key(a.key_file),
             set(a.only.split(",")) if a.only else None, a.pause)
         return 0
