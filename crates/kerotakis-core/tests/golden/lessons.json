@@ -3478,7 +3478,7 @@
             "species": "NaOAc"
           },
           {
-            "moles": 2.62360486,
+            "moles": 2.62360245,
             "phase": "Liquid",
             "species": "water"
           }
@@ -5202,14 +5202,14 @@
             "species": "H2O2"
           },
           {
-            "moles": 0.25303998,
+            "moles": 0.2530464,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 347.2845
+        "temperature_k": 347.1768
       }
     ]
   },
@@ -5705,7 +5705,7 @@
       "v2: 100% of the suspended particles settle in 3600 s",
       "v2: naked egg membrane surrogate exchanged -0.039870 mol water (-0.718 g)",
       "v1: 0.007 mol water evaporated into the room's air",
-      "v2: 4.73 mmol sucrose dissolved",
+      "v2: 3.47 mmol sucrose dissolved",
       "v2: 0.005 mol water evaporated into the room's air"
     ],
     "lesson": "naked-egg-osmosis.lab",
@@ -5725,12 +5725,12 @@
       {
         "contents": [
           {
-            "moles": 0.6219015,
+            "moles": 0.62063751,
             "phase": "Aqueous",
             "species": "sucrose"
           },
           {
-            "moles": 0.3780985,
+            "moles": 0.37936249,
             "phase": "Solid",
             "species": "sucrose"
           },
@@ -9103,7 +9103,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.1315
+        "temperature_k": 298.1219
       }
     ]
   }
