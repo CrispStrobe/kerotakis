@@ -13,7 +13,7 @@ use std::sync::LazyLock;
 use crate::vessel::{MouthClosure, Vessel};
 
 #[derive(serde::Deserialize)]
-struct Glass {
+pub(crate) struct Glass {
     capacity_ml: f64,
     height_cm: f64,
     profile: Vec<[f64; 2]>,
@@ -39,10 +39,8 @@ fn segment_volume(pair: &[[f64; 2]]) -> f64 {
 /// here. From the bottom up the glass has a 3 mm heel, a cylindrical body,
 /// a tapered shoulder and a straight neck. Integrating their cross sections
 /// gives a quadratic in body diameter, so no rescaling changes the bore.
-fn custom_flask(label: &str) -> Option<Glass> {
-    let [mouth, neck, shoulder] = crate::vessel::flask_dimensions(label)?;
-    let height = 125.0;
-    let capacity_ml = 250.0;
+pub(crate) fn custom_flask(label: &str) -> Option<Glass> {
+    let [mouth, neck, shoulder, capacity_ml, height] = crate::vessel::flask_dimensions(label)?;
     let heel = 3.0;
     let foot = 0.84;
     let straight = height - neck - shoulder - heel;
@@ -64,6 +62,29 @@ fn custom_flask(label: &str) -> Option<Glass> {
 }
 
 impl Glass {
+    pub(crate) fn opening(&self, liters: f64) -> (f64, f64) {
+        let width = self.profile.last().unwrap()[1] / 1000.0;
+        (
+            width,
+            (self.height_cm - self.level_cm(liters)).max(0.0) / 100.0,
+        )
+    }
+
+    /// Approximate the outside by the inside wall when thickness is unknown.
+    pub(crate) fn wall_m2(&self) -> f64 {
+        let base = self.profile[0][1].powi(2) / 4.0;
+        let sides: f64 = self
+            .profile
+            .windows(2)
+            .map(|p| {
+                let [y, a] = p[0];
+                let [z, b] = p[1];
+                (a + b) * 0.5 * (y - z).hypot((a - b) * 0.5)
+            })
+            .sum();
+        std::f64::consts::PI * (base + sides) / 1e6
+    }
+
     fn level_cm(&self, liters: f64) -> f64 {
         let fraction = liters * 1000.0 / self.capacity_ml;
         if fraction <= 0.0 {
@@ -142,6 +163,32 @@ mod tests {
                     assert!((12.5 - top - 100.0 / area).abs() < 1e-10, "{kind}");
                 }
             }
+        }
+    }
+
+    #[test]
+    fn sized_flasks_share_the_bench_ruler_and_exchange_through_the_bore() {
+        for (suffix, ml, cm, at_125) in [
+            ("", 250.0, 12.5, 3.6402701646293636),
+            ("_500_200", 500.0, 20.0, 3.7208304936447183),
+            ("_750_250", 750.0, 25.0, 3.3190534175666926),
+        ] {
+            let kind = format!("flask_18_30_45{suffix}");
+            let glass = custom_flask(&kind).unwrap();
+            let integral: f64 = glass.profile.windows(2).map(segment_volume).sum();
+            assert!((integral * std::f64::consts::PI / 12_000.0 - ml).abs() < 1e-10);
+            assert!((glass.level_cm(0.125) - at_125).abs() < 1e-9);
+            let (width, below) = glass.opening(0.125);
+            assert_eq!(width, 0.018);
+            assert!((below * 100.0 - (cm - at_125)).abs() < 1e-9);
+            assert_eq!(crate::clock::exchange_area_m2(&kind), glass.wall_m2());
+            let area = crate::clock::free_surface_area_m2(&kind);
+            assert!((area - std::f64::consts::PI * 0.009_f64.powi(2)).abs() < 1e-14);
+            let mut vessel = Vessel::new(VesselId(0), kind.as_str());
+            vessel.foam.volume_liters = 0.005;
+            let (height, overflow) = project(&vessel, ml / 1000.0 - 0.002);
+            assert!((height - 0.0002 / area).abs() < 1e-9);
+            assert!((overflow - 0.003).abs() < 1e-12);
         }
     }
 

@@ -137,7 +137,10 @@ fn dome_limit_l(gamma: f64, density_g_per_ml: f64) -> f64 {
 }
 
 fn nominal_capacity_l(label: &str) -> Option<f64> {
-    match crate::vessel::glassware_family(label) {
+    if let Some([_, _, _, ml, _]) = crate::vessel::flask_dimensions(label) {
+        return Some(ml / 1000.0);
+    }
+    match label {
         "beaker" => Some(0.250),
         "flask" | "wide_flask" => Some(0.250),
         _ => None,
@@ -161,7 +164,10 @@ pub fn clauses(vessel: &Vessel) -> Vec<Phrase> {
         // made up in the full beaker says nothing about its rim.
         let overfilled =
             crate::liquid_tension::water_ml(vessel) / 1000.0 > capacity + VISIBLE_DOME_L;
-        let holds = above <= dome_limit_l(gamma, grams / ml);
+        // Scale the capillary layer by the opening relative to the 70 mm beaker.
+        let area_ratio = crate::vessel::flask_dimensions(&vessel.label)
+            .map_or(1.0, |[mouth, ..]| (mouth / 70.0).powi(2));
+        let holds = above <= dome_limit_l(gamma, grams / ml) * area_ratio;
         if above > VISIBLE_DOME_L && above <= WATER_DOME_L && (overfilled || holds) {
             // Soapy water also wets the rim and runs over it.
             if reducer > 0.05 {

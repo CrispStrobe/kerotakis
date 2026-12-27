@@ -3,18 +3,19 @@
    * experiment on the real engine, bottle by bottle. */
   import { t } from "../i18n.svelte";
   import { STARTER_GLASSES, starterGlass, type Starter, type StarterChoice, type StarterGlass, type FlaskDimensions } from "../starters";
-  import { FLASK_LIMITS, KINDS, VESSEL_NAMES, glassFor } from "../glassware";
+  import { FLASK_SIZES, flaskFrame, flaskScale, FLASK_LIMITS, KINDS, VESSEL_NAMES, glassFor } from "../glassware";
 
   const previewId = $props.id();
   let choice = $state<StarterChoice>("beaker");
   const presets = (): [FlaskDimensions, FlaskDimensions] => [
-    { mouth: 18, neck: 30, shoulder: 45 },
-    { mouth: 36, neck: 30, shoulder: 45 },
+    { mouth: 18, neck: 30, shoulder: 45, capacity: 250 },
+    { mouth: 36, neck: 30, shoulder: 45, capacity: 250 },
   ];
   let settings = $state(presets());
   let editing = $state<0 | 1>(0);
   const active: 0 | 1 = $derived(choice === "custom_pair" ? editing : 0);
   const selection = $derived(starterGlass(choice, settings[0], settings[1]));
+  const frame = $derived(typeof selection === "string" ? 0 : flaskFrame(selection.kinds));
   const fields = $derived([
     { key: "mouth", name: t("Opening diameter") },
     { key: "neck", name: t("Neck length") },
@@ -38,8 +39,9 @@
   {@const g = glassFor(kind)}
   {@const letter = i === 0 ? "A" : "B"}
   {@const clip = previewId + "-" + i}
-  {@const level = g.by - g.fh * g.volumeToHeight(.5)}
+  {@const level = g.by - g.fh * g.volumeToHeight(125 / g.capacity_ml)}
   <svg aria-hidden="true" viewBox="0 0 100 138">
+    <g transform={`translate(50 127) scale(${flaskScale(kind, frame)}) translate(-50 -127)`}>
     <defs><clipPath id={clip}><path d={g.inner} /></clipPath></defs>
     <path d={g.inner} fill="currentColor" fill-opacity=".08" />
     <g clip-path={`url(#${clip})`}>
@@ -48,8 +50,9 @@
     </g>
     <path d={g.glass} stroke="currentColor" stroke-linejoin="round" stroke-width="3" fill="none" />
     <path d={`M ${g.rimInset - 2} ${g.rimY} h ${104 - g.rimInset * 2}`} stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+    </g>
   </svg>
-  <span>{letter} · Ø {Math.round(g.mouthMm)} mm</span>
+  <span>{letter} · {g.capacity_ml} mL<br />Ø {Math.round(g.mouthMm)} mm</span>
 {/snippet}
 
 <section class="starters" class:shaping={typeof selection !== "string"} aria-label={t("Try one")}>
@@ -65,13 +68,13 @@
     </select>
     {#if typeof selection !== "string"}
       <fieldset class="profiles" {disabled}>
-        <legend>{t("Flask shape")} · 250 mL</legend>
+        <legend>{t("Flask shape")}</legend>
         <div class="previews">
           {#each selection.kinds as kind, i (i)}
             {@const letter = i === 0 ? "A" : "B"}
             {#if choice === "custom_pair"}
               <button type="button" class="preview" data-flask-index={i} aria-pressed={i === active}
-                aria-label={t("Edit flask {letter}, opening {size} mm", { letter, size: settings[i === 0 ? 0 : 1].mouth })}
+                aria-label={t("Edit flask {letter}, opening {size} mm", { letter, size: settings[i === 0 ? 0 : 1].mouth }) + " · " + glassFor(kind).capacity_ml + " mL"}
                 onclick={() => (editing = i === 0 ? 0 : 1)}>
                 {@render preview(kind, i)}
               </button>
@@ -81,6 +84,14 @@
           {/each}
         </div>
         <div class="guide">{t("Preview at 125 mL")}</div>
+        <label class="size">
+          <span>{t("Capacity and inside height")}</span>
+          <select data-flask-size bind:value={settings[active].capacity}>
+            {#each Object.entries(FLASK_SIZES) as [ml, mm]}
+              <option value={Number(ml)}>{ml} mL · {mm} mm</option>
+            {/each}
+          </select>
+        </label>
         {#each fields as field (field.key)}
           {@const limits = FLASK_LIMITS[field.key]}
           <label>
@@ -208,6 +219,7 @@
     gap: 0 .3rem;
     overflow-wrap: anywhere;
   }
+  .profiles .size select { min-height: 44px; margin: 0; }
   .profiles input {
     grid-column: 1 / -1;
     accent-color: var(--action);

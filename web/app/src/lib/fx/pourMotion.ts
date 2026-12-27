@@ -60,7 +60,7 @@ export function pourPlan(geometry: Glassware, beforeL: number, fraction: number,
   const neckMm = top.a === top.b ? top.height * 10 * geometry.heightCm / geometry.fh : 0;
   const { resistance, pulses } = discharge(geometry.mouthMm, neckMm, geometry.iw / top.b, movedL, material);
   const runMs = pourDuration(movedL, geometry.mouthAreaCm2, MIN_RUN_MS, MAX_RUN_MS, resistance);
-  const width = streamWidth(movedL, runMs);
+  const width = Math.min(.97 * top.b, streamWidth(movedL, runMs));
   // A large dose through the smallest neck can occupy the whole bore
   // on a surge. Bound the modulation before integrating it, so neither
   // the falling jet nor the tilt has to clip a parcel after it left.

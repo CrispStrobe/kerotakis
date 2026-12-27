@@ -278,9 +278,9 @@ pub fn wall_heat_capacity(label: &str) -> f64 {
 
 /// Adjustable flasks use one canonical token in a command and its snapshot.
 /// Dimensions are whole millimetres: inside bore, straight neck, shoulder.
-/// Every allowed value has two ASCII digits. Reject signs, padding and
-/// partial or extra fields instead of guessing at a different vessel.
-pub(crate) fn flask_dimensions(kind: &str) -> Option<[f64; 3]> {
+/// The optional pair is rim capacity (mL) and inside height (mm).
+/// Only offer sizes that fit the whole range of necks and shoulders.
+pub(crate) fn flask_dimensions(kind: &str) -> Option<[f64; 5]> {
     let mut fields = kind.strip_prefix("flask_")?.split('_');
     let mut next = |range: std::ops::RangeInclusive<u8>| {
         let field = fields.next()?;
@@ -290,8 +290,17 @@ pub(crate) fn flask_dimensions(kind: &str) -> Option<[f64; 3]> {
         let value = field.parse::<u8>().ok()?;
         range.contains(&value).then_some(f64::from(value))
     };
-    let dimensions = [next(12..=42)?, next(10..=45)?, next(10..=60)?];
-    fields.next().is_none().then_some(dimensions)
+    let (mouth, neck, shoulder) = (next(12..=42)?, next(10..=45)?, next(10..=60)?);
+    let (capacity, height) = match (fields.next(), fields.next()) {
+        (None, None) => (250.0, 125.0),
+        (Some("500"), Some("200")) => (500.0, 200.0),
+        (Some("750"), Some("250")) => (750.0, 250.0),
+        _ => return None,
+    };
+    fields
+        .next()
+        .is_none()
+        .then_some([mouth, neck, shoulder, capacity, height])
 }
 
 /// Preserve the original label on the vessel for the scene and replay.

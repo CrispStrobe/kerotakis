@@ -8,7 +8,7 @@
 
 mod geometry;
 
-pub(crate) use geometry::project;
+pub(crate) use geometry::{custom_flask, project};
 
 use crate::material::{self, MaterialRole};
 use crate::vessel::Vessel;

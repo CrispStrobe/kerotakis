@@ -8,6 +8,34 @@ switches between height above the liquid inside the glass and instantaneous
 excess outside. The table gives the same values. Export JSON before
 leaving the page if you need the earlier readings.
 
+## Compare bottles
+
+Select **Compare two designs**. Edit A and B in turn. For a size
+comparison, set the same opening, neck and shoulder in both. The default
+openings differ. Choose **Capacity and inside height** for each bottle.
+
+| Command | Rim capacity | Inside height | Liquid depth at 125 mL |
+| --- | ---: | ---: | ---: |
+| `new flask_18_30_45` | 250 mL | 125 mm | 36.40 mm |
+| `new flask_18_30_45_500_200` | 500 mL | 200 mm | 37.21 mm |
+| `new flask_18_30_45_750_250` | 750 mL | 250 mm | 33.19 mm |
+
+The first three numbers give the inside opening, neck length and shoulder
+height in millimetres. The body widens from 84% of its diameter over
+a 3 mm heel. The engine solves for the cylindrical diameter that gives
+the stated volume, including the shoulder and neck. A taller vessel
+can therefore have a slightly narrower body. Both previews show 125 mL.
+Starting an experiment uses the recipe's own doses in each vessel.
+
+These dimensions are illustrative. A 500 mL retail bottle may hold more
+than 500 mL at its rim. Check its actual profile before comparing a clip.
+The model uses the opening for gas exchange, the space above the liquid
+for drying and the wall area for heat transfer. Empty mass is estimated
+using the stock flask's glass mass per unit area. Old custom commands
+retain their shape, but heat and gas exchange can differ on replay.
+The JSON export identifies the geometry in `glassware` and keeps
+`calibrated` false. Geometry checks alone cannot validate foam kinetics.
+
 ## Align the clocks
 
 Use a recording with a known scale, inside profile, dose, temperature and

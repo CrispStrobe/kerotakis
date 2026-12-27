@@ -110,19 +110,24 @@ export const KINDS: Record<string, Glassware> = {
   crucible: glassware(dimensions.crucible),
 };
 
+/** Capacity to inside height. The 250 mL design keeps its original token. */
+export const FLASK_SIZES = { 250: 125, 500: 200, 750: 250 } as const;
+export type FlaskSize = keyof typeof FLASK_SIZES;
+
 export const FLASK_LIMITS = { mouth: [12, 42], neck: [10, 45], shoulder: [10, 60] } as const;
 
 /** A parametric flask travels with the ordinary new-vessel command.
  * The three fields are inside diameter, straight neck and shoulder in mm.
  * Require the canonical spelling so malformed labels never acquire a size. */
-export function customFlaskKind(mouthMm: number, neckMm: number, shoulderMm: number): string {
+export function customFlaskKind(mouthMm: number, neckMm: number, shoulderMm: number, capacity: FlaskSize = 250): string {
   const values = [mouthMm, neckMm, shoulderMm];
   const within = (value: number, [lo, hi]: readonly [number, number]) =>
     Number.isInteger(value) && value >= lo && value <= hi;
-  if (!within(mouthMm, FLASK_LIMITS.mouth) || !within(neckMm, FLASK_LIMITS.neck) ||
+  if (!Number.isInteger(capacity) || !Object.hasOwn(FLASK_SIZES, capacity) || !within(mouthMm, FLASK_LIMITS.mouth) || !within(neckMm, FLASK_LIMITS.neck) ||
     !within(shoulderMm, FLASK_LIMITS.shoulder)) {
     throw new RangeError("Invalid flask dimensions");
   }
+  if (capacity !== 250) values.push(capacity, FLASK_SIZES[capacity]);
   return "flask_" + values.join("_");
 }
 
@@ -134,33 +139,47 @@ export function knownGlass(label: string): Glassware | undefined {
   if (Object.hasOwn(KINDS, label)) return KINDS[label];
   const cached = custom.get(label);
   if (cached) return cached;
-  const fields = /^flask_(\d\d)_(\d\d)_(\d\d)$/.exec(label);
+  const fields = /^flask_(\d\d)_(\d\d)_(\d\d)(?:_(\d{3})_(\d{3}))?$/.exec(label);
   if (!fields) return undefined;
   const d = Number(fields[1]), n = Number(fields[2]), s = Number(fields[3]);
+  const capacity = Number(fields[4] ?? 250) as FlaskSize;
+  const height = FLASK_SIZES[capacity];
   try {
-    if (customFlaskKind(d, n, s) !== label) return undefined;
+    if (customFlaskKind(d, n, s, capacity) !== label) return undefined;
   } catch {
     return undefined;
   }
 
   // Solve the sum of the four frustum volumes for the body diameter.
   // The heel widens from 84% over 3 mm. The neck and shoulder can then
-  // vary independently while the rim stays at 125 mm and 250 mL.
-  const a = 125 - n - s - 3 + (.84 ** 2 + .84 + 1) + s / 3;
+  // vary independently at the chosen height and capacity.
+  const a = height - n - s - 3 + (.84 ** 2 + .84 + 1) + s / 3;
   const b = s * d / 3;
-  const c = (n + s / 3) * d ** 2 - 1000000 / Math.PI;
+  const c = (n + s / 3) * d ** 2 - 4000 * capacity / Math.PI;
   const body = (Math.sqrt(b * b - 4 * a * c) - b) / (2 * a);
-  const k = 119 / 125;
+  const k = 119 / height;
   const station = (height: number, diameter: number) => [127 - k * height, k * diameter];
   const geometry = glassware({
-    capacity_ml: 250, height_cm: 12.5,
-    profile: [station(0, .84 * body), station(3, body), station(125 - n - s, body),
-      station(125 - n, d), station(125, d)],
+    capacity_ml: capacity, height_cm: height / 10,
+    profile: [station(0, .84 * body), station(3, body), station(height - n - s, body),
+      station(height - n, d), station(height, d)],
   });
   // Moving the controls can visit thousands of combinations.
   if (custom.size >= 64) custom.delete(custom.keys().next().value!);
   custom.set(label, geometry);
   return geometry;
+}
+
+/** The shared frame is as tall as the tallest custom design. Leave stock
+ * glassware at its usual scale since its art has independent axis scales. */
+export function flaskFrame(labels: readonly string[]): number {
+  return labels.reduce((max, label) => label.startsWith("flask_")
+    ? Math.max(max, knownGlass(label)?.heightCm ?? 0) : max, 0);
+}
+
+export function flaskScale(label: string, frameCm: number): number {
+  if (!label.startsWith("flask_") || !(frameCm > 0)) return 1;
+  return Math.min(1, (knownGlass(label)?.heightCm ?? frameCm) / frameCm);
 }
 
 export function glassFor(label: string): Glassware {

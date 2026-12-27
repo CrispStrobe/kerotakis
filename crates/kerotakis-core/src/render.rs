@@ -578,7 +578,13 @@ pub fn render_vessel_in(v: &Vessel, register: Register, locale: Locale) -> Vec<S
         .lookup(&format!("glassware.{family}"))
         .unwrap_or_else(|| crate::vessel::glassware_name(family));
     let bore = crate::vessel::flask_dimensions(&v.label)
-        .map(|[mouth, _, _]| format!(" Ø {mouth} mm"))
+        .map(|[mouth, _, _, ml, height]| {
+            if ml == 250.0 {
+                format!(" Ø {mouth} mm")
+            } else {
+                format!(" Ø {mouth} mm · {ml} mL · {height} mm")
+            }
+        })
         .unwrap_or_default();
     // The id keeps its point (v1.2 is a name, not a number), so the comma
     // swap is applied to the measured part only.
