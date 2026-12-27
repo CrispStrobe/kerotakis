@@ -9,6 +9,8 @@
 # `heat_evolved_kj_per_mol`   by a mole of the liquid in very much water, at `celsius`.
 # `dissolved_cp`              heat capacity at 25 C in very much water, J/(mol K); that of the
 #                             liquid alone is the registry's.
+# `log_gas_to_isooctane`      decimal logarithm at 25 C of the moles in a litre of
+#                             2,2,4-trimethylpentane over those in a litre of the vapour above it.
 
 schema = 1
 
@@ -37,13 +39,19 @@ id = "shock-helgeson-1990"
 citation = "E. L. Shock, H. C. Helgeson, Geochim. Cosmochim. Acta 54 (1990) 915-945. Not read itself: the values are those the WORM thermodynamic database gives from it"
 url = "https://doi.org/10.1016/0016-7037(90)90429-O"
 
+[[source]]
+id = "stephens-2011"
+citation = "T. W. Stephens and others, Global J. Phys. Chem. 3 (2012) 9, Table 1, log K, compiled there from published measurements"
+url = "https://digital.library.unt.edu/ark:/67531/metadc174729/"
+
 [[liquid]]
 key = "methanol"
 henry_mol_per_kg_bar = 230
 heat_evolved_kj_per_mol = 7.69
 celsius = 19.69
 dissolved_cp = 158.0
-sources = ["sander-2023", "ict-1929-5-159", "plyasunov-shock-2001"]
+log_gas_to_isooctane = 1.056
+sources = ["sander-2023", "ict-1929-5-159", "plyasunov-shock-2001", "stephens-2011"]
 
 [[liquid]]
 key = "ethanol"
@@ -51,7 +59,8 @@ henry_mol_per_kg_bar = 190
 heat_evolved_kj_per_mol = 11.84
 celsius = 17.33
 dissolved_cp = 263.0
-sources = ["sander-2023", "ict-1929-5-159", "plyasunov-shock-2001"]
+log_gas_to_isooctane = 1.788
+sources = ["sander-2023", "ict-1929-5-159", "plyasunov-shock-2001", "stephens-2011"]
 
 [[liquid]]
 key = "propan_1_ol"
@@ -59,7 +68,8 @@ henry_mol_per_kg_bar = 140
 heat_evolved_kj_per_mol = 11.85
 celsius = 21.03
 dissolved_cp = 355.0
-sources = ["sander-2023", "ict-1929-5-159", "plyasunov-shock-2001"]
+log_gas_to_isooctane = 2.199
+sources = ["sander-2023", "ict-1929-5-159", "plyasunov-shock-2001", "stephens-2011"]
 
 # No heat capacity in water was found for the next two; they have that of the
 # straight alcohol with as many carbon atoms.
@@ -69,7 +79,8 @@ henry_mol_per_kg_bar = 120
 heat_evolved_kj_per_mol = 15.74
 celsius = 18.0
 dissolved_cp = 355.0
-sources = ["sander-2023", "ict-1929-5-148", "plyasunov-shock-2001"]
+log_gas_to_isooctane = 2.124
+sources = ["sander-2023", "ict-1929-5-148", "plyasunov-shock-2001", "stephens-2011"]
 
 # The crystals give off 13.52 kJ/mol at 15 C. The table does not say that they
 # are crystals, but the alcohol melts at 25.8 C; melting takes 6.70, as in
@@ -80,8 +91,11 @@ henry_mol_per_kg_bar = 83
 heat_evolved_kj_per_mol = 20.22
 celsius = 15.0
 dissolved_cp = 436.8
-sources = ["sander-2023", "ict-1929-5-148", "shock-helgeson-1990"]
+log_gas_to_isooctane = 2.380
+sources = ["sander-2023", "ict-1929-5-148", "shock-helgeson-1990", "stephens-2011"]
 
+# Acetone has no value in isooctane: by its vapour log P from water is -1.04, by
+# shaking -0.80 (the same paper, Table 2), and the group model lies between.
 [[liquid]]
 key = "propanone"
 henry_mol_per_kg_bar = 27

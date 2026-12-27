@@ -780,13 +780,14 @@ pub fn extract_free_solute(
 /// it as dissolved: a partly miscible liquid such as ethyl acetate above
 /// that bound may be a separate layer.
 ///
-/// Acetic acid, propan-2-ol and 2-methylpropan-2-ol are listed as miscible
+/// Acetic acid, propan-1-ol, propan-2-ol and 2-methylpropan-2-ol are listed as miscible
 /// in the same CRC aqueous-solubility column.
 pub const WATER_MISCIBLE_LIQUIDS: &[&str] = &[
     "ethanol",
     "methanol",
     "propanone",
     "CH3COOH",
+    "propan_1_ol",
     "isopropanol",
     "tert_butanol",
 ];

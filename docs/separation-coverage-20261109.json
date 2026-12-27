@@ -2,9 +2,9 @@
   "schema": "kerotakis.separation-coverage.v1",
   "extract_solvent": "hexane",
   "counts": {
-    "extract": 9,
+    "extract": 10,
     "distil": 4,
-    "liquid_owner_admitted": 6
+    "liquid_owner_admitted": 7
   },
   "species": [
     {
@@ -81,6 +81,15 @@
         "basis": "unifac-group-model"
       },
       "liquid_owner_admitted": false,
+      "distil": null
+    },
+    {
+      "species": "propan_1_ol",
+      "registered": false,
+      "extract_hexane": {
+        "basis": "unifac-group-model"
+      },
+      "liquid_owner_admitted": true,
       "distil": null
     },
     {

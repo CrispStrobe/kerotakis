@@ -9,6 +9,11 @@ Gmehling, Rasmussen & Fredenslund 1982; Hansen et al. 1991 for the ACH and CCOO
 blocks). The ratio below is gamma_inf(water)/gamma_inf(hexane) at 298.15 K on a
 mole-fraction basis; the funnel multiplies it by V_m(water)/V_m(hexane) (about 0.138).
 
+Where Henry's constant in water is given, the runtime takes gamma_inf(water) from it
+and from the pressure of the pure liquid instead (`thin_solution.rs`). Where the uptake
+of the vapour by isooctane is given, it scales gamma_inf(hexane) in the same way. The
+ratio by groups below is then too high, for methanol sevenfold.
+
 **What this is not.** These are model predictions from VLE-fitted group parameters,
 not measured hexane/water distribution coefficients, and no octanol/water log P is
 used or converted. Treat the numbers as order-of-magnitude: e.g. naphthalene is
@@ -30,13 +35,14 @@ reason (EN/DE/FR).
 
 Any solute not listed is a typed refusal naming it.
 
-| species | groups | gamma ratio (x basis, 298 K) | liquid owner | ionisable |
-|---|---|---|---|---|
-| CH3COOH | 1x1 42x1 | 3.2010e-01 | miscible | neutral form only; CH3COO- stays aqueous (pKa 4.76) |
-| ethanol | 1x1 2x1 14x1 | 2.7511e-01 | miscible | - |
-| ethyl_acetate | 1x1 2x1 21x1 | 2.8085e+01 | partly-miscible (<= 7.0 g/100 g water) | - |
-| isopropanol | 1x2 3x1 14x1 | 9.0114e-01 | miscible | - |
-| methanol | 15x1 | 1.0700e-01 | miscible | - |
-| naphthalene | 9x8 10x2 | 5.0983e+04 | not-admitted | - |
-| propanone | 1x1 18x1 | 1.8270e+00 | miscible | - |
-| tert_butanol | 1x3 4x1 14x1 | 2.7427e+00 | miscible | - |
+| species | groups | gamma ratio by groups (x basis, 298 K) | gamma in hexane | Henry in water, mol/(kg bar) | log K gas to isooctane | liquid owner | ionisable |
+|---|---|---|---|---|---|---|---|
+| CH3COOH | 1x1 42x1 | 3.2010e-01 | 10.95 | - | - | miscible | neutral form only; CH3COO- stays aqueous (pKa 4.76) |
+| ethanol | 1x1 2x1 14x1 | 2.7511e-01 | 27.71 | 190 | 1.788 | miscible | - |
+| ethyl_acetate | 1x1 2x1 21x1 | 2.8085e+01 | 3.111 | - | - | partly-miscible (<= 7.0 g/100 g water) | - |
+| isopropanol | 1x2 3x1 14x1 | 9.0114e-01 | 22.29 | 120 | 2.124 | miscible | - |
+| methanol | 15x1 | 1.0700e-01 | 20.99 | 230 | 1.056 | miscible | - |
+| naphthalene | 9x8 10x2 | 5.0983e+04 | 2.718 | - | - | not-admitted | - |
+| propan_1_ol | 1x1 2x2 14x1 | 8.9975e-01 | 22.3 | 140 | 2.199 | miscible | - |
+| propanone | 1x1 18x1 | 1.8270e+00 | 6.279 | 27 | - | miscible | - |
+| tert_butanol | 1x3 4x1 14x1 | 2.7427e+00 | 18.61 | 83 | 2.38 | miscible | - |

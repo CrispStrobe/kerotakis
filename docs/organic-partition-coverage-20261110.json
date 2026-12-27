@@ -2,7 +2,7 @@
   "schema": "kerotakis.organic-partition-coverage.v1",
   "solvent": "hexane",
   "temperature_k": 298.15,
-  "model": "original UNIFAC infinite-dilution gamma ratio (VLE parameters); prediction, not measurement",
+  "model": "original UNIFAC infinite-dilution gamma ratio (VLE parameters); prediction, not measurement; in water and in the alkane by the measured constants where they are given",
   "octanol_proxy_used": false,
   "species": [
     {
@@ -12,6 +12,10 @@
         "42": 1
       },
       "mole_fraction_ratio_298": 0.3200955,
+      "gamma_hexane_298": 10.95329,
+      "gamma_isooctane_298": 9.439783,
+      "henry_water_mol_per_kg_bar": null,
+      "log_gas_to_isooctane": null,
       "liquid_owner": "miscible",
       "dissolved_bound": null,
       "ionisable": {
@@ -28,6 +32,10 @@
         "14": 1
       },
       "mole_fraction_ratio_298": 0.275111,
+      "gamma_hexane_298": 27.71189,
+      "gamma_isooctane_298": 24.35201,
+      "henry_water_mol_per_kg_bar": 190,
+      "log_gas_to_isooctane": 1.788,
       "liquid_owner": "miscible",
       "dissolved_bound": null,
       "ionisable": null
@@ -40,6 +48,10 @@
         "21": 1
       },
       "mole_fraction_ratio_298": 28.08472,
+      "gamma_hexane_298": 3.110944,
+      "gamma_isooctane_298": 2.861794,
+      "henry_water_mol_per_kg_bar": null,
+      "log_gas_to_isooctane": null,
       "liquid_owner": "partly-miscible",
       "dissolved_bound": {
         "dissolved_g_per_100_g_water": 7.0,
@@ -56,6 +68,10 @@
         "14": 1
       },
       "mole_fraction_ratio_298": 0.9011356,
+      "gamma_hexane_298": 22.29492,
+      "gamma_isooctane_298": 20.27752,
+      "henry_water_mol_per_kg_bar": 120,
+      "log_gas_to_isooctane": 2.124,
       "liquid_owner": "miscible",
       "dissolved_bound": null,
       "ionisable": null
@@ -66,6 +82,10 @@
         "15": 1
       },
       "mole_fraction_ratio_298": 0.1070035,
+      "gamma_hexane_298": 20.98689,
+      "gamma_isooctane_298": 17.3875,
+      "henry_water_mol_per_kg_bar": 230,
+      "log_gas_to_isooctane": 1.056,
       "liquid_owner": "miscible",
       "dissolved_bound": null,
       "ionisable": null
@@ -77,7 +97,27 @@
         "10": 2
       },
       "mole_fraction_ratio_298": 50983.33,
+      "gamma_hexane_298": 2.717829,
+      "gamma_isooctane_298": 2.695177,
+      "henry_water_mol_per_kg_bar": null,
+      "log_gas_to_isooctane": null,
       "liquid_owner": "not-admitted",
+      "dissolved_bound": null,
+      "ionisable": null
+    },
+    {
+      "species": "propan_1_ol",
+      "groups": {
+        "1": 1,
+        "2": 2,
+        "14": 1
+      },
+      "mole_fraction_ratio_298": 0.8997481,
+      "gamma_hexane_298": 22.3025,
+      "gamma_isooctane_298": 20.28537,
+      "henry_water_mol_per_kg_bar": 140,
+      "log_gas_to_isooctane": 2.199,
+      "liquid_owner": "miscible",
       "dissolved_bound": null,
       "ionisable": null
     },
@@ -88,6 +128,10 @@
         "18": 1
       },
       "mole_fraction_ratio_298": 1.827034,
+      "gamma_hexane_298": 6.279272,
+      "gamma_isooctane_298": 5.514835,
+      "henry_water_mol_per_kg_bar": 27,
+      "log_gas_to_isooctane": null,
       "liquid_owner": "miscible",
       "dissolved_bound": null,
       "ionisable": null
@@ -100,6 +144,10 @@
         "14": 1
       },
       "mole_fraction_ratio_298": 2.742722,
+      "gamma_hexane_298": 18.60929,
+      "gamma_isooctane_298": 17.52059,
+      "henry_water_mol_per_kg_bar": 83,
+      "log_gas_to_isooctane": 2.38,
       "liquid_owner": "miscible",
       "dissolved_bound": null,
       "ionisable": null

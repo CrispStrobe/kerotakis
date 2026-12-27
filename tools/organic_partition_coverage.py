@@ -9,12 +9,18 @@ same sources the engine compiles in:
   r, q, a_mn       crates/kerotakis-thermo/src/unifac.rs approved_table
   dissolved bound  crates/kerotakis-core/src/apparatus.rs PARTLY_MISCIBLE_LIQUIDS
   miscible owners  crates/kerotakis-core/src/apparatus.rs WATER_MISCIBLE_LIQUIDS
+  measured         data/solutions/thin-solutions-v1.toml (Henry's constant in
+                   water, gas-to-isooctane constant)
 
 For each solute it re-computes, in plain Python from those parsed numbers,
 the infinite-dilution activity-coefficient ratio gamma_inf(water) /
 gamma_inf(hexane) at 298.15 K: the mole-fraction partition ratio. The
 runtime multiplies it by V_m(water) / V_m(hexane) to get the
-concentration-basis K the funnel uses. The Rust test
+concentration-basis K the funnel uses. Where Henry's constant is measured the
+runtime takes the activity coefficient in water from it, not from the groups;
+where the uptake by isooctane is measured, gamma_inf(hexane) is scaled by
+measured over modelled gamma_inf(isooctane). The rows give both constants and
+the model's gammas. The Rust test
 `organic_partition_coverage_is_current` holds the runtime to these numbers.
 
 These are UNIFAC (VLE parameter) PREDICTIONS for hexane/water, not measured
@@ -34,6 +40,7 @@ import json
 import math
 import re
 import sys
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,6 +50,7 @@ T_K = 298.15
 INFINITE_DILUTION_X = 1e-9  # mirrors lle::infinite_dilution_gamma
 WATER = {16: 1}
 HEXANE = {1: 2, 2: 4}
+ISOOCTANE = {1: 5, 2: 1, 3: 1, 4: 1}
 
 # Ionisable solutes: the neutral form is the one partitioned; the conjugate
 # base named here stays aqueous. pKa is informational (the runtime reads the
@@ -89,6 +97,11 @@ def partly_miscible():
                                     reference_temperature_k=float(get("reference_temperature_k")),
                                     tolerance_k=float(get("temperature_tolerance_k")))
     return rows
+
+
+def measured_constants():
+    data = tomllib.loads((ROOT / "data/solutions/thin-solutions-v1.toml").read_text(encoding="utf-8"))
+    return {row["key"]: row for row in data["liquid"]}
 
 
 def ln_gamma(groups, inter, comps, x, t):
@@ -138,19 +151,26 @@ def build():
     groups, inter = table()
     misc = set(miscible())
     partly = partly_miscible()
+    measured = measured_constants()
     rows = []
     for key, dec in sorted(decompositions().items()):
-        ratio = gamma_inf(groups, inter, dec, WATER) / gamma_inf(groups, inter, dec, HEXANE)
+        in_hexane = gamma_inf(groups, inter, dec, HEXANE)
+        ratio = gamma_inf(groups, inter, dec, WATER) / in_hexane
         rows.append(dict(
             species=key,
             groups={str(g): c for g, c in sorted(dec.items())},
             mole_fraction_ratio_298=float(f"{ratio:.6e}"),
+            gamma_hexane_298=float(f"{in_hexane:.6e}"),
+            gamma_isooctane_298=float(f"{gamma_inf(groups, inter, dec, ISOOCTANE):.6e}"),
+            henry_water_mol_per_kg_bar=measured.get(key, {}).get("henry_mol_per_kg_bar"),
+            log_gas_to_isooctane=measured.get(key, {}).get("log_gas_to_isooctane"),
             liquid_owner="miscible" if key in misc else ("partly-miscible" if key in partly else "not-admitted"),
             dissolved_bound=partly.get(key),
             ionisable=IONISABLE.get(key),
         ))
     return dict(schema="kerotakis.organic-partition-coverage.v1", solvent="hexane", temperature_k=T_K,
-                model="original UNIFAC infinite-dilution gamma ratio (VLE parameters); prediction, not measurement",
+                model="original UNIFAC infinite-dilution gamma ratio (VLE parameters); prediction, not measurement; "
+                      "in water and in the alkane by the measured constants where they are given",
                 octanol_proxy_used=False, species=rows)
 
 
@@ -163,6 +183,11 @@ def markdown(doc):
            "Gmehling, Rasmussen & Fredenslund 1982; Hansen et al. 1991 for the ACH and CCOO",
            "blocks). The ratio below is gamma_inf(water)/gamma_inf(hexane) at 298.15 K on a",
            "mole-fraction basis; the funnel multiplies it by V_m(water)/V_m(hexane) (about 0.138).",
+           "",
+           "Where Henry's constant in water is given, the runtime takes gamma_inf(water) from it",
+           "and from the pressure of the pure liquid instead (`thin_solution.rs`). Where the uptake",
+           "of the vapour by isooctane is given, it scales gamma_inf(hexane) in the same way. The",
+           "ratio by groups below is then too high, for methanol sevenfold.",
            "",
            "**What this is not.** These are model predictions from VLE-fitted group parameters,",
            "not measured hexane/water distribution coefficients, and no octanol/water log P is",
@@ -183,8 +208,8 @@ def markdown(doc):
            "with no water gets the typed `not-modeled.chromatography-needs-an-aqueous-sample`",
            "reason (EN/DE/FR).", "",
            "Any solute not listed is a typed refusal naming it.", "",
-           "| species | groups | gamma ratio (x basis, 298 K) | liquid owner | ionisable |",
-           "|---|---|---|---|---|"]
+           "| species | groups | gamma ratio by groups (x basis, 298 K) | gamma in hexane | Henry in water, mol/(kg bar) | log K gas to isooctane | liquid owner | ionisable |",
+           "|---|---|---|---|---|---|---|---|"]
     for r in doc["species"]:
         groups = " ".join(f"{g}x{c}" for g, c in r["groups"].items())
         owner = r["liquid_owner"]
@@ -193,7 +218,7 @@ def markdown(doc):
         ion = "-"
         if r["ionisable"]:
             ion = f"neutral form only; {r['ionisable']['conjugate_base']} stays aqueous (pKa {r['ionisable']['pka']})"
-        out.append(f"| {r['species']} | {groups} | {r['mole_fraction_ratio_298']:.4e} | {owner} | {ion} |")
+        out.append(f"| {r['species']} | {groups} | {r['mole_fraction_ratio_298']:.4e} | {r['gamma_hexane_298']:.4g} | {r['henry_water_mol_per_kg_bar'] or '-'} | {r['log_gas_to_isooctane'] or '-'} | {owner} | {ion} |")
     return "\n".join(out) + "\n"
 
 
