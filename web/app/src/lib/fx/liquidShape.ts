@@ -150,11 +150,21 @@ export function liquidDepth(g: Glassware, down: Point, share: number): number {
   return (lo + hi) / 2;
 }
 
-/** Past this a hand would be holding the glass upside down. */
-export const MAX_TILT = (118 * Math.PI) / 180;
+/** At the dry angle every point on the pouring side is uphill from
+ * the lip. The steepest line from the lip to a linear wall touches a
+ * section endpoint. A short neck over broad shoulders needs extra turn. */
+export function emptyAngle(g: Glassware): number {
+  const radius = 50 - g.rimInset;
+  let slope = 0;
+  for (const section of g.sections) {
+    const depth = g.by - section.base - g.rimY;
+    slope = Math.max(slope, (section.a / 2 - radius) / depth);
+  }
+  return Math.PI / 2 + Math.atan(slope);
+}
 
 /** Tilt just far enough for the remaining volume to touch the lip. */
-export function pouringTilt(g: Glassware, lip: Point, share: number, side: 1 | -1, lo = 0, hi = MAX_TILT): number {
+export function pouringTilt(g: Glassware, lip: Point, share: number, side: 1 | -1, lo = 0, hi = emptyAngle(g)): number {
   while (hi - lo > 1e-6) {
     const mid = (lo + hi) / 2;
     const down = downIn(mid * side);
@@ -170,6 +180,7 @@ export function outlineOf(geometry: Pick<Glassware, "inner">): Point[] {
   let outline = outlines.get(geometry.inner);
   if (!outline) {
     outline = pathToPolygon(geometry.inner, 8);
+    if (outlines.size >= 64) outlines.delete(outlines.keys().next().value!);
     outlines.set(geometry.inner, outline);
   }
   return outline;

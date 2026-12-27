@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { KINDS } from "../glassware";
+  import { knownGlass } from "../glassware";
   import type { SceneVessel } from "../host/EngineHost";
   import { formatLocale, t } from "../i18n.svelte";
 
@@ -10,7 +10,7 @@
   // transient drawing of a crest has no height in physical units.
   const rows = $derived(vessels.flatMap(({ id, label, boundary, foam }) =>
     foam && foam.volume_liters > 0
-      ? [{ id, mouth: KINDS[label]?.mouthMm, height: foam.height_cm,
+      ? [{ id, mouth: knownGlass(label)?.mouthMm, height: foam.height_cm,
           outside: boundary === "open" ? foam.overflow_liters * 1000 : 0 }]
       : []));
   const number = $derived(new Intl.NumberFormat(formatLocale(), { maximumFractionDigits: 1 }));

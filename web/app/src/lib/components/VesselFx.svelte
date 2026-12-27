@@ -41,6 +41,7 @@
     benchY,
     seed,
     waterline,
+    aloft = false,
     onlive,
   }: {
     plan: FxPlan;
@@ -50,6 +51,7 @@
     seed: number;
     /** Where the surface is drawn at this moment, while the level is moving. */
     waterline?: Waterline;
+    aloft?: boolean;
     /** True while the live layer is painting and the SVG marks may rest. */
     onlive?: (live: boolean) => void;
   } = $props();
@@ -158,7 +160,7 @@
     const ahead = front.getContext("2d");
     if (!behind || !ahead) return false;
     clear();
-    if (foam.count > 0) {
+    if (!aloft && foam.count > 0) {
       let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];
       for (let i = 0; i < foam.count; i += 1) {
         minX = Math.min(minX, foam.x[i]!);
@@ -264,6 +266,9 @@
   // has settled is one still picture and costs nothing until it changes.
   $effect(() => {
     void plan;
+    // The tilted liquid canvas has handed back the head. Repaint even
+    // when the simulator has already come to rest during the pour.
+    void aloft;
     void geometry;
     void benchY;
     if (needsFrame()) schedule();

@@ -15,7 +15,7 @@
 
 import type { EngineHost, ParticleCensus, Scene, SceneVessel, ScriptResult, SuggestReply } from "./host/EngineHost";
 import { EngineError } from "./host/EngineHost";
-import { KINDS, solidBed } from "./glassware";
+import { glassFor, solidBed } from "./glassware";
 import { emulsionPlayback } from "./emulsionMotion";
 import { studyRange, type StudyVariable, type StudyRow } from "./labWork";
 import { buildTitrateLine, type TitrationSetup } from "./titration";
@@ -2127,7 +2127,7 @@ export class Session {
       const phase = effect.phase;
       if (beforeVessel && afterVessel) {
         const findBand = (scene: SceneVessel) => {
-          const geom = KINDS[scene.label] ?? KINDS.beaker!;
+          const geom = glassFor(scene.label);
           const { visible, layers } = solidBed(geom, scene.solids ?? []);
           const index = visible.findIndex((solid) => solid.species === phase.species);
           const layer = layers[index];

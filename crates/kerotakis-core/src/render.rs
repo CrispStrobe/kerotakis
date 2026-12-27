@@ -561,16 +561,18 @@ pub fn render_vessel_in(v: &Vessel, register: Register, locale: Locale) -> Vec<S
             " bar"
         )),
     };
+    let family = crate::vessel::glassware_family(&v.label);
+    let name = locale
+        .lookup(&format!("glassware.{family}"))
+        .unwrap_or_else(|| crate::vessel::glassware_name(family));
+    let bore = crate::vessel::flask_dimensions(&v.label)
+        .map(|[mouth, _, _]| format!(" Ø {mouth} mm"))
+        .unwrap_or_default();
     // The id keeps its point (v1.2 is a name, not a number), so the comma
     // swap is applied to the measured part only.
     out.push(format!(
-        "{} ({}) — {}",
+        "{} ({name}{bore}) — {}",
         v.id,
-        // A vessel absent from the catalogue keeps its English name: better
-        // a word we have than a word we do not.
-        locale
-            .lookup(&format!("glassware.{}", v.label))
-            .unwrap_or_else(|| crate::vessel::glassware_name(&v.label)),
         locale.number(format!(
             "{:.2} °C, {:.1} g, {:.1} mL {}{boundary}{solution}",
             v.temperature.to_celsius(),
@@ -3331,23 +3333,39 @@ pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> Str
                 ],
             ),
         },
-        Event::VapourCarried { vessel, moles } => match register.level() {
-            1 => locale.fill(
-                "event.vapour-carried.lv1",
-                "The bubbles leaving {vessel} carry some of its water away",
-                &[("vessel", &vessel.to_string())],
-            ),
-            2 => locale.fill(
-                "event.vapour-carried.lv2",
-                "{vessel}: the bubbles carried {moles} mol water away as vapour",
-                &[("vessel", &vessel.to_string()), ("moles", &locale.number(format!("{:.3}", moles.0)))],
-            ),
-            _ => locale.fill(
-                "event.vapour-carried.lv3",
-                "{vessel}: {moles} mol H2O left as vapour in the bubbles, saturated at the liquid's temperature; its heat of vaporisation came from the liquid",
-                &[("vessel", &vessel.to_string()), ("moles", &locale.number(format!("{:.6}", moles.0)))],
-            ),
-        },
+        Event::VapourCarried {
+            vessel,
+            species,
+            moles,
+        } => {
+            let vessel = vessel.to_string();
+            let name = species_name(locale, species);
+            match register.level() {
+                1 => locale.fill(
+                    "event.vapour-carried.lv1",
+                    "The bubbles leaving {vessel} carry some of its {species} away",
+                    &[("vessel", &vessel), ("species", name)],
+                ),
+                2 => locale.fill(
+                    "event.vapour-carried.lv2",
+                    "{vessel}: the bubbles carried {moles} mol {species} away as vapour",
+                    &[
+                        ("vessel", &vessel),
+                        ("species", name),
+                        ("moles", &locale.number(format!("{:.3}", moles.0))),
+                    ],
+                ),
+                _ => locale.fill(
+                    "event.vapour-carried.lv3",
+                    "{vessel}: {moles} mol {species} left as vapour in the bubbles, saturated at the liquid's temperature; its heat of vaporisation came from the liquid",
+                    &[
+                        ("vessel", &vessel),
+                        ("species", name),
+                        ("moles", &locale.number(format!("{:.6}", moles.0))),
+                    ],
+                ),
+            }
+        }
         Event::Evaporated { vessel, moles } => match register.level() {
             1 => locale.fill(
                 "event.evaporated.lv1",

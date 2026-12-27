@@ -29,7 +29,7 @@
   import { APPARATUS } from "./lib/apparatus";
   import { caseAwardedTools } from "./lib/storyChapter";
   import { reagentDoseCommand } from "./lib/amounts";
-  import { KINDS } from "./lib/glassware";
+  import { glassFor } from "./lib/glassware";
   import { notebookMarkdown } from "./lib/notebook";
   import HelpDialog from "./lib/components/HelpDialog.svelte";
   import AboutDialog from "./lib/components/AboutDialog.svelte";
@@ -37,6 +37,7 @@
   import Catalog from "./lib/components/Catalog.svelte";
   import ReadingInset from "./lib/components/ReadingInset.svelte";
   import FoamComparison from "./lib/components/FoamComparison.svelte";
+  import FoamReadings from "./lib/components/FoamReadings.svelte";
   import Toolbox from "./lib/components/Toolbox.svelte";
   import CompleteIonicLine from "./lib/components/CompleteIonicLine.svelte";
   import BalanceDrill from "./lib/components/BalanceDrill.svelte";
@@ -61,7 +62,7 @@
   import { parseKidsCatalog, type KidsExperiment } from "./lib/kidsCatalog";
   import { NO_STEP_PROSE, parseStepProse, type StepProseIndex } from "./lib/stepProse";
   import { briefFor, kidsEquipmentVerbs, kidsShelfKeys, storePendingKidsSandbox, takePendingKidsSandbox, type KidsSandboxBrief } from "./lib/kidsSandbox";
-  import { startersFor, starterDoses, type Starter, type StarterGlass } from "./lib/starters";
+  import { startersFor, starterDoses, starterKinds, type Starter, type StarterGlass } from "./lib/starters";
   import type { Suggestion } from "./lib/host/EngineHost";
   import { commandCount, completedCommandCount } from "./lib/lesson";
   import { loadLessonProse } from "./lib/lessonProse";
@@ -368,7 +369,7 @@
       const targets: number[] = [];
       if (choice === "beaker") targets.push(0);
       else {
-        for (const kind of choice === "pair" ? ["flask", "wide_flask"] : [choice]) {
+        for (const kind of starterKinds(choice)) {
           const id = await addVessel(kind);
           if (id === undefined || journalGeneration !== generation) return;
           targets.push(id);
@@ -1903,7 +1904,7 @@
         items={session.shelf}
         register={session.register}
         target={session.selected}
-        targetCapacityMl={KINDS[selectedVessel?.label ?? "beaker"]?.capacity_ml ?? KINDS.beaker!.capacity_ml}
+        targetCapacityMl={glassFor(selectedVessel?.label ?? "beaker").capacity_ml}
         kit={session.lesson?.kit ?? (kidsSandboxBrief ? kidsShelfKeys(kidsSandboxBrief.ingredients) : null)}
         scope={catalogScope}
         mode={labMode}
@@ -2041,12 +2042,15 @@
       ondropspecies={(id, payload) => {
         const item = session.shelf.find((entry) => entry.key === payload.key) ?? payload;
         const vessel = session.scene?.vessels.find((entry) => entry.id === id);
-        const capacityMl = KINDS[vessel?.label ?? "beaker"]?.capacity_ml ?? KINDS.beaker!.capacity_ml;
+        const capacityMl = glassFor(vessel?.label ?? "beaker").capacity_ml;
         void dispense(reagentDoseCommand(id, item, capacityMl, session.register));
       }}
     />
     {#if session.scene}
       <FoamComparison vessels={session.scene.vessels} />
+      {#key journalGeneration}
+        <FoamReadings vessels={session.scene.vessels} commands={session.commandLog} position={session.position} />
+      {/key}
     {/if}
     {#if apparatusSpec}
       {#key `${apparatusSpec.verb}:${apparatusTarget}`}

@@ -27,7 +27,8 @@ def check(relation, records, composition):
         # The bubbles take water along as vapour.
         vapour = [event for event in waits[0].get("events", []) if event["event"] == "vapour_carried"]
         for event in vapour:
-            if (event["vessel"] != 0 or type(event["moles"]) not in (int, float)
+            if (event["vessel"] != 0 or event["species"] != "water"
+                    or type(event["moles"]) not in (int, float)
                     or not math.isfinite(event["moles"]) or event["moles"] <= 0):
                 raise ValueError("unexpected vapour in the peroxide wait")
         water_out = math.fsum(event["moles"] for event in vapour)
@@ -71,7 +72,7 @@ def self_test():
     aired["vessels"][0]["contents"].append({"species": "CO2(aq)", "moles": 1e-4})
     assert run([vent, air], aired)
     assert not run([vent], aired)
-    steam = {"event": "vapour_carried", "vessel": 0, "moles": 1e-3}
+    steam = {"event": "vapour_carried", "vessel": 0, "species": "water", "moles": 1e-3}
     assert run([vent, steam], bench(10, .009))
     assert not run([vent, steam])
     assert not run([])
