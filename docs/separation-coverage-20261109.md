@@ -7,7 +7,7 @@ volatile organic liquid over by what it boils by on the bench (`co_boiling.rs`).
 Any other solute is named in a typed not-modelled reason (EN/DE/FR) - an extraction
 that can move nothing dispenses no solvent and leaves the receiver unchanged, and says so.
 
-Counts: extract 9, distil 4, liquid owners admitted 6.
+Counts: extract 10, distil 4, liquid owners admitted 7.
 
 | species | extract (hexane/water) | K | liquid owner admitted | distil |
 |---|---|---|---|---|
@@ -18,6 +18,7 @@ Counts: extract 9, distil 4, liquid owners admitted 6.
 | isopropanol | unifac-group-model | - | yes | uscg-chris-ideal-still |
 | methanol | unifac-group-model | - | yes | uscg-chris-ideal-still |
 | naphthalene | unifac-group-model | - | no | - |
+| propan_1_ol | unifac-group-model | - | yes | - |
 | propanone | unifac-group-model | - | yes | - |
 | tert_butanol | unifac-group-model | - | yes | - |
 | water | - | - | no | binary-unifac-still |

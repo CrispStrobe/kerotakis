@@ -6067,8 +6067,8 @@
       "v1: +0.0500 mol propanone",
       "v1: 27.8 °C → 27.7 °C",
       "v1: heat of mixing absorbed 26.6 J",
-      "v1: chromatogram — methanol at 63 s, Rf 0.10 (50% area); ethanol at 69 s, Rf 0.22 (100% area); propanone at 116 s, Rf 0.65 (50% area)",
-      "v1: chromatogram — methanol at 63 s, Rf 0.10 (50% area); ethanol at 69 s, Rf 0.22 (100% area); propanone at 116 s, Rf 0.65 (50% area)"
+      "v1: chromatogram — methanol at 60 s, Rf 0.02 (50% area); ethanol at 63 s, Rf 0.10 (100% area); propanone at 94 s, Rf 0.53 (50% area)",
+      "v1: chromatogram — methanol at 60 s, Rf 0.02 (50% area); ethanol at 63 s, Rf 0.10 (100% area); propanone at 94 s, Rf 0.53 (50% area)"
     ],
     "lesson": "one-thing-at-a-time.lab",
     "vessels": [

@@ -82,7 +82,7 @@ fn organic_partition_coverage_is_current() {
     let hexane = SpeciesId::new("hexane");
     let to_concentration = molar_volume("water") / molar_volume("hexane");
     let rows = doc["species"].as_array().unwrap();
-    assert!(rows.len() >= 8);
+    assert!(rows.len() >= 9);
     for row in rows {
         let key = row["species"].as_str().unwrap();
         let id = SpeciesId::new(key);
@@ -96,7 +96,22 @@ fn organic_partition_coverage_is_current() {
         b.vessels[0].deposit(id.clone(), Moles(1e-7), Phase::Aqueous);
         let events = step(&mut b, "extract v1 v2 hexane 20mL");
         let s = split(&events, key).unwrap_or_else(|| panic!("{key}: {events:?}"));
-        let expected = row["mole_fraction_ratio_298"].as_f64().unwrap() * to_concentration;
+        // Where Henry's constant is measured, water's side comes from it, and
+        // where the uptake by isooctane is, hexane's is scaled to that.
+        let gamma = |field: &str| row[field].as_f64().unwrap();
+        let ratio = match row["henry_water_mol_per_kg_bar"].as_f64() {
+            Some(henry) => {
+                let bar = dryness::pure_vapour_pressure_kpa(key, 298.15).unwrap() / 100.0;
+                let water = 1.0 / constants::WATER_MOLAR_MASS_KG_PER_MOL;
+                let scale = row["log_gas_to_isooctane"].as_f64().map_or(1.0, |log| {
+                    let litres = 10f64.powf(log) * 0.1651;
+                    8.314_462_618 * 298.15 / (litres * bar * 100.0) / gamma("gamma_isooctane_298")
+                });
+                water / (henry * bar) / (gamma("gamma_hexane_298") * scale)
+            }
+            None => gamma("mole_fraction_ratio_298"),
+        };
+        let expected = ratio * to_concentration;
         assert!(
             ((s.partition_k - expected) / expected).abs() < 1e-5,
             "{key}: runtime K {} vs table {expected}",

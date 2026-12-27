@@ -779,6 +779,10 @@ reference. That uncertainty still leaves the last transition poorly constrained.
 | heats of solution of isopropanol, tert-butanol, acetone | the same, Table 1, pp. 148-149 | not compared with a second source |
 | heat capacities in much water | Plyasunov and Shock 2001; Shock and Helgeson 1990 | read in the WORM database, not in the papers |
 
+| what isooctane takes up out of the gas, five alcohols | Stephens et al. 2011, Table 1 | with Henry's constants above against log P by shaking, Table 2 there: ethanol -1.88 beside -2.00, 1-propanol -1.34 beside -1.42. Methanol, isopropanol and tert-butanol have no second value |
+
+Acetone has no value in isooctane. By its vapour log P is -1.04, by shaking -0.80; the group model with the measured water gives -0.88.
+
 No heat capacity in water was found for isopropanol and tert-butanol. They have that of 1-propanol and 1-butanol, an estimate. The table does not say that its tert-butanol was crystalline at 15 °C; the melting point does.
 
 The exponent 8 of the rule is fitted to nine vapours over spirit (Smith 1975). Not fitted are the partial pressures on pp. 290-291 of International Critical Tables III. The mole fraction in the vapour is off by, root mean square:

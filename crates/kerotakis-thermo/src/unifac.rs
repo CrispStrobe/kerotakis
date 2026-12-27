@@ -134,9 +134,10 @@ impl fmt::Display for UnifacError {
 impl std::error::Error for UnifacError {}
 
 const SOURCE_1975: &str = "Fredenslund, Jones & Prausnitz, AIChE J. 21(6), 1086-1099, 1975";
-/// The revised and extended VLE table. Every value taken from it here is
-/// the same number the 1975/1977 tables print for that pair; it is cited as
-/// the consolidated publication of the CH2/ACH/CCOO/H2O block.
+/// The revised and extended VLE table. The six CH2/OH/H2O values are cited
+/// from it by Marcolli and Peter, Atmos. Chem. Phys. 5 (2005) 1545, Table 2.
+/// The 1975 table has a COH group instead and other numbers for CH2/H2O, so
+/// the pairs still marked `SOURCE_1975` below come from a later one: PLAN.md.
 const SOURCE_1991: &str = "Hansen, Rasmussen, Fredenslund, Schiller & Gmehling, Ind. Eng. Chem. Res. 30(10), 2352-2355, 1991";
 const SOURCE_1982: &str =
     "Gmehling, Rasmussen & Fredenslund, Ind. Eng. Chem. Process Des. Dev. 21, 118-127, 1982";
@@ -267,13 +268,13 @@ pub fn approved_table() -> UnifacTable {
                 m: 1,
                 n: 5,
                 a_mn: 986.5,
-                source: SOURCE_1975,
+                source: SOURCE_1991,
             },
             InteractionParam {
                 m: 5,
                 n: 1,
                 a_mn: 156.4,
-                source: SOURCE_1975,
+                source: SOURCE_1991,
             },
             InteractionParam {
                 m: 1,
@@ -291,13 +292,13 @@ pub fn approved_table() -> UnifacTable {
                 m: 1,
                 n: 7,
                 a_mn: 1318.0,
-                source: SOURCE_1975,
+                source: SOURCE_1991,
             },
             InteractionParam {
                 m: 7,
                 n: 1,
                 a_mn: 300.0,
-                source: SOURCE_1975,
+                source: SOURCE_1991,
             },
             InteractionParam {
                 m: 1,
@@ -340,13 +341,13 @@ pub fn approved_table() -> UnifacTable {
                 m: 5,
                 n: 7,
                 a_mn: 353.5,
-                source: SOURCE_1975,
+                source: SOURCE_1991,
             },
             InteractionParam {
                 m: 7,
                 n: 5,
                 a_mn: -229.1,
-                source: SOURCE_1975,
+                source: SOURCE_1991,
             },
             InteractionParam {
                 m: 5,

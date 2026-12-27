@@ -192,8 +192,7 @@ fn shape(organic: f64, in_water: f64, water_in: f64) -> f64 {
 
 /// Liquids that mix with water and with the organic ones alike.
 fn brings_together(key: &str) -> bool {
-    crate::apparatus::WATER_MISCIBLE_LIQUIDS.contains(&key)
-        || ["propan_1_ol", "acetonitrile"].contains(&key)
+    crate::apparatus::WATER_MISCIBLE_LIQUIDS.contains(&key) || key == "acetonitrile"
 }
 
 /// One organic liquid of a beaker.

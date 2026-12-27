@@ -4356,6 +4356,11 @@ pub(crate) fn partition_groups(
             g.insert(3, 1); // CH
             g.insert(14, 1); // OH
         }
+        "propan_1_ol" => {
+            g.insert(1, 1); // CH3
+            g.insert(2, 2); // CH2
+            g.insert(14, 1); // OH
+        }
         "tert_butanol" => {
             g.insert(1, 3); // CH3
             g.insert(4, 1); // C
@@ -4386,17 +4391,7 @@ fn column_partition_k(
         });
     }
     let k = match groups {
-        Some(groups) => {
-            kerotakis_thermo::lle::try_infinite_dilution_gamma(
-                &groups,
-                &water_groups(),
-                temperature,
-            )? / kerotakis_thermo::lle::try_infinite_dilution_gamma(
-                &groups,
-                &hexane_groups(),
-                temperature,
-            )?
-        }
+        Some(groups) => activity_ratio(solute, &groups, &hexane_groups(), temperature)?,
         None => curated.expect("a reviewed coefficient was checked above").0,
     };
     if k.is_finite() && k > 0.0 {
@@ -4520,12 +4515,7 @@ pub(crate) fn try_partition_k(
     else {
         return Ok(None);
     };
-    let mole_fraction_ratio =
-        kerotakis_thermo::lle::try_infinite_dilution_gamma(
-            &groups,
-            &water_groups(),
-            temperature_k,
-        )? / kerotakis_thermo::lle::try_infinite_dilution_gamma(&groups, &organic, temperature_k)?;
+    let mole_fraction_ratio = activity_ratio(solute, &groups, &organic, temperature_k)?;
     // UNIFAC gives an infinite-dilution mole-fraction ratio. The extraction
     // operator consumes a concentration ratio, so convert with the pure
     // solvent molar concentrations. This makes the volume formula exactly
@@ -4544,13 +4534,53 @@ pub(crate) fn try_partition_k(
     if !k.is_finite() || k <= 0.0 {
         return Err(kerotakis_thermo::unifac::UnifacError::NumericalRange { component: 0 });
     }
+    let groups_from = "Fredenslund, Jones & Prausnitz, AIChE Journal 21(6), 1086-1099 (1975); curated solvent and solute group decompositions";
+    let (model, provenance) = if crate::thin_solution::is_measured(&solute.0) {
+        (
+            "UNIFAC infinite-dilution activity-coefficient ratio, corrected to the coefficients measured in water and in an alkane, converted from mole-fraction to concentration basis with solvent molar volumes",
+            format!("{groups_from}; corrected by Henry's constants, data/solutions/thin-solutions-v1.toml"),
+        )
+    } else {
+        (
+            "UNIFAC infinite-dilution activity-coefficient ratio converted from mole-fraction to concentration basis with solvent molar volumes",
+            groups_from.to_string(),
+        )
+    };
     Ok(Some(PartitionPrediction {
         k_organic_over_aqueous: k,
         pairs_l_per_mol: 0.0,
-        model: "UNIFAC infinite-dilution activity-coefficient ratio converted from mole-fraction to concentration basis with solvent molar volumes",
-        provenance: "Fredenslund, Jones & Prausnitz, AIChE Journal 21(6), 1086-1099 (1975); curated solvent and solute group decompositions"
-            .to_string(),
+        model,
+        provenance,
     }))
+}
+
+/// How many times more active than by its groups a little of `solute` is,
+/// measured, in much water and in much of an alkane ([`crate::thin_solution`]).
+/// One where nothing was measured.
+pub fn measured_dilution_factors(solute: &SpeciesId, temperature_k: f64) -> (f64, f64) {
+    partition_groups(solute).map_or((1.0, 1.0), |groups| {
+        (
+            crate::thin_solution::measured_over_modelled(&solute.0, temperature_k),
+            crate::thin_solution::measured_over_modelled_in_alkane(&solute.0, &groups),
+        )
+    })
+}
+
+/// `γ∞(water) / γ∞(organic)` of a solute: UNIFAC's, corrected to the
+/// measurements in water and, for an alkane, in the solvent.
+fn activity_ratio(
+    solute: &SpeciesId,
+    groups: &kerotakis_thermo::unifac::GroupDecomposition,
+    organic: &kerotakis_thermo::unifac::GroupDecomposition,
+    temperature_k: f64,
+) -> Result<f64, kerotakis_thermo::unifac::UnifacError> {
+    use kerotakis_thermo::lle::try_infinite_dilution_gamma;
+    let ratio = try_infinite_dilution_gamma(groups, &water_groups(), temperature_k)?
+        / try_infinite_dilution_gamma(groups, organic, temperature_k)?;
+    let (in_water, in_alkane) = measured_dilution_factors(solute, temperature_k);
+    // Subgroups 1 to 4 are CH3, CH2, CH and C.
+    let alkane = organic.keys().all(|group| *group <= 4);
+    Ok(ratio * in_water / if alkane { in_alkane } else { 1.0 })
 }
 
 pub(crate) fn water_groups() -> kerotakis_thermo::unifac::GroupDecomposition {

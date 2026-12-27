@@ -3203,10 +3203,42 @@ amount = [{ species = "water", min = 0.096, max = 0.185 }]
 [[case]]
 id = "thin-spirit-loses-its-alcohol-slowly"
 status = "holds"
-why = "Over 0.1 mol/L ethanol stand 5e-4 atm of it (Henry's constant 190 mol/kg/bar, Butler 1935, in the NIST WebBook) and water is 0.0156 atm above the room's; ethanol spreads half as fast. Beside the 0.14 mol of water of a day go 0.0022 mol of ethanol, and 0.0078 stay."
+why = "Over 0.1 mol/L ethanol stand 5e-4 atm of it (Henry's constant 190 mol/kg/bar: Butler 1935, in Sander 2023) and water is 0.0156 atm above the room's; ethanol spreads half as fast. Beside the 0.14 mol of water of a day go 0.0022 mol of ethanol, and 0.0078 stay."
 script = """
 add v1 water 100mL
 add v1 ethanol 0.01mol
 wait 24h
 """
 amount = [{ species = "ethanol", min = 0.0072, max = 0.0085 }]
+
+[[case]]
+id = "ethanol-hardly-leaves-water-for-hexane"
+status = "holds"
+why = "Shaken with isooctane, a hydrocarbon much like hexane, a hundredth as much ethanol per litre is in it as in the water at 25 C (log P -2.00: Stephens and others, Global J. Phys. Chem. 3 (2012) 9, Table 2)."
+vessel = 2
+script = """
+add v1 water 100mL
+add v1 ethanol 0.01mol
+new
+extract v1 v2 hexane 100mL
+"""
+[[case.amount]]
+species = "ethanol"
+min = 0.00006
+max = 0.00017
+
+[[case]]
+id = "propanol-goes-a-little-into-hexane"
+status = "holds"
+why = "One carbon more than ethanol, four times as much crosses: log P -1.42 into isooctane at 25 C (the same table)."
+vessel = 2
+script = """
+add v1 water 100mL
+add v1 propan_1_ol 0.01mol
+new
+extract v1 v2 hexane 100mL
+"""
+[[case.amount]]
+species = "propan_1_ol"
+min = 0.00025
+max = 0.00055
