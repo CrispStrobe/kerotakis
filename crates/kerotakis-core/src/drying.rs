@@ -89,7 +89,7 @@ fn diffusivity(key: &str, t: f64) -> f64 {
 fn turning_over(rayleigh: f64, height: f64, width: f64) -> f64 {
     let slender = height / width;
     let onset = 1708.0 * (1.0 + 1.596 * slender.powi(2) + 1.985 * slender.powi(4));
-    if !(rayleigh > onset) {
+    if rayleigh.is_nan() || rayleigh <= onset {
         return 1.0;
     }
     let walls = 1.0 - (-0.95 * ((rayleigh / onset).cbrt() - 1.0)).exp();
@@ -388,7 +388,7 @@ mod tests {
     fn beaker(contents: &[(&str, f64, Phase)]) -> Vessel {
         let mut vessel = Vessel::new(VesselId(1), "beaker");
         for (key, moles, phase) in contents {
-            vessel.deposit(SpeciesId::new(*key), Moles(*moles), *phase);
+            vessel.deposit(SpeciesId::new(key), Moles(*moles), *phase);
         }
         vessel.temperature = crate::clock::ROOM_TEMPERATURE;
         vessel
