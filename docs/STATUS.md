@@ -25,6 +25,9 @@ covers the 1.0.1 app and the work from #882 and #883.
   holds the observed vessel at its post-setup temperature during each wait.
   Evaporation still removes material. Without this option the lesson’s thermal
   conditions apply. The fit report records which mode was used.
+- [Heating a wet salt](#heating-makes-nothing-colder-2026-12-27) no longer cools
+  it. In a sweep over 115 salts, 50 had a step that ended colder than it began,
+  by up to 225 K. Now 15 do, four of them by more than 10 K.
 - [Crystal drying](../PLAN.md) now distinguishes the last two waters of
   strontium chloride. Low hydrates still have large uncertainty. The measured
   pressures for the earlier steps do not validate the final step.
@@ -93,6 +96,26 @@ covers the 1.0.1 app and the work from #882 and #883.
 - Crystals heated in a dry crucible no longer dissolve in the water that is part of them.
 - A few drops on white copper sulfate boil off in part, and the rest makes crystals with one
   and three waters. Dry salt no longer lies beside them.
+
+## Heating makes nothing colder (2026-12-27)
+
+- Each of the 115 salts was heated in 3 mL of water, 0.05 mol at a time, in 24 steps of 2 kJ.
+  In 50 of them a step ended more than half a degree below its beginning. Caustic
+  potash fell from 218 °C to -7 °C, ammonium carbonate from 25 °C to -104 °C.
+- Steam now leaves the crystals the heat that they take up. What the last
+  water leaves behind dries or melts in the same step. Solids under water do
+  not melt before the water has boiled.
+- Ammonia that leaves with carbon dioxide cools the solution as it goes, and a
+  cooler solution gives off less.
+- A strong solution that no model covers boils by the share of its water
+  among all particles. It used to stay at 102.9 °C at any strength. Real
+  salts of this kind boil hotter still.
+- Above its last reading, the solubility of a salt without its hydrates stays
+  level. This is a rule, not a measurement.
+- 15 of the 115 still go back. Potassium bicarbonate (23 K) and magnesium
+  sulfate (57 K, near 900 °C) take up heat as they fall apart. Copper nitrate goes back
+  by 16 K. Ammonium carbonate, by 7 K, loses its gases. The others are below 10 K, and
+  four of these dry a little below the boiling point of their own solution.
 
 ## More hydrates dry (2026-12-26)
 

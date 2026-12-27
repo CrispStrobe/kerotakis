@@ -3662,6 +3662,19 @@ listed for one experiment.
       - [ ] Crystals lose water in dry air and take it up in damp air at room temperature, by the
         same pressures. The bench does this only for the liquids. Done: washing soda and blue
         vitriol left open weather, or do not, by the humidity of the room.
+      - [x] **Heating makes nothing colder** (2026-12-27). Of 115 salts heated wet in steps of
+        2 kJ, 50 had a step that ended below its beginning, by up to 225 K. The boil, the
+        crystals, the residue and the gases that bubbles carry now share the heat of one step
+        (`heating_never_cools.rs`).
+      - [ ] What is left of that: 15 of the 115 still go back, 11 of them by less than 10 K. Copper
+        nitrate goes back 16 K and potassium bicarbonate 23 K, which falls apart at 100 C once
+        it is dry. Magnesium sulfate falls apart above 880 C and goes back 57 K. And
+        the crystals of four salts dry a few degrees below the boiling point of their own
+        solution, which cannot be. Done: a hydrate that lies in its boiling solution does not
+        dry below that temperature.
+      - [ ] Above its last reading the curve of a salt whose hydrates are gone runs level. That
+        is a rule and no measurement. Done: readings above 100 C for calcium chloride and
+        cobalt nitrate stand beside it.
       - Rochelle salt, for want of a heat of melting. Chrome alum, aluminium and copper
         nitrate, sodium sulfide, lead acetate and the hydroxide of strontium stay crystals at any heat. Done for
         each when it has a solubility up to its melting point and that heat.
