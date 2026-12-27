@@ -19,7 +19,8 @@
 //! with it in every proportion, the two measured solubilities fix the two
 //! constants of van Laar's equation: a liquid has the same activity in both
 //! layers. Other coefficients are UNIFAC's when the group table spells every
-//! liquid in the solution, and one when it does not.
+//! liquid in the solution, brought to Henry's constants in much water
+//! ([`crate::thin_solution`]), and one when it does not.
 //!
 //! In a vessel with two layers ([`crate::immiscible`]) the organic liquids
 //! make one solution, the water and what mixes with it the other, and what

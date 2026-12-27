@@ -2,7 +2,8 @@
 //!
 //! A liquid does not burn, its vapour does. The vapour over it holds
 //! `yᵢ = γᵢ xᵢ pᵢ(T) / p` of each fuel, with the activity coefficients from
-//! UNIFAC and the vapour pressures the bench already uses, and it lights when
+//! UNIFAC and Henry's constants and the vapour pressures the bench already
+//! uses, and it lights when
 //! `Σ yᵢ / Lᵢ ≥ 1` (Le Chatelier), `Lᵢ` being the lower flammable limits. The
 //! temperature where the sum reaches one is the flash point. So one rule gives
 //! alcohol that lights at room temperature, wine that does not, brandy that
@@ -58,12 +59,20 @@ pub fn lower_limit(key: &str) -> Option<f64> {
         .map(|percent| percent / 100.0)
 }
 
-/// UNIFAC activity coefficients in one solution of these mole numbers, or
+/// Activity coefficients in one solution of these mole numbers: UNIFAC's,
+/// brought to what was measured where it is thin ([`crate::thin_solution`]).
 /// `None` when the group table cannot spell or judge one of its liquids.
 pub(crate) fn activity_coefficients<K: AsRef<str>>(
     liquid: &[(K, f64)],
     t_kelvin: f64,
 ) -> Option<Vec<f64>> {
+    let mut gamma = by_groups(liquid, t_kelvin)?;
+    crate::thin_solution::correct(liquid, &mut gamma, t_kelvin);
+    Some(gamma)
+}
+
+/// UNIFAC's activity coefficients.
+pub(crate) fn by_groups<K: AsRef<str>>(liquid: &[(K, f64)], t_kelvin: f64) -> Option<Vec<f64>> {
     let total: f64 = liquid.iter().map(|(_, n)| n).sum();
     let mix: Vec<(GroupDecomposition, f64)> = liquid
         .iter()
@@ -200,8 +209,7 @@ mod tests {
         };
         let flash = |percent: f64| flash_point_k(&mix(percent)).unwrap() - 273.15;
         eprintln!("10 {} 40 {} 70 {}", flash(10.0), flash(40.0), flash(70.0));
-        // Beer-to-wine strength needs warming well past the room. UNIFAC
-        // overstates dilute ethanol a little, so this end reads low.
+        // Beer-to-wine strength needs warming well past the room.
         assert!((36.0..55.0).contains(&flash(10.0)));
         assert!((22.0..32.0).contains(&flash(40.0)));
         assert!(flash(70.0) < 22.0);

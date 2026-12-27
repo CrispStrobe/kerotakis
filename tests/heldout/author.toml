@@ -3202,7 +3202,7 @@ amount = [{ species = "water", min = 0.096, max = 0.185 }]
 
 [[case]]
 id = "thin-spirit-loses-its-alcohol-slowly"
-status = "known-gap"
+status = "holds"
 why = "Over 0.1 mol/L ethanol stand 5e-4 atm of it (Henry's constant 190 mol/kg/bar, Butler 1935, in the NIST WebBook) and water is 0.0156 atm above the room's; ethanol spreads half as fast. Beside the 0.14 mol of water of a day go 0.0022 mol of ethanol, and 0.0078 stay."
 script = """
 add v1 water 100mL
