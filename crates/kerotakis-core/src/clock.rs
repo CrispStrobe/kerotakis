@@ -1173,7 +1173,9 @@ fn crosses_transition(vessel: &Vessel, from: f64, room: f64, count_steam: bool) 
         (room, from)
     };
     let within = |k: f64| k >= lo && k <= hi;
-    if crate::own_water::changes_between(vessel, from, room) {
+    if crate::own_water::changes_between(vessel, from, room)
+        || crate::phase_route::takes_water_back_between(vessel, from, room)
+    {
         return true;
     }
     vessel.contents.iter().any(|portion| {

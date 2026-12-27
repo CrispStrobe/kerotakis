@@ -120,7 +120,8 @@ pub(super) fn molecular_dissolution_heat(start: &Vessel, vessel: &mut Vessel) ->
         return Vec::new();
     }
     let t0 = start.temperature;
-    let t_final = aqueous_temperature_target(start, vessel, quote.released_j, true);
+    let kept = start.step_start.as_ref().map_or(1.0, |s| s.heat_kept);
+    let t_final = aqueous_temperature_target(start, vessel, quote.released_j * kept, true);
     vessel.temperature = Kelvin(t_final.max(0.0));
     book_excess_enthalpy(vessel);
     vessel.refresh_pressure();
@@ -160,9 +161,18 @@ pub(super) fn aqueous_temperature_target(
     // the start held and has now been diluted out is.
     let before = start.solution_heat();
     let now = kerotakis_core::hmix::settled_heat(trial).unwrap_or(before);
-    // During a wait the room makes good most of that, as of `q_joules`.
+    let mut settling = before.held_j - now.held_j;
+    // During a wait the room makes good most of that, as of `q_joules`. The
+    // share is one of the heat set free where the vessel stands: to the heat
+    // at 25 °C comes what the change of heat capacity makes of it up to there.
     let kept = start.step_start.as_ref().map_or(1.0, |s| s.heat_kept);
-    let held = start.energy_between(t_ref, t0) + q_joules + (before.held_j - now.held_j) * kept;
+    if kept < 1.0 {
+        let capacity = now.capacity_j_per_k - trial.solution_heat().capacity_j_per_k;
+        let warmed = trial.energy_between(t_ref, t0) + capacity * (t0 - t_ref);
+        let more = start.energy_between(t_ref, t0) - warmed;
+        settling = (settling + more) * kept - more;
+    }
+    let held = start.energy_between(t_ref, t0) + q_joules + settling;
     // An unpriced step keeps its supplied temperature. Re-reading the same
     // enthalpy through the trial's lower heat capacity (dissolved ions carry
     // Cp 0 here) would release the solid's sensible heat above 25 °C as if
