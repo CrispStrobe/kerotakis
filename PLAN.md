@@ -1,5 +1,27 @@
 # Kerotakis — Development Plan
 
+## Foam measurements in progress (2026-12-27)
+
+Codex owns these follow-ups on `improve/foam-measurements`, building on
+#1041. The gas and evaporation work stays separate. Check here before
+changing the foam trace, comparison dialog or recording format.
+
+1. [ ] **GLASS-6 — Preserve the experiment clock.** Keep both sides of
+   a same-time addition. Derive first overflow from each series on its
+   own clock. Extra video frames and missing volume readings must never
+   move the simulation's overflow interval.
+2. [ ] **GLASS-7 — Measure a local recording.** Mark the rim, base,
+   liquid and foam surface on a fixed-camera clip. Align its clock and
+   distinguish visible overflow from a measured volume. Keep the video
+   on the device and export reproducible readings.
+3. [ ] **GLASS-8 — Check the complete comparison.** Exercise the real
+   controls on phone and desktop layouts, replay, time alignment and
+   export. Document measurement limits and keep physical calibration
+   open until independent runs support it.
+4. [ ] **GLASS-9 — Keep the jet inside the receiving glass.** Bound the
+   falling stream across the entire neck. Check both pour directions,
+   different glass scales and extreme custom profiles through impact.
+
 Current integration state and ordered next work: [STATUS](docs/STATUS.md).
 Dated historical entries retain their original evidence scope.
 
