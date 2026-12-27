@@ -33,6 +33,9 @@ times off to 1.3, 1.2 and 1.2 (ethanol, 1-propanol, acetone). 1-Propanol can be 
 What it taught: with only the water corrected, methanol and ethanol no longer parted on the column.
 The limit in that test was right, and the fault lay in the other solvent.
 
+**The numbers of the browser's reference are an ordinary test** (`browser_snapshot.rs`). A last
+digit that moved in a lesson had passed every check before the merge and turned main red after it.
+
 **Every liquid of the shelf has a vapour pressure with a measurement or a tested rule behind it**
 (`dryness.rs`, `vapour-pressure-v1.toml`). Below their boiling points most followed Trouton's rule
 or a straight line. At 20 °C that made octane 1.6 times and butanoic acid over 5 times too volatile,

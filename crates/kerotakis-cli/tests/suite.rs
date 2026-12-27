@@ -6,6 +6,8 @@
 
 #[path = "acceptance_corpus_production_path.rs"]
 mod acceptance_corpus_production_path;
+#[path = "browser_snapshot.rs"]
+mod browser_snapshot;
 #[path = "cabinet.rs"]
 mod cabinet;
 #[path = "chart.rs"]

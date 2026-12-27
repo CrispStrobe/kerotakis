@@ -3580,9 +3580,9 @@ listed for one experiment.
       work. Now each job asks for itself as its first step
       (`.github/actions/what-to-test`). A documentation change still builds nothing, and
       the label `ci:none` takes one runner and no longer four.
-- [ ] **The browser snapshot is not in the Kaggle gate.** #1012 moved one last digit in
-      `tools/golden/gui003-dom-five.json` and main went red. Done when the gate compares it,
-      or a merge checks the lesson golden for changes first.
+- [x] **The browser snapshot is checked without a browser** (2026-12-27, `browser_snapshot.rs`): its
+      temperatures, boiling points, amounts and colours are a test of the workspace. The labels
+      are still the browser's alone.
 - [ ] **The speed of permanganate with oxalate.** Cold, it takes minutes to start and then
       speeds up on its own manganese(II); here it is instant and says so. Done when an open
       source gives the constants of both steps.
