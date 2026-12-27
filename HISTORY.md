@@ -15,6 +15,16 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ---
 
+## 2026-12-27
+
+**An open beaker dries up** (`drying.rs`). Every volatile liquid and acid leaves through the still
+air between its surface and the rim, then through the plume above; the room holds half the water
+vapour it could (ISO 554) and gives the heat back. The column's onset of turning over is fitted to
+Buell and Catton's, the plume is Dollet and Boulogne's, the diffusivity of water vapour Marrero and
+Mason's, the others follow Fuller's volumes. A solution stops where its vapour is no more than the
+room's, so salt water dries up and calcium chloride stays wet. What it taught: each half of the way
+has a law, the two in series have no open measurement we could find, and the plan says so.
+
 ## 2026-12-26
 
 **Two metals in one melt act on each other** (`mixed_melt.rs`). A metal that water holds loosely

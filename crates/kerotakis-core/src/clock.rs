@@ -1990,8 +1990,8 @@ impl Clock for AmbientClock {
         // mention — a gram of uranium warming itself by 6 mK in a day
         // keeps those 6 mK, and its steady state against the room is five
         // orders of magnitude below them anyway.
-        let dried = !crossing
-            && crate::drying::dry(vessel, seconds, Some((conductance, room)), events);
+        let dried =
+            !crossing && crate::drying::dry(vessel, seconds, Some((conductance, room)), events);
         if dried {
             crate::dryness::left_dry(vessel, events);
         }

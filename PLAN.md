@@ -3460,11 +3460,12 @@ listed for one experiment.
       water is alkaline from a few millionths on. Needs a measured sensitivity of litmus paper in
       ammonia, then the floor, a lesson and audit cases 462 and 463 follow it. Still to read: Brouillard and El Hage
       Chahine 1980 itself, for its constant and the competing hydration.
-- [ ] **An open beaker dries up.** Every volatile liquid, acid and dissolved gas leaves with
-      bubbles by its own share since 2026-12-27 (`gas_boundary::carry_vapour`). Left: a
-      beaker that merely stands loses nothing. Done when its liquids evaporate through
-      the still air to the rim and the moving air above it, the room makes good the heat, and
-      a solution stops where its vapour is no more than the room's.
+- [ ] **Drying, second part.** An open beaker loses its liquids to the room since 2026-12-27
+      (`drying.rs`). Left: a drying agent or a very wet salt takes no water out of the air; a
+      floating layer that mixes with the one below counts as uncovered; nothing dries while the
+      contents melt, freeze or boil on their way to room temperature; and no measured rate for a
+      partly filled beaker was found, only laws for each half of the way. Done when calcium
+      chloride draws water from room air, and one measured beaker is met.
 - [ ] **Thin spirit at room temperature.** The activities of 3 to 5 mol% ethanol (UNIFAC) put about
       0.06 more alcohol into its vapour at 25 °C than Smith measured (1975); at 55 °C they
       agree. Done when the measured rows are met at both temperatures.

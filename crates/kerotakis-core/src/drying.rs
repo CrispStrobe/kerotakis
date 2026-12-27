@@ -93,8 +93,7 @@ fn turning_over(rayleigh: f64, height: f64, width: f64) -> f64 {
         return 1.0;
     }
     let walls = 1.0 - (-0.95 * ((rayleigh / onset).cbrt() - 1.0)).exp();
-    1.0 + 1.40 * (1.0 - onset / rayleigh)
-        + ((rayleigh / 5803.0).cbrt() - 1.0).max(0.0) * walls
+    1.0 + 1.40 * (1.0 - onset / rayleigh) + ((rayleigh / 5803.0).cbrt() - 1.0).max(0.0) * walls
 }
 
 /// The mouth of a vessel and how far below it the liquid stands, m.
@@ -115,8 +114,7 @@ impl Mouth {
         let moved = std::f64::consts::FRAC_PI_2 * (0.31 * grashof.powf(0.18) + 0.48);
         // Diffusion alone from a disc: 4 D R Δc over its area.
         let above = std::f64::consts::PI * radius / 4.0 / moved.max(1.0);
-        let rayleigh =
-            GRAVITY * lift.max(0.0) * self.below.powi(3) / viscosity.powi(2) * PRANDTL;
+        let rayleigh = GRAVITY * lift.max(0.0) * self.below.powi(3) / viscosity.powi(2) * PRANDTL;
         let column = if self.below > 0.0 {
             self.below / turning_over(rayleigh, self.below, self.width)
         } else {
@@ -280,8 +278,9 @@ pub(crate) fn dry(
             .sum()
     };
     let heat_capacity = |liquid: &Volatile, t: f64| {
-        species::lookup_key(liquid.key)
-            .map_or(0.0, |d| crate::states::heat_capacity_at(d, Phase::Liquid, t))
+        species::lookup_key(liquid.key).map_or(0.0, |d| {
+            crate::states::heat_capacity_at(d, Phase::Liquid, t)
+        })
     };
     let latent = |key: &str, t: f64| {
         if key == "water" {
@@ -432,7 +431,10 @@ mod tests {
             let measured = width / (0.764 * (nu / d).cbrt() * ra.powf(0.205));
             let mouth = Mouth { width, below: 0.0 };
             let ours = mouth.still_air_m(d, t, lift);
-            assert!((0.55..1.2).contains(&(ours / measured)), "{ours} {measured}");
+            assert!(
+                (0.55..1.2).contains(&(ours / measured)),
+                "{ours} {measured}"
+            );
         }
     }
 
@@ -455,7 +457,10 @@ mod tests {
 
     #[test]
     fn a_day_is_the_sum_of_its_hours() {
-        let start = [("water", 2.0, Phase::Liquid), ("ethanol", 0.5, Phase::Liquid)];
+        let start = [
+            ("water", 2.0, Phase::Liquid),
+            ("ethanol", 0.5, Phase::Liquid),
+        ];
         let (mut once, mut hourly) = (beaker(&start), beaker(&start));
         let long = dried(&mut once, DAY);
         let short: f64 = (0..24).map(|_| dried(&mut hourly, DAY / 24.0)).sum();
@@ -466,7 +471,10 @@ mod tests {
 
     #[test]
     fn spirit_loses_its_alcohol_first() {
-        let mut vessel = beaker(&[("water", 2.0, Phase::Liquid), ("ethanol", 0.5, Phase::Liquid)]);
+        let mut vessel = beaker(&[
+            ("water", 2.0, Phase::Liquid),
+            ("ethanol", 0.5, Phase::Liquid),
+        ]);
         let water = dried(&mut vessel, DAY) / 2.0;
         let ethanol = 1.0 - vessel.moles_of(&SpeciesId::new("ethanol")).0 / 0.5;
         assert!(ethanol > 3.0 * water, "{ethanol} {water}");
@@ -508,7 +516,10 @@ mod tests {
 
     #[test]
     fn what_leaves_is_told() {
-        let mut vessel = beaker(&[("water", 1.0, Phase::Liquid), ("propanone", 0.1, Phase::Liquid)]);
+        let mut vessel = beaker(&[
+            ("water", 1.0, Phase::Liquid),
+            ("propanone", 0.1, Phase::Liquid),
+        ]);
         let mut events = Vec::new();
         let room = room(&vessel);
         dry(&mut vessel, 3600.0, room, &mut events);
