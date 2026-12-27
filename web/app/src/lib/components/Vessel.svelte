@@ -4816,19 +4816,6 @@
     fill: var(--cool);
     animation: drip-fall 0.8s ease-in infinite;
   }
-  .therm-stem {
-    fill: var(--edge-strong);
-    opacity: 0.8;
-  }
-  .therm-bulb {
-    fill: var(--hot, #c44);
-    stroke: var(--edge-strong);
-    stroke-width: 0.6;
-  }
-  .therm-mercury {
-    fill: var(--hot, #c44);
-    opacity: 0.7;
-  }
   .chromatograph-inst { transform-origin: 11px 51px; }
   .chromatograph-body { fill: color-mix(in srgb, var(--discovery) 14%, var(--surface)); stroke: var(--edge-strong); stroke-width: 1; filter: drop-shadow(0 1px 1px var(--shadow)); }
   .chromatograph-column { fill: color-mix(in srgb, var(--glass) 72%, transparent); stroke: var(--instrument); stroke-width: .8; }

@@ -158,6 +158,19 @@
     from { opacity: 0; transform: translateY(-6px); }
     to { opacity: 1; transform: translateY(0); }
   }
+  .therm-stem {
+    fill: var(--edge-strong);
+    opacity: 0.8;
+  }
+  .therm-bulb {
+    fill: var(--hot, #c44);
+    stroke: var(--edge-strong);
+    stroke-width: 0.6;
+  }
+  .therm-mercury {
+    fill: var(--hot, #c44);
+    opacity: 0.7;
+  }
   .probe-stem {
     fill: var(--dim);
     opacity: 0.8;

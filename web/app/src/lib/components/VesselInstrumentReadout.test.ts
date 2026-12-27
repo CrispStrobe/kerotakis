@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { ComponentProps } from "svelte";
 import { render } from "svelte/server";
+import { compile } from "svelte/compiler";
 import Vessel from "./Vessel.svelte";
 import type { Effect } from "../magnitudes";
 import { INSTRUMENT_READING_MS } from "../magnitudes";
@@ -128,6 +129,14 @@ describe("the reading a phone can actually read", () => {
     expect(drawn).not.toContain("readout-unit");
     // …and does print one that is not.
     expect(draw([reading("thermometer", 21.81, "°C")])).toContain("readout-unit");
+  });
+
+  it("keeps the thermometer colours scoped to the component drawing the probe", () => {
+    const { css } = compile(readSource("./VesselInstruments.svelte"), { generate: "client" });
+    for (const [part, colour] of [["stem", "--edge-strong"], ["bulb", "--hot"], ["mercury", "--hot"]]) {
+      const rule = css?.code.split(`.therm-${part}`)[1]?.split("}")[0];
+      expect(rule).toContain(`fill: var(${colour}`);
+    }
   });
 
   it("draws nothing when no instrument is live", () => {
