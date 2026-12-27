@@ -18,6 +18,9 @@ changing the foam trace, comparison dialog or recording format.
    controls on phone and desktop layouts, replay, time alignment and
    export. Document measurement limits and keep physical calibration
    open until independent runs support it.
+4. [ ] **GLASS-9 — Keep the jet inside the receiving glass.** Bound the
+   falling stream across the entire neck. Check both pour directions,
+   different glass scales and extreme custom profiles through impact.
 
 Current integration state and ordered next work: [STATUS](docs/STATUS.md).
 Dated historical entries retain their original evidence scope.
