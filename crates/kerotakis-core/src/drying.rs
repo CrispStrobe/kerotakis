@@ -289,10 +289,14 @@ pub(crate) fn dry_after_step(
         return Dried::Nothing;
     }
     crate::dryness::left_dry(vessel, events);
-    let acid = events[told..].iter().any(|event| {
-        matches!(event, Event::VapourCarried { species, .. }
-            if crate::acid_vapour::acids().iter().any(|a| a.acid == species.0))
-    });
+    let acid = events[told..]
+        .iter()
+        .filter_map(Event::left_as_gas)
+        .any(|(_, species, _)| {
+            crate::acid_vapour::acids()
+                .iter()
+                .any(|a| a.acid == species.0)
+        });
     if acid || was - vessel.moles_of(&water).0 > 1e-3 * was {
         Dried::Stronger
     } else {

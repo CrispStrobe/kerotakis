@@ -364,7 +364,9 @@ fn rusting_loses_its_heat_to_the_room_as_it_goes() {
             _ => None,
         })
         .fold(0.0, f64::max);
-    assert!((299.0..306.0).contains(&hottest), "{hottest} K");
+    // The water that dries in that hour, about 0.1 g, takes 0.3 kJ along: spread
+    // over it that is half a kelvin at 0.17 W/K.
+    assert!((298.3..306.0).contains(&hottest), "{hottest} K");
     let rust = (amount(&one, "Fe2O3"), amount(&many, "Fe2O3"));
     assert!((rust.0 / rust.1 - 1.0).abs() < 0.01, "{rust:?}");
 }

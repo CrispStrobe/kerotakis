@@ -12,11 +12,9 @@ fn run(bench: &mut Bench, command: &str) -> Vec<Event> {
 fn evaporated_g(events: &[Event]) -> f64 {
     events
         .iter()
-        .filter_map(|event| match event {
-            Event::VapourCarried { species, moles, .. } => {
-                Some(moles.0 * kerotakis_core::species::lookup(species)?.molar_mass)
-            }
-            _ => None,
+        .filter_map(Event::left_as_gas)
+        .filter_map(|(_, species, moles)| {
+            Some(moles.0 * kerotakis_core::species::lookup(&species)?.molar_mass)
         })
         .sum()
 }
