@@ -3601,9 +3601,19 @@ listed for one experiment.
       (log K -56.97) makes that soluble salt look supersaturated by 46 orders.
       Done: the fresh solid is used, 6 mol/L hydrochloric acid stays clear, and
       the SnSO4 row is corrected from a source or not reported.
-- [ ] **Mixed liquids, second part.** Measured expansion, contraction and heat of
-      mixing are in (`volumetrics.rs`). Left: a pair without a row is still added
-      up silently. Done: such a pair says so.
+- [x] **Mixed liquids, second part** (2026-12-27). A pair without a row says so
+      (`hmix.rs`, `unmeasured_mixing`), and 37 more pairs have one.
+- [ ] **Mixed liquids, third part.** Left: the heat of mixing acids with water.
+      International Critical Tables V, p. 159, has it for formic (warms, 1.5 kJ
+      a mole), acetic (cools when strong, warms when thin), propanoic and butanoic
+      acid (cool, up to 2.6 kJ). A row alone would be wrong: the bench books
+      nothing when an acid goes from liquid to dissolved, and the heat would come
+      back out when an alkali takes the acid away. Count dissolved acid against
+      endless dilution, as `electrolyte.rs` does for salts, and book the rest on
+      dissolving. Also: propanoic, butanoic and lactic acid and acetonitrile have
+      densities in water only up to 16 to 62 per cent (vol. III, p. 112). Done:
+      50 mL of formic acid warm 50 mL of water as measured, and the heat of
+      neutralising thin vinegar stays what it is.
 - [ ] **The strong melts of hydrates.** Fourteen salts melt in their own water,
       thiosulfate at 48 C, the salt of heat packs at 58 C and, since 2026-12-26,
       magnesium chloride at 117 C among them (`own_water.rs`): how much is crystal follows from the solubility, the warmth from

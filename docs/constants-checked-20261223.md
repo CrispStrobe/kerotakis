@@ -37,9 +37,17 @@ The parameters for caustic soda and caustic potash are fitted to 6 and 5.5 mol/k
 | ethanol and water | Smithsonian 1920, Table 109, pp. 124-125 | identical to International Critical Tables III, p. 118 |
 | methanol, isopropanol, acetone with water | Smithsonian 1920, Table 110, p. 126; International Critical Tables III, pp. 112, 120-121 | both ends against the pure liquids |
 | heats of mixing with water | International Critical Tables V (1929), pp. 159-160 | ethanol at its maximum interpolates to 735 J/mol at 25 °C |
-| heats of mixing of six organic pairs | International Critical Tables V, pp. 155-156 | not compared with a second source |
+| heats of mixing of 33 organic pairs, and glycol with water | International Critical Tables V, pp. 154-157 (Table 3) | point by point against their neighbours; five pairs against Table 4 below |
+| heats of mixing of eight pairs, given as joules a gram | the same, pp. 157-158 (Table 4) | five more pairs stand in both tables, from different laboratories at 14 to 18 and at 25 °C. Table 4 against Table 3: chloroform with ether 2 to 8 per cent less, ethyl acetate with ether 7 to 18 less, chloroform with benzene 12 to 23 less, chloroform with acetone 13 to 22 more. Ethyl acetate with benzene, 0.1 kJ/mol in all, is up to twice as much. The rows of Table 3 at 25 °C are used |
+| heat of mixing 1-propanol with water | the same, pp. 159-160 (Table 6) | |
+| 1-propanol, glycerol, formic and acetic acid with water | International Critical Tables III, pp. 119-124 | pure ends against the registry |
+| tert-butanol and ethylene glycol with water | the same, p. 112, formulas | pure ends against the registry |
 
-Two ethanol and ethyl acetate rows that the table itself questions were left out.
+Left out: two ethanol and ethyl acetate rows that the table itself questions, glycol with 30 mole per cent of water, and one 1-propanol value, all far off their neighbours.
+
+A heat measured at one temperature is used at all of them. Acetone with water was measured at 15 °C; nearer 25 °C it should be somewhat smaller. Two organic liquids are taken to keep their volume; that is an assumption, not yet set against a source.
+
+UNIFAC, which gave the heat of acetone with water until 2026-12-27, was set against these pairs at equal moles: 0.25 kJ/mol for benzene with cyclohexane (measured 0.82), 0.60 for ethanol with acetone (1.13), none for cyclohexane with hexane (0.27).
 
 ## Salts melting (`data/solutions/salt-melts-v1.toml`)
 

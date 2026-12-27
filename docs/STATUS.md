@@ -56,6 +56,10 @@ covers the 1.0.1 app and the work from #882 and #883.
 - **The separating funnel and the column** share alcohols and acetone out between
   water and an alkane by the same measurements. A hundredth of the ethanol goes
   into as much hexane, where it was nearly 4 %. 1-Propanol can be extracted too.
+- **Two liquids poured together** warm, cool and shrink as measured for 45 pairs
+  of them. Equal volumes of acetone and water warm by 9 °C, chloroform and acetone by 16.
+  For other pairs the bench says that it has no measurement. The heat of mixing acids
+  with water is still missing, and it says that too.
 - Not yet: benzene takes up none of these liquids, because the group table lacks
   its pairs with them.
 

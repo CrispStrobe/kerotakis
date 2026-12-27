@@ -2603,13 +2603,15 @@
     ]
   },
   "equilibrium-can-run-backward": {
-    "event_count": 15,
+    "event_count": 18,
     "events_sample": [
       "v1: +0.0100 mol acetic acid",
       "v1: +0.0100 mol ethanol",
+      "v1: not yet modelled — what heat acetic acid and ethanol give off or take up on mixing is not in this lab's tables: the temperature is worked out as if it were none",
       "v1: esterification ran — CH3COOH + C2H5OH ⇌ CH3COOC2H5 + H2O (6.67 mmol reacted)",
       "v1: 25.0 °C → 23.3 °C",
       "v1: heat of mixing absorbed 4.1 J",
+      "v1: not yet modelled — what heat ethyl acetate and water give off or take up on mixing, and how much less room they take together, is not in this lab's tables: temperature and volume are worked out as if they did neither",
       "v1: not yet modelled — a mixed solvent that is mostly organic (water is 33% of the liquid): the shipped activity models assume water as the solvent, and in this dielectric environment their equilibrium constants do not apply, so ionic speciation here is reported uncharacterised",
       "v2: new vessel",
       "v2: +0.0100 mol water",
@@ -2619,6 +2621,7 @@
       "v2: the two layers become one — ethyl acetate and water are now one solution",
       "v2: 25.0 °C → 23.3 °C",
       "v2: heat of mixing absorbed 4.1 J",
+      "v2: not yet modelled — what heat ethyl acetate and water give off or take up on mixing, and how much less room they take together, is not in this lab's tables: temperature and volume are worked out as if they did neither",
       "v2: not yet modelled — a mixed solvent that is mostly organic (water is 33% of the liquid): the shipped activity models assume water as the solvent, and in this dielectric environment their equilibrium constants do not apply, so ionic speciation here is reported uncharacterised"
     ],
     "lesson": "equilibrium-can-run-backward.lab",
@@ -6065,10 +6068,10 @@
       "v1: heat of mixing released 886.4 J",
       "v1: 27.8 °C → 27.8 °C",
       "v1: +0.0500 mol propanone",
-      "v1: 27.8 °C → 27.7 °C",
-      "v1: heat of mixing absorbed 26.6 J",
-      "v1: chromatogram — methanol at 60 s, Rf 0.02 (50% area); ethanol at 63 s, Rf 0.10 (100% area); propanone at 94 s, Rf 0.53 (50% area)",
-      "v1: chromatogram — methanol at 60 s, Rf 0.02 (50% area); ethanol at 63 s, Rf 0.10 (100% area); propanone at 94 s, Rf 0.53 (50% area)"
+      "v1: 27.8 °C → 28.8 °C",
+      "v1: heat of mixing released 461.6 J",
+      "v1: chromatogram — methanol at 60 s, Rf 0.02 (50% area); ethanol at 63 s, Rf 0.10 (100% area); propanone at 95 s, Rf 0.54 (50% area)",
+      "v1: chromatogram — methanol at 60 s, Rf 0.02 (50% area); ethanol at 63 s, Rf 0.10 (100% area); propanone at 95 s, Rf 0.54 (50% area)"
     ],
     "lesson": "one-thing-at-a-time.lab",
     "vessels": [
@@ -6097,7 +6100,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 300.8723
+        "temperature_k": 301.9851
       }
     ]
   },
@@ -7942,7 +7945,7 @@
     ]
   },
   "three-components-one-cut": {
-    "event_count": 11,
+    "event_count": 13,
     "events_sample": [
       "v1: +3.0000 mol water",
       "v1: +0.3000 mol methanol",
@@ -7952,9 +7955,11 @@
       "v1: +0.2000 mol isopropanol",
       "v1: 31.1 °C → 30.8 °C",
       "v1: heat of mixing absorbed 94.0 J",
+      "v1: not yet modelled — what heat isopropanol and water give off or take up on mixing is not in this lab's tables: the temperature is worked out as if it were none",
       "v2: new vessel",
       "v2: 25.0 °C → 30.8 °C",
-      "v1 → v2: 0.161 mol isopropanol + 0.157 mol methanol + 0.382 mol water over; the pot boiled at 83.5 °C and climbed to 89.0 °C as the more volatile part left"
+      "v1 → v2: 0.161 mol isopropanol + 0.157 mol methanol + 0.382 mol water over; the pot boiled at 83.5 °C and climbed to 89.0 °C as the more volatile part left",
+      "v2: not yet modelled — what heat isopropanol and water give off or take up on mixing is not in this lab's tables: the temperature is worked out as if it were none"
     ],
     "lesson": "three-components-one-cut.lab",
     "vessels": [
@@ -8686,7 +8691,7 @@
             "species": "NaHCO3"
           },
           {
-            "moles": 2.65228986,
+            "moles": 2.65228992,
             "phase": "Liquid",
             "species": "water"
           }
@@ -8708,7 +8713,7 @@
             "species": "NaHCO3"
           },
           {
-            "moles": 2.88098703,
+            "moles": 2.88098709,
             "phase": "Liquid",
             "species": "water"
           }
@@ -9096,7 +9101,7 @@
             "species": "sucrose"
           },
           {
-            "moles": 5.53211019,
+            "moles": 5.53211021,
             "phase": "Liquid",
             "species": "water"
           }

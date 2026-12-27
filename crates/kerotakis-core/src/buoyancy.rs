@@ -88,8 +88,7 @@ const DISSOLVED_GAS_ML: f64 = 34.0;
 
 /// Mass (g) and volume (mL) of the liquid with what is dissolved in it.
 pub(crate) fn liquid_mass_and_volume(vessel: &Vessel) -> Option<(f64, f64)> {
-    let mut volume_ml = vessel.solvent_volume().0 * 1000.0;
-    if volume_ml <= 0.0 {
+    if vessel.solvent_volume().0 <= 0.0 {
         return None;
     }
     let mut mass_g = 0.0;
@@ -103,6 +102,23 @@ pub(crate) fn liquid_mass_and_volume(vessel: &Vessel) -> Option<(f64, f64)> {
             .map(|row| row.at(ionic_strength))
             .or_else(|| crate::ion_volume::of_the_acid(key))
     };
+    // A liquid the water has dissolved whole, acetic acid for one, still takes
+    // the room it takes in a mixture.
+    let molecular = |portion: &crate::vessel::Portion, data: &crate::species::SpeciesData| {
+        portion.phase == crate::species::Phase::Aqueous
+            && data.standard_phase == crate::species::Phase::Liquid
+            && ion_ml(data.key).is_none()
+    };
+    let mut volume_ml = 1000.0
+        * crate::volumetrics::liquid_volume(
+            vessel.contents.iter().filter_map(|portion| {
+                let data = crate::species::lookup(&portion.species)?;
+                (portion.phase == crate::species::Phase::Liquid || molecular(portion, data))
+                    .then_some((data, portion.moles.0))
+            }),
+            vessel.temperature.0,
+        )
+        .0;
     for portion in &vessel.contents {
         let dissolved = portion.phase == crate::species::Phase::Aqueous;
         if !dissolved && portion.phase != crate::species::Phase::Liquid {
@@ -113,7 +129,7 @@ pub(crate) fn liquid_mass_and_volume(vessel: &Vessel) -> Option<(f64, f64)> {
         };
         let grams = portion.moles.0 * data.molar_mass;
         mass_g += grams;
-        if dissolved {
+        if dissolved && !molecular(portion, data) {
             // An ion takes the volume it has in water; the registry's density
             // for ions is a structural 1.0 g/mL.
             if let Some(vm) = ion_ml(&portion.species.0) {

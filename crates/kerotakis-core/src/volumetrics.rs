@@ -11,8 +11,11 @@
 //! every pair contributes what it would at its own proportions, scaled by the
 //! square of its share of the whole. That is exact for a pair, does not care
 //! in which order the liquids were poured, and changes nothing when a third
-//! liquid is only a trace. A pair nobody measured is counted as ideal, no
-//! shrinkage and no heat.
+//! liquid is only a trace. A pair without a row is counted as ideal, no
+//! shrinkage and no heat, and the bench says so where it could be noticed
+//! ([`crate::hmix::unmeasured_mixing`]). UNIFAC does not stand in for it: set
+//! against the measured pairs of organic liquids it finds a third to a half of
+//! their heat, and none for cyclohexane with hexane.
 
 use std::sync::OnceLock;
 
@@ -171,8 +174,6 @@ impl Mixture {
 struct MixingHeat {
     species: String,
     with: String,
-    /// A computed curve in place of measured rows, J/mol of mixture.
-    computed: Option<fn(f64) -> f64>,
     /// `(Celsius, [(mole fraction, heat evolved / x(1−x), J/mol)])`. Divided
     /// like this every measured pair is nearly a straight line.
     rows: Vec<(f64, Vec<(f64, f64)>)>,
@@ -279,16 +280,9 @@ fn tables() -> &'static Tables {
                 MixingHeat {
                     species: row.species.clone(),
                     with: row.with.clone(),
-                    computed: None,
                     rows,
                 }
             })
-            .chain(std::iter::once(MixingHeat {
-                species: "propanone".into(),
-                with: "water".into(),
-                computed: Some(crate::hmix::acetone_water_j_per_mol),
-                rows: Vec::new(),
-            }))
             .collect();
         Tables {
             sources: file.source,
@@ -458,6 +452,11 @@ fn kohler<P: Pairing>(
         .sum()
 }
 
+/// Whether the room two liquids take together was measured.
+pub fn mixture_known(a: &str, b: &str) -> bool {
+    mixture_source(a, b).is_some()
+}
+
 /// Whether the heat two liquids give off on mixing is known.
 pub fn mixing_heat_known(a: &str, b: &str) -> bool {
     tables().heats.iter().any(|pair| {
@@ -470,9 +469,6 @@ pub fn mixing_heat_known(a: &str, b: &str) -> bool {
 /// mixing gives off heat.
 pub fn mixing_enthalpy_j(moles: &[(&str, f64)]) -> f64 {
     kohler(moles, &tables().heats, |pair: &MixingHeat, x| {
-        if let Some(curve) = pair.computed {
-            return curve(x);
-        }
         -x * (1.0 - x)
             * between_rows(&pair.rows, MIXING_HEAT_CELSIUS, |points| {
                 interpolate(points, x)
@@ -601,6 +597,36 @@ mod tests {
         assert!((three - two).abs() < 0.1, "{two} {three}");
     }
 
+    /// Two tables of the same volume, different hands: joules a gram at 14 °C
+    /// and kilojoules a mole at 25 °C. They lie up to a fifth apart.
+    #[test]
+    fn the_two_tables_of_heats_agree() {
+        for (a, m_a, b, m_b, joules) in [
+            ("chloroform", 119.378, "propanone", 58.08, 2327.0),
+            ("chloroform", 119.378, "diethyl_ether", 74.123, 2653.0),
+            ("ethyl_acetate", 88.106, "diethyl_ether", 74.123, -297.0),
+        ] {
+            // Half and half by weight, 100 g.
+            let h = -mixing_enthalpy_j(&[(a, 50.0 / m_a), (b, 50.0 / m_b)]);
+            assert!((h / joules - 1.0).abs() < 0.2, "{a} {b}: {h} J");
+        }
+    }
+
+    /// International Critical Tables III: 50 g of the liquid with 50 g of water.
+    #[test]
+    fn liquids_shrink_in_water_as_measured() {
+        for (key, celsius, measured) in [
+            ("CH3COOH", 25.0, 1.0534),
+            ("formic_acid", 20.0, 1.1207),
+            ("glycerol", 20.0, 1.1263),
+            ("propan_1_ol", 30.0, 0.9015),
+            ("tert_butanol", 20.0, 0.9040),
+        ] {
+            let found = density(&[(key, 50.0), ("water", 50.0)], celsius);
+            assert!((found - measured).abs() < 0.004, "{key}: {found} g/mL");
+        }
+    }
+
     #[test]
     fn a_hexane_layer_takes_no_part() {
         let apart = volume_ml(&[("hexane", 50.0)], 25.0)
@@ -621,6 +647,9 @@ mod tests {
         let h = mixing_enthalpy_j(&[("ethanol", 0.18), ("water", 0.82)]);
         assert!((-800.0..-700.0).contains(&h), "{h}");
         assert_eq!(mixing_enthalpy_j(&[("ethanol", 1.0), ("hexane", 1.0)]), 0.0);
+        // Schmidt 1926: 15 °C, 65 % water and 35 % acetone by weight, 32.2 J/g.
+        let h = mixing_enthalpy_j(&[("water", 65.0 / 18.015), ("propanone", 35.0 / 58.08)]);
+        assert!((h + 3220.0).abs() < 5.0, "{h}");
         assert!(mixing_heat_known("water", "ethanol"));
         assert!(!mixing_heat_known("water", "hexane"));
     }

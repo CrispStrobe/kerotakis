@@ -33,6 +33,16 @@ times off to 1.3, 1.2 and 1.2 (ethanol, 1-propanol, acetone). 1-Propanol can be 
 What it taught: with only the water corrected, methanol and ethanol no longer parted on the column.
 The limit in that test was right, and the fault lay in the other solvent.
 
+**Two liquids warm, cool and shrink as measured, or the bench says that it does not know**
+(`volumetrics.rs`, `hmix.rs`). 45 pairs of liquids now have a measured heat of mixing where eight
+had one, and six more a measured volume with water. Chloroform with acetone goes from 25 to 41 °C;
+it used to do nothing. Heat is counted layer by layer. Acetic and formic acid take the room in
+water that they were measured to take: half and half, acetic acid read 1.02 g/mL, now 1.05. A pair
+without a row says so once, where there is enough of both to notice. What it taught: acetone in
+water had its heat from the group model, "checked in sign and shape". The size was never checked,
+and was a quarter of the measured one. Set against all the pairs, the model finds a third to a half
+of the heat between organic liquids, so it fills no gaps here.
+
 **The numbers of the browser's reference are an ordinary test** (`browser_snapshot.rs`). A last
 digit that moved in a lesson had passed every check before the merge and turned main red after it.
 
