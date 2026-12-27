@@ -130,6 +130,8 @@ mod freezing_round_trip;
 mod hard_water;
 #[path = "headspace.rs"]
 mod headspace;
+#[path = "heating_never_cools.rs"]
+mod heating_never_cools;
 #[path = "hydrate_conservation.rs"]
 mod hydrate_conservation;
 #[path = "hydrogen_sulfide_uptake.rs"]
@@ -409,6 +411,7 @@ fn all_integration_test_files_are_wired() {
         "gas_phase_coverage",
         "hard_water",
         "headspace",
+        "heating_never_cools",
         "hydrate_conservation",
         "hydrogen_sulfide_uptake",
         "hydroxide_redissolution",

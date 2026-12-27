@@ -66,7 +66,11 @@ fn boiling_leaves_the_crystals_their_heat() {
 /// These went from 136 °C to 24 °C and from 103 °C to 1 °C.
 #[test]
 fn a_boiling_melt_does_not_fall_into_its_cold_twin() {
-    never_colder(&[("Co(NO3)2", 8), ("cobalt_nitrate_hexahydrate", 11), ("FeCl3", 7)]);
+    never_colder(&[
+        ("Co(NO3)2", 8),
+        ("cobalt_nitrate_hexahydrate", 11),
+        ("FeCl3", 7),
+    ]);
 }
 
 /// Ammonia that carbon dioxide takes along cools what it leaves, and a cooler
