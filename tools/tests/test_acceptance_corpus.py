@@ -120,7 +120,7 @@ class LocalRunTests(unittest.TestCase):
         self.simulate(subprocess.CompletedProcess([], 0, stdout="bad json", stderr="original"),
                       subprocess.TimeoutExpired([], 300, output=b"partial", stderr=b"original"))
         for case, stdout in [("first", "bad json"), ("second", "partial")]:
-            raw = json.loads((self.out / f"{case}.raw.json").read_text())
+            raw = json.loads((self.out / f"{case}.raw.json").read_text(encoding="utf-8"))
             body = json.loads(raw["body"])
             self.assertEqual((body["stdout"], body["stderr"]), (stdout, "original"))
         self.assertEqual([r["status"] for r in ac.grade_dir(self.corpus, self.out)["results"]],
@@ -155,11 +155,11 @@ class LocalRunTests(unittest.TestCase):
 
     def test_legacy_and_deployed_evidence_is_read_only_for_local_runs(self):
         self.out.mkdir()
-        self.first.write_text('{"status":500}')
+        self.first.write_text('{"status":500}', encoding="utf-8")
         self.assertEqual(ac.grade_dir(self.corpus, self.out)["run"], 1)
         with self.assertRaises(ValueError):
             self.simulate()
-        (self.out / "health.json").write_text('{"revision":"server"}')
+        (self.out / "health.json").write_text('{"revision":"server"}', encoding="utf-8")
         self.assertEqual(ac.grade_dir(self.corpus, self.out)["revision"], "server")
         with self.assertRaises(ValueError):
             self.simulate()
