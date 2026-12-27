@@ -919,6 +919,13 @@ impl Limits {
             if (off - 1.0).abs() < SETTLED || !off.is_finite() || off <= 0.0 {
                 continue;
             }
+            // The last crystal may have melted and then dissolved completely.
+            // Its undersaturated solution places no constraint on the curve.
+            // Treating it as saturated raises the limit in the next, colder
+            // thermal trial and can prevent the seed from growing there.
+            if off < 1.0 && !row.forms.iter().any(|form| holds(settled, &form.solid)) {
+                continue;
+            }
             let factor = (self.of(row) / off).clamp(0.2, 5.0);
             self.factors.retain(|(salt, _)| *salt != row.dissolves);
             self.factors.push((&row.dissolves, factor));
@@ -1533,6 +1540,17 @@ mod tests {
         let mut dry = Vessel::new(VesselId(0), "beaker");
         dry.deposit(SpeciesId::new("KClO3"), Moles(0.1), Phase::Solid);
         assert!(crystallise(&mut dry).is_empty());
+    }
+
+    #[test]
+    fn a_fully_dissolved_seed_cannot_set_the_saturation_limit() {
+        let hot = solution(&[("Na+", 1.1), ("CH3COO-", 1.1)], 77.0);
+        let mut changed = Vec::new();
+        book(&mut changed, SpeciesId::new("NaCH3COO·3H2O"), -0.0007);
+        book(&mut changed, SpeciesId::new("NaOAc"), 0.0007);
+        let mut limits = Limits::default();
+        assert!(!limits.correct(&hot, &changed));
+        assert_eq!(limits, Limits::default());
     }
 
     #[test]

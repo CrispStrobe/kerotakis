@@ -724,3 +724,19 @@ Copper sulfate:
 Its solubility now comes from the [International Critical Tables IV](https://archive.org/details/international-critical-tables_1928_4), p. 222, read on the page image, from -1.6 to 130 °C, with the crystal of three waters from 101 °C. The tables put a question mark behind that crystal. The curve replaces that of the Smithsonian Tables, which ended at 100 °C; at 30 °C it holds 4 % less.
 
 **Limits.** What was measured are pressures below one atmosphere, not the steps themselves. Iron(II) sulfate goes through four waters to one within half a degree, closer than the rule can tell. The crystals of cobalt and nickel sulfate with one water are not on the shelf, so these two dry too early. The mineral poitevinite holds iron in place of some copper, so its density stands in for that of the pure salt.
+
+
+### Strontium chloride follow-up (2026-12-27)
+
+The two-step result above predates the monohydrate. With its [NBS formation
+energies](https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf) (−1136.8 and −1036.3
+kJ/mol for ΔH and ΔG), the one-atmosphere calculation gives 6 → 2 at 102 °C,
+2 → 1 at 144 °C and 1 → 0 at 226 °C. These are calculated temperatures.
+
+The last step implies 132.3 J/(mol K). Withholding the monohydrate Gibbs
+energy gives a −51 K error with the general mean of 147.3 J/(mol K).
+The average for the two waters of this salt, 137.4 J/(mol K), gives −18 K.
+This fallback was chosen after seeing the discrepancy. It is not independent
+validation. [Blijlevens et al., Table 2](https://publications.tno.nl/publication/34639730/ppXAoC/blijlevens-2022-study.pdf#page=6)
+report 116 ± 27 J/(mol K) from pressures for the last water at a one-bar
+reference. That uncertainty still leaves the last transition poorly constrained.

@@ -1086,6 +1086,7 @@ fn the_hand_warmer_waits_for_a_crystal_and_turns_warm() {
     let (out, err, ok) = run(&["run", lesson.to_str().expect("utf-8 path")]);
     assert!(ok, "lesson replays: {err}");
 
+    assert!(!out.contains("solver '"), "{out}");
     // Cooled to the room, all of it is still dissolved.
     let (waits, clicks) = out
         .split_once("+735 µmol sodium acetate trihydrate")

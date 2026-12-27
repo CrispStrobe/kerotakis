@@ -366,7 +366,16 @@ fn rusting_loses_its_heat_to_the_room_as_it_goes() {
         .fold(0.0, f64::max);
     // The water that dries in that hour, about 0.1 g, takes 0.3 kJ along: spread
     // over it that is half a kelvin at 0.17 W/K.
-    assert!((298.3..306.0).contains(&hottest), "{hottest} K");
+    // Keep the original warming requirement relative to an open control
+    // with the same surface and no reaction. The upper limit is absolute.
+    let (control, _) = run(&["add v1 water 5mL", "wait 1h"]);
+    let room = kerotakis_core::clock::ROOM_TEMPERATURE.0;
+    let lost = room - control.vessels[0].temperature.0;
+    assert!(lost > 0.0 && lost < 0.7, "{lost} K");
+    assert!(
+        hottest + lost >= 299.0 && hottest < 306.0,
+        "{hottest} K, cooling {lost} K"
+    );
     let rust = (amount(&one, "Fe2O3"), amount(&many, "Fe2O3"));
     assert!((rust.0 / rust.1 - 1.0).abs() < 0.01, "{rust:?}");
 }
