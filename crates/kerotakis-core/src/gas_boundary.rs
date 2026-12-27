@@ -291,6 +291,13 @@ pub(crate) fn bubbled_through(
                 if species.0 == "water" {
                     return 0.0;
                 }
+                // What a liquid gives off is its own vapour, not a gas that
+                // goes through it.
+                let liquid = crate::species::lookup(species)
+                    .is_some_and(|data| data.standard_phase == Phase::Liquid);
+                if liquid {
+                    continue;
+                }
                 let acid = |key: &str| crate::acid_vapour::acids().iter().any(|a| a.acid == key);
                 let by_the_surface = wait
                     && (matches!(open_owner(&species.0), OpenOwner::ChlorinePool)
@@ -600,6 +607,21 @@ mod tests {
             .filter(|p| p.species.0 == key && p.phase == Phase::Gas)
             .map(|p| p.moles.0)
             .sum()
+    }
+
+    #[test]
+    fn a_boiling_liquid_does_not_bubble_through_itself() {
+        let id = VesselId(0);
+        let gone = |key: &str| Event::GasEvolved {
+            vessel: id,
+            species: SpeciesId::new(key),
+            moles: Moles(0.1),
+        };
+        for key in ["water", "toluene", "ethanol", "formic_acid"] {
+            assert_eq!(bubbled_through(&[gone(key)], id, false, 0.0), 0.0, "{key}");
+        }
+        let with_gas = [gone("toluene"), gone("CO2")];
+        assert_eq!(bubbled_through(&with_gas, id, false, 0.0), 0.1);
     }
 
     #[test]
