@@ -488,11 +488,16 @@ impl BoilingCurve {
         let solutes = held.solutes.as_deref();
         let kg = water.max(1e-12) * crate::constants::WATER_MOLAR_MASS_KG_PER_MOL;
         let molality = held.particles / kg;
-        // Past its range the activity model is held at the range's edge:
-        // a real solution goes on boiling there, only a little hotter.
+        // Past its range a fitted activity model is held at the range's edge:
+        // a real solution goes on boiling there, only a little hotter. Raoult's
+        // law has no fit to leave. It goes on by the share of the water among
+        // the particles, or a syrup would boil as if it were a thin solution.
+        let strongest = match self.solvent.route() {
+            crate::states::ActivityRoute::IonInteraction => self.solvent.ceiling_molality,
+            crate::states::ActivityRoute::IdealSolution => f64::INFINITY,
+        };
         let modelled = crate::states::boiling_point_from_activity(
-            self.solvent
-                .water_activity(molality.min(self.solvent.ceiling_molality)),
+            self.solvent.water_activity(molality.min(strongest)),
         ) - crate::states::WATER_BOILING_K;
         let modelled_within = self.solvent.covers(molality);
         let measured = solutes.and_then(|solutes| {

@@ -972,7 +972,7 @@ fn boil_less(
     earlier: &[Event],
     events: &mut Vec<Event>,
 ) -> Result<(), SolveError> {
-    const ROUNDS: usize = 16;
+    const ROUNDS: usize = 10;
     let boiling = vessel_transitions(hot).0.boiling_k;
     let short = short_of_the_boil_j(vessel, boiling);
     if short <= 0.0 {
