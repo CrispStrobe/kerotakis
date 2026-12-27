@@ -492,13 +492,9 @@ impl BoilingCurve {
         // a real solution goes on boiling there, only a little hotter. Raoult's
         // law has no fit to leave. It goes on by the share of the water among
         // the particles, or a syrup would boil as if it were a thin solution.
-        // Only a trace of water too small to see is not held any more.
         let strongest = match self.solvent.route() {
             crate::states::ActivityRoute::IonInteraction => self.solvent.ceiling_molality,
-            crate::states::ActivityRoute::IdealSolution if water > crate::OBSERVABLE_MOLES => {
-                f64::INFINITY
-            }
-            crate::states::ActivityRoute::IdealSolution => self.solvent.ceiling_molality,
+            crate::states::ActivityRoute::IdealSolution => f64::INFINITY,
         };
         let modelled = crate::states::boiling_point_from_activity(
             self.solvent.water_activity(molality.min(strongest)),
@@ -637,7 +633,14 @@ impl BoilingCurve {
                 high = mid;
             }
         }
-        0.5 * (low + high)
+        // What is dissolved holds on to a trace of water at any heat, too
+        // little of it to see.
+        let gone = 0.5 * (low + high);
+        if self.water - gone <= crate::OBSERVABLE_MOLES {
+            self.water
+        } else {
+            gone
+        }
     }
 }
 
