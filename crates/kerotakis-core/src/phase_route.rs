@@ -2442,7 +2442,7 @@ mod tests {
     #[test]
     fn steam_over_wet_crystals_is_what_was_measured() {
         type Pressures = &'static [(f64, f64)];
-        let measured: [(&str, &str, Pressures); 11] = [
+        let measured: [(&str, &str, Pressures); 12] = [
             (
                 "chalcanthite",
                 "CuSO4·3H2O",
@@ -2478,6 +2478,7 @@ mod tests {
                 "CoCl2·2H2O",
                 &[(296.15, 0.0084), (325.35, 0.0639)],
             ),
+            ("NiSO4·7H2O", "NiSO4·6H2O", &[(298.1, 0.02722)]),
             (
                 "CoSO4·7H2O",
                 "CoSO4·6H2O",

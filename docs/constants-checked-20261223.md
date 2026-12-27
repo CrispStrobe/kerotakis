@@ -723,4 +723,33 @@ Copper sulfate:
 
 Its solubility now comes from the [International Critical Tables IV](https://archive.org/details/international-critical-tables_1928_4), p. 222, read on the page image, from -1.6 to 130 °C, with the crystal of three waters from 101 °C. The tables put a question mark behind that crystal. The curve replaces that of the Smithsonian Tables, which ended at 100 °C; at 30 °C it holds 4 % less.
 
-**Limits.** What was measured are pressures below one atmosphere, not the steps themselves. Iron(II) sulfate goes through four waters to one within half a degree, closer than the rule can tell. The crystals of cobalt and nickel sulfate with one water are not on the shelf, so these two dry too early. The mineral poitevinite holds iron in place of some copper, so its density stands in for that of the pure salt.
+**Limits.** What was measured are pressures below one atmosphere, not the steps themselves. Iron(II) sulfate goes through four waters to one within half a degree, closer than the rule can tell. The crystals of cobalt and nickel sulfate with one water came later the same day, see below. The mineral poitevinite holds iron in place of some copper, so its density stands in for that of the pure salt.
+
+## Cobalt and nickel sulfate with one water (2026-12-27)
+
+From C. W. DeKock, *Thermodynamic Properties of Selected Transition Metal Sulfates and Their Hydrates*, [U.S. Bureau of Mines Information Circular 8910](https://archive.org/details/thermodynamicpro00deko) (1982), read on the page images. A work of the U.S. government; the Library of Congress knows of no restriction.
+
+| Crystal | Heat of formation, kcal/mol | kJ/mol | Gibbs energy used, kJ/mol | Table | Density, g/mL |
+|---|---|---|---|---|---|
+| CoSO4·H2O | -286.800 | -1199.97 | none | 29 | 3.28, [cobaltkieserite](https://www.mindat.org/min-26414.html), calculated |
+| NiSO4·H2O | -284.600 | -1190.77 | none | 34 | 3.34, [dwornikite](https://www.mindat.org/min-1336.html), calculated |
+| NiSO4·4H2O | -499.400 | -2089.49 | -1746.87 | 35 | 2.34, estimated: molar volume on the line between one and six waters |
+
+The Gibbs energy with four waters rests on steam measured over it and the crystal with six between 313 and 326 K. Its heat was worked out there with an estimated entropy. The NBS tables print -2104.1 kJ/mol; the circular shows that this would leave no crystal with six waters at 25 °C. Two values were not used. The Gibbs energy printed for CoSO4·H2O, -239.762 kcal/mol, does not follow from the heat and entropy beside it and would have the crystal dry at -5 °C. The entropy of NiSO4·H2O is an estimate.
+
+Steps now: CoSO4·7H2O to 6 waters at 88 °C, 1 at 100, dry at 201. NiSO4·7H2O to 6 at 85, 4 at 94, 1 at 119, dry at 243.
+
+One more measured pressure: NiSO4 with 7 and 6 waters, 0.02722 atm at 298.1 K (International Critical Tables VII, p. 285). The rule is 1.6 K below.
+
+**The last water.** The circular's own heats and Gibbs energies, taken with the same formula:
+
+| Crystal with one water | Bench, °C | Circular, °C |
+|---|---|---|
+| MnSO4 | 198 | 177 |
+| FeSO4 | 226 | 190 |
+| NiSO4 | 243 | 221 |
+| ZnSO4 | 223 | 242 |
+
+So the last step is known to some 20 to 40 K, and the bench is to be read that way. The old pressures speak less against it than it seemed. Those the Critical Tables print over CoSO4·H2O and NiSO4·H2O (reference 848, pp. 281 and 284) are 0.228 and 0.211 atm at 60 °C, and over pure water it is 0.197. No crystal that is stable beside its steam can give more than water does. The pressures over FeSO4·H2O come from the same reference.
+
+**Limits.** The measured entropy of dry nickel sulfate, 24.21 cal/(mol K) = 101.3 J/(mol K) in the circular, would replace the 92 behind the Gibbs energy of the NBS tables (-759.7) and lower the last step of nickel sulfate. With it the mean entropy of crystal water no longer stays within the 1 J/(mol K) that a test allows around the constant in use, so it waits. Cobalt sulfate gives its crystal with one water from its strong solution at 64 °C; the Critical Tables carry the curve of the crystal with six on to 100 °C, and no curve for the other was found.

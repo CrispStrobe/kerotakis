@@ -52,7 +52,8 @@ SOURCES = {
     "coldchem": "Heat of solution from the slope of the solubility product, J. D. Toner and D. C. Catling, A low-temperature aqueous thermodynamic model for the Na-K-Ca-Mg-Cl-SO4 system (data/thermo/coldchem.dat, distributed with PHREEQC), read at 25 C, taken from the ions and the water of nbs-1982: docs/constants-checked-20261223.md. Melting points: where the same model changes the crystal of the saturated solution.",
     "frezchem": "Molar volumes of the low-temperature minerals in frezchem.dat, distributed with PHREEQC (USGS User Rights Notice).",
     "handbook-of-mineralogy": "Handbook of Mineralogy, Mineral Data Publishing, https://www.handbookofmineralogy.org/pdfs/bonattite.pdf, density of the synthetic mineral of that formula, read 2026-12-27.",
-    "mindat": "Mindat, https://www.mindat.org/min-3249.html, density of poitevinite, in which iron takes the place of some copper, read 2026-12-27.",
+    "mindat": "Mindat, density of the mineral of that formula, read 2026-12-27: poitevinite, in which iron takes the place of some copper, https://www.mindat.org/min-3249.html ; cobaltkieserite, https://www.mindat.org/min-26414.html , and dwornikite, https://www.mindat.org/min-1336.html , both calculated from the unit cell.",
+    "dekock-1982": "C. W. DeKock, Thermodynamic Properties of Selected Transition Metal Sulfates and Their Hydrates, U.S. Bureau of Mines Information Circular 8910 (1982), public domain, https://archive.org/details/thermodynamicpro00deko , tables 29, 34 and 35 (298.15 K), read on the page images: docs/constants-checked-20261223.md.",
     "webmineral": "Webmineral, https://webmineral.com, density of the mineral of that formula: bianchite, gunningite, rokuhnite, rozenite, szomolnokite, moorhouseite, jokokuite, morenosite, hexahydrite, kieserite, read 2026-12-26. Of rokuhnite the site prints one water; the mineral has two.",
     "vogel-flame": "Characteristic flame colour of the cation: G. Svehla, Vogel's Qualitative Inorganic Analysis, 7th ed. (1996), flame tests.",
 }
@@ -197,7 +198,7 @@ def build():
             t["density"] = tier("secondary_quoted", "webmineral")
         elif dt == "H":
             t["density"] = tier("secondary_quoted", "handbook-of-mineralogy")
-        elif dt == "I":
+        elif dt == "D":
             t["density"] = tier("secondary_quoted", "mindat")
         elif dt.startswith("E:"):
             t["density"] = tier("estimated", "crc-97", dt[2:])

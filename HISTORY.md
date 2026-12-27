@@ -17,6 +17,11 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-27
 
+**Cobalt and nickel sulfate stop at one water** (`reagents-v1.tsv`). A review by the U.S. Bureau of
+Mines has the heats that the NBS tables lack. What it taught: a printed table can contradict itself.
+The Gibbs energy of cobalt sulfate with one water does not follow from the heat and entropy in the
+same line. And pressures printed for "one water" lay above those of pure water.
+
 **Dry crystals give their water off in steps** (`phase_route.rs`). Heated in a crucible, blue
 vitriol went from five waters to none at one temperature. A hydrate now becomes, of all the drier
 crystals on the shelf, the one over which its steam reaches one atmosphere first. Copper sulfate

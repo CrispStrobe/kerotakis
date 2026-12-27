@@ -3619,12 +3619,20 @@ listed for one experiment.
         crystals from the International Critical Tables VII, 1.2 K off in the mean and 5.5 K at
         most (`steam_over_wet_crystals_is_what_was_measured`).
       - [ ] The last one or two waters are not settled. The old pressures over the sulfates with
-        one water lie 60 to 90 K from what the heats of formation give, those over strontium
+        one water lie 60 to 90 K from what the heats of formation give (some of them are above
+        those of pure water and cannot be right), a review by the U.S. Bureau of Mines 20 to
+        40 K, and the old pressures over strontium
         chloride with two waters 41 to 53 K. Strontium chloride goes by way of one water (NBS:
         -1136.8 and -1036.3 kJ/mol), which leaves 15 to 17 K; its last water gains only 132
         J/(mol K), 51 K away by the mean entropy, and that has to be understood before it goes
         on the shelf. Done: a thermogravimetric or calorimetric source
         for at least three of them decides, and the rule holds within 10 K or says it does not.
+        The mean entropy of crystal water is 148.2 J/(mol K) by now, the constant 147.3, and
+        the measured entropy of dry nickel sulfate waits for the same decision.
+      - [x] **Cobalt and nickel sulfate stop at one water** (2026-12-27), nickel sulfate at four
+        as well.
+      - [ ] Cobalt sulfate in its strong solution goes to one water at 64 C. Done: a measured
+        curve above that temperature.
       - [ ] Crystals lose water in dry air and take it up in damp air at room temperature, by the
         same pressures. The bench does this only for the liquids. Done: washing soda and blue
         vitriol left open weather, or do not, by the humidity of the room.
