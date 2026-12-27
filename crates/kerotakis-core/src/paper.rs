@@ -221,11 +221,19 @@ fn source_has(vessel: Option<&Vessel>, predicate: impl Fn(&str) -> bool) -> bool
 /// chemistry or matter moves here; only local application sites and heat
 /// history are recorded so observations stay state-driven.
 pub fn after_step(vessels: &mut [Vessel], op: &Operator, before: &[(VesselId, Vessel)]) {
+    after_step_from(vessels, op, before);
+}
+
+pub(crate) fn after_step_from(
+    vessels: &mut [Vessel],
+    op: &Operator,
+    before: &[(VesselId, impl std::borrow::Borrow<Vessel>)],
+) {
     let before_of = |id: VesselId| {
         before
             .iter()
             .find(|(candidate, _)| *candidate == id)
-            .map(|(_, vessel)| vessel)
+            .map(|(_, vessel)| vessel.borrow())
     };
     let dosed = |id: VesselId| Drop::Dosed {
         onto: before_of(id).and_then(solved_ph),

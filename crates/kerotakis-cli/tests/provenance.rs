@@ -50,8 +50,9 @@ fn repository_source_manifest_passes_the_live_gate() {
     // The spirits then moved into the table of mixed liquids, whose rows carry
     // their source and licence themselves, and silver iodate joined: 21, 18.
     // The zinc ammines came from the NBS tables: 22, 19.
-    assert!(stdout.contains("23 sources valid"), "{stdout}");
-    assert!(stdout.contains("20 distributed"), "{stdout}");
+    // USCG flammability and the native zinc eutectic test fixture: 24, 21.
+    assert!(stdout.contains("24 sources valid"), "{stdout}");
+    assert!(stdout.contains("21 distributed"), "{stdout}");
 }
 
 #[test]

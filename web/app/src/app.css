@@ -85,6 +85,9 @@
   --spectrum-yellow: #ffd748;
   --spectrum-orange: #ff9153;
   --spectrum-red: #ff575e;
+  /* Surface grains retain their material colour on either bench. */
+  --surface-grain: #31261f;
+  --surface-grain-edge: #0f0d0b;
   --radius-sm: 8px;
   --radius-md: 14px;
   --radius-lg: 22px;

@@ -1,6 +1,25 @@
-# Fresh-agent handoff — 2026-11-12
+# Fresh-agent handoff — 2026-12-26
 
-**2026-11-14 current coverage:** [The catalog](https://github.com/CrispStrobe/kerotakis/blob/15b63aacc/audits/working-experiments-20261114-reviewed-mo003.json) contains 428 entries representing **424/468 originals, 44 remaining**. [MO003 evidence](https://github.com/CrispStrobe/kerotakis/blob/15b63aacc/audits/mo003-finite-carbonate-owner-20261114/README.md) earns both unchanged original criteria at source `4aca6ecd1`, with all 427 predecessor objects preserved. Its 93 output hashes, 43 matched focused tests, full physical ledgers and 500-prompt check verify the source-specific qualification. The selector filter matched zero tests: correctly matched selector/floor controls and full applicable source/platform/fleet acceptance remain delivery gates. PR882 is the separate reviewed prerequisite; its active head and acceptance must be preserved. Earlier coverage figures below describe historical checkpoints.
+Start at [current state](STATUS.md#current-checkpoint), then read the
+[agenda](improvement-agenda-20261014.md), [PLAN](../PLAN.md) and
+[delivery policy](PR-WORKFLOW.md). Verify the integrated revision and active
+work before choosing a branch. Keep private operating details out of the repo.
+
+- For transaction changes, check the gas record after removal and after a wait,
+  plus the complete bench, safety and gas suites. Preserve the append-only log.
+- For model changes, preserve original scripts, criteria and first failures.
+  The [evidence guide](scientific-dashboard.md) describes the comparisons and
+  source bindings. Keep the [experiment protocol](EXPERIMENT-PROTOCOL.md)
+  and independent grading for real manual and kit work.
+- For session or rendering changes, check all three registers and languages,
+  restored and branched histories, missing study endpoints, notebook export
+  and reduced motion. Run both the web checks and applicable full gate.
+- The delivery and ownership notes in the dated archive apply to those
+  revisions only. Refresh prerequisites before resuming historical work.
+
+## Archived November 2026 checkpoint
+
+**2026-11-14 coverage:** [The catalog](https://github.com/CrispStrobe/kerotakis/blob/15b63aacc/audits/working-experiments-20261114-reviewed-mo003.json) contains 428 entries representing **424/468 originals, 44 remaining**. [MO003 evidence](https://github.com/CrispStrobe/kerotakis/blob/15b63aacc/audits/mo003-finite-carbonate-owner-20261114/README.md) earns both unchanged original criteria at source `4aca6ecd1`, with all 427 predecessor objects preserved. Its 93 output hashes, 43 matched focused tests, full physical ledgers and 500-prompt check verify the source-specific qualification. The selector filter matched zero tests: correctly matched selector/floor controls and full applicable source/platform/fleet acceptance remain delivery gates. PR882 is the separate reviewed prerequisite; its active head and acceptance must be preserved. Earlier coverage figures below describe historical checkpoints.
 
 **2026-11-14 reviewed delivery follow-through:** [Historical coverage](https://github.com/CrispStrobe/kerotakis/blob/14757d27a/audits/working-experiments-20261114-reviewed-sp012.json) is426/468 originals,42remaining,430catalog entries with all429 predecessor objects exact. [The actual predecessor failures and scoped review](https://github.com/CrispStrobe/kerotakis/blob/14757d27a/audits/pr882-reviewed-followups-20261114/README.md) preserve both platform artifacts and full original expectations. Only six lesson blocks and25 mass lines are updated;107 lesson blocks and every other scene line remain exact. Finite-owned-dose successor controls retain all genuine unsupported-stock/phase and atomic rollback cases and add strict signed-clock/overdraw checks. Runtime chemistry, routing and1e-10component/charge bounds are unchanged. Corrected-head full platform/preflight/fleet and successor-test execution remain required before readiness. Proper selector/floor guards passed on predecessor439 on both platforms, not on PR883; the zero-match filter earns no control credit. Historical qualifications do not depend on this delivery gate.
 
