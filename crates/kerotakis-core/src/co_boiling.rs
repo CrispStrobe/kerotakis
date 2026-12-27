@@ -531,11 +531,11 @@ mod tests {
         let mut off = 0.0;
         for (key, celsius, water) in LECAT {
             let (t, y) = lowest(key);
-            assert!((t - celsius).abs() < 2.7, "{key}: {t} °C");
-            assert!((y - water).abs() < 11.5, "{key}: {y} % of water");
+            assert!((t - celsius).abs() < 2.3, "{key}: {t} °C");
+            assert!((y - water).abs() < 10.0, "{key}: {y} % of water");
             off += (t - celsius).abs() / LECAT.len() as f64;
         }
-        assert!(off < 1.2, "{off} K off on average");
+        assert!(off < 0.9, "{off} K off on average");
     }
 
     /// Van Laar's equation gives back the solubilities it was made from: the
@@ -592,7 +592,9 @@ mod tests {
         let mut oil = vessel(&[("water", 3.0), ("toluene", 1.0)], 150.0);
         settle(&mut oil, &mut 0.0, &mut Vec::new());
         let gone = (3.0 - left(&oil, "water"), 1.0 - left(&oil, "toluene"));
-        assert!((oil.temperature.to_celsius() - 84.8).abs() < 0.2);
-        assert!((gone.0 / gone.1 - 1.35).abs() < 0.05, "{gone:?}");
+        // Lecat: 84.1 °C, 55.6 of water to 44.4.
+        let celsius = oil.temperature.to_celsius();
+        assert!((celsius - 84.1).abs() < 0.3, "{celsius}");
+        assert!((gone.0 / gone.1 - 1.25).abs() < 0.05, "{gone:?}");
     }
 }

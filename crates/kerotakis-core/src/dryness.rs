@@ -243,17 +243,31 @@ fn protonate_neutral_bases(vessel: &mut Vessel) -> bool {
     moved
 }
 
-/// Saturated vapour pressures read from USCG CHRIS manuals, two rows each. A
-/// boiling point in the registry takes the place of the upper row, so that
-/// the liquid boils where the rest of the bench has it boil.
+/// Saturated vapour pressures read from USCG CHRIS manuals, two rows each.
+/// The lower row counts; the upper end is the registry's boiling point, so
+/// that the liquid boils where the rest of the bench has it boil.
 const CHRIS_VAPOUR_PRESSURE: &str =
     include_str!("../../../data/thermo/uscg-chris-vapour-pressure.tsv");
 
 /// Entropy of vaporisation taken for a liquid whose boiling point is known
 /// and whose heat of vaporisation is not: Trouton's rule, 88 J/(mol·K).
-/// Estimate. It overstates the volatility of a hydrogen-bonded liquid well
-/// below its boiling point, so glycerol and glycol carry measured rows.
+/// Estimate, for heats. For pressures see [`entropy_at_the_boil`].
 const TROUTON_J_PER_MOL_K: f64 = 88.0;
+
+/// How much the heat of vaporisation falls for each kelvin, J/(mol·K).
+/// Estimate for every liquid. A line from the boiling point through one
+/// measured pressure comes nearer to the whole curve with it than without it
+/// for thirteen liquids of fifteen (docs/constants-checked-20261223.md).
+const HEAT_FALLS_J_PER_MOL_K: f64 = 50.0;
+
+/// Slope of `ln p` against `-1/T` at the boiling point over that
+/// temperature, J/(mol·K), for a liquid without any measured pressure:
+/// fitted to 23 measured curves of liquids without hydroxyl groups. Judged by
+/// a fit without it, each lies within 16 % at 20 and 30 °C and 6 % in the
+/// mean, where Trouton's rule is up to 60 % off.
+fn entropy_at_the_boil(boiling_k: f64) -> f64 {
+    91.4 + 20.0 * (boiling_k / 350.0).ln()
+}
 
 /// A solute leaves with the water when its own vapour pressure is at least
 /// this fraction of water's at the same temperature: once the water is gone
@@ -262,6 +276,7 @@ const TROUTON_J_PER_MOL_K: f64 = 88.0;
 const LEAVES_WITH_WATER_RATIO: f64 = 0.01;
 
 const GAS_CONSTANT_J: f64 = 8.314_462_618;
+const WATER_HEAT_J: f64 = kerotakis_thermo::vle::WATER_HVAP_KJ_PER_MOL * 1000.0;
 pub(crate) const ATMOSPHERE_KPA: f64 = 101.325;
 
 fn registry_boiling_k(key: &str) -> Option<f64> {
@@ -270,10 +285,17 @@ fn registry_boiling_k(key: &str) -> Option<f64> {
         .boiling_k
 }
 
-/// A measured vapour-pressure line: a point on it, K and kPa, and its slope
-/// `d ln p / d(-1/T)`, K.
-fn chris_line(key: &str) -> Option<(f64, f64, f64)> {
-    type Line = (&'static str, (f64, f64, f64));
+/// `ln(p/atm)` at `t_kelvin` of a liquid whose heat of vaporisation is
+/// `entropy * boiling_k` at the boiling point and falls as it gets warmer.
+fn ln_atmospheres(entropy: f64, boiling_k: f64, t_kelvin: f64) -> f64 {
+    let x = boiling_k / t_kelvin;
+    -(entropy * (x - 1.0) + HEAT_FALLS_J_PER_MOL_K * (x - 1.0 - x.ln())) / GAS_CONSTANT_J
+}
+
+/// The boiling point, K, and the entropy of vaporisation there that take
+/// [`ln_atmospheres`] through the pressure of the data sheet.
+fn chris_line(key: &str) -> Option<(f64, f64)> {
+    type Line = (&'static str, (f64, f64));
     static LINES: std::sync::OnceLock<Vec<Line>> = std::sync::OnceLock::new();
     LINES
         .get_or_init(|| {
@@ -288,23 +310,31 @@ fn chris_line(key: &str) -> Option<(f64, f64, f64)> {
         .map(|(_, line)| *line)
 }
 
-fn chris_row(line: &'static str) -> Option<(&'static str, (f64, f64, f64))> {
+fn chris_row(line: &'static str) -> Option<(&'static str, (f64, f64))> {
     let mut fields = line.split_whitespace();
     let key = fields.next()?;
     let mut number = || fields.next()?.parse::<f64>().ok();
-    let kelvin = |f: f64| (f - 32.0) / 1.8 + 273.15;
-    let kpa = |psi: f64| psi * 6.894_757;
-    let (t1, p1) = (kelvin(number()?), kpa(number()?));
-    let (t2, p2) = match registry_boiling_k(key) {
-        Some(boiling) => (boiling, ATMOSPHERE_KPA),
-        None => (kelvin(number()?), kpa(number()?)),
-    };
-    Some((key, (t1, p1, (p2 / p1).ln() / (1.0 / t1 - 1.0 / t2))))
+    let kelvin = (number()? - 32.0) / 1.8 + 273.15;
+    let kpa = number()? * 6.894_757;
+    let boiling = registry_boiling_k(key)?;
+    let without = ln_atmospheres(0.0, boiling, kelvin);
+    let entropy =
+        (without - (kpa / ATMOSPHERE_KPA).ln()) * GAS_CONSTANT_J / (boiling / kelvin - 1.0);
+    Some((key, (boiling, entropy)))
 }
 
-fn chris_vapour_pressure_kpa(key: &str, t_kelvin: f64) -> Option<f64> {
-    let (t1, p1, slope) = chris_line(key)?;
-    Some(p1 * (slope * (1.0 / t1 - 1.0 / t_kelvin)).exp())
+/// Vapour pressure, kPa, from the boiling point and one more thing known: a
+/// pressure of the data sheet, else a reviewed heat of vaporisation, else
+/// the rule for liquids ([`entropy_at_the_boil`]).
+fn line_kpa(key: &str, boiling_k: f64, t_kelvin: f64) -> f64 {
+    let (boiling, entropy) = chris_line(key).unwrap_or_else(|| {
+        let heat = (key == SOLVENT)
+            .then_some(WATER_HEAT_J)
+            .or_else(|| crate::phase_route::reviewed_vaporisation_enthalpy(key));
+        let entropy = heat.map_or_else(|| entropy_at_the_boil(boiling_k), |j| j / boiling_k);
+        (boiling_k, entropy)
+    });
+    ATMOSPHERE_KPA * ln_atmospheres(entropy, boiling, t_kelvin).exp()
 }
 
 const MM_HG_KPA: f64 = 0.133_322_4;
@@ -327,7 +357,8 @@ fn curves() -> &'static [Curve] {
     #[derive(serde::Deserialize)]
     struct Row {
         key: String,
-        boils_celsius: f64,
+        /// Not every table has one; then the registry must.
+        boils_celsius: Option<f64>,
         mm_hg: Vec<(f64, f64)>,
     }
     static CURVES: std::sync::OnceLock<Vec<Curve>> = std::sync::OnceLock::new();
@@ -340,7 +371,9 @@ fn curves() -> &'static [Curve] {
         file.liquid
             .into_iter()
             .map(|row| {
-                let boils_k = registry_boiling_k(&row.key).unwrap_or(row.boils_celsius + 273.15);
+                let boils_k = registry_boiling_k(&row.key)
+                    .or(row.boils_celsius.map(|celsius| celsius + 273.15))
+                    .expect("a liquid with a vapour pressure has a boiling point");
                 let mut points: Vec<(f64, f64)> = row
                     .mm_hg
                     .iter()
@@ -360,16 +393,16 @@ fn curves() -> &'static [Curve] {
     })
 }
 
-/// The measured curve; past its ends the line of the data sheets, moved to
-/// meet it.
+/// The measured curve; past its ends [`line_kpa`], moved to meet it.
 fn measured_vapour_pressure_kpa(key: &str, t_kelvin: f64) -> Option<f64> {
-    let points = &curves().iter().find(|curve| curve.key == key)?.points;
+    let curve = curves().iter().find(|curve| curve.key == key)?;
+    let points = &curve.points;
     let at = 1.0 / t_kelvin;
     let (coldest, hottest) = (points[0], points[points.len() - 1]);
     if at > coldest.0 || at < hottest.0 {
         let end = if at > coldest.0 { coldest } else { hottest };
-        let line = |inverse: f64| chris_vapour_pressure_kpa(key, 1.0 / inverse);
-        return Some(end.1.exp() * line(at)? / line(end.0)?);
+        let line = |inverse: f64| line_kpa(key, curve.boils_k, 1.0 / inverse);
+        return Some(end.1.exp() * line(at) / line(end.0));
     }
     points.windows(2).find(|pair| pair[1].0 <= at).map(|pair| {
         let (colder, warmer) = (pair[0], pair[1]);
@@ -381,18 +414,14 @@ fn measured_vapour_pressure_kpa(key: &str, t_kelvin: f64) -> Option<f64> {
 /// The normal boiling point, K: the registry's, or where the measured vapour
 /// pressure reaches one atmosphere.
 pub fn boiling_point_k(key: &str) -> Option<f64> {
-    let measured = || curves().iter().find(|curve| curve.key == key);
     registry_boiling_k(key).or_else(|| {
-        if let Some(curve) = measured() {
-            return Some(curve.boils_k);
-        }
-        let (t1, p1, slope) = chris_line(key)?;
-        Some(1.0 / (1.0 / t1 - (ATMOSPHERE_KPA / p1).ln() / slope))
+        let curve = curves().iter().find(|curve| curve.key == key)?;
+        Some(curve.boils_k)
     })
 }
 
 /// Heat of vaporisation of a molecular liquid without a reviewed row, J/mol:
-/// the slope of its measured vapour pressures (Clausius-Clapeyron), else
+/// the slope of its data sheet's pressures at the boiling point, else
 /// Trouton's rule. `None` for water, which has a model of its own, and for
 /// anything that is not a carbon compound of non-metals: a molten salt or a
 /// metal does not follow Trouton's rule.
@@ -400,8 +429,8 @@ pub fn molecular_heat_of_vaporisation_j(key: &str) -> Option<f64> {
     if key == SOLVENT {
         return None;
     }
-    if let Some((.., slope)) = chris_line(key) {
-        return Some(slope * GAS_CONSTANT_J);
+    if let Some((boiling, entropy)) = chris_line(key) {
+        return Some(entropy * boiling);
     }
     let data = species::lookup(&SpeciesId::new(key))?;
     let formula = crate::stoich::parse_formula(data.formula).ok()?;
@@ -422,7 +451,7 @@ pub fn molecular_heat_of_vaporisation_j(key: &str) -> Option<f64> {
 /// registry's boiling point.
 pub fn heat_of_vaporisation_j(key: &str) -> Option<f64> {
     if key == SOLVENT {
-        return Some(kerotakis_thermo::vle::WATER_HVAP_KJ_PER_MOL * 1000.0);
+        return Some(WATER_HEAT_J);
     }
     crate::phase_route::vaporisation_enthalpy(key).or_else(|| {
         let boiling = species::lookup(&SpeciesId::new(key))?
@@ -432,14 +461,11 @@ pub fn heat_of_vaporisation_j(key: &str) -> Option<f64> {
     })
 }
 
-/// Vapour pressure of the pure liquid `key`, kPa: a measured row where the
-/// bench holds one, otherwise Clausius–Clapeyron from the boiling point with
-/// the reviewed heat of vaporisation, or Trouton's rule without one. `None`
-/// when no boiling point is known.
+/// Vapour pressure of the pure liquid `key`, kPa: the measured curve where
+/// the bench holds one, otherwise [`line_kpa`]. `None` when no boiling point
+/// is known.
 pub fn pure_vapour_pressure_kpa(key: &str, t_kelvin: f64) -> Option<f64> {
-    if let Some(p) = measured_vapour_pressure_kpa(key, t_kelvin)
-        .or_else(|| chris_vapour_pressure_kpa(key, t_kelvin))
-    {
+    if let Some(p) = measured_vapour_pressure_kpa(key, t_kelvin) {
         return Some(p);
     }
     let boiling = registry_boiling_k(key).or_else(|| {
@@ -448,8 +474,7 @@ pub fn pure_vapour_pressure_kpa(key: &str, t_kelvin: f64) -> Option<f64> {
             .find(|row| row.acid == key)
             .map(|row| row.boiling_k)
     })?;
-    let latent = heat_of_vaporisation_j(key).unwrap_or(TROUTON_J_PER_MOL_K * boiling);
-    Some(ATMOSPHERE_KPA * (latent / GAS_CONSTANT_J * (1.0 / boiling - 1.0 / t_kelvin)).exp())
+    Some(line_kpa(key, boiling, t_kelvin))
 }
 
 /// Whether a neutral solute goes off with the last of its water. `None` when
@@ -1241,6 +1266,61 @@ mod tests {
                 "{key} at {celsius} C: {p}, {mm}"
             );
         }
+    }
+
+    /// The curves from the tables of 1928 against data sheets of 1999 (USCG
+    /// CHRIS, section 9.25), °F and psi. None of these rows is in the model.
+    #[test]
+    fn the_curves_meet_the_data_sheets() {
+        for (key, fahrenheit, psi) in [
+            ("benzene", 80.0, 1.989),
+            ("benzene", 160.0, 11.060),
+            ("heptane", 80.0, 0.960),
+            ("heptane", 160.0, 6.104),
+            ("propyl_acetate", 80.0, 0.697),
+            ("propyl_acetate", 160.0, 5.183),
+            ("propanoic_acid", 80.0, 0.092),
+            ("propanoic_acid", 160.0, 1.004),
+            ("toluene", 80.0, 0.600),
+            ("toluene", 160.0, 4.109),
+            ("pentane", 80.0, 10.540),
+            ("chloroform", 80.0, 4.124),
+            ("cyclohexane", 80.0, 1.978),
+            ("Br2", 80.0, 4.436),
+            ("ethyl_formate", 80.0, 5.029),
+            ("octane", 80.0, 0.305),
+        ] {
+            let kelvin = (fahrenheit - 32.0) / 1.8 + 273.15;
+            let p = pure_vapour_pressure_kpa(key, kelvin).unwrap() / 6.894_757;
+            assert!((p / psi - 1.0).abs() < 0.04, "{key}: {p}, {psi} psi");
+        }
+        // Water, whose heat of vaporisation falls like that of the others.
+        let water = pure_vapour_pressure_kpa("water", 298.15).unwrap();
+        assert!((water / 3.169 - 1.0).abs() < 0.01, "{water} kPa");
+    }
+
+    /// The rule for liquids without a measured pressure, tried on those that
+    /// have a curve and no hydroxyl group.
+    #[test]
+    fn the_rule_for_the_others_comes_near_the_curves() {
+        let (mut off, mut tried) = (0.0, 0.0);
+        for curve in curves() {
+            let associates = ["methanol", "ethanol", "CH3COOH", "ethylene_glycol"]
+                .contains(&curve.key.as_str())
+                || curve.key.ends_with("_ol")
+                || curve.key.ends_with("_acid");
+            let (inverse, boiling) = (1.0 / 293.15, 1.0 / curve.boils_k);
+            if associates || curve.points[0].0 < inverse || boiling > inverse {
+                continue;
+            }
+            let rule = ln_atmospheres(entropy_at_the_boil(curve.boils_k), curve.boils_k, 293.15);
+            let measured = measured_vapour_pressure_kpa(&curve.key, 293.15).unwrap();
+            let error = (rule.exp() * ATMOSPHERE_KPA / measured - 1.0).abs();
+            assert!(error < 0.18, "{}: {error}", curve.key);
+            off += error;
+            tried += 1.0;
+        }
+        assert!(tried > 15.0 && off / tried < 0.08, "{off} over {tried}");
     }
 
     /// Past its measured range a curve goes on without a step.

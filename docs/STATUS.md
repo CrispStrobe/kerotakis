@@ -50,8 +50,9 @@ covers the 1.0.1 app and the work from #882 and #883.
 - **A little alcohol or acetone in much water** gives off as much vapour as was
   measured. It was up to three times too volatile in the cold. An open beaker with
   0.01 mol of ethanol in 100 mL keeps most of it for a day.
-- **Pure ethanol, 1-propanol and seven other liquids** follow measured vapour
-  pressures. Ethanol had been 5 % and 1-propanol 13 % too low.
+- **Pure liquids** follow measured vapour pressures, 32 of them by a whole curve.
+  Octane had been 1.6 times and butanoic acid over 5 times too volatile at 20 °C.
+  The few without a measurement take a rule that is 6 % off in the mean.
 - **The separating funnel and the column** share alcohols and acetone out between
   water and an alkane by the same measurements. A hundredth of the ethanol goes
   into as much hexane, where it was nearly 4 %. 1-Propanol can be extracted too.
@@ -345,9 +346,9 @@ exact match to the input that the native solver ran.
 - Two layers becoming one is an event of its own (`layers_united`).
 - **Boiling together**: two or more volatile liquids in an open vessel boil at
   one temperature, below that of either where they do not mix (toluene and water
-  at 85 °C), and it climbs as the more volatile one leaves. Checked against
-  eleven of Lecat's mixtures with water that the model had not seen: 1.1 K off
-  on average, 2.6 K at worst.
+  at 84 °C), and it climbs as the more volatile one leaves. Checked against
+  eleven of Lecat's mixtures with water that the model had not seen: 0.8 K off
+  on average, 2.2 K at worst.
 - Hartshorn in hot water dissolves and loses its gases from the solution. Only
   dry it goes straight to gas.
 - **An end to dissolving** for 14 more salts, and for all bulk reagents at other

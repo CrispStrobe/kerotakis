@@ -190,7 +190,7 @@ fn gone(events: &[Event], key: &str) -> f64 {
 }
 
 /// Toluene boils at 110.6 °C and water at 100; side by side they boil below
-/// either (84.1 °C measured), and both go over as long as both are there.
+/// either (84.1 °C and 55.6 % water measured), and both go over as long as both are there.
 #[test]
 fn toluene_and_water_boil_below_either() {
     let (bench, said) = run(&[
@@ -200,11 +200,11 @@ fn toluene_and_water_boil_below_either() {
         "heat v1 10kJ",
     ]);
     let celsius = bench.vessels[0].temperature.to_celsius();
-    assert!((celsius - 84.8).abs() < 0.5, "{celsius}");
+    assert!((celsius - 84.1).abs() < 0.4, "{celsius}");
     let (water, toluene) = (gone(&said[3], "water"), gone(&said[3], "toluene"));
     assert!(water > 0.05 && toluene > 0.05, "{water} {toluene}");
     let share = water / (water + toluene);
-    assert!((share - 0.57).abs() < 0.03, "{share} of water");
+    assert!((share - 0.556).abs() < 0.02, "{share} of water");
 }
 
 /// Spirit boils between its two liquids and ever hotter as the alcohol

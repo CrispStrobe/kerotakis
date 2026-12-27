@@ -73,6 +73,17 @@ heat v1 12kJ
 celsius = { min = 108.5, max = 112.5 }
 
 [[case]]
+id = "toluene-and-water-boil-together"
+status = "holds"
+why = "Under toluene, water boils well below 100 °C: the two go over together at 84.1 °C (Lecat 1918, in International Critical Tables III, p. 318)."
+script = """
+add v1 water 54mL
+add v1 toluene 106mL
+heat v1 45kJ
+"""
+celsius = { min = 83.6, max = 84.6 }
+
+[[case]]
 id = "formic-acid-boils"
 status = "holds"
 why = "Pure formic acid boils near 101 °C."

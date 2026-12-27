@@ -219,19 +219,19 @@ Each liquid adds its own vapour pressure times its activity, and the pot boils w
 
 | with water | boils at, °C, measured | model | mole % water in the vapour, measured | model |
 | --- | --- | --- | --- | --- |
-| ethanol | 78.15 | 78.2 | 10.6 | 12.5 |
-| 1-propanol | 87.72 | 88.5 | 56.8 | 59.2 |
-| 2-propanol | 80.37 | 80.1 | 31.5 | 32.4 |
-| tert-butanol | 79.91 | 77.6 | 35.4 | 42.1 |
-| 1-butanol | 92.25 | 94.9 | 71 | 82.0 |
-| 2-butanol | 88.5 | 90.4 | 66 | 68.5 |
-| butanone | 73.45 | 74.8 | 33 | 36.9 |
-| ethyl acetate | 70.4 | 71.1 | 24 | 33.0 |
-| diethyl ether | 34.15 | 34.2 | 5 | 6.0 |
-| benzene | 69.25 | 68.8 | 29.6 | 30.2 |
-| toluene | 84.1 | 84.9 | 55.6 | 57.4 |
+| ethanol | 78.15 | 78.2 | 10.6 | 11.5 |
+| 1-propanol | 87.72 | 88.2 | 56.8 | 58.7 |
+| 2-propanol | 80.37 | 80.1 | 31.5 | 31.5 |
+| tert-butanol | 79.91 | 78.6 | 35.4 | 42.8 |
+| 1-butanol | 92.25 | 94.4 | 71 | 80.8 |
+| 2-butanol | 88.5 | 90.3 | 66 | 67.9 |
+| butanone | 73.45 | 75.1 | 33 | 36.6 |
+| ethyl acetate | 70.4 | 71.1 | 24 | 32.4 |
+| diethyl ether | 34.15 | 34.3 | 5 | 4.5 |
+| benzene | 69.25 | 69.3 | 29.6 | 30.2 |
+| toluene | 84.1 | 84.3 | 55.6 | 55.9 |
 
-The temperatures are 1.1 K off on average and 2.6 K at worst; the vapour has up to 11 mole % too much water. For toluene the table prints 44.4 % water. That must be the toluene, because the vapour pressure of water at 84 °C alone makes 55 %.
+The temperatures are 0.8 K off on average and 2.2 K at worst; the vapour has up to 10 mole % too much water. For toluene the table prints 44.4 % water. That must be the toluene, because the vapour pressure of water at 84 °C alone makes 55 %.
 
 Not covered: closed vessels, and acids, which have measured boiling curves of their own.
 
@@ -797,3 +797,21 @@ The exponent 8 of the rule is fitted to nine vapours over spirit (Smith 1975). N
 ## Vapour pressures of pure liquids (`data/solutions/vapour-pressure-v1.toml`, 2026-12-27)
 
 Read off the page images of International Critical Tables III, pp. 216-219. Two values that lie off the curve through their neighbours were left out: 1-propanol at 105 °C (1097 mm) and 1-butanol at 70 °C (112.3 mm). Four of the liquids were compared with the pure ends of the mixtures on pp. 290-291, and ethanol with Smith 1975: all twelve values within 4 %. The registry's boiling point is kept, and the points within 5 K of it give way to it.
+
+**23 more, the same day** (pp. 201 and 215-225): bromine, five hydrocarbons and benzene and toluene, three halogenated ones, five esters, three acids, acetic anhydride, butanone, aniline and benzaldehyde. Left out because they lie 5 % and more off the curve through their neighbours or to the boiling point: butanone at 50 °C (300 mm), aniline at 50 °C (2.4 mm), benzaldehyde at 30, 40 and 80 °C. The row for amyl alcohol (p. 220) is not used: 731 mm at 130 °C does not go with the 137.75 °C printed as its boiling point.
+
+They were compared with data sheets of 1999 (USCG CHRIS, section 9.25), over all temperatures that both cover:
+
+| within | liquids |
+| --- | --- |
+| 1 to 3 % | benzene, heptane, pentane, propyl acetate, propanoic acid, toluene, cyclohexane, hexane, bromine, formic acid, chloroform above -20 °C |
+| 5 to 8 % | dichloromethane, methyl acetate, ethyl formate, acetic anhydride, octane (between 77 and 99 °C), butanone (at 20 °C) |
+| more | benzaldehyde 11 %, aniline 20 % below 75 °C, butanoic acid 30 % at 21 °C and 9 % at 49 °C |
+
+Which of the two is right for the last three is not settled; the tables of 1928 rest on measurements they name.
+
+**One line for the liquids with a data sheet.** The heat of vaporisation falls as a liquid warms. With a fall of 50 J/(mol K) a line from the sheet's lowest pressure to the boiling point was compared with the whole curve, for each liquid that has both (root mean square, straight line first): toluene 8.6 and 1.3 %, 1-propanol 8.2 and 1.4, 1-butanol 10.9 and 5.9, glycol 6.9 and 2.4, ethanol 4.6 and 1.9, acetic acid 3.7 and 1.5, ether 3.8 and 2.6, hexane 4.2 and 2.9, ethyl acetate 3.3 and 1.1, bromine 3.1 and 0.8, formic acid 2.2 and 1.7, cyclohexane 2.0 and 1.3. Two got worse, methanol (0.7 and 3.6) and acetone (2.9 and 3.5); both have a curve of their own.
+
+**The rule for the rest** (dodecane, hexadecane, cyclohexene, pentyl and isoamyl acetate and the like): at the boiling point T, 91.4 + 20 ln(T/350 K) J/(mol K), and the same fall. Fitted to 23 curves of liquids without hydroxyl groups; each judged at 20 and 30 °C by a fit without it: 6 % off in the mean, 16 at most. Trouton's rule: 16 and 60.
+
+**Against mixtures.** The eleven mixtures with water of Lecat (above) had no part in this. They came from 1.1 to 0.8 K off in the mean, from 2.6 to 2.2 at worst. Water itself, from its boiling point and heat alone, has 3.18 kPa at 25 °C; 3.17 is measured.
