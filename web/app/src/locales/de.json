@@ -1994,6 +1994,8 @@
   "Check the level order and vessel time.": "Prüfe die Reihenfolge der Höhen und die Gefäßzeit.",
   "Remove": "Entfernen",
   "Include the clip ID, conditions and nonnegative vessel times.": "Gib Videokennung und Versuchsbedingungen an. Die Gefäßzeiten dürfen nicht negativ sein.",
+  "Mark at least two frames. The offset adds to video time to give vessel time.": "Markiere mindestens zwei Bilder. Videozeit plus Zeitversatz ergibt die Gefäßzeit.",
+  "Video → vessel time": "Videozeit → Gefäßzeit",
   "Export readings": "Werte exportieren",
   "Opening diameter": "Öffnungsdurchmesser",
   "Neck length": "Halslänge",

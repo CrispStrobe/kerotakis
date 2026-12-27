@@ -140,9 +140,9 @@
         <FoamVideo vessel={active.label} insideCm={glass.heightCm} start={plot.first} onrecord={value => clip = value} />
       </div>
       {#if !useVideo}
-      <p>{t("Paste CSV in vessel time. Use decimal points. Leave unknown overflow blank.")}</p>
-      <textarea aria-label={t("Recorded readings")} maxlength="100000" rows="6" spellcheck="false" bind:value={csv}
-        placeholder={`# source=…\n# conditions=…\n# vessel=${active.label}\ntime_s,height_cm,outside_ml`}></textarea>
+        <p>{t("Paste CSV in vessel time. Use decimal points. Leave unknown overflow blank.")}</p>
+        <textarea aria-label={t("Recorded readings")} maxlength="100000" rows="6" spellcheck="false" bind:value={csv}
+          placeholder={`# source=…\n# conditions=…\n# vessel=${active.label}\ntime_s,height_cm,outside_ml`}></textarea>
       {/if}
       {#if error}<p role="status">{error}</p>{/if}
       {#if report}
@@ -173,8 +173,9 @@
   dialog { width: min(94vw, 32rem); max-height: 88dvh; padding: 1rem; border-radius: 1rem; color: var(--ink); background: var(--surface); border: 1px solid var(--edge); font-size: .87rem; box-sizing: border-box; font-variant-numeric: tabular-nums; }
   dialog::backdrop { background: var(--scrim); }
   header, footer, .switch { display: flex; align-items: center; justify-content: space-between; gap: .35rem; }
+  dialog { overflow-wrap: anywhere; hyphens: auto; }
   h2 { font-size: 1.1rem; margin: 0; }
-  .switch button { flex: 1; }
+  .switch button { flex: 1; min-width: 0; }
   .method { margin-top: .75rem; }
   figure { margin: 1rem 0; font-size: .76rem; color: var(--dim); }
   svg { width: 100%; display: block; }
@@ -186,4 +187,9 @@
   th:first-child { text-align: left; }
   textarea { width: 100%; box-sizing: border-box; background: var(--surface); color: var(--ink); border: 1px solid var(--edge); border-radius: .35rem; padding: .5rem; font-size: 16px; }
   .save-trace { width: 100%; margin-top: .5rem; }
+  @media (max-width: 420px) {
+    dialog { padding: .7rem; }
+    th, td { padding-inline: .18rem; }
+    footer span:nth-child(2) { text-align: center; flex: 1; }
+  }
 </style>

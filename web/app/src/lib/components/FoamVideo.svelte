@@ -126,6 +126,7 @@
           </div>
         {/each}
       </div>
+      <p>{t("Mark at least two frames. The offset adds to video time to give vessel time.")}</p>
       <div class="pair">
         <label>{t("Clock offset")} (s)<input type="number" step="any" bind:value={offset} /></label>
         <button type="button" disabled={!ready} onclick={() => offset = start - position}>
@@ -149,6 +150,7 @@
         <p role="status">{t("Check the level order and vessel time.")}</p>
       {/if}
       {#if marks.length}
+        <strong>{t("Video → vessel time")} · {marks.length} / 1,000</strong>
         <div class="entries">
           {#each marks as mark (mark.videoSeconds)}
             {@const point = measureFrame(scale, mark)}
@@ -186,9 +188,9 @@
   .frame { position: relative; margin-inline: auto; overflow: hidden; border-radius: .5rem; }
   video { display: block; width: 100%; }
   .place { position: absolute; inset: 0; padding: 0; border: none; background: transparent; cursor: crosshair; }
-  .place span { position: absolute; left: 0; width: 100%; transform: translateY(-1px); border-top: 2px solid var(--glass-specular); box-shadow: 0 0 1px 1px var(--spectrum-field); }
+  .place span { position: absolute; left: 0; width: 100%; margin-top: -1px; border-top: 2px solid var(--glass-specular); box-shadow: 0 0 1px 1px var(--spectrum-field); }
   .place .level { border-color: var(--spectrum-yellow); }
-  b { position: absolute; left: 0; top: -.7em; color: var(--glass-specular); background: var(--spectrum-field); padding-inline: .35rem; }
+  b { position: absolute; z-index: 1; left: 0; top: -.7em; color: var(--glass-specular); background: var(--spectrum-field); padding-inline: .35rem; }
   .level b { left: auto; right: 0; color: var(--spectrum-yellow); }
   .seek { display: grid; grid-template-columns: 1fr 5.2rem auto; align-items: center; gap: .25rem; }
   [type=range] { padding: 0; accent-color: var(--instrument); }

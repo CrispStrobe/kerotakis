@@ -14,7 +14,7 @@ changing the foam trace, comparison dialog or recording format.
    liquid and foam surface on a fixed-camera clip. Align its clock and
    distinguish visible overflow from a measured volume. Keep the video
    on the device and export reproducible readings.
-3. [ ] **GLASS-8 — Check the complete comparison.** Exercise the real
+3. [x] **GLASS-8 — Check the complete comparison.** Exercise the real
    controls on phone and desktop layouts, replay, time alignment and
    export. Document measurement limits and keep physical calibration
    open until independent runs support it.

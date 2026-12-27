@@ -1395,6 +1395,8 @@
   "Check the level order and vessel time.": "",
   "Remove": "",
   "Include the clip ID, conditions and nonnegative vessel times.": "",
+  "Mark at least two frames. The offset adds to video time to give vessel time.": "",
+  "Video → vessel time": "",
   "Export readings": "",
   "Opening diameter": "",
   "Neck length": "",

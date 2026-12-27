@@ -1394,6 +1394,8 @@
   "Check the level order and vessel time.": "Vérifiez l’ordre des niveaux et le temps du récipient.",
   "Remove": "Retirer",
   "Include the clip ID, conditions and nonnegative vessel times.": "Indiquez l’identifiant, les conditions et des temps de récipient positifs ou nuls.",
+  "Mark at least two frames. The offset adds to video time to give vessel time.": "Marquez au moins deux images. Le temps du récipient est le temps vidéo plus le décalage.",
+  "Video → vessel time": "Vidéo → temps du récipient",
   "Export readings": "Exporter les valeurs",
   "Opening diameter": "Diamètre de l’ouverture",
   "Neck length": "Longueur du col",
