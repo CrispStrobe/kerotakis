@@ -45,7 +45,8 @@ FILL = re.compile(
 
 
 def main() -> int:
-    src = RENDER.read_text(encoding="utf-8")
+    src = "\n".join(path.read_text(encoding="utf-8")
+                    for path in [*sorted(RENDER.with_suffix("").glob("*.rs")), RENDER])
     unfilled: list[tuple[str, list[str], list[str]]] = []
     unused: list[tuple[str, list[str]]] = []
 

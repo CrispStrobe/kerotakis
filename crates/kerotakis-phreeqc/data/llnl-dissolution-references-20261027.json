@@ -774,6 +774,27 @@
       "delta_h_kj": -79.7952
     },
     {
+      "phase": "CoSO4:6H2O",
+      "formula": "CoSO4:6H2O",
+      "lhs": [],
+      "rhs": [
+        [
+          "Co+2",
+          1.0
+        ],
+        [
+          "SO4-2",
+          1.0
+        ],
+        [
+          "H2O",
+          6.0
+        ]
+      ],
+      "log_k": -2.3512,
+      "delta_h_kj": 1.08483
+    },
+    {
       "phase": "Coesite",
       "formula": "SiO2",
       "lhs": [],
@@ -1319,6 +1340,27 @@
       "delta_h_kj": 81.6466
     },
     {
+      "phase": "Hexahydrite",
+      "formula": "MgSO4:6H2O",
+      "lhs": [],
+      "rhs": [
+        [
+          "Mg+2",
+          1.0
+        ],
+        [
+          "SO4-2",
+          1.0
+        ],
+        [
+          "H2O",
+          6.0
+        ]
+      ],
+      "log_k": -1.7268,
+      "delta_h_kj": 0.0
+    },
+    {
       "phase": "Hopeite",
       "formula": "Zn3(PO4)2:4H2O",
       "lhs": [
@@ -1419,6 +1461,27 @@
         ]
       ],
       "log_k": 0.2837,
+      "delta_h_kj": 0.0
+    },
+    {
+      "phase": "Kieserite",
+      "formula": "MgSO4:H2O",
+      "lhs": [],
+      "rhs": [
+        [
+          "H2O",
+          1.0
+        ],
+        [
+          "Mg+2",
+          1.0
+        ],
+        [
+          "SO4-2",
+          1.0
+        ]
+      ],
+      "log_k": -0.267,
       "delta_h_kj": 0.0
     },
     {
@@ -1787,6 +1850,27 @@
       ],
       "log_k": 13.5517,
       "delta_h_kj": -151.579
+    },
+    {
+      "phase": "Morenosite",
+      "formula": "NiSO4:7H2O",
+      "lhs": [],
+      "rhs": [
+        [
+          "Ni+2",
+          1.0
+        ],
+        [
+          "SO4-2",
+          1.0
+        ],
+        [
+          "H2O",
+          7.0
+        ]
+      ],
+      "log_k": -2.014,
+      "delta_h_kj": 12.0185
     },
     {
       "phase": "Na2CO3",

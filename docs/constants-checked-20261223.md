@@ -587,7 +587,7 @@ It was compared with solubilities of two salts in one water: [International Crit
 
 Sodium chloride in magnesium chloride at 25 °C and magnesium nitrate beside sodium nitrate (0.09 to 0.21) came out a little worse. The mixtures above melt at 34.1 (Zn and Na, measured 32.7), 33.9 (Ca and Mg, 30) and 35.4 °C (Zn and K, 22.1); the others stay as they were. The nitrate of aluminium takes no part, because its stiffness is not known. Whether the difference should count for a mole of ion or of charge these tables cannot tell, since in all of them where the stiffnesses differ one metal has a single charge. Counted by charge, calcium with magnesium nitrate would melt at 23 °C. Per ion was taken because the term follows so from water being replaced.
 
-**Limits.** Mixtures of two nitrates are up to 25 K off. Double salts without a curve of their own do not form. The curve of dry lithium chloride belongs to its monohydrate, which is not on the shelf.
+**Limits.** Mixtures of two nitrates are up to 25 K off. Double salts without a curve of their own do not form.
 
 ## Hydrates that dry by their heat alone (2026-12-26)
 
@@ -617,3 +617,56 @@ Ammonium alum: solubility from Smithsonian 1920, Table 165, p. 169, from the pag
 **Two rules corrected with them.** A salt of three ions beside other salts is weighed with the stiffness its single ions bring. Before, dry potassium alum with sodium nitrate fell apart at 25 °C and cooled itself to −25 °C. And a salt that gives out heat as it dissolves cannot dissolve better in warmer water: where its curve says so, the curve is that of a drier hydrate (cobalt nitrate, trisodium phosphate, aluminium sulfate).
 
 **Limits.** The temperatures at which the alums begin to melt with other salts in them were not compared with measurements. Mixtures of an alum with chlorides or calcium salts are not worked out this way, because aluminium chloride and calcium sulfate have no curve here; they stay with the aqueous engine.
+
+## Lithium chloride monohydrate (2026-12-26)
+
+| Quantity | Value | Source |
+|---|---|---|
+| Heat of formation | -712.58 kJ/mol | [NBS tables 1982](https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf), p. 2-292 |
+| Gibbs energy of formation | -631.80 kJ/mol; dry salt -384.37 | the same, pp. 2-291 and 2-292 |
+| Solubility, 0 to 160 °C | 15.3 to 34.2 mol/kg of water | [International Critical Tables IV](https://archive.org/details/international-critical-tables_1928_4), p. 233, from the page image |
+| Transition to the dry salt | 98 °C | the same |
+| Density | 1.78 g/mL | CRC Handbook, as quoted |
+
+The new curve replaces the one of Seidell 1919, which ended at 100 °C. The tables name a crystal with two waters below 12.5 °C. It is not on the shelf, and its solubility stands for the monohydrate there.
+
+**Limits.** The heats of lithium chloride solutions end at 3 waters for a salt, and a melt of the monohydrate at 98 °C has 1.8. So the melting of the crystal by itself is not worked out, and the bench says so.
+
+## Salts that lose their water in steps (2026-12-26)
+
+Heats and Gibbs energies of formation, kJ/mol, from the [NBS tables of 1982](https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf). Transitions and solubilities from the [International Critical Tables IV](https://archive.org/details/international-critical-tables_1928_4), read on the page images; those of zinc sulfate from [Seidell 1919](https://archive.org/details/2ndsolubilitieso00seiduoft), p. 754, whose curve the bench had already.
+
+| Crystal | From, °C | Page | Heat | Gibbs energy | NBS page | Density, g/mL |
+|---|---|---|---|---|---|---|
+| SrCl2·2H2O | 61.34 | 231 | -1438.0 | -1281.8 | 2-277 | 2.67, [Wikipedia](https://en.wikipedia.org/wiki/Strontium_chloride) |
+| MnCl2·2H2O | 58.09 | 224 | -1092.0 | -942.1 | 2-191 | 2.27, [Merck](https://www.merckmillipore.com/INTL/en/product/ManganeseII-chloride-dihydrate,MDA_CHEM-105934) |
+| CoCl2·2H2O | 56, in brackets there | 225 | -923.0 | -764.7 | 2-170 | 2.477, [WebElements](https://winter.group.shef.ac.uk/webelements/compounds/cobalt/cobalt_dichloride_dihydrate.html) |
+| FeCl2·2H2O | 65 | 224 | -953.1 | none | 2-177 | 2.35, [rokuhnite](https://webmineral.com/data/Rokuhnite.shtml) |
+| FeSO4·4H2O | 56.6 | 225 | -2129.2 | none | 2-179 | 2.29, [rozenite](https://webmineral.com/data/Rozenite.shtml) |
+| FeSO4·H2O | 64 | 225 | -1243.69 | none | 2-179 | 3.05, [szomolnokite](https://webmineral.com/data/Szomolnokite.shtml) |
+| CoSO4·6H2O | 40.7 | 225 | -2683.6 | -2235.36 | 2-171 | 1.97, [moorhouseite](https://webmineral.com/data/Moorhouseite.shtml) |
+| ZnSO4·6H2O | 39 | Seidell 754 | -2777.46 | -2324.44 | 2-140 | 2.03, [bianchite](https://webmineral.com/data/Bianchite.shtml) |
+| ZnSO4·H2O | 70 | Seidell 754 | -1304.49 | -1131.99 | 2-140 | 3.195, [gunningite](https://webmineral.com/data/Gunningite.shtml) |
+| MnSO4·5H2O | below 27 | 224 | -2553.1 | none | 2-192 | 2.03, [jokokuite](https://webmineral.com/data/Jokokuite.shtml) |
+
+The densities are quoted, not measured values of a named paper. The heat of a transition is not a datum of its own: it follows from the heats of formation. The tables also give 60.3 °C for the step of iron(II) sulfate from seven waters straight to one. It is metastable and was not used.
+
+With the six new crystals whose Gibbs energies are known, the entropy that crystal water gains is still 147 J/(mol K) in the mean. Crystals of more than two waters stay within 20 K of the temperature it gives; those of one or two scatter up to 46 K (zinc sulfate, one water).
+
+**Limits.** Nickel chloride goes without its step. Between two forms the vessel rests over half a kelvin, not at one temperature. A dry crystal without liquid water still loses all of it at once.
+
+## Epsom salt and nickel sulfate (2026-12-26)
+
+The same sources: International Critical Tables IV, p. 228 (magnesium sulfate) and p. 226 (nickel sulfate), read on the page images, and the NBS tables of 1982. Densities as printed by Webmineral.
+
+| Crystal | From, °C | Heat, kJ/mol | Gibbs energy, kJ/mol | Heat capacity, J/(mol K) | NBS page | Density, g/mL |
+|---|---|---|---|---|---|---|
+| MgSO4·6H2O | 48.2 | -3087.0 | -2631.8 | 348.11 | 2-263 | 1.76, [hexahydrite](https://webmineral.com/data/Hexahydrite.shtml) |
+| MgSO4·H2O | 68 | -1602.1 | -1428.7 | none | 2-263 | 2.57, [kieserite](https://webmineral.com/data/Kieserite.shtml) |
+| NiSO4·7H2O | below 31.5 | -2976.33 | -2461.83 | 364.59 | 2-167 | 2, printed without decimals, [morenosite](https://webmineral.com/data/Morenosite.shtml) |
+
+Gibbs energies of Epsom salt (-2871.5, p. 2-263) and dry magnesium sulfate (-1170.6, p. 2-262) came in with them.
+
+The curve of magnesium sulfate replaces that of the Smithsonian Tables, which stood by for melts only, and the ion model for how much dissolves. Hot, the two disagree with one another: at 100 °C the Smithsonian Tables have 6.1 mol/kg and the critical tables 5.9.
+
+**Limits.** The two crystals of nickel sulfate with six waters, blue to 53.6 °C and green above, are one here. The solubility of kieserite is given without an accuracy in the source.

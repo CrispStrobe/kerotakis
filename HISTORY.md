@@ -37,6 +37,19 @@ open measurement we could find, and the plan says so.
 
 ## 2026-12-26
 
+**Epsom salt and nickel sulfate lose their crystal water in steps** (`solubility-v1.toml`). Three
+crystals came onto the shelf. For magnesium sulfate the crystals alone changed nothing: the ion
+model kept dissolving it, far past the 3 mol/kg it was fitted to, so none of them ever had a
+reason to come out. The measured curve holds for it now, as for the other salts of that table.
+
+**Salts lose their crystal water in steps** (`solubility.rs`). A row of the solubility table named
+one crystal, so iron(II) sulfate boiled as the heptahydrate and cobalt sulfate became the dry salt
+at 41 C. A row now names the chain, and the solution lets out whichever crystal lies in it at that
+temperature. Ten crystals came onto the shelf, with the heats and curves of the NBS tables, the
+International Critical Tables and Seidell. What it taught: the shelf had two opinions about where
+a crystal ends, its melting point and its measured transition, and on cooling the solids went back
+and forth between them. A measured transition now decides for both.
+
 **Two metals in one melt act on each other** (`mixed_melt.rs`). A metal that water holds loosely
 takes the place of water around one that it holds tightly, by the difference of the two
 stiffnesses; no number was added. 127 measured solubilities of two salts in one water, from the
@@ -107,6 +120,15 @@ one constant heat for them; at 60 C that heat was 15 % off (`gas_phases::MEASURE
 rest left, before a metal or a base saw it: soda lye was half neutralised by twice the hydrogen
 sulfide it needs. Now the solver gets as much as the other matter could bind and lets the
 remainder bubble off. A gas that dissolves also warms the water, by the slope of its solubility.
+
+**A wet crystal does not outlive its transition.** Lithium chloride monohydrate came onto the
+shelf and stayed a crystal in its own brine at 154 C. The rule that gives a dry salt its water
+back had no counterpart; manganese and cobalt salts had the same fault unseen. With it three
+others showed. At a transition both forms were each given all the free room in the solution, so
+it was filled twice. A solution too strong for the equations let its crystals out at the
+temperature before their heat was counted, and 88 C fell to -10 C. And the note that melting is
+not modelled came up for crystals that had simply dissolved. What it taught: walk a new
+substance through its transition in small steps, up and down again.
 
 ## 2026-12-25
 

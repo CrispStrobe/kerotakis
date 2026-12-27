@@ -5,7 +5,7 @@ use kerotakis_core::script::parse_op;
 use kerotakis_core::*;
 use kerotakis_phreeqc::PhreeqcEquilibrator;
 
-const MELTING_WITH: [&str; 10] = [
+const MELTING_WITH: [&str; 12] = [
     "NaCl",
     "KCl",
     "NH4Cl",
@@ -16,6 +16,8 @@ const MELTING_WITH: [&str; 10] = [
     "Ca(NO3)2·4H2O",
     "CaCl2·6H2O",
     "Al(NO3)3·9H2O",
+    "LiCl·H2O",
+    "LiCl",
 ];
 
 fn stack() -> SolverStack {
@@ -143,9 +145,8 @@ const fn together(grams: [(&'static str, f64); 2], melts: f64, holds: bool) -> T
 /// calcium and magnesium nitrates are misprinted, and whose shares of them add
 /// to 80 %, so that something may be missing; the nitrates of magnesium
 /// and aluminium also NASA TM-77778 (61 °C from the literature, 66 °C there).
-/// The two with zinc nitrate are those of a paper of 2024 (PMC10964232) as a
-/// search result quotes them; the paper itself could not be read. Where a
-/// eutectic lies does not depend on how much there is of each.
+/// The two historical zinc recipes use illustrative proportions. The
+/// published proportions in Ahmed et al., Table 2, are tested separately.
 const MEASURED: [Together; 8] = [
     together([("Mg(NO3)2·6H2O", 58.7), ("bischofite", 41.3)], 59.0, true),
     together([("CaCl2·6H2O", 66.6), ("bischofite", 33.3)], 25.0, true),
@@ -177,11 +178,14 @@ const MEASURED: [Together; 8] = [
 fn mixtures_begin_to_melt_where_they_were_measured_to_or_are_known_gaps() {
     PhreeqcEquilibrator::new().expect("engine");
     let mut wrong = Vec::new();
-    for Together {
-        grams,
-        melts,
-        holds,
-    } in &MEASURED
+    for (
+        i,
+        Together {
+            grams,
+            melts,
+            holds,
+        },
+    ) in MEASURED.iter().enumerate()
     {
         let mixture = grams.map(|(key, grams)| {
             let molar = species::lookup_key(key).expect("on the shelf").molar_mass;
@@ -189,7 +193,18 @@ fn mixtures_begin_to_melt_where_they_were_measured_to_or_are_known_gaps() {
         });
         let found = liquid_at(&mixture, 0.02);
         let near = (found - melts).abs() <= NEAR_K;
-        println!("{grams:?}: {found:.1}, measured {melts}");
+        println!(
+            "MELT {}",
+            serde_json::json!({
+                "mixture": grams, "measured": melts, "found": found,
+                "development": i < 3, "near": near,
+            })
+        );
+        // The known misses must not drift farther away while still
+        // satisfying the same pass/fail classification.
+        if (found - melts).abs() > [3.0, 3.0, 24.90, 3.0, 3.0, 3.0, 3.85, 13.25][i] + 1e-6 {
+            wrong.push(format!("{grams:?}: larger error at {found} °C"));
+        }
         if near != *holds {
             let what = if near {
                 "a known gap that holds now"
@@ -200,6 +215,62 @@ fn mixtures_begin_to_melt_where_they_were_measured_to_or_are_known_gaps() {
         }
     }
     assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// Source compositions are assessed separately so the original eight
+/// comparisons above keep exactly the same recipes and decision rule.
+#[test]
+fn zinc_nitrate_at_the_published_eutectic_compositions() {
+    #[derive(serde::Deserialize)]
+    struct Study {
+        hydrate: String,
+        rows: Vec<Measurement>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Measurement {
+        salt: String,
+        salt_g: f64,
+        hydrate_g: f64,
+        onset_celsius: f64,
+    }
+    PhreeqcEquilibrator::new().expect("engine");
+    let study: Study = serde_json::from_str(include_str!(
+        "../../../tests/measurements/zinc-nitrate-eutectics.json"
+    ))
+    .unwrap();
+    assert_eq!(study.rows.len(), 3);
+    for row in study.rows {
+        assert_eq!(row.salt_g + row.hydrate_g, 100.0);
+        let grams = [
+            (study.hydrate.as_str(), row.hydrate_g),
+            (row.salt.as_str(), row.salt_g),
+        ];
+        let mixture = grams.map(|(key, mass)| {
+            (
+                key,
+                mass / species::lookup_key(key).expect("on the shelf").molar_mass,
+            )
+        });
+        let found = liquid_at(&mixture, 0.02);
+        let error = found - row.onset_celsius;
+        println!(
+            "ZINC {}",
+            serde_json::json!({
+                "mixture": grams, "measured": row.onset_celsius, "found": found,
+                "near": error.abs() <= NEAR_K,
+            })
+        );
+        // The first comparison is within 3 K. The other two are known
+        // gaps. Flag an improvement past the threshold for review too.
+        let (expected, ceiling) = match row.salt.as_str() {
+            "NaNO3" => (true, NEAR_K),
+            "KNO3" => (false, 13.26),
+            "NH4NO3" => (false, 16.37),
+            other => panic!("unreviewed system: {other}"),
+        };
+        assert_eq!(error.abs() <= NEAR_K, expected, "{grams:?}: {error} K");
+        assert!(error.abs() <= ceiling + 1e-6, "{grams:?}: {error} K");
+    }
 }
 
 /// A second salt lowers the melting point of any hydrate, and the melt holds
@@ -706,7 +777,7 @@ const SATURATED: &[Saturated] = &[
 impl Saturated {
     /// How far the logarithm of the solid's product lies from where it is for
     /// that salt alone, for each mixture: none if the model were right.
-    fn misses(&self) -> Vec<f64> {
+    fn misses(&self) -> (Vec<f64>, Vec<f64>) {
         let product = |&(first, second): &(f64, f64)| {
             let molar = |i: usize| self.cations[i].2 + self.cations[i].1 * self.anion.1;
             let moles = [first / molar(0), second / molar(1)];
@@ -722,13 +793,29 @@ impl Saturated {
             let (active, of_water) = ln_activities(&ions, water).expect("salts it knows");
             let its = self.cations[self.solid].0;
             let place = ions.iter().position(|(ion, _)| *ion == its).expect("there");
-            active[place] + charge(self.solid) * active[0] + self.waters * of_water
+            let z = charge(self.solid);
+            let base = active[place] + z * active[0] + self.waters * of_water;
+            // Sensitivity study only. Add the long-range term at fixed
+            // short-range coefficients. See docs/scientific-dashboard.md.
+            let particles = water + anion + moles.iter().sum::<f64>();
+            let ionic = (anion + moles[0] * charge(0).powi(2) + moles[1] * charge(1).powi(2))
+                / (2.0 * particles);
+            let root = ionic.sqrt();
+            let rho = 14.9;
+            let ax = 0.3915 / 0.018015_f64.sqrt();
+            let common = 2.0 * ax * ionic * root / (1.0 + rho * root);
+            let charged = ax * (root / (1.0 + rho * root) + 2.0 / rho * (rho * root).ln_1p());
+            let correction = (1.0 + z + self.waters) * common - (z * z + z) * charged;
+            (base, base + correction)
         };
         let alone = product(&self.percent[0]);
         self.percent[1..]
             .iter()
-            .map(|both| product(both) - alone)
-            .collect()
+            .map(|both| {
+                let (base, trial) = product(both);
+                (base - alone.0, trial - alone.1)
+            })
+            .unzip()
     }
 }
 
@@ -744,19 +831,48 @@ fn salts_hold_each_other_in_solution_as_measured() {
         let squares: f64 = misses.iter().map(|miss| miss * miss).sum();
         (squares / misses.len() as f64).sqrt()
     };
+    #[derive(serde::Deserialize)]
+    struct Ceiling {
+        n: usize,
+        rms: f64,
+        worst: f64,
+    }
+    let mut ceilings: std::collections::BTreeMap<String, Ceiling> =
+        serde_json::from_str(include_str!("../../../tests/coverage/melt-ceilings.json")).unwrap();
     let mut all = Vec::new();
+    let mut regressions = Vec::new();
     for system in SATURATED {
-        let misses = system.misses();
+        let (misses, trial) = system.misses();
         let [one, other] = system.cations.map(|cation| cation.0);
         let lies = system.cations[system.solid].0;
         let (anion, celsius) = (system.anion.0, system.celsius);
+        let id = format!("{one} {other} {anion} {celsius} {lies}");
         println!(
-            "{one} {other} {anion} {celsius} °C, {lies} lies: {:.2}",
-            far(&misses)
+            "SALT {}",
+            serde_json::json!({
+                "id": id, "errors": misses, "trial": trial,
+            })
         );
+        let limit = ceilings
+            .remove(&id)
+            .unwrap_or_else(|| panic!("missing baseline for {id}"));
+        let worst = misses.iter().map(|x| x.abs()).fold(0.0, f64::max);
+        let rms = far(&misses);
+        if misses.len() != limit.n || !rms.is_finite() || rms > limit.rms || worst > limit.worst {
+            regressions.push(format!(
+                "{id}: n={}, rms={rms}, worst={worst}",
+                misses.len()
+            ));
+        }
         all.extend(misses);
     }
     println!("all {}: {:.2}", all.len(), far(&all));
-    assert!(all.len() > 120, "{}", all.len());
+    assert!(
+        ceilings.is_empty(),
+        "missing systems: {:?}",
+        ceilings.keys()
+    );
+    assert!(regressions.is_empty(), "{regressions:#?}");
+    assert_eq!(all.len(), 127);
     assert!(far(&all) < 1.2, "{}", far(&all));
 }
