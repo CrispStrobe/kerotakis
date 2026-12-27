@@ -730,6 +730,7 @@ fn couple_phases_in_passes(
             .filter(|portion| portion.species.0 == SOLVENT && portion.phase == Phase::Liquid)
             .map(|portion| portion.moles.0)
             .sum();
+        let hot = superheated_liquid_water(vessel).then(|| vessel.clone());
         let mut phase_events = states.equilibrate(vessel)?;
         phase_events.extend(remix_beside_ice(vessel, &phase_events));
         let liquid_after: f64 = vessel
@@ -804,7 +805,12 @@ fn couple_phases_in_passes(
         }
         let boiled = phase_events.iter().any(boils_away);
         if boiled {
-            settle_after_boiling(chemistry, vessel, phase_events, &mut events)?;
+            let mut boiled_down = Vec::new();
+            settle_after_boiling(chemistry, vessel, phase_events, &events, &mut boiled_down)?;
+            if let Some(hot) = hot {
+                boil_less(chemistry, &hot, vessel, &events, &mut boiled_down)?;
+            }
+            events.append(&mut boiled_down);
             return Ok(events);
         }
         events.append(&mut phase_events);
@@ -886,11 +892,13 @@ const BOILING_ROUNDS: usize = 8;
 /// and as a solution that has lost its salt boils lower, some more water goes.
 ///
 /// A solution no engine answers for at the boil stays as the steam left it,
-/// and the honesty pass says so. `steam` is what the boil said.
+/// and the honesty pass says so. `steam` is what the boil said, `earlier` what
+/// was said before it.
 fn settle_after_boiling(
     chemistry: &mut dyn Equilibrator,
     vessel: &mut Vessel,
     steam: Vec<Event>,
+    earlier: &[Event],
     events: &mut Vec<Event>,
 ) -> Result<(), SolveError> {
     let is_doubt = |event: &Event| matches!(event, Event::NotYetModeled { .. });
@@ -909,7 +917,8 @@ fn settle_after_boiling(
         for event in more {
             // The bench announces the temperature the step ends at.
             let passing = matches!(event, Event::TemperatureChanged { .. });
-            let said = matches!(event, Event::NotYetModeled { .. }) && events.contains(&event);
+            let said = matches!(event, Event::NotYetModeled { .. })
+                && (events.contains(&event) || earlier.contains(&event));
             if !(passing || said) {
                 events.push(event);
             }
@@ -929,6 +938,71 @@ fn settle_after_boiling(
     // are out and what is left was measured.
     if vessel.solution.is_some() && vessel_transitions(vessel).0.boiling_within_range() {
         events.retain(|event| !doubts.contains(event));
+    }
+    Ok(())
+}
+
+/// How far below its boiling point a solution stands that has just boiled, J.
+fn short_of_the_boil_j(vessel: &Vessel) -> f64 {
+    if liquid_solvent_moles(vessel) <= crate::OBSERVABLE_MOLES {
+        return 0.0;
+    }
+    let boiling = vessel_transitions(vessel).0.boiling_k;
+    if !boiling.is_finite() || vessel.temperature.0 >= boiling - AT_THE_BOIL_K {
+        return 0.0;
+    }
+    vessel.energy_between(vessel.temperature.0, boiling)
+}
+
+/// The boil spends the heat above the boiling point on steam. What then comes
+/// out of the solution, or leaves it, can want heat as well, and the vessel
+/// ends colder than it boils: too much of the heat went into the steam. So a
+/// part of it is held back from the boil, just as much as the rest of the step
+/// goes on to need, and both are paid. `hot` is the vessel before the boil.
+fn boil_less(
+    chemistry: &mut dyn Equilibrator,
+    hot: &Vessel,
+    vessel: &mut Vessel,
+    earlier: &[Event],
+    events: &mut Vec<Event>,
+) -> Result<(), SolveError> {
+    const ROUNDS: usize = 16;
+    let short = short_of_the_boil_j(vessel);
+    if short <= 0.0 {
+        return Ok(());
+    }
+    let boiling = vessel_transitions(hot).0.boiling_k;
+    let most = hot.energy_between(boiling, hot.temperature.0);
+    if !(most.is_finite() && most > 0.0) {
+        return Ok(());
+    }
+    // With nothing held back `short` is missing; with all of it there is no
+    // steam, and what is held back is over.
+    let (mut low, mut high) = ((0.0, short), (most, -most));
+    for _ in 0..ROUNDS {
+        // A secant step, kept off the ends.
+        let share = (low.1 / (low.1 - high.1)).clamp(0.1, 0.9);
+        let held_back = low.0 + share * (high.0 - low.0);
+        let mut trial = hot.clone();
+        trial.temperature = Kelvin(hot.temperature_after(-held_back));
+        let mut said = Vec::new();
+        let steam = StateEquilibrator.equilibrate(&mut trial)?;
+        settle_after_boiling(chemistry, &mut trial, steam, earlier, &mut said)?;
+        let missing = short_of_the_boil_j(&trial) - held_back;
+        let close = missing.abs() <= AT_THE_BOIL_K * trial.heat_capacity();
+        if missing > 0.0 {
+            low = (held_back, missing);
+        } else {
+            high = (held_back, missing);
+        }
+        if close || missing <= 0.0 {
+            trial.temperature = Kelvin(trial.temperature_after(held_back));
+            *vessel = trial;
+            *events = said;
+        }
+        if close {
+            break;
+        }
     }
     Ok(())
 }
