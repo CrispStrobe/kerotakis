@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fillHeight, KINDS } from "../glassware";
+import { fillHeight, glassFor, KINDS } from "../glassware";
 import type { Effect } from "../magnitudes";
 import { mulberry32 } from "../random";
 import { profileFor } from "./glassProfile";
@@ -94,6 +94,32 @@ describe("one pour", () => {
 });
 
 describe("carrying the glass over a rim", () => {
+  it("fits each edge of a drifting, pulsing jet through the whole receiving neck", () => {
+    for (const kind of ["flask_12_45_60", "flask_12_10_10", "flask_18_35_50"]) {
+      const target = glassFor(kind);
+      const wall = profileFor(target);
+      for (const from of [KINDS.flask!, glassFor("flask_12_45_60"), KINDS.beaker!]) {
+        for (const scale of [.65, 1, 1.65]) for (const side of [-1, 1] as const) {
+          for (const fraction of [.35, 1]) {
+            const plan = pourPlan(from, .25, fraction, side);
+            const { lipAt } = pourRoute(plan, target, [50 - side * 150, 8], scale, 126, -100);
+            let clearance = Infinity;
+            for (const t of [.2, .4, .6, .75, .895, 1, 1.12]) {
+              const points = stream(plan, CARRY_MS + plan.runMs * t, 126 - lipAt.y);
+              for (const p of points) {
+                const y = lipAt.y + p.y, x = lipAt.x + p.x;
+                if (y < wall.rimY) continue;
+                clearance = Math.min(clearance, x - p.half - wall.left(y), wall.right(y) - x - p.half);
+              }
+            }
+            expect(Number.isFinite(clearance)).toBe(true);
+            expect(clearance).toBeGreaterThan(0);
+          }
+        }
+      }
+    }
+  });
+
   it.each([
     ["beaker", "beaker", 0.6],
     ["beaker", "flask", 0.85],
@@ -242,6 +268,25 @@ describe("the liquid runs from the engine's old state to its new one", () => {
     expect(aloft[aloft.length - 1]![1].height).toBeCloseTo(0, 6);
     // The engine had already emptied it; the liquid in the air is still blue.
     expect(aloft.every(([, picture]) => picture.layers[0]?.colour === BLUE)).toBe(true);
+  });
+
+  it("uses only the supported head and reaches the retained film volume on return", () => {
+    const source = liquidState({
+      liquid: { volume_l: .2, srgb: [20, 40, 220], colour_word: "blue", cloudiness: 0, path_length_cm: 1 },
+      solids: [], layers: [],
+      foam: { volume_liters: .13, overflow_liters: .03, trapped_gas_liters: .11, height_cm: 5 },
+    });
+    expect(source.head?.volumeL).toBeCloseTo(.1);
+    const run = pourRunFor(transfer(source, wet(.1)), beside, [], clock)!;
+    const motion = new LiquidMotion(geometry, 1, source);
+    motion.pourOut([run]);
+    motion.setState({ ...wet(.1), head: { volumeL: .055, colour: CLEAR } }, 0, [], false);
+    const moving = play(motion).pictures.filter(([, picture]) => picture.aloft);
+    expect(moving.length).toBeGreaterThan(10);
+    for (const [ms, picture] of moving) {
+      expect(picture.head?.volumeL).toBeCloseTo(.1 - .045 * poured(run.plan, ms), 8);
+    }
+    expect(moving.at(-1)![1].head?.volumeL).toBeCloseTo(.055);
   });
 
   it("volume is conserved between the two at every moment", () => {

@@ -1,11 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { fillHeight, KINDS } from "../glassware";
+import { customFlaskKind, fillHeight, glassFor, KINDS } from "../glassware";
 import { LiquidMotion, type PourRun } from "./liquidMotion";
 import type { LiquidState } from "./liquidState";
-import { downIn, liquidDepth, tiltedShare } from "./liquidShape";
+import { downIn, emptyAngle, liquidDepth, tiltedShare } from "./liquidShape";
 import { CARRY_MS, pourPlan, sourceVolume, tilt } from "./pourMotion";
 
 describe("volume in a tipped vessel", () => {
+  it("empties short necks over broad shoulders and keeps even a 1 mL pour attached", () => {
+    for (const mouth of [12, 42]) for (const neck of [10, 45]) for (const shoulder of [10, 60]) {
+      const g = glassFor(customFlaskKind(mouth, neck, shoulder));
+      for (const side of [-1, 1] as const) {
+        const plan = pourPlan(g, .001, 1, side);
+        const atLip = (angle: number) => {
+          const d = downIn(angle);
+          return tiltedShare(g, d, plan.lip[0] * d[0] + plan.lip[1] * d[1]);
+        };
+        expect(atLip(side * emptyAngle(g))).toBeLessThan(1e-10);
+        for (const t of [0, .4, .865, .997, 1]) {
+          const ms = CARRY_MS + plan.runMs * t;
+          expect(atLip(tilt(plan, ms)) * g.fullAtL).toBeCloseTo(sourceVolume(plan, ms), 6);
+        }
+      }
+    }
+  });
+
   it("integrates the circular wedge cut from a straight-sided beaker", () => {
     const g = KINDS.beaker!;
     // Plane from the rim to the centre of the base. The wedge's height

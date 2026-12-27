@@ -226,6 +226,7 @@ pub(crate) fn is_canonical_word(word: &str) -> bool {
         || HEAT_SOURCE_WORDS.contains(&lower)
         || GRAMMAR_WORDS.contains(&lower)
         || VESSEL_KINDS.iter().any(|(kind, _)| *kind == lower)
+        || crate::vessel::flask_dimensions(lower).is_some()
         || is_canonical_verb(lower)
         || species::registry()
             .iter()
@@ -1224,7 +1225,8 @@ fn parse_op_untyped(line: &str) -> Result<Option<Operator>, Refusal> {
         "new" => match words.get(1) {
             None => Operator::NewVessel { kind: None },
             Some(kind) => {
-                if !crate::vessel::VESSEL_KINDS.iter().any(|(k, _)| k == kind) {
+                let family = crate::vessel::glassware_family(kind);
+                if !VESSEL_KINDS.iter().any(|(k, _)| *k == family) {
                     let known: Vec<&str> = crate::vessel::VESSEL_KINDS
                         .iter()
                         .map(|(k, _)| *k)
@@ -3094,6 +3096,36 @@ mod grammar_inventory {
         }
         let err = parse_op("new saucepan").unwrap_err();
         assert!(err.contains("beaker"), "refusal lists kinds: {err}");
+    }
+
+    #[test]
+    fn adjustable_flask_dimensions_are_canonical_and_bounded() {
+        let line = "new flask_18_30_45";
+        let command = parse_command(line, Locale::EN).unwrap();
+        let replay = parse_legacy_command(&command.canonical, Locale::EN).unwrap();
+        assert_eq!(command.canonical, line);
+        assert_eq!(replay, command);
+        assert_eq!(
+            command.operator,
+            Some(Operator::NewVessel {
+                kind: Some("flask_18_30_45".into()),
+            })
+        );
+        for bad in [
+            "11_30_45",
+            "43_30_45",
+            "18_09_45",
+            "18_46_45",
+            "18_30_09",
+            "18_30_61",
+            "018_30_45",
+            "+18_30_45",
+            "18_30",
+            "18_30_45_",
+            "18_30_45 extra",
+        ] {
+            assert!(parse_op(&format!("new flask_{bad}")).is_err(), "{bad}");
+        }
     }
 
     /// The inventory is unique and non-trivial.

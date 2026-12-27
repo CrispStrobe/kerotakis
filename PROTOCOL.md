@@ -238,6 +238,17 @@ turbidity physics). Not yet in v1, arriving additively with their state:
 behind it) and `apparatus`. `step`/`run_script` responses now carry `scene`,
 and `Lab::scene()` serves it standalone.
 
+For a single liquid phase, the optional `liquid.surface_tension_n_m`
+reports free-surface tension in N/m, including the modeled effect of soap.
+When water accounts for more than half of the occupied liquid volume,
+`liquid.water_viscosity_cp` can carry the pure-water solvent reference
+in centipoise (mPa·s) at the vessel temperature. The actual mixture
+viscosity can differ. The water terms apply from 273.15 to 373.15 K.
+Separate layers, emulsions, gels and curds omit both fields. Unsupported
+properties are absent independently. Readers must tolerate missing values
+and older snapshots. Playback uses these values to shape the stream.
+The accepted chemical transfer still sets the dose.
+
 Additive 2026-08-29 (BRD-002): the scene carries a top-level `stock` array —
 the shelf's *finite* bottles, in stable key order:
 

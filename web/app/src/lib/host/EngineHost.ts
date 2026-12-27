@@ -317,6 +317,9 @@ export interface SceneLayer {
 
 export interface SceneLiquid {
   volume_l: number;
+  /** Optional solvent reference and surface property for animation. */
+  water_viscosity_cp?: number;
+  surface_tension_n_m?: number;
   srgb: [number, number, number];
   colour_word: string;
   cloudiness: number;

@@ -11,6 +11,7 @@
  */
 import assert from "node:assert/strict";
 import { serve, browser, waitFor } from "./lib/headless.mjs";
+import { checkFoamVideo } from "./lib/foam-video-check.mjs";
 
 const payload = process.argv[2];
 if (!payload) throw new Error("usage: node tools/test-fluid-rendering.mjs <payload-dir>");
@@ -249,8 +250,7 @@ try {
 
   // A fresh bench with reduced motion goes straight to the engine's answer.
   await page.cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] }, page.sessionId);
-  await page.goto(`${origin}/app/`);
-  await requirePage(`document.querySelector("form.bar input") && ${canvas()}`, "bench did not boot with reduced motion", 60000);
+  await freshBench();
   await page.evaluate(`(() => { window.moved = false; new MutationObserver(() => {
     window.moved ||= Boolean(document.querySelector('canvas[data-liquid-motion="live"], .pour-stage'));
   }).observe(document.body, { subtree: true, childList: true, attributes: true }); })()`);
@@ -264,16 +264,22 @@ try {
   assert.equal(await page.evaluate(`window.moved`), false, "reduced motion still moved the liquid or the glass");
   console.log("Fluid rendering: reduced motion shows the result and moves nothing");
 
-  // Drive the real starter, including the last automatic clock tick. That
-  // tick observes drainage well before the first crest has reached the rim.
-  // Both renderers must still have the original impulse when it arrives.
   await page.cdp.send("Emulation.setEmulatedMedia", { features: [] }, page.sessionId);
   await freshBench();
-  await requirePage(`document.querySelector('[data-starter="toothpaste"]:enabled')`, "starter unavailable");
-  await page.evaluate(`(() => {
-    const select = document.querySelector(".starters select");
-    select.value = "pair";
-    select.dispatchEvent(new Event("change", { bubbles: true }));
+  await command("new beaker");
+  await requirePage(canvas(1), "missing receiver");
+  await command("add v1 water 100mL");
+  await command("add v1 dish_soap 10mL");
+  await command("stir v1 500rpm 2s");
+  await requirePage(`document.querySelector('[data-vessel-id="0"] .foam-state')`, "stirring did not produce a head");
+  await command("decant v1 v2 0.5");
+  await requirePage(`document.querySelector(".aloft") &&
+    document.querySelector(".pour-stage .stream-film")?.getAttribute("d")`, "wet bubbles did not travel on the stream");
+  await requirePage(`!document.querySelector(".pour-stage") &&
+    document.querySelectorAll(".foam-state").length === 2`, "the receiver or source lost the entire head");
+  console.log("Fluid rendering: stirred foam travels with the dose and remains in both glasses");
+
+  const watchFirstDrain = `
     const watch = new MutationObserver(() => {
       const heads = [...document.querySelectorAll("[data-foam-overflow-l]")];
       if (heads.length !== 2) return;
@@ -285,6 +291,19 @@ try {
       }
     });
     watch.observe(document.body, { childList: true, subtree: true, attributeFilter: ["data-foam-overflow-l"] });
+  `;
+
+  // Drive the real starter, including the last automatic clock tick. That
+  // tick observes drainage well before the first crest has reached the rim.
+  // Both renderers must still have the original impulse when it arrives.
+  await page.cdp.send("Emulation.setEmulatedMedia", { features: [] }, page.sessionId);
+  await freshBench();
+  await requirePage(`document.querySelector('[data-starter="toothpaste"]:enabled')`, "starter unavailable");
+  await page.evaluate(`(() => {
+    const select = document.querySelector(".starters select");
+    select.value = "pair";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    ${watchFirstDrain}
     document.querySelector('[data-starter="toothpaste"]').click();
   })()`);
   await requirePage("window.drained", "both flasks must overflow and start to drain", 30000);
@@ -364,6 +383,84 @@ try {
     }
   }
   console.log("Fluid rendering: both glasses and their readings fit phone, tablet and desktop benches");
+  // Both shapes are real command arguments. The restored engine and
+  // both renderers must agree without the editor being mounted.
+  await freshBench();
+  await requirePage(`document.querySelector('[data-starter="toothpaste"]:enabled')`, "starter unavailable");
+  await page.evaluate(`(() => {
+    const select = document.querySelector(".starters select");
+    select.value = "custom_pair";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  })()`);
+  for (const [index, mouth] of [16, 32].entries()) {
+    await requirePage(`document.querySelector('[data-flask-index="${index}"]')`, "flask selector missing");
+    await page.evaluate(`document.querySelector('[data-flask-index="${index}"]').click()`);
+    await requirePage(`document.querySelector('[data-dimension="mouth"]')`, "flask controls missing");
+    await page.evaluate(`(() => {
+      for (const [name, value] of Object.entries({mouth:${mouth}, neck:35, shoulder:50})) {
+        const input = document.querySelector('[data-dimension="' + name + '"]');
+        input.value = String(value);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    })()`);
+  }
+  await page.evaluate(`(() => {
+    ${watchFirstDrain}
+    document.querySelector('[data-starter="toothpaste"]').click();
+  })()`);
+  await requirePage("window.drained", "both adjustable flasks must overflow and drain", 30000);
+  const adjusted = await readFlasks();
+  await requirePage(`document.querySelector("form.bar input:enabled")`, "final clock tick was not persisted");
+  const supportsFoam = await page.evaluate(`(() => {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    return Boolean(gl && (gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float')));
+  })()`);
+  if (supportsFoam) {
+    await requirePage(`document.querySelectorAll('[data-visual-backend="webgl2"]').length === 2`,
+      "supported WebGL2 silently fell back to static foam");
+  }
+  await requirePage(`document.querySelectorAll(".open-trace").length === 2`, "missing per-vessel clock traces");
+  await page.evaluate(`document.querySelector(".open-trace").click()`);
+  await requirePage(`document.querySelectorAll("dialog[open] .samples tbody tr").length >= 2`,
+    "both the accepted head and the first drainage tick must be recorded");
+  await page.cdp.send("Emulation.setDeviceMetricsOverride",
+    { width: 320, height: 650, deviceScaleFactor: 1, mobile: true }, page.sessionId);
+  assert.deepEqual(await page.evaluate(`(${checkFoamVideo.toString()})()`), {
+    calibrated: false, fits: true, frames: 2, heights: [4, 9.5],
+    bracket: [0, .25], matched: 2, volumeError: null,
+  });
+  await page.evaluate(`document.querySelector("dialog[open] .save-trace").closest("dialog").close()`);
+  await requirePage(`!document.querySelector(".ruler video")`, "clip survived closing its dialog");
+  await page.cdp.send("Emulation.setDeviceMetricsOverride",
+    { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false }, page.sessionId);
+  console.log("Fluid rendering: a local video yields scaled marks and a timed spill without inventing a volume");
+  assert.deepEqual(adjusted.map(r => r.bore), [16, 32]);
+  assert(adjusted[0].head > adjusted[1].head && adjusted[0].speed > adjusted[1].speed, JSON.stringify(adjusted));
+  assert(Math.abs(adjusted[0].spill - adjusted[1].spill) < 1e-6);
+  await page.goto(`${origin}/app/`);
+  await requirePage(`document.querySelectorAll('[data-foam-overflow-l]').length === 2`,
+    "custom profiles were lost on reload", 60000);
+  const restored = await readFlasks();
+  assert.deepEqual(restored.map(r => r.bore), [16, 32]);
+  assert.deepEqual(restored.map(r => r.head), adjusted.map(r => r.head));
+  await page.cdp.send("Emulation.setEmulatedMedia", { features: [
+    { name: "prefers-reduced-motion", value: "reduce" },
+  ] }, page.sessionId);
+  await page.evaluate(`document.querySelector(".file-toggle").click()`);
+  await requirePage(`document.querySelectorAll(".theme-button").length >= 2`, "theme controls missing");
+  for (const [index, theme] of ["light", "dark"].entries()) {
+    await page.evaluate(`document.querySelectorAll(".theme-button")[${index}].click()`);
+    await requirePage(`document.documentElement.dataset.theme === "${theme}" &&
+      document.querySelectorAll('[data-visual-backend="svg"]').length === 2 &&
+      [...document.querySelectorAll(".glassbtn")].every(btn => {
+        const light = btn.querySelector(".window-reflection");
+        const wet = btn.querySelector(".transmitted-light path");
+        return light?.getTotalLength() > 0 && wet?.getTotalLength() > 0 &&
+          getComputedStyle(light).fill !== "none" && getComputedStyle(wet).fill !== "none";
+      })`, theme + " reduced motion lost the glass or film");
+  }
+  console.log("Fluid rendering: custom shapes survive engine restore with equal capacity");
+
 } finally {
   await page?.close();
   server.close();

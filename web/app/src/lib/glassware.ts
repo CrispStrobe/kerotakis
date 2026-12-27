@@ -110,6 +110,63 @@ export const KINDS: Record<string, Glassware> = {
   crucible: glassware(dimensions.crucible),
 };
 
+export const FLASK_LIMITS = { mouth: [12, 42], neck: [10, 45], shoulder: [10, 60] } as const;
+
+/** A parametric flask travels with the ordinary new-vessel command.
+ * The three fields are inside diameter, straight neck and shoulder in mm.
+ * Require the canonical spelling so malformed labels never acquire a size. */
+export function customFlaskKind(mouthMm: number, neckMm: number, shoulderMm: number): string {
+  const values = [mouthMm, neckMm, shoulderMm];
+  const within = (value: number, [lo, hi]: readonly [number, number]) =>
+    Number.isInteger(value) && value >= lo && value <= hi;
+  if (!within(mouthMm, FLASK_LIMITS.mouth) || !within(neckMm, FLASK_LIMITS.neck) ||
+    !within(shoulderMm, FLASK_LIMITS.shoulder)) {
+    throw new RangeError("Invalid flask dimensions");
+  }
+  return "flask_" + values.join("_");
+}
+
+const custom = new Map<string, Glassware>();
+
+/** Lookup without a fallback for a measurement. Unknown labels must not
+ * acquire a pretend beaker diameter in the comparison table. */
+export function knownGlass(label: string): Glassware | undefined {
+  if (Object.hasOwn(KINDS, label)) return KINDS[label];
+  const cached = custom.get(label);
+  if (cached) return cached;
+  const fields = /^flask_(\d\d)_(\d\d)_(\d\d)$/.exec(label);
+  if (!fields) return undefined;
+  const d = Number(fields[1]), n = Number(fields[2]), s = Number(fields[3]);
+  try {
+    if (customFlaskKind(d, n, s) !== label) return undefined;
+  } catch {
+    return undefined;
+  }
+
+  // Solve the sum of the four frustum volumes for the body diameter.
+  // The heel widens from 84% over 3 mm. The neck and shoulder can then
+  // vary independently while the rim stays at 125 mm and 250 mL.
+  const a = 125 - n - s - 3 + (.84 ** 2 + .84 + 1) + s / 3;
+  const b = s * d / 3;
+  const c = (n + s / 3) * d ** 2 - 1000000 / Math.PI;
+  const body = (Math.sqrt(b * b - 4 * a * c) - b) / (2 * a);
+  const k = 119 / 125;
+  const station = (height: number, diameter: number) => [127 - k * height, k * diameter];
+  const geometry = glassware({
+    capacity_ml: 250, height_cm: 12.5,
+    profile: [station(0, .84 * body), station(3, body), station(125 - n - s, body),
+      station(125 - n, d), station(125, d)],
+  });
+  // Moving the controls can visit thousands of combinations.
+  if (custom.size >= 64) custom.delete(custom.keys().next().value!);
+  custom.set(label, geometry);
+  return geometry;
+}
+
+export function glassFor(label: string): Glassware {
+  return knownGlass(label) ?? KINDS.beaker!;
+}
+
 export const VESSEL_NAMES = {
   beaker: "beaker",
   flask: "Narrow-neck flask",
@@ -121,6 +178,7 @@ export const VESSEL_NAMES = {
 
 /** Built-in kinds have readable names. Preserve a learner's own label. */
 export function vesselName(label: string): string {
+  if (label.startsWith("flask_") && knownGlass(label)) return "flask";
   return Object.hasOwn(VESSEL_NAMES, label) ? VESSEL_NAMES[label as keyof typeof VESSEL_NAMES] : label;
 }
 
