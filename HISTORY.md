@@ -23,8 +23,15 @@ vapour it could (ISO 554) and gives the heat back. The column's onset of turning
 Buell and Catton's, the plume is Dollet and Boulogne's, the diffusivity of water vapour Marrero and
 Mason's, the others follow Fuller's volumes. A solution stops where its vapour is no more than the
 room's, so salt water dries up and magnesium chloride stays wet. The reactions of a step come before
-its drying: at first an ester evaporated for a day before lye could split it. What it taught: each half of the way
-has a law, the two in series have no open measurement we could find, and the plan says so.
+its drying: at first an ester evaporated for a day before lye could split it.
+
+Two older mistakes came to light by it. A wait on something hotter than 100 °C was walked in 512
+steps at most, so in ten days each step was long enough to heat or chill the vessel by hundreds of
+kelvin while its phases were asked, and a strong solution boiled dry on the way to the room. The
+steps are now as short as the vessel is quick, and once no melting or boiling point lies ahead the
+rest is one closed form. And the heat of mixing met the vessel whole during a wait, where the room
+makes good most of it. What it taught: each half of the way has a law, the two in series have no
+open measurement we could find, and the plan says so.
 
 ## 2026-12-26
 

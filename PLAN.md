@@ -3462,8 +3462,8 @@ listed for one experiment.
       Chahine 1980 itself, for its constant and the competing hydration.
 - [ ] **Drying, second part.** An open beaker loses its liquids to the room since 2026-12-27
       (`drying.rs`). Left: a drying agent or a very wet salt takes no water out of the air; a
-      floating layer that mixes with the one below counts as uncovered; nothing dries while the
-      contents melt, freeze or boil on their way to room temperature; and no measured rate for a
+      floating layer that mixes with the one below counts as uncovered; nothing dries until the last
+      melting, freezing or boiling point on the way to room temperature is passed; and no measured rate for a
       partly filled beaker was found, only laws for each half of the way. Done when calcium
       chloride draws water from room air, and one measured beaker is met.
 - [ ] **Thin spirit at room temperature.** The activities of 3 to 5 mol% ethanol (UNIFAC) put about

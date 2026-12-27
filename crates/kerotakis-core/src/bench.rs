@@ -2265,6 +2265,10 @@ impl Bench {
                     more.retain(|event| {
                         !matches!(event, Event::TemperatureChanged { vessel, .. } if *vessel == id)
                     });
+                    // Settling a solution again shifts its acid by rounding.
+                    more.retain(|event| {
+                        !matches!(event, Event::Neutralised { .. }) || event.is_observable()
+                    });
                     // A crystal that goes on growing is told once.
                     for event in more {
                         if !events

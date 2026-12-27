@@ -21,8 +21,9 @@
 //! Not modelled: draughts; taking water up from the room (a drying agent, a
 //! beaker colder than the dew point); a layer that floats on another liquid,
 //! which counts as leaving the one below it open; gases dissolved in the
-//! water, which the film clocks own; and a vessel whose contents melt, freeze
-//! or boil on their way to the room's temperature.
+//! water, which the film clocks own; and what dries while the contents still
+//! have a melting, freezing or boiling point between them and the room's
+//! temperature.
 //!
 //! # Sources
 //!
@@ -207,13 +208,13 @@ impl Strength {
             solution: (particles > 0.0).then(|| vessel.clone()),
             last: (water, start),
         };
-        out.read_at_start = out.read(water);
+        out.read_at_start = out.read(water, vessel.temperature.0);
         out
     }
 
-    /// ln of the activity with `water` moles left, by the boiling points
-    /// measured or, without, by Raoult's law.
-    fn read(&self, water: f64) -> f64 {
+    /// ln of the activity with `water` moles left at `t`, by the boiling
+    /// points measured or, without, by Raoult's law.
+    fn read(&self, water: f64, t: f64) -> f64 {
         let Some(mut vessel) = self.solution.clone() else {
             return 0.0;
         };
@@ -222,7 +223,8 @@ impl Strength {
                 portion.moles.0 *= water / self.water;
             }
         }
-        crate::solubility::crystallise(&mut vessel);
+        vessel.temperature = Kelvin(t);
+        crate::solubility::crystallise_by_the_curves(&mut vessel);
         crate::electrolyte::Solutes::of(&vessel)
             .and_then(|solutes| solutes.boiling_activity(solutes.water()))
             .map_or_else(
@@ -231,13 +233,13 @@ impl Strength {
             )
     }
 
-    fn at(&mut self, water: f64) -> f64 {
+    fn at(&mut self, water: f64, t: f64) -> f64 {
         if self.solution.is_none() || water <= 0.0 {
             return self.start;
         }
         // A fiftieth of the water changes the activity by less than counts.
         if water < 0.98 * self.last.0 {
-            let ln = self.start.ln() + self.read(water) - self.read_at_start;
+            let ln = self.start.ln() + self.read(water, t) - self.read_at_start;
             self.last = (water, ln.exp().clamp(0.0, 1.0));
         }
         self.last.1
@@ -247,6 +249,9 @@ impl Strength {
 /// Share of a liquid that may go in one step of the clock before its strength is
 /// read again.
 const TURNOVER: f64 = 0.05;
+
+/// Colder by this much, a solution has other equilibria.
+const SETTLES_AGAIN_K: f64 = 0.01;
 
 /// Over so many kelvin the pressure of a vapour is taken as straight.
 const STRAIGHT_K: f64 = 2.0;
@@ -266,7 +271,8 @@ pub struct Airing {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Dried {
     Nothing,
-    /// Less than a thousandth of the water, and nothing acid.
+    /// Less than a thousandth of the water and a hundredth of a kelvin, and
+    /// nothing acid.
     Hardly,
     /// What is dissolved has to settle again.
     Stronger,
@@ -304,7 +310,8 @@ pub(crate) fn dry_after_step(
                 .iter()
                 .any(|a| a.acid == species.0)
         });
-    if acid || was - vessel.moles_of(&water).0 > 1e-3 * was {
+    let cooled = (settled - vessel.temperature.0).abs() >= SETTLES_AGAIN_K;
+    if acid || cooled || was - vessel.moles_of(&water).0 > 1e-3 * was {
         Dried::Stronger
     } else {
         Dried::Hardly
@@ -375,7 +382,7 @@ fn dry(vessel: &mut Vessel, airing: &Airing, colder: f64, events: &mut Vec<Event
             width: glass.diameter_m,
             below: (glass.height_m - deep * weight(&liquids) / full).max(0.0),
         };
-        let activity = strength.at(water.map_or(0.0, |at| liquids[at].moles));
+        let activity = strength.at(water.map_or(0.0, |at| liquids[at].moles), t);
         let room_k = crate::clock::ROOM_TEMPERATURE.0;
         let heat = |flow: &Flow, t: f64| -> f64 {
             flow.leaving
@@ -623,6 +630,8 @@ mod tests {
             vessel.temperature = Kelvin(kelvin);
             for _ in 0..waits {
                 dried(&mut vessel, days * DAY / waits as f64);
+                // What the aqueous engine does after each wait.
+                crate::solubility::crystallise_by_the_curves(&mut vessel);
             }
             vessel.moles_of(&SpeciesId::new("water")).0
         };
@@ -635,7 +644,8 @@ mod tests {
         assert!((one / many - 1.0).abs() < 0.03, "{one} {many}");
         let brine = [("Na+", 0.0171), ("Cl-", 0.0171)];
         let (one, many) = (left(brine, 298.15, 1, 4.0), left(brine, 298.15, 96, 4.0));
-        assert!((one / many - 1.0).abs() < 0.03, "{one} {many}");
+        let gone = |left: f64| 0.2767 - left;
+        assert!((gone(one) / gone(many) - 1.0).abs() < 0.03, "{one} {many}");
         assert_eq!(left(brine, 298.15, 1, 20.0), 0.0);
         assert_eq!(left(brine, 298.15, 40, 20.0), 0.0);
     }

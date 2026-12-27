@@ -1205,6 +1205,20 @@ fn crosses_transition(vessel: &Vessel, from: f64, room: f64, count_steam: bool) 
     })
 }
 
+/// Whether a closed vessel holds the vapour of something liquid in the room:
+/// it condenses all the way down, not at one temperature.
+fn holds_vapour(vessel: &Vessel) -> bool {
+    !matches!(vessel.headspace, crate::vessel::Headspace::Open)
+        && vessel.contents.iter().any(|portion| {
+            portion.phase == Phase::Gas
+                && portion.moles.0 > 1e-12
+                && (portion.species.0 == "water"
+                    || species::lookup(&portion.species)
+                        .and_then(|data| data.transitions?.boiling_k)
+                        .is_some_and(|boils| boils > ROOM_TEMPERATURE.0))
+        })
+}
+
 /// Let the phase engines see the temperature the room just moved.
 ///
 /// The clock does not reimplement melting, boiling, subliming or
@@ -1287,22 +1301,23 @@ pub(crate) fn settle_phases(vessel: &mut Vessel, events: &mut Vec<Event>) {
 /// counts those too and a vessel holding one never gets near this.
 const LEDGER_EXCURSION_K: f64 = 1000.0;
 
-/// The most sub-intervals one `wait` is walked in.
+/// So many sub-intervals of a `wait` are walked at the vessel's own pace. What
+/// is still changing after them is walked in as many again at most.
 const MAX_AMBIENT_SUBSTEPS: usize = 512;
 
 /// How finely to walk an interval in which a phase change is being paid
-/// for: a quarter of the vessel's own relaxation time `C/(h·A)`, never
-/// finer than a second, never more than [`MAX_AMBIENT_SUBSTEPS`] pieces.
-fn ambient_substeps(seconds: f64, thermal_mass: f64, conductance: f64) -> usize {
+/// for, s: a quarter of the vessel's own relaxation time `C/(h·A)`, never
+/// finer than a second.
+fn ambient_substep_s(seconds: f64, thermal_mass: f64, conductance: f64) -> f64 {
     if thermal_mass <= 0.0 || conductance <= 0.0 {
-        return 1;
+        return seconds;
     }
     let step = (0.25 * thermal_mass / conductance).max(1.0);
     let count = (seconds / step).ceil();
     if !count.is_finite() || count < 1.0 {
-        return 1;
+        return seconds;
     }
-    (count as usize).min(MAX_AMBIENT_SUBSTEPS)
+    seconds / count
 }
 
 /// Fold the sub-steps' events into what one `wait` should say.
@@ -1446,7 +1461,38 @@ pub(crate) fn adds_up(told: &mut Event, more: &Event) -> bool {
                 species: same,
                 moles: by,
             },
+        )
+        | (
+            Event::GasEvolved {
+                vessel,
+                species,
+                moles,
+            },
+            Event::GasEvolved {
+                vessel: there,
+                species: same,
+                moles: by,
+            },
+        )
+        | (
+            Event::GasAbsorbed {
+                vessel,
+                species,
+                moles,
+            },
+            Event::GasAbsorbed {
+                vessel: there,
+                species: same,
+                moles: by,
+            },
         ) if vessel == there && species == same => moles.0 += by.0,
+        (
+            Event::Neutralised { vessel, moles },
+            Event::Neutralised {
+                vessel: there,
+                moles: by,
+            },
+        ) if vessel == there => moles.0 += by.0,
         (
             Event::MeltedInOwnWater {
                 vessel,
@@ -1998,23 +2044,39 @@ impl Clock for AmbientClock {
         // mention — a gram of uranium warming itself by 6 mK in a day
         // keeps those 6 mK, and its steady state against the room is five
         // orders of magnitude below them anyway.
-        if !crossing {
-            airing(vessel, seconds, Some((conductance, room)));
-        }
         if !crossing && (from.0 - room).abs() <= TEMPERATURE_EVENT_FLOOR_K {
+            airing(vessel, seconds, Some((conductance, room)));
             return Ok(());
         }
 
         let mut scratch = Vec::new();
+        let mut left = seconds;
         if crossing {
-            let steps = ambient_substeps(seconds, ambient_thermal_mass(vessel), conductance);
-            let dt = seconds / steps as f64;
-            for _ in 0..steps {
+            // The steps stay as short as the vessel is quick, however long
+            // the wait: a longer one would heat or chill it, for as long as
+            // the phases are asked, to where a strong solution boils dry.
+            let step = ambient_substep_s(seconds, ambient_thermal_mass(vessel), conductance);
+            let mut walked = 0;
+            while left > 1e-9 * seconds {
+                let now = vessel.temperature.0;
+                // With the last transition behind it the rest is plain.
+                if (now - room).abs() <= TEMPERATURE_EVENT_FLOOR_K
+                    || !(crosses_a_paid_transition(vessel, now, room) || holds_vapour(vessel))
+                {
+                    break;
+                }
+                let dt = if walked < MAX_AMBIENT_SUBSTEPS {
+                    step
+                } else {
+                    step.max(seconds / MAX_AMBIENT_SUBSTEPS as f64)
+                }
+                .min(left);
+                walked += 1;
                 let capacity = ambient_thermal_mass(vessel);
                 if capacity <= 0.0 {
                     break;
                 }
-                let now = vessel.temperature.0;
+                left -= dt;
                 let heading_up = room >= now;
                 // The heat the room delivers over this sub-interval does
                 // not depend on the vessel's heat capacity at all —
@@ -2052,13 +2114,16 @@ impl Clock for AmbientClock {
                     vessel.refresh_pressure();
                 }
             }
-        } else {
+        }
+        if left > 1e-9 * seconds {
+            airing(vessel, left, Some((conductance, room)));
+            let from = vessel.temperature;
             // No transition in the way: the lumped capacitance has a
             // closed-form answer and a sub-stepped one would only be a
             // worse version of it.
             let capacity = ambient_thermal_mass(vessel);
             if capacity > 0.0 {
-                let relax = |c: f64| room + (from.0 - room) * (-conductance * seconds / c).exp();
+                let relax = |c: f64| room + (from.0 - room) * (-conductance * left / c).exp();
                 // One Picard pass: solve with the capacity where the vessel
                 // stands, then redo with the mean over the span that answer
                 // implies. With a constant heat capacity the two agree
@@ -2693,5 +2758,32 @@ mod tests {
         let mut events = Vec::new();
         advance(&mut v, 86_400.0, ClockContext::default(), &mut events).expect("advances");
         assert_eq!(v.pending_co2_transfer_mol, 0.0);
+    }
+
+    /// A solution above 100 °C comes to room temperature with all its water,
+    /// however long the wait, and the time after that is left for drying.
+    #[test]
+    fn a_long_wait_boils_nothing_away() {
+        let mut v = Vessel::new(crate::VesselId(0), "beaker");
+        for (key, moles, phase) in [
+            ("water", 0.2767, Phase::Liquid),
+            ("Mg+2", 0.01, Phase::Aqueous),
+            ("Cl-", 0.02, Phase::Aqueous),
+        ] {
+            v.deposit(SpeciesId::new(key), Moles(moles), phase);
+        }
+        let water = v.moles_of(&SpeciesId::new("water")).0;
+        for days in [1.0, 40.0] {
+            let mut hot = v.clone();
+            hot.temperature = Kelvin(376.0);
+            let seconds = days * 86_400.0;
+            AmbientClock
+                .advance(&mut hot, seconds, &ClockContext::default(), &mut Vec::new())
+                .expect("advances");
+            assert!((hot.temperature.0 - ROOM_TEMPERATURE.0).abs() < 0.01);
+            assert_eq!(hot.moles_of(&SpeciesId::new("water")).0, water);
+            let dries: f64 = hot.airings.iter().map(|stretch| stretch.seconds).sum();
+            assert!(dries > 0.98 * seconds && dries < seconds, "{dries}");
+        }
     }
 }
