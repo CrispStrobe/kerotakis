@@ -59,6 +59,18 @@ fn total_moles(bench: &Bench, key: &str) -> f64 {
         .0
 }
 
+/// The element in what an open vessel lost by drying, mol.
+fn evaporated_element(events: &[Event], element: &str) -> f64 {
+    events
+        .iter()
+        .filter_map(Event::left_as_gas)
+        .filter_map(|(_, species, moles)| {
+            let formula = stoich::parse_formula(species::lookup(&species)?.formula).ok()?;
+            Some(moles.0 * formula.counts.get(element)?)
+        })
+        .sum()
+}
+
 fn total_element(bench: &Bench, element: &str) -> f64 {
     let vessel = bench.vessel(VesselId(0)).unwrap();
     let mut total = 0.0;
@@ -182,10 +194,9 @@ fn conserves_elements() {
     let o_before = total_element(&bench, "O");
     // 1e-9 mol: catalytic trace, well above TRACE (1e-12) but negligible element contribution
     add(&mut bench, &mut s, "amylase", 1e-9);
-    wait(&mut bench, &mut s, 600.0);
-    let c_after = total_element(&bench, "C");
-    let h_after = total_element(&bench, "H");
-    let o_after = total_element(&bench, "O");
+    let events = wait(&mut bench, &mut s, 600.0);
+    let [c_after, h_after, o_after] = ["C", "H", "O"]
+        .map(|element| total_element(&bench, element) + evaporated_element(&events, element));
     assert!(
         (c_after - c_before).abs() < 1e-6,
         "C: {c_before} → {c_after}"

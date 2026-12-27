@@ -129,6 +129,17 @@ fn oxalic_acid_stops_at_its_solubility_and_crystallises_with_water() {
         let mut bench = beaker(&[]);
         bench.vessels[0].temperature = kelvin;
         bench.vessels[0].thermal_mode = ThermalMode::Thermostatted(kelvin);
+        // Under a lid: at 80 C an open beaker steams.
+        bench
+            .step_with(
+                Operator::Seal {
+                    vessel: VesselId(0),
+                    headspace_volume: Liters(0.2),
+                },
+                &mut solvers,
+                &PermissiveScreen,
+            )
+            .expect("lid");
         let mut held = Vec::new();
         let pour = Operator::Add {
             vessel: VesselId(0),

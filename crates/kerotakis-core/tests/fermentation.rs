@@ -8,6 +8,19 @@ fn run(bench: &mut Bench, command: &str) -> Vec<Event> {
         .expect("step succeeds")
 }
 
+/// What an open vessel lost by drying, g.
+fn evaporated_g(events: &[Event]) -> f64 {
+    events
+        .iter()
+        .filter_map(|event| match event {
+            Event::VapourCarried { species, moles, .. } => {
+                Some(moles.0 * kerotakis_core::species::lookup(species)?.molar_mass)
+            }
+            _ => None,
+        })
+        .sum()
+}
+
 fn prepared(yeast: Option<&str>) -> Bench {
     let mut bench = Bench::new();
     run(&mut bench, "add v1 water 100mL");
@@ -132,11 +145,12 @@ fn a_lactic_culture_turns_milk_sugar_into_acid_and_makes_no_gas() {
     let mass_with_culture = bench.vessels[0].mass().0;
     let events = run(&mut bench, "wait 8h");
     assert!(lactic(&bench) > 0.0, "no lactic acid: {events:?}");
-    // The lactose came out of conserved unresolved milk solids, and the
-    // vessel's mass did not move: acid mass in, solids and water out.
+    // The lactose came out of conserved unresolved milk solids, and but for
+    // the water that dried away the vessel's mass did not move: acid mass in,
+    // solids and water out.
     assert!(milk_solids(&bench) < solids_before);
     assert!(
-        (bench.vessels[0].mass().0 - mass_with_culture).abs() < 1e-9,
+        (bench.vessels[0].mass().0 + evaporated_g(&events) - mass_with_culture).abs() < 1e-9,
         "mass moved: {} -> {}",
         mass_with_culture,
         bench.vessels[0].mass().0
@@ -178,9 +192,12 @@ fn acetic_bacteria_oxidise_ethanol_to_vinegar_and_stop_without_air() {
             run(&mut bench, "add v1 O2 0.1mol");
         }
         let before = bench.vessels[0].mass().0;
-        run(&mut bench, "wait 24h");
+        let events = run(&mut bench, "wait 24h");
         let acid = bench.vessels[0].moles_of(&SpeciesId::new("CH3COOH")).0;
-        (acid, (bench.vessels[0].mass().0 - before).abs())
+        (
+            acid,
+            (bench.vessels[0].mass().0 + evaporated_g(&events) - before).abs(),
+        )
     };
     let (aerated, mass_drift) = vinegar(true);
     let (sealed_off, _) = vinegar(false);
@@ -211,7 +228,7 @@ fn sourdough_makes_acid_and_gas_from_the_same_sugar() {
     // 342.2970 the same atomic weights add up to. The alcoholic route has
     // carried that 0.0005 g/mol since it was written, so the tolerance
     // names the rounding rather than hiding it.
-    let drift = (bench.vessels[0].mass().0 - before).abs();
+    let drift = (bench.vessels[0].mass().0 + evaporated_g(&events) - before).abs();
     assert!(drift < 1e-5, "mass drifted by {drift} g");
     // The gas is announced rather than deposited silently.
     assert!(events.iter().any(|event| matches!(

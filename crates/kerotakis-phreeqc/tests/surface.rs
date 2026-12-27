@@ -223,8 +223,15 @@ fn hydrous_ferric_oxide_retains_finite_zinc_occupancy() {
         settled.moles_of(&SpeciesId::new("SO4-2")).0,
         settled.surfaces[0].bound(SurfaceSorbate::Sulfate).0,
     );
-    assert!((settled.mass().0 - first_mass).abs() < 2e-5);
-    let settled_water = settled.moles_of(&SpeciesId::new("water")).0;
+    // Ten seconds in the open cost the vessel a little water.
+    let dried: f64 = stir_events
+        .iter()
+        .filter_map(Event::left_as_gas)
+        .map(|(_, _, moles)| moles.0)
+        .sum();
+    let grams = dried * kerotakis_core::constants::WATER_MOLAR_MASS_G_PER_MOL;
+    assert!((settled.mass().0 + grams - first_mass).abs() < 2e-5);
+    let settled_water = settled.moles_of(&SpeciesId::new("water")).0 + dried;
     let settled_water_release = settled.surfaces[0].water_release.0;
     assert!(
         (settled_water - settled_water_release - first_neutral_water).abs() < 1e-10,

@@ -3468,7 +3468,9 @@ listed for one experiment.
       chloride draws water from room air, and one measured beaker is met.
 - [ ] **Thin spirit at room temperature.** The activities of 3 to 5 mol% ethanol (UNIFAC) put about
       0.06 more alcohol into its vapour at 25 °C than Smith measured (1975); at 55 °C they
-      agree. Done when the measured rows are met at both temperatures.
+      agree. Over 0.1 mol/L it is nearly twice what Henry's constant gives (190 mol/kg/bar, Butler
+      1935), so an open beaker loses its last alcohol too fast (`thin-spirit-loses-its-alcohol-slowly`).
+      Done when the measured rows are met at both temperatures, and that case holds.
 - [ ] **Gas pressure and suck-back** (8). Steam now condenses in a cooling closed vessel.
 - [ ] **Beaker rims, second part.** Foam now has the 0.33 L that a 250 mL beaker holds
       to its rim (ISO 3819). The dome of water still stands on the 250 mL mark, because

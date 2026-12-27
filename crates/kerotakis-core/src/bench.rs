@@ -1053,6 +1053,7 @@ impl Bench {
                     // in the water that is left, a few millionths of it.
                 }
             }
+            Self::dry_in_the_room(vessel, heat_kept, solver, &mut events);
             // Water that was held liquid by the pressure flashes the moment
             // the glass is gone. Only that: the room's air drifting in to
             // what is hot takes time.
@@ -2214,6 +2215,93 @@ impl Bench {
             }
         }
         taken
+    }
+
+    /// The liquids of an open vessel dry for as long as the step stood it in the
+    /// room, and what is dissolved settles in the water that is left. The second
+    /// solve has no time to pass: the rates and the gases of the room had theirs.
+    fn dry_in_the_room(
+        vessel: &mut Vessel,
+        heat_kept: f64,
+        solver: &mut dyn Equilibrator,
+        events: &mut Vec<Event>,
+    ) {
+        let airings = std::mem::take(&mut vessel.airings);
+        let before = vessel.temperature;
+        let id = vessel.id;
+        let dried = crate::drying::dry_after_step(vessel, &airings, events);
+        if dried == crate::drying::Dried::Nothing {
+            return;
+        }
+        if dried == crate::drying::Dried::Stronger && solver.applies(vessel) {
+            let mut start = crate::vessel::StepStart::capture(vessel);
+            start.heat_kept = heat_kept;
+            vessel.step_start = Some(start);
+            vessel.zero_time_dose = true;
+            vessel.co2_film_boundary = true;
+            match solver.equilibrate(vessel) {
+                Ok(mut more) => {
+                    // What a solution reads is told as the step ends it.
+                    let again = |told: &Event, now: &Event| match (told, now) {
+                        (
+                            Event::SolutionCharacterized { vessel: a, .. },
+                            Event::SolutionCharacterized { vessel: b, .. },
+                        ) => a == b,
+                        (
+                            Event::Supersaturated {
+                                vessel: a,
+                                species: one,
+                                ..
+                            },
+                            Event::Supersaturated {
+                                vessel: b,
+                                species: two,
+                                ..
+                            },
+                        ) => a == b && one == two,
+                        _ => false,
+                    };
+                    events.retain(|told| !more.iter().any(|now| again(told, now)));
+                    more.retain(|event| {
+                        !matches!(event, Event::TemperatureChanged { vessel, .. } if *vessel == id)
+                    });
+                    // A crystal that goes on growing is told once.
+                    for event in more {
+                        if !events
+                            .iter_mut()
+                            .any(|told| *told == event || crate::clock::adds_up(told, &event))
+                        {
+                            events.push(event);
+                        }
+                    }
+                }
+                Err(e) => events.push(Event::SolverFailed {
+                    reason: e.owned_reason().cloned().map(Box::new),
+                    vessel: id,
+                    solver: solver.name().to_string(),
+                    detail: e.to_string(),
+                }),
+            }
+            vessel.step_start = None;
+            vessel.zero_time_dose = false;
+            vessel.co2_film_boundary = false;
+            vessel.refresh_pressure();
+        }
+        // The last word on the temperature is where the vessel ends; without
+        // one, a change is told that a thermometer in tenths shows.
+        let last = events.iter_mut().rev().find_map(|event| match event {
+            Event::TemperatureChanged { vessel, to, .. } if *vessel == id => Some(to),
+            _ => None,
+        });
+        if let Some(to) = last {
+            *to = vessel.temperature;
+        } else if (before.0 - vessel.temperature.0).abs() >= 0.1 {
+            events.push(Event::TemperatureChanged {
+                vessel: id,
+                from: before,
+                to: vessel.temperature,
+            });
+        }
     }
 
     fn vent_if_burst(&mut self, id: VesselId, events: &mut Vec<Event>) -> bool {

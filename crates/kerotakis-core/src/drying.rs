@@ -244,20 +244,76 @@ impl Strength {
     }
 }
 
-/// Let the liquids of an open vessel dry for `seconds`. `room` is the heat the
-/// room gives through the glass, W/K, and the temperature it draws the vessel
-/// to, K; without it the vessel is held at its own. Leaves the vessel at the
-/// temperature it ends at, and returns whether anything dried.
-pub(crate) fn dry(
+/// A stretch of time that an open vessel stands in the room.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Airing {
+    pub seconds: f64,
+    /// Where the vessel stood as it began, K.
+    pub from_k: f64,
+    /// The heat the room gives through the glass, W/K, and the temperature it
+    /// draws the vessel to, K; none where the vessel is held at its own.
+    pub room: Option<(f64, f64)>,
+}
+
+/// What drying did to a vessel.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Dried {
+    Nothing,
+    /// Less than a thousandth of the water, and nothing acid.
+    Hardly,
+    /// What is dissolved has to settle again.
+    Stronger,
+}
+
+/// Let what a step left in a vessel dry for as long as it stood there. The
+/// reactions had it first: an ester that lye splits within a minute has no day
+/// to evaporate. Where both are equally slow, too much reacts and too little
+/// dries. The vessel ends as much colder than the step left it as drying makes
+/// it.
+pub(crate) fn dry_after_step(
     vessel: &mut Vessel,
-    seconds: f64,
-    room: Option<(f64, f64)>,
+    airings: &[Airing],
     events: &mut Vec<Event>,
-) -> bool {
+) -> Dried {
+    let water = SpeciesId::new("water");
+    let settled = vessel.temperature.0;
+    let was = vessel.moles_of(&water).0;
+    let told = events.len();
+    let mut colder = 0.0;
+    for airing in airings {
+        colder = dry(vessel, airing, colder, events);
+    }
+    vessel.temperature = Kelvin((settled - colder).max(0.0));
+    vessel.refresh_pressure();
+    if events.len() == told {
+        return Dried::Nothing;
+    }
+    crate::dryness::left_dry(vessel, events);
+    let acid = events[told..].iter().any(|event| {
+        matches!(event, Event::VapourCarried { species, .. }
+            if crate::acid_vapour::acids().iter().any(|a| a.acid == species.0))
+    });
+    if acid || was - vessel.moles_of(&water).0 > 1e-3 * was {
+        Dried::Stronger
+    } else {
+        Dried::Hardly
+    }
+}
+
+/// Let the liquids of an open vessel dry through one stretch, which it begins
+/// `colder` than noted. Leaves the vessel at the temperature it ends at, and
+/// returns by how much that is colder than it would be had nothing dried.
+fn dry(vessel: &mut Vessel, airing: &Airing, colder: f64, events: &mut Vec<Event>) -> f64 {
+    let Airing {
+        seconds,
+        from_k,
+        room,
+    } = *airing;
+    vessel.temperature = Kelvin((from_k - colder).max(0.0));
     if !(seconds > 0.0 && seconds.is_finite())
         || !matches!(vessel.headspace, crate::vessel::Headspace::Open)
     {
-        return false;
+        return colder;
     }
     let mut liquids = crate::co_boiling::volatiles(vessel);
     let glass = crate::clock::glassware_thermal(&vessel.label);
@@ -266,7 +322,7 @@ pub(crate) fn dry(
         liquids.retain(|liquid| liquid.key != "water");
     }
     if liquids.is_empty() {
-        return false;
+        return colder;
     }
     let began: Vec<f64> = liquids.iter().map(|l| l.moles).collect();
     let water = liquids.iter().position(|l| l.key == "water");
@@ -295,6 +351,11 @@ pub(crate) fn dry(
     let deep = vessel.liquid_volume().0 / 1000.0 / area;
     let mut t = vessel.temperature.0;
     let mut capacity = vessel.heat_capacity();
+    // The same vessel, had nothing dried.
+    let mut plain = from_k;
+    if let Some((conductance, towards)) = room.filter(|_| capacity > 0.0) {
+        plain = towards + (plain - towards) * (-conductance * seconds / capacity).exp();
+    }
     let mut left = seconds;
     // Water that went into dry air, its temperature and its pressure.
     let (mut dry_water, mut warmth, mut pressed) = (0.0, 0.0, 0.0);
@@ -344,7 +405,12 @@ pub(crate) fn dry(
         t = to;
         left -= dt;
     }
-    let mut any = false;
+    // Once all is gone, the room warms what is left.
+    if let Some((conductance, towards)) = room.filter(|_| left > 0.0) {
+        let glass = crate::clock::wall_heat_capacity_j_per_k(&vessel.label);
+        let capacity = if capacity > 1e-6 { capacity } else { glass };
+        t = towards + (t - towards) * (-conductance * left / capacity).exp();
+    }
     for (liquid, was) in liquids.iter().zip(&began) {
         let gone = was - liquid.moles;
         if gone <= TRACE {
@@ -352,7 +418,6 @@ pub(crate) fn dry(
         }
         let species = SpeciesId::new(liquid.key);
         let moles = vessel.withdraw_phase(&species, Moles(gone), Phase::Liquid);
-        any |= moles.0 > 0.0;
         events.push(Event::VapourCarried {
             vessel: vessel.id,
             species,
@@ -375,7 +440,7 @@ pub(crate) fn dry(
         crate::hmix::excess_taken_from(vessel);
     }
     vessel.refresh_pressure();
-    any
+    plain - t
 }
 
 #[cfg(test)]
@@ -394,15 +459,19 @@ mod tests {
         vessel
     }
 
-    fn room(vessel: &Vessel) -> Option<(f64, f64)> {
+    fn airing(vessel: &Vessel, seconds: f64) -> Airing {
         let glass = crate::clock::ambient_conductance_w_per_k(&vessel.label);
-        Some((glass, crate::clock::ROOM_TEMPERATURE.0))
+        Airing {
+            seconds,
+            from_k: vessel.temperature.0,
+            room: Some((glass, crate::clock::ROOM_TEMPERATURE.0)),
+        }
     }
 
     fn dried(vessel: &mut Vessel, seconds: f64) -> f64 {
         let was = vessel.moles_of(&SpeciesId::new("water")).0;
-        let room = room(vessel);
-        dry(vessel, seconds, room, &mut Vec::new());
+        let airing = airing(vessel, seconds);
+        dry(vessel, &airing, 0.0, &mut Vec::new());
         was - vessel.moles_of(&SpeciesId::new("water")).0
     }
 
@@ -448,7 +517,7 @@ mod tests {
     #[test]
     fn a_beaker_of_water_loses_a_gram_or_two_a_day_and_stays_near_the_room() {
         let mut vessel = beaker(&[("water", 5.55, Phase::Liquid)]);
-        let grams = 18.015 * dried(&mut vessel, DAY);
+        let grams = crate::constants::WATER_MOLAR_MASS_G_PER_MOL * dried(&mut vessel, DAY);
         assert!((0.5..3.0).contains(&grams), "{grams}");
         // Air of 25 °C and 50 % has its wet bulb at 18 °C.
         let c = vessel.temperature.0 - 273.15;
@@ -480,11 +549,11 @@ mod tests {
         assert!(ethanol > 3.0 * water, "{ethanol} {water}");
     }
 
-    /// Over its saturated solution salt holds 75 % humidity and calcium
-    /// chloride 29 % (Greenspan 1977): in a room of 50 % one dries up and the
+    /// Over its saturated solution salt holds 75 % humidity and magnesium
+    /// chloride 33 % (Greenspan 1977): in a room of 50 % one dries up and the
     /// other does not.
     #[test]
-    fn salt_dries_up_and_calcium_chloride_stays_wet() {
+    fn salt_dries_up_and_magnesium_chloride_stays_wet() {
         let salt = [
             ("water", 0.5, Phase::Liquid),
             ("Na+", 0.01, Phase::Aqueous),
@@ -495,7 +564,7 @@ mod tests {
         assert!(vessel.moles_of(&SpeciesId::new("water")).0 < 1e-6);
         let mut vessel = beaker(&[
             ("water", 0.5, Phase::Liquid),
-            ("Ca+2", 0.02, Phase::Aqueous),
+            ("Mg+2", 0.02, Phase::Aqueous),
             ("Cl-", 0.04, Phase::Aqueous),
         ]);
         dried(&mut vessel, 60.0 * DAY);
@@ -503,6 +572,17 @@ mod tests {
         assert!((0.05..0.35).contains(&left), "{left}");
         // At rest: nothing more goes.
         assert!(dried(&mut vessel, 10.0 * DAY) < 0.05 * left);
+    }
+
+    /// A film of water is gone within hours, and by the next day the glass has
+    /// the room's temperature again.
+    #[test]
+    fn a_vessel_that_dried_up_warms_again() {
+        let mut vessel = beaker(&[("water", 0.02, Phase::Liquid), ("SiO2", 0.1, Phase::Solid)]);
+        dried(&mut vessel, DAY);
+        assert_eq!(vessel.moles_of(&SpeciesId::new("water")).0, 0.0);
+        let below = crate::clock::ROOM_TEMPERATURE.0 - vessel.temperature.0;
+        assert!(below.abs() < 0.01, "{below}");
     }
 
     #[test]
@@ -521,8 +601,8 @@ mod tests {
             ("propanone", 0.1, Phase::Liquid),
         ]);
         let mut events = Vec::new();
-        let room = room(&vessel);
-        dry(&mut vessel, 3600.0, room, &mut events);
+        let airing = airing(&vessel, 3600.0);
+        dry(&mut vessel, &airing, 0.0, &mut events);
         for key in ["water", "propanone"] {
             let told: f64 = events
                 .iter()

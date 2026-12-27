@@ -1094,7 +1094,13 @@ fn the_hand_warmer_waits_for_a_crystal_and_turns_warm() {
         waits.contains("supersaturated") && !waits.contains("precipitated"),
         "it waits:\n{waits}"
     );
-    assert!(waits.contains("v1 thermometer: 25.00 °C"), "{waits}");
+    // An open beaker stands a little below the room, for it dries.
+    let stands: f64 = waits
+        .rsplit_once("v1 thermometer: ")
+        .and_then(|(_, rest)| rest.split_once(' '))
+        .and_then(|(reading, _)| reading.parse().ok())
+        .expect("a reading");
+    assert!((24.0..=25.0).contains(&stands), "{waits}");
     // By hand: the trihydrate melts with 36 kJ/mol, 0.17 mol of it give back
     // 6.2 kJ, and in 94 g at 3 J/(g K) that is 22 K.
     let warm: f64 = clicks
