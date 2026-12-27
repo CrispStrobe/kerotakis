@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { customFlaskKind, glassFor, knownGlass, vesselName, KINDS } from "./glassware";
+import { fillHeight, flaskFrame, flaskScale, customFlaskKind, glassFor, knownGlass, vesselName, KINDS } from "./glassware";
+import { starterGlass, starterKinds } from "./starters";
 import { profileFor } from "./fx/glassProfile";
 import { pourPlan } from "./fx/pourMotion";
 
@@ -48,5 +49,41 @@ describe("250 mL flasks with independently adjustable dimensions", () => {
       expect(glassFor(key)).toBe(KINDS.beaker);
     }
     expect(() => customFlaskKind(20.1, 25, 40)).toThrow(RangeError);
+  });
+});
+
+describe("equal doses in sized glassware", () => {
+  it("uses one ruler for the same 125 mL and preserves the original 250 mL spelling", () => {
+    const shape = { mouth: 18, neck: 30, shoulder: 45 };
+    const pair = starterKinds(starterGlass("custom_pair", shape, { ...shape, capacity: 500 }));
+    expect(pair).toEqual(["flask_18_30_45", "flask_18_30_45_500_200"]);
+    expect(flaskFrame(pair)).toBe(20);
+    const labels = [...pair, customFlaskKind(18, 30, 45, 750)];
+    const frame = flaskFrame(labels);
+    const levels = [3.6402701646293636, 3.7208304936447183, 3.3190534175666926];
+    labels.forEach((label, i) => {
+      const g = glassFor(label);
+      const scale = flaskScale(label, frame);
+      expect(g.fh * scale / g.heightCm).toBeCloseTo(119 / 25, 10);
+      expect(fillHeight(g, .125, 0) * scale * frame / 119).toBeCloseTo(levels[i]!, 9);
+      expect(g.mouthMm).toBeCloseTo(18, 9);
+    });
+  });
+
+  it("integrates both larger bottles at every corner of the designer", () => {
+    for (const size of [500, 750] as const) for (const d of [12, 42])
+      for (const n of [10, 45]) for (const s of [10, 60]) {
+        const g = glassFor(customFlaskKind(d, n, s, size));
+        const mm = g.heightCm * 10 / g.fh;
+        expect(g.iw).toBeLessThan(96);
+        expect(g.iw * mm).toBeGreaterThan(d);
+        const ml = g.sections.reduce((sum, p) =>
+          sum + Math.PI * p.height * (p.a ** 2 + p.a * p.b + p.b ** 2) * mm ** 3 / 12000, 0);
+        expect(ml).toBeCloseTo(size, 8);
+        expect(g.heightToVolume(g.volumeToHeight(.125 / g.fullAtL))).toBeCloseTo(125 / size, 10);
+      }
+    for (const suffix of ["_250_125", "_500", "_500_050", "_0500_200", "_500_200_1", "_500_250"]) {
+      expect(knownGlass("flask_18_30_45" + suffix)).toBeUndefined();
+    }
   });
 });

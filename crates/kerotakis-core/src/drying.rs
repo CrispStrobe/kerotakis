@@ -104,6 +104,26 @@ struct Mouth {
     below: f64,
 }
 
+// Keep the initial volume and profile outside the evaporation substeps.
+// Dividing the whole volume by a narrow bore would put the surface above the rim.
+fn mouth_at(vessel: &Vessel, area: f64) -> impl Fn(f64) -> Mouth {
+    let liters = vessel.liquid_volume().0;
+    let custom = crate::foam::custom_flask(&vessel.label);
+    let glass = crate::clock::glassware_thermal(&vessel.label);
+    let deep = liters / 1000.0 / area;
+    move |remaining| {
+        if let Some(profile) = &custom {
+            let (width, below) = profile.opening(liters * remaining);
+            Mouth { width, below }
+        } else {
+            Mouth {
+                width: glass.diameter_m,
+                below: (glass.height_m - deep * remaining).max(0.0),
+            }
+        }
+    }
+}
+
 impl Mouth {
     /// The air's part of the way out, as metres of still air for a vapour of
     /// diffusivity `d`; `lift` is by how much of itself the gas at the liquid
@@ -288,11 +308,7 @@ impl SurfaceCooling {
         {
             return Self::default();
         }
-        let glass = crate::clock::glassware_thermal(&vessel.label);
-        let mouth = Mouth {
-            width: glass.diameter_m,
-            below: (glass.height_m - vessel.liquid_volume().0 / 1000.0 / area).max(0.0),
-        };
+        let mouth = mouth_at(vessel, area)(1.0);
         let activity = crate::solve::vessel_water_activity(vessel);
         let power = |t| {
             flow(&liquids, t, room, activity, mouth).leaving[water]
@@ -398,7 +414,6 @@ fn dry(vessel: &mut Vessel, airing: &Airing, colder: f64, events: &mut Vec<Event
         return colder;
     }
     let mut liquids = crate::co_boiling::volatiles(vessel);
-    let glass = crate::clock::glassware_thermal(&vessel.label);
     let area = crate::clock::free_surface_area_m2(&vessel.label);
     if crate::material::floating_oil_l(vessel) / 1000.0 / area >= OIL_COVERS_M {
         liquids.retain(|liquid| liquid.key != "water");
@@ -430,7 +445,7 @@ fn dry(vessel: &mut Vessel, airing: &Airing, colder: f64, events: &mut Vec<Event
     let mixed = liquids.len() > 1;
     let acids = crate::steam::Solution::acids_by_the_surface(vessel);
     let full = weight(&liquids);
-    let deep = vessel.liquid_volume().0 / 1000.0 / area;
+    let opening = mouth_at(vessel, area);
     let mut t = vessel.temperature.0;
     let mut capacity = vessel.heat_capacity();
     // The same vessel, had nothing dried.
@@ -442,10 +457,7 @@ fn dry(vessel: &mut Vessel, airing: &Airing, colder: f64, events: &mut Vec<Event
     // Water that went into dry air, its temperature and its pressure.
     let (mut dry_water, mut warmth, mut pressed) = (0.0, 0.0, 0.0);
     while left > 0.0 && liquids.iter().any(|l| l.moles > 0.0) {
-        let mouth = Mouth {
-            width: glass.diameter_m,
-            below: (glass.height_m - deep * weight(&liquids) / full).max(0.0),
-        };
+        let mouth = opening(weight(&liquids) / full);
         let activity = strength.at(water.map_or(0.0, |at| liquids[at].moles), t);
         let room_k = crate::clock::ROOM_TEMPERATURE.0;
         let heat = |flow: &Flow, t: f64| -> f64 {

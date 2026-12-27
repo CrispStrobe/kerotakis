@@ -7,8 +7,8 @@ import { CARRY_MS, pourPlan, sourceVolume, tilt } from "./pourMotion";
 
 describe("volume in a tipped vessel", () => {
   it("empties short necks over broad shoulders and keeps even a 1 mL pour attached", () => {
-    for (const mouth of [12, 42]) for (const neck of [10, 45]) for (const shoulder of [10, 60]) {
-      const g = glassFor(customFlaskKind(mouth, neck, shoulder));
+    for (const size of [250, 500, 750] as const) for (const mouth of [12, 42]) for (const neck of [10, 45]) for (const shoulder of [10, 60]) {
+      const g = glassFor(customFlaskKind(mouth, neck, shoulder, size));
       for (const side of [-1, 1] as const) {
         const plan = pourPlan(g, .001, 1, side);
         const atLip = (angle: number) => {
