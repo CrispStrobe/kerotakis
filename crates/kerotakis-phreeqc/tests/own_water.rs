@@ -114,6 +114,7 @@ fn a_dry_crystal_gives_its_water_off_in_steps() {
         &["chalcanthite", "CuSO4·3H2O", "CuSO4·H2O", "CuSO4"][..],
         &["epsomite", "MgSO4·6H2O", "MgSO4·H2O", "MgSO4"],
         &["MnCl2·4H2O", "MnCl2·2H2O", "MnCl2"],
+        &["SrCl2·6H2O", "SrCl2·2H2O", "SrCl2·H2O", "SrCl2"],
         &["NiCl2·6H2O", "NiCl2·4H2O", "NiCl2·2H2O", "NiCl2"],
     ] {
         let start = format!("new beaker\nadd v1 {} 10g\n", chain[0]);

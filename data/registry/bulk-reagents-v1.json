@@ -3803,6 +3803,50 @@
    "database_phases": []
   },
   {
+   "key": "SrCl2·H2O",
+   "name": "strontium chloride monohydrate",
+   "name_de": "Strontiumchlorid-Monohydrat",
+   "name_fr": "chlorure de strontium monohydraté",
+   "formula": "SrCl2·H2O",
+   "phase": "solid",
+   "molar_mass": 176.535,
+   "density": 2.83,
+   "heat_capacity": 120.1,
+   "formation_enthalpy_kj": -1136.8,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "crimson red",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "estimated",
+     "source": "crc-97",
+     "method": "molar volume halfway between strontium chloride and its dihydrate"
+    },
+    "heat_capacity": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982-via-crc"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   },
+   "database_phases": []
+  },
+  {
    "key": "SrCO3",
    "name": "strontium carbonate",
    "name_de": "Strontiumcarbonat",
