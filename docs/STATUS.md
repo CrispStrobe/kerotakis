@@ -1,4 +1,4 @@
-# Kerotakis current state — 2026-12-26
+# Kerotakis current state — 2026-12-27
 
 ## Current checkpoint
 
@@ -10,6 +10,14 @@ experiments. They cannot be combined or used to infer current qualification.
 The [December integration record](#the-101-app-and-the-open-branches-taken-in-2026-12-24)
 covers the 1.0.1 app and the work from #882 and #883.
 
+- The 1.0.2 checkpoint sets macOS and iOS build 12. It includes staged
+  dehydration and evaporation from open vessels. Surface losses are reported
+  separately from boiling and vapour carried by bubbles. The rate calculation
+  estimates near-room water cooling before the final surface loss is booked.
+  Competition between slow reactions and evaporation is still approximate.
+- [Crystal drying](../PLAN.md) now distinguishes the last two waters of
+  strontium chloride. Low hydrates still have large uncertainty. The measured
+  pressures for the earlier steps do not validate the final step.
 - The bench now follows vessel IDs when recording elapsed time. Removing an
   earlier vessel preserves the surviving vessel’s gas observation. A real wait
   without further evolution still clears it. Rollback and observers share one
