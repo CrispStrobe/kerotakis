@@ -364,7 +364,34 @@ fn rusting_loses_its_heat_to_the_room_as_it_goes() {
             _ => None,
         })
         .fold(0.0, f64::max);
-    assert!((299.0..306.0).contains(&hottest), "{hottest} K");
+    // At the end of the reaction clock the heat still meets the original
+    // limit. Then surface evaporation draws heat from the open beaker.
+    let (mut control, _) = run(&setup);
+    let mut before_drying = Vec::new();
+    kerotakis_core::clock::advance(
+        &mut control.vessels[0],
+        3600.0,
+        kerotakis_core::clock::ClockContext::default(),
+        &mut before_drying,
+    )
+    .unwrap();
+    let warm = control.vessels[0].temperature.0;
+    assert!((299.0..306.0).contains(&warm), "{warm} K");
+    assert!(events.iter().any(|e| matches!(
+        e,
+        Event::VapourCarried {
+            path: kerotakis_core::ops::VapourPath::Surface,
+            ..
+        }
+    )));
+    assert!(
+        hottest > kerotakis_core::clock::ROOM_TEMPERATURE.0 && hottest < warm,
+        "{hottest} K"
+    );
+    assert!(
+        warm - hottest < 0.7,
+        "{warm} K before drying, {hottest} K after"
+    );
     let rust = (amount(&one, "Fe2O3"), amount(&many, "Fe2O3"));
     assert!((rust.0 / rust.1 - 1.0).abs() < 0.01, "{rust:?}");
 }

@@ -13,6 +13,17 @@ fn run(lines: &[&str]) -> (Bench, Vec<Event>) {
     (bench, events)
 }
 
+/// What an open vessel lost by drying, g.
+fn evaporated_g(events: &[Event]) -> f64 {
+    events
+        .iter()
+        .filter_map(Event::left_as_gas)
+        .filter_map(|(_, species, moles)| {
+            Some(moles.0 * kerotakis_core::species::lookup(&species)?.molar_mass)
+        })
+        .sum()
+}
+
 fn hydrolysed(events: &[Event], family: EnzymeFamily) -> f64 {
     events
         .iter()
@@ -93,8 +104,13 @@ fn progress_is_bounded_dose_ordered_and_mass_conserving() {
         hydrolysed(&high_events, EnzymeFamily::Protease)
             > hydrolysed(&low_events, EnzymeFamily::Protease)
     );
-    assert!((low.vessels[0].mass().0 - low_before.vessels[0].mass().0).abs() < 1e-9);
-    assert!((high.vessels[0].mass().0 - high_before.vessels[0].mass().0).abs() < 1e-9);
+    for (after, events, before) in [
+        (&low, &low_events, &low_before),
+        (&high, &high_events, &high_before),
+    ] {
+        let kept = after.vessels[0].mass().0 + evaporated_g(events);
+        assert!((kept - before.vessels[0].mass().0).abs() < 1e-9);
+    }
     let state = high.vessels[0]
         .unresolved_materials
         .iter()
@@ -103,18 +119,21 @@ fn progress_is_bounded_dose_ordered_and_mass_conserving() {
     assert!(state.converted_fraction > 0.0 && state.converted_fraction <= 1.0);
 }
 
+/// Under a lid, so that the liquid stays the same and only the clock is split.
 #[test]
 fn split_wait_matches_one_interval() {
     let (_, one) = run(&[
         "add v1 water 50mL",
         "add v1 whole_milk 10g",
         "add v1 lactase 0.1g",
+        "seal v1 200mL",
         "wait 1h",
     ]);
     let (_, two) = run(&[
         "add v1 water 50mL",
         "add v1 whole_milk 10g",
         "add v1 lactase 0.1g",
+        "seal v1 200mL",
         "wait 30min",
         "wait 30min",
     ]);
@@ -176,7 +195,7 @@ fn decant_carries_progress_and_catalyst_proportionally() {
         2
     );
     let mass_after: f64 = bench.vessels.iter().map(|vessel| vessel.mass().0).sum();
-    assert!((mass_after - mass_before).abs() < 1e-9);
+    assert!((mass_after + evaporated_g(&events) - mass_before).abs() < 1e-9);
 }
 
 // ── The acidity window (bio-049, bio-050) ───────────────────────────

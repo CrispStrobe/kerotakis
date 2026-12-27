@@ -93,10 +93,19 @@ fn baking_soda_alone_degasses_slowly_not_dramatically() {
         "a finite film interval exports only available neutral CO2, got {co2} of {available} mol"
     );
     let after = kerotakis_core::ledger::ConservedLedger::from_vessel(bench.vessel(v).unwrap());
+    // The open beaker dries as well.
+    let steam: f64 = events
+        .iter()
+        .filter_map(|event| match event {
+            Event::VapourCarried { species, moles, .. } if species.0 == "water" => Some(moles.0),
+            _ => None,
+        })
+        .sum();
     for element in ["Na", "C", "H", "O"] {
         let exported = match element {
             "C" => co2,
-            "O" => 2.0 * co2,
+            "O" => 2.0 * co2 + steam,
+            "H" => 2.0 * steam,
             _ => 0.0,
         };
         assert!(
@@ -105,7 +114,7 @@ fn baking_soda_alone_degasses_slowly_not_dramatically() {
                 - exported)
                 .abs()
                 < 1e-10,
-            "{element} must close against the actual film parcel"
+            "{element} must close against the actual film parcel and the steam"
         );
     }
     assert!((before.charge - after.charge).abs() < 1e-10);
@@ -155,7 +164,14 @@ fn a_beaker_of_alkali_carbonates_in_the_room() {
         absorbed > 0.0,
         "an open beaker of hydroxide must take up room CO2; it took {absorbed} mol"
     );
-    let ph_stood = ph_of(&bench, v);
+    // A month in the open also takes water, and the lye in the rest is stronger
+    // by as much; what is left of the alkali has to be less.
+    let water = bench
+        .vessel(v)
+        .unwrap()
+        .moles_of(&SpeciesId::new("water"))
+        .0;
+    let ph_stood = ph_of(&bench, v) - (55.51 / water).log10();
     assert!(
         ph_stood < ph_fresh,
         "carbonating an alkali brings its pH down: {ph_fresh} -> {ph_stood} \

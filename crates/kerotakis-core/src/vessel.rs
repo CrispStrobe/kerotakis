@@ -1782,6 +1782,11 @@ pub struct Vessel {
     /// persisted; cleared after the solve.
     #[serde(skip)]
     pub nitrous_seconds: f64,
+    /// Stretches of this step in which the open vessel stood in the room
+    /// ([`crate::drying`]). Never persisted; its liquids dry for that long once
+    /// the solve is done.
+    #[serde(skip)]
+    pub airings: Vec<crate::drying::Airing>,
     /// How far the water is short of the oxygen it would hold in equilibrium
     /// with the gas over it, as a share: 0 is saturated. The gas in the ledger
     /// includes what is dissolved.
@@ -2129,6 +2134,7 @@ impl Vessel {
             metal_reach: Vec::new(),
             step_seconds: 0.0,
             nitrous_seconds: 0.0,
+            airings: Vec::new(),
             oxygen_deficit: 0.0,
             co2_film_boundary: false,
             ignition: false,

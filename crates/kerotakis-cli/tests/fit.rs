@@ -93,7 +93,14 @@ fn replay_recovers_a_known_rate_and_reports_residuals_and_curation() {
          40000,0.00614175\n\
          50000,0.00543719\n",
     );
-    let output = case.fit(&lab, &csv, &["--loss", "sse"]);
+    // The oracle assumes a bath. With the same data but free cooling,
+    // evaporation slows the decay, biasing a fit to these observations high.
+    let open = case.fit(&lab, &csv, &["--loss", "sse"]);
+    assert!(open.status.success(), "{}", stderr(&open));
+    let free: serde_json::Value = serde_json::from_slice(&open.stdout).unwrap();
+    assert_eq!(free["observation"]["isothermal"], false);
+    assert!(free["parameter"]["fitted_value"].as_f64().unwrap() > 8.4e7);
+    let output = case.fit(&lab, &csv, &["--loss", "sse", "--isothermal"]);
     assert!(
         output.status.success(),
         "stdout:\n{}\nstderr:\n{}",
@@ -110,6 +117,11 @@ fn replay_recovers_a_known_rate_and_reports_residuals_and_curation() {
     let fitted = report["parameter"]["fitted_value"]
         .as_f64()
         .expect("numeric fitted value");
+    assert_eq!(report["observation"]["isothermal"], true);
+    assert!(report["provenance"]
+        .as_str()
+        .unwrap()
+        .contains("post-setup temperature"));
     let known = 8.4e7;
     assert!(
         ((fitted - known) / known).abs() < 0.03,

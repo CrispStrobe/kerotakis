@@ -66,6 +66,7 @@ const SOLID_GIBBS: &[(&str, f64)] = &[
     ("Ca(NO3)2", -743.07),
     ("SrCl2·6H2O", -2240.92),
     ("SrCl2·2H2O", -1281.8),
+    ("SrCl2·H2O", -1036.3),
     ("SrCl2", -781.1),
     ("BaCl2·2H2O", -1296.32),
     ("BaCl2", -810.4),
@@ -83,6 +84,11 @@ const SOLID_GIBBS: &[(&str, f64)] = &[
     ("FeSO4", -820.8),
     ("NiSO4·7H2O", -2461.83),
     ("NiSO4·6H2O", -2224.61),
+    // From steam measured over it and the crystal with six (C. W. DeKock, U.S.
+    // Bureau of Mines Information Circular 8910 (1982), table 35). The heat in
+    // the NBS tables, -2104.1, would leave none with six at 25 C. With one
+    // water the entropy is an estimate there, so only the heat is used.
+    ("NiSO4·4H2O", -1746.87),
     ("NiSO4", -759.7),
     ("NiCl2·6H2O", -1713.19),
     ("NiCl2·4H2O", -1234.9),
@@ -94,6 +100,8 @@ const SOLID_GIBBS: &[(&str, f64)] = &[
     ("NiCl2", -259.032),
     ("CoSO4·7H2O", -2473.42),
     ("CoSO4·6H2O", -2235.36),
+    // One water: only the heat is known. The Gibbs energy that circular
+    // prints, -239.762 kcal/mol, does not follow from its heat and entropy.
     ("CoSO4", -782.3),
     ("CoCl2·6H2O", -1725.2),
     ("CoCl2·2H2O", -764.7),
@@ -107,7 +115,7 @@ const SOLID_GIBBS: &[(&str, f64)] = &[
 
 /// Entropy that a mole of crystal water takes up as it leaves as vapour of one
 /// atmosphere, J/(mol K): the mean over the hydrates of [`SOLID_GIBBS`], which
-/// lie between 137 and 161. For a hydrate whose Gibbs energy is not there.
+/// span about 132 to 161. Used where no closer pair is known.
 pub const CRYSTAL_WATER_TO_STEAM_J_PER_K: f64 = 147.3;
 
 /// Gibbs energy of formation of a solid, kJ/mol.

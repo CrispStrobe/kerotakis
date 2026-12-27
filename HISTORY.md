@@ -17,6 +17,11 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-27
 
+**Cobalt and nickel sulfate stop at one water** (`reagents-v1.tsv`). A review by the U.S. Bureau of
+Mines has the heats that the NBS tables lack. What it taught: a printed table can contradict itself.
+The Gibbs energy of cobalt sulfate with one water does not follow from the heat and entropy in the
+same line. And pressures printed for "one water" lay above those of pure water.
+
 **Dry crystals give their water off in steps** (`phase_route.rs`). Heated in a crucible, blue
 vitriol went from five waters to none at one temperature. A hydrate now becomes, of all the drier
 crystals on the shelf, the one over which its steam reaches one atmosphere first. Copper sulfate
@@ -38,6 +43,24 @@ salt lay beside crystals of three waters. The bench now finds the steam at which
 and the heat both close. Two held-out cases had been written for a salt that takes and gives
 five waters at once; their figures were worked out again by hand, from the Critical Tables and
 the heats of formation, before the bench was asked.
+
+**An open beaker dries up** (`drying.rs`). Every volatile liquid and acid leaves through the still
+air between its surface and the rim, then through the plume above; the room holds half the water
+vapour it could (ISO 554) and gives the heat back. The column's onset of turning over is fitted to
+Buell and Catton's, the plume is Dollet and Boulogne's, the diffusivity of water vapour Marrero and
+Mason's, the others follow Fuller's volumes. A solution stops where its vapour is no more than the
+room's, so salt water dries up and magnesium chloride stays wet. The reactions of a step come before
+its drying: at first an ester evaporated for a day before lye could split it.
+
+Three older mistakes came to light by it. A wait on something hotter than 100 °C was walked in 512
+steps at most, so in ten days each step was long enough to heat or chill the vessel by hundreds of
+kelvin while its phases were asked, and a strong solution boiled dry on the way to the room. The
+steps are now as short as the vessel is quick, and once no melting or boiling point lies ahead the
+rest is one closed form. And the heat of mixing met the vessel whole during a wait, where the room
+makes good most of it. Third, the clock did not know that a hydrate sets as it cools: melted Glauber's
+salt was cooled to the room at once, warmed again, and told twice. It now holds its melting point
+for the hours it takes. What it taught: each half of the way has a law, the two in series have no
+open measurement we could find, and the plan says so.
 
 ## 2026-12-26
 

@@ -42,13 +42,24 @@ fn slot<'a>(reason: &'a Value, key: &str) -> &'a Value {
         .map(|pair| &pair[1])
         .unwrap()
 }
+/// What the open vessel lost of this to the room, as the step told it, mol.
+fn dried(result: &Value, key: &str) -> f64 {
+    events(result)
+        .iter()
+        .filter(|e| e["event"] == "vapour_carried" && e["species"] == key)
+        .map(|e| e["moles"].as_f64().unwrap())
+        .sum()
+}
 // AmbientClock legitimately redistributes phases (including cold acetic
 // acid). Close the complete species ledger rather than freezing phase labels.
-fn retained_reagents(before: &Vessel, after: &Vessel) {
+fn retained_reagents(before: &Vessel, after: &Vessel, result: &Value) {
     for species in ["CH3COOH", "ethanol"] {
         let key = SpeciesId::new(species);
         close(before.moles_of(&key).0, 0.01);
-        close(after.moles_of(&key).0, before.moles_of(&key).0);
+        close(
+            after.moles_of(&key).0,
+            before.moles_of(&key).0 - dried(result, species),
+        );
         for vessel in [before, after] {
             let mut total = 0.0;
             for phase in [Phase::Solid, Phase::Liquid, Phase::Aqueous, Phase::Gas] {
@@ -83,7 +94,7 @@ fn real_lab_fischer_wait_forwards_two_actual_cold_temperature_gates() {
         let result = script(&mut lab, "wait 1s\n");
         let after = &lab.bench.vessels[0];
         close(after.elapsed_seconds - before.elapsed_seconds, 1.0);
-        retained_reagents(&before, after);
+        retained_reagents(&before, after, &result);
         assert!(!after
             .contents
             .iter()
@@ -122,7 +133,7 @@ fn real_lab_fischer_warm_wait_forwards_real_missing_catalyst_gate() {
     close(after.elapsed_seconds - before.elapsed_seconds, 1.0);
     assert!(after.temperature.0 >= 333.15);
     close(after.free_proton, 0.0);
-    retained_reagents(&before, after);
+    retained_reagents(&before, after, &result);
     assert!(!after
         .contents
         .iter()
@@ -146,7 +157,14 @@ fn real_lab_unmatched_wait_keeps_clock_and_inventory_without_fischer_gate() {
         let result = script(&mut lab, "wait 1s\n");
         let after = &lab.bench.vessels[0];
         close(after.elapsed_seconds - before.elapsed_seconds, 1.0);
-        assert_eq!(before.contents, after.contents);
+        // Nothing but what the room took, which in a second is little.
+        assert_eq!(before.contents.len(), after.contents.len());
+        for (was, is) in before.contents.iter().zip(&after.contents) {
+            assert_eq!((&was.species, was.phase), (&is.species, is.phase));
+            let gone = dried(&result, &was.species.0);
+            assert!((0.0..1e-4).contains(&gone), "{gone}");
+            close(was.moles.0 - is.moles.0, gone);
+        }
         assert!(family_reason(&result).is_none());
     }
 }

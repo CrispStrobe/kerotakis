@@ -107,8 +107,10 @@ fn an_unpriced_molecule_declares_its_heat_and_keeps_the_temperature() {
             steps[1]
         );
         assert!(
-            (celsius(&bench) - 25.0).abs() < 1e-9,
-            "{key}: temperature kept"
+            // Ten seconds of drying cool 100 mL by a few thousandths.
+            (celsius(&bench) - 25.0).abs() < 0.01,
+            "{key}: temperature kept: {}",
+            celsius(&bench)
         );
         assert!(
             !any_unpriced(&steps[2]),

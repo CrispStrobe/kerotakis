@@ -1157,7 +1157,8 @@ fn usage() -> ! {
          \x20        --collect ph@v1[,…] [--csv]   run it varied over a parameter\n\
          \x20 kero fit FILE.lab --param rate:REACTION:pre_exponential\n\
          \x20        --data observations.csv --observe amount:SPECIES@vN\n\
-         \x20        --bounds LO..HI --loss sse    fit one curated rate constant\n\
+         \x20        --bounds LO..HI --loss sse [--isothermal]    fit one curated rate constant\n\
+         \x20        --isothermal holds the observed vessel at its post-setup temperature\n\
          \x20 kero polarization predict|fit --model MODEL.json --data CURVE.csv\n\
          \x20        --potential-column NAME --current-column NAME --area-m2 AREA\n\
          \x20        --current-sign anodic-positive|cathodic-positive\n\

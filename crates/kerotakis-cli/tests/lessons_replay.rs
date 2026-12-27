@@ -1086,6 +1086,7 @@ fn the_hand_warmer_waits_for_a_crystal_and_turns_warm() {
     let (out, err, ok) = run(&["run", lesson.to_str().expect("utf-8 path")]);
     assert!(ok, "lesson replays: {err}");
 
+    assert!(!out.contains("solver '"), "{out}");
     // Cooled to the room, all of it is still dissolved.
     let (waits, clicks) = out
         .split_once("+735 µmol sodium acetate trihydrate")
@@ -1094,7 +1095,26 @@ fn the_hand_warmer_waits_for_a_crystal_and_turns_warm() {
         waits.contains("supersaturated") && !waits.contains("precipitated"),
         "it waits:\n{waits}"
     );
-    assert!(waits.contains("v1 thermometer: 25.00 °C"), "{waits}");
+    // An open beaker stands a little below the room, for it dries.
+    let stands: f64 = waits
+        .rsplit_once("v1 thermometer: ")
+        .and_then(|(_, rest)| rest.split_once(' '))
+        .and_then(|(reading, _)| reading.parse().ok())
+        .expect("a reading");
+    assert!((24.0..25.0).contains(&stands), "{waits}");
+    // With no surface exchange the same wait still reaches room temperature.
+    let script = std::fs::read_to_string(&lesson).unwrap();
+    let (before, _) = script.split_once("wait 10h").unwrap();
+    let path = std::env::temp_dir().join(format!("kero-covered-warmer-{}.lab", std::process::id()));
+    std::fs::write(
+        &path,
+        format!("{before}seal v1 200mL\nwait 10h\nmeasure v1 thermometer\n"),
+    )
+    .unwrap();
+    let (covered, err, ok) = run(&["run", path.to_str().unwrap()]);
+    std::fs::remove_file(path).unwrap();
+    assert!(ok, "covered warmer: {err}");
+    assert!(covered.contains("v1 thermometer: 25.00 °C"), "{covered}");
     // By hand: the trihydrate melts with 36 kJ/mol, 0.17 mol of it give back
     // 6.2 kJ, and in 94 g at 3 J/(g K) that is 22 K.
     let warm: f64 = clicks

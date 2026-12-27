@@ -98,6 +98,7 @@ fn assert_co2_boundary(before: &Vessel, after: &Vessel, events: &[Event], absorp
                 vessel,
                 species,
                 moles,
+                ..
             } => (species, moles.0, -1.0, vessel),
             _ => continue,
         };

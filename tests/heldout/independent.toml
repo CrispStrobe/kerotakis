@@ -2533,7 +2533,7 @@ max = 0.1001
 [[case]]
 id = "saponify-ethyl-acetate-potash"
 status = "holds"
-why = "Potassium hydroxide hydrolyses ethyl acetate completely when in excess."
+why = "Potassium hydroxide hydrolyses ethyl acetate completely when in excess: the acetate counts it. The alcohol partly evaporates within the day."
 script = """
 add v1 water 100mL
 add v1 ethyl_acetate 0.01mol
@@ -2544,8 +2544,16 @@ wait 24h
 species = "ethyl_acetate"
 max = 0.001
 [[case.amount]]
+species = "CH3COO-"
+min = 0.0098
+max = 0.01001
+[[case.amount]]
 species = "ethanol"
+include_surface_export = true
 min = 0.008
+max = 0.01001
+[[case.amount]]
+species = "ethanol"
 max = 0.01001
 
 [[case]]

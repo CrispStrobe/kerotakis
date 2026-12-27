@@ -525,7 +525,13 @@ fn reach(
     if carriers.is_empty() || seconds <= 0.0 || oxidant_moles <= 0.0 || volume_m3 <= 0.0 {
         return Vec::new();
     }
-    let temperature = vessel.temperature.0;
+    // Average the initial departure from room temperature and the cooling
+    // of the open surface. Reaction heat is still settled after exposure.
+    let conductance = crate::clock::ambient_conductance_w_per_k(&vessel.label);
+    let room = crate::clock::ROOM_TEMPERATURE.0;
+    let temperature = room
+        + (vessel.temperature.0 - room) * crate::clock::heat_share_kept(vessel, seconds)
+        - crate::drying::SurfaceCooling::predict(vessel, conductance).mean(seconds);
     let viscosity = kinematic_viscosity(temperature);
     // Stokes–Einstein carries the diffusivity over temperature.
     let faster = temperature / T0 * kinematic_viscosity(T0) / viscosity;

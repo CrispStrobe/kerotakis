@@ -71,8 +71,9 @@ fn a_copper_sheet_takes_hours() {
     assert!((day.moles("Fe+2") / copper - 2.0).abs() < 0.05);
 }
 
-/// The copper left after these waits, in a bath from the metal on or in none.
-fn copper_after(waits: &[u32], celsius: Option<f64>) -> f64 {
+/// The copper and the water left after these waits, in a bath from the metal on
+/// or in none.
+fn left_after(waits: &[u32], celsius: Option<f64>) -> (f64, f64) {
     let mut run = Run::new(&format!("{ETCH}\ngrind v1 Cu 1500um"));
     let engine = Box::new(PhreeqcEquilibrator::new().expect("engine"));
     let tail: Vec<Box<dyn Equilibrator>> =
@@ -94,23 +95,25 @@ fn copper_after(waits: &[u32], celsius: Option<f64>) -> f64 {
             )
             .expect("step");
     }
-    run.moles("Cu")
+    (run.moles("Cu"), run.moles("water"))
 }
 
-/// Splitting the time does not change how far it gets. Without a bath a wait
-/// takes the attack at the temperature it begins with, so what the reaction
-/// warms in it speeds up the next wait only. That is worth less than a quarter
-/// of a degree. (Until 2026-12-25 this was one limit of 2e-5 mol without a
-/// bath; the heat of iron(III) chloride in 100 to 200 waters, since read from
-/// Berthelot, warms the vessel more and made it 2.02e-5.)
+/// Splitting the time does not change how far it gets, but for two things that
+/// happen between the waits. What evaporates in the first leaves the second a
+/// stronger solution: by half of all that goes, for the half of the copper that
+/// is still to come. The mean exposure temperature includes cooling by the
+/// room and surface. The heat of reaction still affects only the next wait,
+/// worth less than a quarter of a degree.
 #[test]
 fn one_wait_equals_two() {
+    let (metal, wet) = left_after(&[], Some(25.0));
     let split = |bath| {
-        let (one, two) = (copper_after(&[70], bath), copper_after(&[35, 35], bath));
-        (one, (one - two).abs())
+        let ((one, water), (two, _)) = (left_after(&[70], bath), left_after(&[35, 35], bath));
+        let stronger = 0.5 * (wet - water) / wet;
+        (one, (one - two - stronger * 0.5 * (metal - one)).abs())
     };
     let ((warm, in_warm), (cold, in_cold)) = (split(Some(25.0)), split(Some(24.0)));
-    assert!(in_warm.max(in_cold) < 4e-6, "{in_warm} {in_cold}");
+    assert!(in_warm.max(in_cold) < 2e-6, "{in_warm} {in_cold}");
     let a_degree = cold - warm;
     let (_, free) = split(None);
     assert!(free < 0.25 * a_degree, "{free}, a degree {a_degree}");

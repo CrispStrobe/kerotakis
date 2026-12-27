@@ -1,4 +1,4 @@
-# Kerotakis current state — 2026-12-26
+# Kerotakis current state — 2026-12-27
 
 ## Current checkpoint
 
@@ -10,6 +10,18 @@ experiments. They cannot be combined or used to infer current qualification.
 The [December integration record](#the-101-app-and-the-open-branches-taken-in-2026-12-24)
 covers the 1.0.1 app and the work from #882 and #883.
 
+- The 1.0.2 checkpoint sets macOS and iOS build 12. It includes staged
+  dehydration and evaporation from open vessels. Surface losses are reported
+  separately from boiling and vapour carried by bubbles. The rate calculation
+  estimates near-room water cooling before the final surface loss is booked.
+  Competition between slow reactions and evaporation is still approximate.
+- For measurements in a constant-temperature bath, `kero fit --isothermal`
+  holds the observed vessel at its post-setup temperature during each wait.
+  Evaporation still removes material. Without this option the lesson’s thermal
+  conditions apply. The fit report records which mode was used.
+- [Crystal drying](../PLAN.md) now distinguishes the last two waters of
+  strontium chloride. Low hydrates still have large uncertainty. The measured
+  pressures for the earlier steps do not validate the final step.
 - The bench now follows vessel IDs when recording elapsed time. Removing an
   earlier vessel preserves the surviving vessel’s gas observation. A real wait
   without further evolution still clears it. Rollback and observers share one
@@ -66,8 +78,10 @@ covers the 1.0.1 app and the work from #882 and #883.
 - Without liquid water they give their water off in steps as well (2026-12-27). Copper
   sulfate goes from five waters to three at 101 °C, to one at 107 °C and is dry at 200 °C.
   Epsom salt goes to six at 93 °C, to one at 108 °C and is dry at 265 °C. The temperatures
-  are worked out. For eleven pairs of crystals the vapour pressures behind them are within
+  are worked out. For twelve pairs of crystals the vapour pressures behind them are within
   6 °C of measured ones. Where the last one or two waters leave they can be 50 °C off.
+- **Cobalt and nickel sulfate** stop at one water: cobalt sulfate at 100 °C, dry at 201 °C;
+  nickel sulfate at four waters from 94 °C, at one from 119 °C, dry at 243 °C.
 - **Nickel chloride** goes from six waters to four at 35.2 °C and to two at 72 °C in its
   strong solution.
 - Crystals heated in a dry crucible no longer dissolve in the water that is part of them.

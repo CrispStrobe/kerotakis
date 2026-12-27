@@ -28498,7 +28498,7 @@
                 ]
               }
             ],
-            "pressure_pa": 80185.215336,
+            "pressure_pa": 80185.215335,
             "solids": [
               {
                 "colour_word": "grey",
@@ -29461,7 +29461,7 @@
                 ]
               }
             ],
-            "pressure_pa": 80185.215336,
+            "pressure_pa": 80185.215335,
             "solids": [
               {
                 "colour_word": "grey",
@@ -29809,7 +29809,8 @@
       "line": 15,
       "outcome": {
         "events": [
-          "stirred"
+          "stirred",
+          "vapour_carried"
         ]
       },
       "scene": {
@@ -29817,7 +29818,7 @@
         "vessels": [
           {
             "badges": [],
-            "boiling_point_k": 374.114373,
+            "boiling_point_k": 374.114375,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -29862,7 +29863,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140914
+                "volume_l": 0.140913
               }
             ],
             "liquid": {
@@ -29875,11 +29876,11 @@
                 255
               ],
               "surface_tension_n_m": 0.071972,
-              "volume_l": 0.140914,
-              "water_viscosity_cp": 0.890288
+              "volume_l": 0.140913,
+              "water_viscosity_cp": 0.890316
             },
-            "mass_g": 152.25,
-            "melting_point_k": 269.669585,
+            "mass_g": 152.249657,
+            "melting_point_k": 269.669576,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -29913,7 +29914,7 @@
                 "volume_l": 0.000029
               }
             ],
-            "temperature_k": 298.15,
+            "temperature_k": 298.148615,
             "words": "The liquid is white and so cloudy you cannot see through it."
           }
         ]
@@ -29932,7 +29933,7 @@
         "vessels": [
           {
             "badges": [],
-            "boiling_point_k": 374.114373,
+            "boiling_point_k": 374.114375,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -29977,7 +29978,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140914
+                "volume_l": 0.140913
               }
             ],
             "liquid": {
@@ -29990,11 +29991,11 @@
                 255
               ],
               "surface_tension_n_m": 0.071972,
-              "volume_l": 0.140914,
-              "water_viscosity_cp": 0.890288
+              "volume_l": 0.140913,
+              "water_viscosity_cp": 0.890316
             },
-            "mass_g": 152.25,
-            "melting_point_k": 269.669585,
+            "mass_g": 152.249657,
+            "melting_point_k": 269.669576,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -30028,7 +30029,7 @@
                 "volume_l": 0.000029
               }
             ],
-            "temperature_k": 298.15,
+            "temperature_k": 298.148615,
             "words": "The liquid is white and so cloudy you cannot see through it."
           },
           {
@@ -30068,7 +30069,7 @@
         "vessels": [
           {
             "badges": [],
-            "boiling_point_k": 374.114373,
+            "boiling_point_k": 374.114375,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -30113,7 +30114,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140914
+                "volume_l": 0.140913
               }
             ],
             "liquid": {
@@ -30126,11 +30127,11 @@
                 255
               ],
               "surface_tension_n_m": 0.071972,
-              "volume_l": 0.140914,
-              "water_viscosity_cp": 0.890288
+              "volume_l": 0.140913,
+              "water_viscosity_cp": 0.890316
             },
-            "mass_g": 152.25,
-            "melting_point_k": 269.669585,
+            "mass_g": 152.249657,
+            "melting_point_k": 269.669576,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -30164,7 +30165,7 @@
                 "volume_l": 0.000029
               }
             ],
-            "temperature_k": 298.15,
+            "temperature_k": 298.148615,
             "words": "The liquid is white and so cloudy you cannot see through it."
           },
           {
@@ -30254,7 +30255,7 @@
         "vessels": [
           {
             "badges": [],
-            "boiling_point_k": 374.114373,
+            "boiling_point_k": 374.114375,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -30299,7 +30300,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140914
+                "volume_l": 0.140913
               }
             ],
             "liquid": {
@@ -30312,11 +30313,11 @@
                 255
               ],
               "surface_tension_n_m": 0.071972,
-              "volume_l": 0.140914,
-              "water_viscosity_cp": 0.890288
+              "volume_l": 0.140913,
+              "water_viscosity_cp": 0.890316
             },
-            "mass_g": 152.25,
-            "melting_point_k": 269.669585,
+            "mass_g": 152.249657,
+            "melting_point_k": 269.669576,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -30350,7 +30351,7 @@
                 "volume_l": 0.000029
               }
             ],
-            "temperature_k": 298.15,
+            "temperature_k": 298.148615,
             "words": "The liquid is white and so cloudy you cannot see through it."
           },
           {
@@ -30456,7 +30457,7 @@
         "vessels": [
           {
             "badges": [],
-            "boiling_point_k": 374.114373,
+            "boiling_point_k": 374.114375,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -30501,7 +30502,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140914
+                "volume_l": 0.140913
               }
             ],
             "liquid": {
@@ -30514,11 +30515,11 @@
                 255
               ],
               "surface_tension_n_m": 0.071972,
-              "volume_l": 0.140914,
-              "water_viscosity_cp": 0.890288
+              "volume_l": 0.140913,
+              "water_viscosity_cp": 0.890316
             },
-            "mass_g": 152.25,
-            "melting_point_k": 269.669585,
+            "mass_g": 152.249657,
+            "melting_point_k": 269.669576,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -30552,7 +30553,7 @@
                 "volume_l": 0.000029
               }
             ],
-            "temperature_k": 298.15,
+            "temperature_k": 298.148615,
             "words": "The liquid is white and so cloudy you cannot see through it."
           },
           {
@@ -30664,7 +30665,8 @@
       "line": 23,
       "outcome": {
         "events": [
-          "stirred"
+          "stirred",
+          "vapour_carried"
         ]
       },
       "scene": {
@@ -30672,7 +30674,7 @@
         "vessels": [
           {
             "badges": [],
-            "boiling_point_k": 374.114373,
+            "boiling_point_k": 374.114375,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -30717,7 +30719,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140914
+                "volume_l": 0.140913
               }
             ],
             "liquid": {
@@ -30730,11 +30732,11 @@
                 255
               ],
               "surface_tension_n_m": 0.071972,
-              "volume_l": 0.140914,
-              "water_viscosity_cp": 0.890288
+              "volume_l": 0.140913,
+              "water_viscosity_cp": 0.890316
             },
-            "mass_g": 152.25,
-            "melting_point_k": 269.669585,
+            "mass_g": 152.249657,
+            "melting_point_k": 269.669576,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -30768,12 +30770,12 @@
                 "volume_l": 0.000029
               }
             ],
-            "temperature_k": 298.15,
+            "temperature_k": 298.148615,
             "words": "The liquid is white and so cloudy you cannot see through it."
           },
           {
             "badges": [],
-            "boiling_point_k": 374.114373,
+            "boiling_point_k": 374.114375,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -30818,7 +30820,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140914
+                "volume_l": 0.140913
               }
             ],
             "liquid": {
@@ -30831,11 +30833,11 @@
                 255
               ],
               "surface_tension_n_m": 0.071972,
-              "volume_l": 0.140914,
-              "water_viscosity_cp": 0.890288
+              "volume_l": 0.140913,
+              "water_viscosity_cp": 0.890316
             },
-            "mass_g": 152.45,
-            "melting_point_k": 269.669585,
+            "mass_g": 152.449657,
+            "melting_point_k": 269.669576,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -30869,7 +30871,7 @@
                 "volume_l": 0.000145
               }
             ],
-            "temperature_k": 298.15,
+            "temperature_k": 298.148616,
             "words": "The liquid is white and so cloudy you cannot see through it."
           }
         ]
@@ -30888,7 +30890,7 @@
         "vessels": [
           {
             "badges": [],
-            "boiling_point_k": 374.114373,
+            "boiling_point_k": 374.114375,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -30933,7 +30935,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140914
+                "volume_l": 0.140913
               }
             ],
             "liquid": {
@@ -30946,11 +30948,11 @@
                 255
               ],
               "surface_tension_n_m": 0.071972,
-              "volume_l": 0.140914,
-              "water_viscosity_cp": 0.890288
+              "volume_l": 0.140913,
+              "water_viscosity_cp": 0.890316
             },
-            "mass_g": 152.25,
-            "melting_point_k": 269.669585,
+            "mass_g": 152.249657,
+            "melting_point_k": 269.669576,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -30984,12 +30986,12 @@
                 "volume_l": 0.000029
               }
             ],
-            "temperature_k": 298.15,
+            "temperature_k": 298.148615,
             "words": "The liquid is white and so cloudy you cannot see through it."
           },
           {
             "badges": [],
-            "boiling_point_k": 374.114373,
+            "boiling_point_k": 374.114375,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -31034,7 +31036,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140914
+                "volume_l": 0.140913
               }
             ],
             "liquid": {
@@ -31047,11 +31049,11 @@
                 255
               ],
               "surface_tension_n_m": 0.071972,
-              "volume_l": 0.140914,
-              "water_viscosity_cp": 0.890288
+              "volume_l": 0.140913,
+              "water_viscosity_cp": 0.890316
             },
-            "mass_g": 152.45,
-            "melting_point_k": 269.669585,
+            "mass_g": 152.449657,
+            "melting_point_k": 269.669576,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -31085,7 +31087,7 @@
                 "volume_l": 0.000145
               }
             ],
-            "temperature_k": 298.15,
+            "temperature_k": 298.148616,
             "words": "The liquid is white and so cloudy you cannot see through it."
           },
           {
@@ -31125,7 +31127,7 @@
         "vessels": [
           {
             "badges": [],
-            "boiling_point_k": 374.114373,
+            "boiling_point_k": 374.114375,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -31170,7 +31172,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140914
+                "volume_l": 0.140913
               }
             ],
             "liquid": {
@@ -31183,11 +31185,11 @@
                 255
               ],
               "surface_tension_n_m": 0.071972,
-              "volume_l": 0.140914,
-              "water_viscosity_cp": 0.890288
+              "volume_l": 0.140913,
+              "water_viscosity_cp": 0.890316
             },
-            "mass_g": 152.25,
-            "melting_point_k": 269.669585,
+            "mass_g": 152.249657,
+            "melting_point_k": 269.669576,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -31221,12 +31223,12 @@
                 "volume_l": 0.000029
               }
             ],
-            "temperature_k": 298.15,
+            "temperature_k": 298.148615,
             "words": "The liquid is white and so cloudy you cannot see through it."
           },
           {
             "badges": [],
-            "boiling_point_k": 374.114373,
+            "boiling_point_k": 374.114375,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -31271,7 +31273,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140914
+                "volume_l": 0.140913
               }
             ],
             "liquid": {
@@ -31284,11 +31286,11 @@
                 255
               ],
               "surface_tension_n_m": 0.071972,
-              "volume_l": 0.140914,
-              "water_viscosity_cp": 0.890288
+              "volume_l": 0.140913,
+              "water_viscosity_cp": 0.890316
             },
-            "mass_g": 152.45,
-            "melting_point_k": 269.669585,
+            "mass_g": 152.449657,
+            "melting_point_k": 269.669576,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -31322,7 +31324,7 @@
                 "volume_l": 0.000145
               }
             ],
-            "temperature_k": 298.15,
+            "temperature_k": 298.148616,
             "words": "The liquid is white and so cloudy you cannot see through it."
           },
           {
@@ -31412,7 +31414,7 @@
         "vessels": [
           {
             "badges": [],
-            "boiling_point_k": 374.114373,
+            "boiling_point_k": 374.114375,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -31457,7 +31459,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140914
+                "volume_l": 0.140913
               }
             ],
             "liquid": {
@@ -31470,11 +31472,11 @@
                 255
               ],
               "surface_tension_n_m": 0.071972,
-              "volume_l": 0.140914,
-              "water_viscosity_cp": 0.890288
+              "volume_l": 0.140913,
+              "water_viscosity_cp": 0.890316
             },
-            "mass_g": 152.25,
-            "melting_point_k": 269.669585,
+            "mass_g": 152.249657,
+            "melting_point_k": 269.669576,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -31508,12 +31510,12 @@
                 "volume_l": 0.000029
               }
             ],
-            "temperature_k": 298.15,
+            "temperature_k": 298.148615,
             "words": "The liquid is white and so cloudy you cannot see through it."
           },
           {
             "badges": [],
-            "boiling_point_k": 374.114373,
+            "boiling_point_k": 374.114375,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -31558,7 +31560,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140914
+                "volume_l": 0.140913
               }
             ],
             "liquid": {
@@ -31571,11 +31573,11 @@
                 255
               ],
               "surface_tension_n_m": 0.071972,
-              "volume_l": 0.140914,
-              "water_viscosity_cp": 0.890288
+              "volume_l": 0.140913,
+              "water_viscosity_cp": 0.890316
             },
-            "mass_g": 152.45,
-            "melting_point_k": 269.669585,
+            "mass_g": 152.449657,
+            "melting_point_k": 269.669576,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -31609,7 +31611,7 @@
                 "volume_l": 0.000145
               }
             ],
-            "temperature_k": 298.15,
+            "temperature_k": 298.148616,
             "words": "The liquid is white and so cloudy you cannot see through it."
           },
           {
@@ -31715,7 +31717,7 @@
         "vessels": [
           {
             "badges": [],
-            "boiling_point_k": 374.114373,
+            "boiling_point_k": 374.114375,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -31760,7 +31762,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140914
+                "volume_l": 0.140913
               }
             ],
             "liquid": {
@@ -31773,11 +31775,11 @@
                 255
               ],
               "surface_tension_n_m": 0.071972,
-              "volume_l": 0.140914,
-              "water_viscosity_cp": 0.890288
+              "volume_l": 0.140913,
+              "water_viscosity_cp": 0.890316
             },
-            "mass_g": 152.25,
-            "melting_point_k": 269.669585,
+            "mass_g": 152.249657,
+            "melting_point_k": 269.669576,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -31811,12 +31813,12 @@
                 "volume_l": 0.000029
               }
             ],
-            "temperature_k": 298.15,
+            "temperature_k": 298.148615,
             "words": "The liquid is white and so cloudy you cannot see through it."
           },
           {
             "badges": [],
-            "boiling_point_k": 374.114373,
+            "boiling_point_k": 374.114375,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -31861,7 +31863,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140914
+                "volume_l": 0.140913
               }
             ],
             "liquid": {
@@ -31874,11 +31876,11 @@
                 255
               ],
               "surface_tension_n_m": 0.071972,
-              "volume_l": 0.140914,
-              "water_viscosity_cp": 0.890288
+              "volume_l": 0.140913,
+              "water_viscosity_cp": 0.890316
             },
-            "mass_g": 152.45,
-            "melting_point_k": 269.669585,
+            "mass_g": 152.449657,
+            "melting_point_k": 269.669576,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -31912,7 +31914,7 @@
                 "volume_l": 0.000145
               }
             ],
-            "temperature_k": 298.15,
+            "temperature_k": 298.148616,
             "words": "The liquid is white and so cloudy you cannot see through it."
           },
           {
@@ -32024,7 +32026,8 @@
       "line": 33,
       "outcome": {
         "events": [
-          "stirred"
+          "stirred",
+          "vapour_carried"
         ]
       },
       "scene": {
@@ -32032,7 +32035,7 @@
         "vessels": [
           {
             "badges": [],
-            "boiling_point_k": 374.114373,
+            "boiling_point_k": 374.114375,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -32077,7 +32080,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140914
+                "volume_l": 0.140913
               }
             ],
             "liquid": {
@@ -32090,11 +32093,11 @@
                 255
               ],
               "surface_tension_n_m": 0.071972,
-              "volume_l": 0.140914,
-              "water_viscosity_cp": 0.890288
+              "volume_l": 0.140913,
+              "water_viscosity_cp": 0.890316
             },
-            "mass_g": 152.25,
-            "melting_point_k": 269.669585,
+            "mass_g": 152.249657,
+            "melting_point_k": 269.669576,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -32128,12 +32131,12 @@
                 "volume_l": 0.000029
               }
             ],
-            "temperature_k": 298.15,
+            "temperature_k": 298.148615,
             "words": "The liquid is white and so cloudy you cannot see through it."
           },
           {
             "badges": [],
-            "boiling_point_k": 374.114373,
+            "boiling_point_k": 374.114375,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -32178,7 +32181,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140914
+                "volume_l": 0.140913
               }
             ],
             "liquid": {
@@ -32191,11 +32194,11 @@
                 255
               ],
               "surface_tension_n_m": 0.071972,
-              "volume_l": 0.140914,
-              "water_viscosity_cp": 0.890288
+              "volume_l": 0.140913,
+              "water_viscosity_cp": 0.890316
             },
-            "mass_g": 152.45,
-            "melting_point_k": 269.669585,
+            "mass_g": 152.449657,
+            "melting_point_k": 269.669576,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -32229,12 +32232,12 @@
                 "volume_l": 0.000145
               }
             ],
-            "temperature_k": 298.15,
+            "temperature_k": 298.148616,
             "words": "The liquid is white and so cloudy you cannot see through it."
           },
           {
             "badges": [],
-            "boiling_point_k": 374.114373,
+            "boiling_point_k": 374.114375,
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
@@ -32279,7 +32282,7 @@
                   255,
                   255
                 ],
-                "volume_l": 0.140914
+                "volume_l": 0.140913
               }
             ],
             "liquid": {
@@ -32292,11 +32295,11 @@
                 255
               ],
               "surface_tension_n_m": 0.071972,
-              "volume_l": 0.140914,
-              "water_viscosity_cp": 0.890288
+              "volume_l": 0.140913,
+              "water_viscosity_cp": 0.890316
             },
-            "mass_g": 154.2,
-            "melting_point_k": 269.669585,
+            "mass_g": 154.199657,
+            "melting_point_k": 269.669576,
             "pressure_pa": 101325.0,
             "solids": [
               {
@@ -32330,7 +32333,7 @@
                 "volume_l": 0.001156
               }
             ],
-            "temperature_k": 298.15,
+            "temperature_k": 298.148622,
             "words": "The liquid is white and so cloudy you cannot see through it."
           }
         ]

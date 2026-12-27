@@ -3510,14 +3510,17 @@ listed for one experiment.
       water is alkaline from a few millionths on. Needs a measured sensitivity of litmus paper in
       ammonia, then the floor, a lesson and audit cases 462 and 463 follow it. Still to read: Brouillard and El Hage
       Chahine 1980 itself, for its constant and the competing hydration.
-- [ ] **An open beaker dries up.** Every volatile liquid, acid and dissolved gas leaves with
-      bubbles by its own share since 2026-12-27 (`gas_boundary::carry_vapour`). Left: a
-      beaker that merely stands loses nothing. Done when its liquids evaporate through
-      the still air to the rim and the moving air above it, the room makes good the heat, and
-      a solution stops where its vapour is no more than the room's.
+- [ ] **Drying, second part.** An open beaker loses its liquids to the room since 2026-12-27
+      (`drying.rs`). Left: a drying agent or a very wet salt takes no water out of the air; a
+      floating layer that mixes with the one below counts as uncovered; nothing dries until the last
+      melting, freezing, setting or boiling point on the way to room temperature is passed; and no measured rate for a
+      partly filled beaker was found, only laws for each half of the way. Done when calcium
+      chloride draws water from room air, and one measured beaker is met.
 - [ ] **Thin spirit at room temperature.** The activities of 3 to 5 mol% ethanol (UNIFAC) put about
       0.06 more alcohol into its vapour at 25 °C than Smith measured (1975); at 55 °C they
-      agree. Done when the measured rows are met at both temperatures.
+      agree. Over 0.1 mol/L it is nearly twice what Henry's constant gives (190 mol/kg/bar, Butler
+      1935), so an open beaker loses its last alcohol too fast (`thin-spirit-loses-its-alcohol-slowly`).
+      Done when the measured rows are met at both temperatures, and that case holds.
 - [ ] **Gas pressure and suck-back** (8). Steam now condenses in a cooling closed vessel.
 - [ ] **Beaker rims, second part.** Foam now has the 0.33 L that a 250 mL beaker holds
       to its rim (ISO 3819). The dome of water still stands on the 250 mL mark, because
@@ -3635,16 +3638,27 @@ listed for one experiment.
       - [x] **Dry crystals give their water off in steps** (2026-12-27). Of the drier crystals
         on the shelf a hydrate becomes the one over which its steam reaches one atmosphere at
         the lowest temperature. Copper sulfate got its crystals with three waters and with one.
-      - [x] **The steps stand beside measured vapour pressures** (2026-12-27): eleven pairs of
-        crystals from the International Critical Tables VII, 1.2 K off in the mean and 5.5 K at
+      - [x] **The steps stand beside measured vapour pressures** (2026-12-27): twelve pairs of
+        crystals from the International Critical Tables VII, under 2.5 K off in the mean and 5.5 K at
         most (`steam_over_wet_crystals_is_what_was_measured`).
       - [ ] The last one or two waters are not settled. The old pressures over the sulfates with
-        one water lie 60 to 90 K from what the heats of formation give, those over strontium
+        one water lie 60 to 90 K from what the heats of formation give (some of them are above
+        those of pure water and cannot be right), a review by the U.S. Bureau of Mines 20 to
+        40 K, and the old pressures over strontium
         chloride with two waters 41 to 53 K. Strontium chloride goes by way of one water (NBS:
         -1136.8 and -1036.3 kJ/mol), which leaves 15 to 17 K; its last water gains only 132
-        J/(mol K), 51 K away by the mean entropy, and that has to be understood before it goes
-        on the shelf. Done: a thermogravimetric or calorimetric source
+        J/(mol K), 51 K away by the mean entropy. The bench now uses the tabulated energies
+        of the monohydrate. When that datum is withheld, the two inner waters together give a
+        closer estimate. [Blijlevens et al., Table 2](https://publications.tno.nl/publication/34639730/ppXAoC/blijlevens-2022-study.pdf#page=6)
+        report 116 ± 27 J/(mol K) for the last step from pressure measurements. That broad
+        interval does not establish a 10 K prediction. Done: a thermogravimetric or calorimetric source
         for at least three of them decides, and the rule holds within 10 K or says it does not.
+        The fallback entropy is 147.3 J/(mol K) when the inner pair is unknown, and
+        the measured entropy of dry nickel sulfate waits for the same decision.
+      - [x] **Cobalt and nickel sulfate stop at one water** (2026-12-27), nickel sulfate at four
+        as well.
+      - [ ] Cobalt sulfate in its strong solution goes to one water at 64 C. Done: a measured
+        curve above that temperature.
       - [ ] Crystals lose water in dry air and take it up in damp air at room temperature, by the
         same pressures. The bench does this only for the liquids. Done: washing soda and blue
         vitriol left open weather, or do not, by the humidity of the room.

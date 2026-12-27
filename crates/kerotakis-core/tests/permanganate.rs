@@ -162,10 +162,22 @@ fn aqueous_mixture() -> Bench {
     bench
 }
 
-fn wait(bench: &mut Bench, seconds: f64) {
+/// The element in what an open vessel lost by drying, mol.
+fn evaporated_element(events: &[Event], element: &str) -> f64 {
+    events
+        .iter()
+        .filter_map(Event::left_as_gas)
+        .filter_map(|(_, species, moles)| {
+            let formula = stoich::parse_formula(species::lookup(&species)?.formula).ok()?;
+            Some(moles.0 * formula.counts.get(element)?)
+        })
+        .sum()
+}
+
+fn wait(bench: &mut Bench, seconds: f64) -> Vec<Event> {
     bench
         .step_with(Operator::Wait { seconds }, &mut stack(), &PermissiveScreen)
-        .expect("wait");
+        .expect("wait")
 }
 
 #[test]
@@ -184,10 +196,10 @@ fn permanganate_ion_conserves_elements() {
     let before: Vec<f64> = ["Mn", "O", "H", "C"]
         .map(|e| total_element(&bench, e))
         .to_vec();
-    wait(&mut bench, 600.0);
+    let events = wait(&mut bench, 600.0);
     assert!(total_moles(&bench, "MnO2") > 0.02);
     for (element, was) in ["Mn", "O", "H", "C"].iter().zip(before) {
-        let now = total_element(&bench, element);
+        let now = total_element(&bench, element) + evaporated_element(&events, element);
         assert!((now - was).abs() < 1e-9, "{element}: {was} -> {now}");
     }
 }

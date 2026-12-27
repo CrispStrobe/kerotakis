@@ -129,6 +129,8 @@ struct ExtentSystem<'a> {
     /// Heat conductance to the room, W/K. When positive, one state follows
     /// the extents: the joules the room has taken so far.
     room_w_per_k: f64,
+    /// Predicted cooling for rates only. The room and the surface book heat separately.
+    rate_cooling_k: f64,
     /// The contents boil: the temperature stands here, and heat beyond what
     /// the room takes makes steam.
     held_at_k: Option<f64>,
@@ -596,6 +598,7 @@ impl<'a> ExtentSystem<'a> {
         X: Index<usize, Output = f64>,
         Y: IndexMut<usize, Output = f64>,
     {
+        let temperature_k = temperature_k - self.rate_cooling_k;
         for (index, reaction) in self.reactions.iter().enumerate() {
             if !reaction.in_validity_domain(self.vessel, temperature_k) {
                 output[index] = 0.0;
@@ -1142,6 +1145,7 @@ pub(super) fn advance_network_with_heats<'a>(
     let mut deltas_buf: Vec<(&str, Phase, f64)> = Vec::new();
     let mut proposed_buf = vec![0.0; network.reactions.len()];
 
+    let cooling = crate::drying::SurfaceCooling::predict(vessel, room_w_per_k);
     for _ in 0..MAX_EVENT_RESTARTS {
         let remaining = seconds - elapsed;
         if remaining <= seconds.max(1.0) * f64::EPSILON {
@@ -1172,6 +1176,7 @@ pub(super) fn advance_network_with_heats<'a>(
             intermediates: &intermediates,
             enthalpies,
             room_w_per_k,
+            rate_cooling_k: 0.0,
             held_at_k: None,
             oxygen: None,
         };
@@ -1198,8 +1203,16 @@ pub(super) fn advance_network_with_heats<'a>(
         }
         let monitored = consumed_keys(system.vessel, network.reactions, &intermediates);
 
-        let rhs_system = system;
-        let jacobian_system = system;
+        // The independent variable starts again at zero on every restart.
+        // Rates and their Jacobian must see the same point in the wait.
+        let rate_system = move |time| ExtentSystem {
+            rate_cooling_k: if boiling {
+                0.0
+            } else {
+                cooling.at(elapsed + time)
+            },
+            ..system
+        };
         let root_system = system;
         // A network of nothing but intermediates has no reagent to watch;
         // diffsol still wants a root function, so it gets one that never
@@ -1235,9 +1248,9 @@ pub(super) fn advance_network_with_heats<'a>(
                     .collect::<Vec<_>>(),
             )
             .rhs_implicit(
-                move |x, _parameters, _time, output| rhs_system.rhs(x, output),
-                move |x, _parameters, _time, vector, output| {
-                    jacobian_system.jacobian_vector(x, vector, output);
+                move |x, _parameters, time, output| rate_system(time).rhs(x, output),
+                move |x, _parameters, time, vector, output| {
+                    rate_system(time).jacobian_vector(x, vector, output);
                 },
             )
             .root(
@@ -1499,6 +1512,7 @@ pub fn extent_rhs(
         intermediates: &intermediates,
         enthalpies: &[],
         room_w_per_k: 0.0,
+        rate_cooling_k: 0.0,
         held_at_k: None,
         oxygen: None,
     };
@@ -1536,6 +1550,7 @@ pub fn amount_at_extents(
         intermediates: &intermediates,
         enthalpies: &[],
         room_w_per_k: 0.0,
+        rate_cooling_k: 0.0,
         held_at_k: None,
         oxygen: None,
     };
@@ -1690,6 +1705,7 @@ mod tests {
             intermediates: &intermediates,
             enthalpies: &enthalpies,
             room_w_per_k: 0.0,
+            rate_cooling_k: 0.0,
             held_at_k: None,
             oxygen: None,
         };
@@ -1738,6 +1754,7 @@ mod tests {
                 intermediates: &intermediates,
                 enthalpies: &[],
                 room_w_per_k: 0.0,
+                rate_cooling_k: 0.0,
                 held_at_k: None,
                 oxygen: None,
             };

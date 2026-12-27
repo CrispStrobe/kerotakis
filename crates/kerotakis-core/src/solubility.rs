@@ -911,12 +911,19 @@ impl Limits {
             if partly_out || !crystals.iter().chain(&more).any(of_it) {
                 continue;
             }
-            let holds = row.grams_per_kg_at(settled.temperature.0) / 1000.0;
+            let solubility = row.grams_per_kg_at(settled.temperature.0) / 1000.0;
             let dissolved = row.dissolved_moles(settled);
             let taken = dissolved * row.takes_up_water * WATER_MOLAR_MASS_G_PER_MOL;
             let strength = dissolved * row.dry_g_per_mol() / (water + taken);
-            let off = strength / holds;
+            let off = strength / solubility;
             if (off - 1.0).abs() < SETTLED || !off.is_finite() || off <= 0.0 {
+                continue;
+            }
+            // The last crystal may have melted and then dissolved completely.
+            // Its undersaturated solution places no constraint on the curve.
+            // Treating it as saturated raises the limit in the next, colder
+            // thermal trial and can prevent the seed from growing there.
+            if off < 1.0 && !row.forms.iter().any(|form| holds(settled, &form.solid)) {
                 continue;
             }
             let factor = (self.of(row) / off).clamp(0.2, 5.0);
@@ -1105,17 +1112,28 @@ pub fn holds_too_much(vessel: &Vessel) -> bool {
 /// vessel's temperature, salt by salt, the one furthest past its limit first.
 /// Matter only; the heat is the caller's.
 pub fn crystallise(vessel: &mut Vessel) -> Vec<Crystals> {
+    crystallise_by(vessel, &rows().iter().collect::<Vec<_>>())
+}
+
+/// The same by the measured curves alone, also of the salts whose solutions
+/// the aqueous engine keeps: for a reading where no engine is at hand.
+pub(crate) fn crystallise_by_the_curves(vessel: &mut Vessel) -> Vec<Crystals> {
+    crystallise_by(vessel, &rows_for_melts().collect::<Vec<_>>())
+}
+
+fn crystallise_by(vessel: &mut Vessel, rows: &[&'static Row]) -> Vec<Crystals> {
     let mut out: Vec<Crystals> = Vec::new();
     if water_g(vessel) <= 0.0 {
         return out;
     }
-    for row in rows() {
+    for row in rows {
         become_what_lies_here(vessel, row, &mut out);
     }
     let mut partly_out: Vec<&str> = Vec::new();
-    for _ in 0..rows().len() {
-        let worst = rows()
+    for _ in 0..rows.len() {
+        let worst = rows
             .iter()
+            .copied()
             .filter(|row| !partly_out.contains(&row.dissolves.as_str()))
             .filter(|row| row.can_begin(vessel))
             .filter_map(|row| {
@@ -1522,6 +1540,17 @@ mod tests {
         let mut dry = Vessel::new(VesselId(0), "beaker");
         dry.deposit(SpeciesId::new("KClO3"), Moles(0.1), Phase::Solid);
         assert!(crystallise(&mut dry).is_empty());
+    }
+
+    #[test]
+    fn a_fully_dissolved_seed_cannot_set_the_saturation_limit() {
+        let hot = solution(&[("Na+", 1.1), ("CH3COO-", 1.1)], 77.0);
+        let mut changed = Vec::new();
+        book(&mut changed, SpeciesId::new("NaCH3COO·3H2O"), -0.0007);
+        book(&mut changed, SpeciesId::new("NaOAc"), 0.0007);
+        let mut limits = Limits::default();
+        assert!(!limits.correct(&hot, &changed));
+        assert_eq!(limits, Limits::default());
     }
 
     #[test]

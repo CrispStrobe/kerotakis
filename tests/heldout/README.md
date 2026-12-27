@@ -14,7 +14,11 @@ comes from the chemistry in `why`, never from the engine's output.
 they guard against regressions and do not count as held out.
 
 `vessel` is the number of the vessel the amounts and the temperature are read
-from; without it, v1.
+from; without it, v1. Amounts normally count what remains in the vessel.
+With `include_surface_export = true`, they also count that species lost from
+its free surface. A script ending in a balance reading can check
+`balance_with_surface_g` against the reading plus all such losses in grams.
+Neither check adds back boiling or vapour carried away in bubbles.
 
 - `status = "holds"`: must pass.
 - `status = "known-gap"`: must still **fail**. When a change makes it pass, the

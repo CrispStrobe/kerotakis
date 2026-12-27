@@ -566,8 +566,9 @@ absent = ["density meter: 1.20", "density meter: 1.21", "density meter: 1.24", "
 
 [[case]]
 id = "potassium-carbonate-forty-percent-density"
+balance_with_surface_g = { min = 124.9, max = 125.1 }
 status = "holds"
-why = "40 % potassium carbonate has 1.41 g/mL at 25 C, and the 50 g salt and 75 g water still weigh 125 g together."
+why = "40 % potassium carbonate has 1.41 g/mL at 25 C, and the 50 g salt and 75 g water weigh 125 g together, less the gram or so of water that an open beaker loses in a day."
 script = """
 register lv3
 add v1 water 75.2mL
@@ -577,7 +578,7 @@ measure v1 density
 measure v1 balance
 """
 text = ["density meter: 1.4", "balance: 12"]
-absent = ["density meter: 1.43", "density meter: 1.44", "density meter: 1.45", "density meter: 1.46", "density meter: 1.47", "density meter: 1.48", "density meter: 1.49", "balance: 120", "balance: 121", "balance: 122", "balance: 123", "balance: 126", "balance: 127", "balance: 128", "balance: 129"]
+absent = ["density meter: 1.43", "density meter: 1.44", "density meter: 1.45", "density meter: 1.46", "density meter: 1.47", "density meter: 1.48", "density meter: 1.49", "balance: 120", "balance: 121", "balance: 122", "balance: 126", "balance: 127", "balance: 128", "balance: 129"]
 [[case.amount]]
 species = "K+"
 min = 0.72
