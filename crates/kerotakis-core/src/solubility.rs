@@ -1046,7 +1046,8 @@ fn take_up_crystal_water(
     let becomes = left * own / stays_dry;
     let water_for = 0.999 * water_g(vessel) / WATER_MOLAR_MASS_G_PER_MOL / binds;
     let moles = becomes.min(there).min(water_for) * row.share_out(vessel.temperature.0);
-    if moles <= at_rest {
+    // A last remainder that turns whole leaves nothing to look at again.
+    if moles <= at_rest && moles < there {
         return;
     }
     let water = SpeciesId::new("water");
