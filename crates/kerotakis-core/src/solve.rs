@@ -149,6 +149,12 @@ pub trait Equilibrator {
     }
     fn equilibrate(&mut self, vessel: &mut Vessel) -> Result<Vec<Event>, SolveError>;
 
+    /// Equilibrate again within one question, once an answer has changed what
+    /// there is to ask. The routes that gave the first answer stay on record.
+    fn equilibrate_further(&mut self, vessel: &mut Vessel) -> Result<Vec<Event>, SolveError> {
+        self.equilibrate(vessel)
+    }
+
     /// Record a model-backed operation that runs directly on the bench rather
     /// than through an equilibrium pass. Most equilibrators ignore this;
     /// [`SolverStack`] retains it beside equilibrium routes so diagnostics can
@@ -899,6 +905,14 @@ impl Equilibrator for SolverStack {
 
     fn record_route(&mut self, route: SolverRoute) {
         self.last_routes.push(route);
+    }
+
+    fn equilibrate_further(&mut self, vessel: &mut Vessel) -> Result<Vec<Event>, SolveError> {
+        let mut routes = std::mem::take(&mut self.last_routes);
+        let answer = self.equilibrate(vessel);
+        routes.append(&mut self.last_routes);
+        self.last_routes = routes;
+        answer
     }
 
     fn time_boundaries(&self, vessel: &Vessel) -> Vec<Event> {

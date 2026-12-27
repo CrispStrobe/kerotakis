@@ -27,7 +27,7 @@ covers the 1.0.1 app and the work from #882 and #883.
   conditions apply. The fit report records which mode was used.
 - [Heating a wet salt](#heating-makes-nothing-colder-2026-12-27) no longer cools
   it. In a sweep over 115 salts, 50 had a step that ended colder than it began,
-  by up to 225 K. Now 17 do, five of them by more than 10 K.
+  by up to 225 K. Now 15 do, four of them by more than 10 K.
 - [Crystal drying](../PLAN.md) now distinguishes the last two waters of
   strontium chloride. Low hydrates still have large uncertainty. The measured
   pressures for the earlier steps do not validate the final step.
@@ -125,9 +125,10 @@ covers the 1.0.1 app and the work from #882 and #883.
 - Calcium chloride has its crystals with four, two and one water. The one with
   two gives off steam of one atmosphere at 172 °C, from pressures measured
   over it. Its solubility now goes to 260 °C.
-- 17 of the 115 still go back. Potassium bicarbonate (23 K) and magnesium
+- Barium hydroxide has its crystals with three and one water.
+- 15 of the 115 still go back. Potassium bicarbonate (23 K) and magnesium
   sulfate (60 K, near 900 °C) take up heat as they fall apart. Copper nitrate
-  and barium hydroxide go back by 16 K, and the others by less than 10.
+  goes back by 16 K, and the others by less than 10.
   Four of these dry a little below the boiling point of their own solution.
 
 ## More hydrates dry (2026-12-26)

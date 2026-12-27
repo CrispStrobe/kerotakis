@@ -2118,7 +2118,7 @@ impl Bench {
                 delivered_j: 0.0,
             });
             vessel.step_start = Some(crate::vessel::StepStart::capture(vessel));
-            let settled = solver.equilibrate(vessel);
+            let settled = solver.equilibrate_further(vessel);
             vessel.step_start = None;
             vessel.heat_input = None;
             vessel.refresh_pressure();

@@ -237,14 +237,32 @@ fn steam_reaches_k(
 ) -> Option<f64> {
     let heat = drying_j(from, to, waters)?;
     let standard = crate::units::Kelvin::STANDARD.0;
-    let gibbs = crate::formation::gibbs_kj;
-    let work = match (gibbs(to), gibbs(from)) {
-        (Some(dry), Some(wet)) => 1000.0 * (dry + waters * crate::formation::STEAM_GIBBS_KJ - wet),
-        _ => heat - standard * waters * estimated_entropy(forms, to, waters),
-    };
+    let work = drying_work_j(forms, from, to, waters)?;
     let entropy = (heat - work) / standard;
     let k = heat / (entropy - waters * crate::constants::GAS_CONSTANT * atm.ln());
     (heat > work && work > 0.0 && k.is_finite()).then_some(k)
+}
+
+/// The free energy of drying at 298.15 K, J: from the Gibbs energies of the
+/// two crystals, from the steps that were measured on the way between them, or
+/// by an estimate for what is left.
+fn drying_work_j(forms: &[CrystalForm], from: &str, to: &str, waters: f64) -> Option<f64> {
+    use crate::formation::{drying_step_kj, gibbs_kj, STEAM_GIBBS_KJ};
+    if let (Some(dry), Some(wet)) = (gibbs_kj(to), gibbs_kj(from)) {
+        return Some(1000.0 * (dry + waters * STEAM_GIBBS_KJ - wet));
+    }
+    if let Some((next, step_kj)) = drying_step_kj(from) {
+        if next == to {
+            return Some(1000.0 * step_kj);
+        }
+        let holds = |key: &str| forms.iter().find(|f| f.key == key).map(|f| f.waters);
+        let rest = waters - (holds(from)? - holds(next)?);
+        if rest > 0.0 {
+            return Some(1000.0 * step_kj + drying_work_j(forms, next, to, rest)?);
+        }
+    }
+    let entropy = estimated_entropy(forms, to, waters);
+    Some(drying_j(from, to, waters)? - crate::units::Kelvin::STANDARD.0 * waters * entropy)
 }
 
 /// Entropy per mole of steam when a Gibbs energy is missing, J/(mol K).
@@ -2686,14 +2704,15 @@ mod tests {
         assert!((step(1.0).at_k - 499.5).abs() < 1.0);
     }
 
-    /// International Critical Tables VII, p. 294. Two of these pressures lie
-    /// far from those its Gibbs energy was taken from, the last is one of them.
+    /// International Critical Tables VII, p. 294. The pressures rise as for
+    /// 47.6 kJ/mol and the heats of formation give 51.9. From 172 C, where the
+    /// step is taken from them, down to the first of these that is 9 K.
     #[test]
     fn calcium_chloride_keeps_two_waters_to_172_c() {
         let forms = forms_of("CaCl2");
         for (kelvin, atm) in [(338.1, 0.017), (373.1, 0.079), (448.6, 1.108)] {
             let k = steam_reaches_k(forms, "CaCl2·2H2O", "CaCl2·H2O", 1.0, atm).unwrap();
-            assert!((k - kelvin).abs() < 6.0, "{atm} atm: {k} for {kelvin}");
+            assert!((k - kelvin).abs() < 9.0, "{atm} atm: {k} for {kelvin}");
         }
         let dries = forms.iter().find(|f| f.waters == 2.0).unwrap().dries;
         let dries = dries.unwrap();

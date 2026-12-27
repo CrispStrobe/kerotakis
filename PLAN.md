@@ -3671,16 +3671,16 @@ listed for one experiment.
         2 kJ, 50 had a step that ended below its beginning, by up to 225 K. The boil, the
         crystals, the residue and the gases that bubbles carry now share the heat of one step
         (`heating_never_cools.rs`).
-      - [ ] What is left of that: 17 of the 115 still go back, 12 of them by less than 10 K. Copper
-        nitrate and barium hydroxide go back 16 K, and potassium bicarbonate 23 K, which falls
-        apart at 100 C once it is dry. Magnesium sulfate falls apart above 880 C and goes back
+      - [ ] What is left of that: 15 of the 115 still go back, 11 of them by less than 10 K. Copper
+        nitrate goes back 16 K, and potassium bicarbonate 23 K, which falls apart at 100 C once
+        it is dry. Magnesium sulfate falls apart above 880 C and goes back
         60 K, dry or with its water. And the crystals of four salts dry a few degrees below the
         boiling point of their own solution, which cannot be. Done: a hydrate that lies in its
         boiling solution does not dry below that temperature.
       - [x] **Calcium chloride with four, two and one water** (2026-12-27), and its solubility to
         260 C. The crystal with two waters dries at 172 C.
-      - [ ] Barium hydroxide goes on from eight waters to another hydrate at 78 C, about which the
-        old tables have doubts. Done: its water is known, and it is on the shelf.
+      - [x] **Barium hydroxide with three and one water** (2026-12-27). It goes from eight to three
+        at 78 C. Their densities, and when they dry, are estimates.
       - [ ] Above its last reading the curve of a salt whose hydrates are gone runs level. That
         is a rule and no measurement. Done: readings above 91 C for cobalt nitrate stand beside
         it.

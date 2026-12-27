@@ -89,10 +89,6 @@ pub struct Row {
     /// The work that names the crystals of `then`, where it is another.
     #[serde(default)]
     pub steps_from: Option<String>,
-    /// Known to go on to a drier hydrate, which is not on the shelf. What
-    /// lies in its hot solution is not the dry salt then.
-    #[serde(default)]
-    pub drier_crystal_unlisted: bool,
     /// The crystal, those that take its place, and the dry salt last where it
     /// is drier still: each with the temperature it lies in the solution to.
     #[serde(skip)]
@@ -186,7 +182,6 @@ fn measured_curves() -> impl Iterator<Item = Row> {
             source: curve.source.to_string(),
             also_from: None,
             steps_from: None,
-            drier_crystal_unlisted: false,
             then: Vec::new(),
             forms: Vec::new(),
         })
@@ -449,9 +444,7 @@ impl Row {
             let end = slope(points[points.len() - 2]);
             let runs_on = end.min(slope(points[0]).max(0.0));
             let dry_from = match self.forms.as_slice() {
-                [.., hydrate, _] if !self.drier_crystal_unlisted => {
-                    hydrate.until_k - ZERO_CELSIUS_K
-                }
+                [.., hydrate, _] => hydrate.until_k - ZERO_CELSIUS_K,
                 _ => f64::INFINITY,
             };
             let kelvin_inverse = per_k(celsius.min(HOTTEST_C).min(dry_from).max(last.0));

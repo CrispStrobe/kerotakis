@@ -438,10 +438,11 @@ source = "seidell-1919"
 [[salt]]
 # From 78 C on another hydrate lies in the solution, with four molecules of
 # water and a question mark in the International Critical Tables (IV, p. 232).
+# The NBS tables have one with three and none with four.
 dissolves = "Ba(OH)2"
 crystal = "Ba(OH)2·8H2O"
+then = [[78, "Ba(OH)2·3H2O"]]
 steps_from = "ict-1928-4"
-drier_crystal_unlisted = true
 ions = [["Ba+2", 1], ["OH-", 2]]
 grams_per_kg = [[0, 16.7], [10, 24.8], [20, 38.9], [30, 55.9], [40, 82.2], [50, 131.2], [60, 209.4], [75, 635.1], [80, 1014]]
 source = "seidell-1919"
