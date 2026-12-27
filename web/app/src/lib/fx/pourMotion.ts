@@ -14,7 +14,7 @@
 import type { Glassware } from "../glassware";
 import { outlineOf, pouringTilt, type Point } from "./liquidShape";
 import { profileFor } from "./glassProfile";
-import { drift, fallMs, jetPath, pourDuration, released, streamWidth, type StreamPoint } from "./streamFlow";
+import { discharge, drift, fallMs, jetPath, pourDuration, released, streamWidth, type AirAdmission, type FlowMaterial, type StreamPoint } from "./streamFlow";
 export { drift, fallMs, type StreamPoint } from "./streamFlow";
 
 /** Lift, cross and tip until the liquid stands at the lip. */
@@ -42,7 +42,8 @@ export interface PourPlan {
   /** Litres that leave. */
   movedL: number;
   runMs: number;
-  /** Stream width at the lip, drawing units. */
+  pulses?: AirAdmission;
+  /** Reference stream width at the lip, drawing units. */
   width: number;
   totalMs: number;
   /** Signed tilt at which the liquid stands at the lip, sampled over the run. */
@@ -51,11 +52,22 @@ export interface PourPlan {
 
 const TILT_SAMPLES = 24;
 
-export function pourPlan(geometry: Glassware, beforeL: number, fraction: number, side: 1 | -1): PourPlan {
+export function pourPlan(geometry: Glassware, beforeL: number, fraction: number, side: 1 | -1, material?: FlowMaterial): PourPlan {
   const outline = outlineOf(geometry);
   const lip: Point = [side === 1 ? 100 - geometry.rimInset : geometry.rimInset, geometry.rimY];
   const movedL = beforeL * clamp01(fraction);
-  const runMs = pourDuration(movedL, geometry.mouthAreaCm2, MIN_RUN_MS, MAX_RUN_MS);
+  const top = geometry.sections.at(-1)!;
+  const neckMm = top.a === top.b ? top.height * 10 * geometry.heightCm / geometry.fh : 0;
+  const { resistance, pulses } = discharge(geometry.mouthMm, neckMm, geometry.iw / top.b, movedL, material);
+  const runMs = pourDuration(movedL, geometry.mouthAreaCm2, MIN_RUN_MS, MAX_RUN_MS, resistance);
+  const width = streamWidth(movedL, runMs);
+  // A large dose through the smallest neck can occupy the whole bore
+  // on a surge. Bound the modulation before integrating it, so neither
+  // the falling jet nor the tilt has to clip a parcel after it left.
+  if (pulses) {
+    const limit = (.97 * top.b / width) ** 2 - 1;
+    pulses.strength = Math.min(pulses.strength, Math.max(0, limit));
+  }
   const tilts = Array.from({ length: TILT_SAMPLES + 1 }, (_, i) =>
     pouringTilt(geometry, lip, remainingShare(geometry, beforeL, movedL, i / TILT_SAMPLES), side));
   return {
@@ -66,7 +78,8 @@ export function pourPlan(geometry: Glassware, beforeL: number, fraction: number,
     beforeL,
     movedL,
     runMs,
-    width: streamWidth(movedL, runMs),
+    pulses,
+    width,
     totalMs: CARRY_MS + runMs + RETURN_MS,
     tilts,
   };
@@ -173,7 +186,8 @@ export function pourRoute(plan: PourPlan, target: Glassware, start: Point, scale
     }
     return { x, y, top: y + highest };
   };
-  const near = Math.max(0, (mouth - plan.width) / 2 - 1);
+  const widest = plan.width * Math.sqrt(1 + (plan.pulses?.strength ?? 0));
+  const near = Math.max(0, (mouth - widest) / 2 - 1);
   const lean = Math.min(drift(surfaceY - rim), near);
   let hold = aim(lean);
   // An extra lift also lengthens the fall. Compensate for the additional

@@ -2,10 +2,24 @@
   /** The empty bench's way in (GUI-140): one tap runs a whole small
    * experiment on the real engine, bottle by bottle. */
   import { t } from "../i18n.svelte";
-  import { STARTER_GLASSES, type Starter, type StarterGlass } from "../starters";
-  import { KINDS, VESSEL_NAMES } from "../glassware";
+  import { STARTER_GLASSES, starterGlass, type Starter, type StarterChoice, type StarterGlass, type FlaskDimensions } from "../starters";
+  import { FLASK_LIMITS, KINDS, VESSEL_NAMES, glassFor } from "../glassware";
 
-  let choice = $state<StarterGlass>("beaker");
+  const previewId = $props.id();
+  let choice = $state<StarterChoice>("beaker");
+  const presets = (): [FlaskDimensions, FlaskDimensions] => [
+    { mouth: 18, neck: 30, shoulder: 45 },
+    { mouth: 36, neck: 30, shoulder: 45 },
+  ];
+  let settings = $state(presets());
+  let editing = $state<0 | 1>(0);
+  const active: 0 | 1 = $derived(choice === "custom_pair" ? editing : 0);
+  const selection = $derived(starterGlass(choice, settings[0], settings[1]));
+  const fields = $derived([
+    { key: "mouth", name: t("Opening diameter") },
+    { key: "neck", name: t("Neck length") },
+    { key: "shoulder", name: t("Shoulder height") },
+  ] as const);
 
   let {
     starters,
@@ -20,7 +34,25 @@
   } = $props();
 </script>
 
-<section class="starters" aria-label={t("Try one")}>
+{#snippet preview(kind: string, i: number)}
+  {@const g = glassFor(kind)}
+  {@const letter = i === 0 ? "A" : "B"}
+  {@const clip = previewId + "-" + i}
+  {@const level = g.by - g.fh * g.volumeToHeight(.5)}
+  <svg aria-hidden="true" viewBox="0 0 100 138">
+    <defs><clipPath id={clip}><path d={g.inner} /></clipPath></defs>
+    <path d={g.inner} fill="currentColor" fill-opacity=".08" />
+    <g clip-path={`url(#${clip})`}>
+      <rect x="0" y={level} width="100" height={g.by - level} fill="currentColor" fill-opacity=".32" />
+      <path d={`M 0 ${level} H 100`} stroke="currentColor" stroke-width="2" />
+    </g>
+    <path d={g.glass} stroke="currentColor" stroke-linejoin="round" stroke-width="3" fill="none" />
+    <path d={`M ${g.rimInset - 2} ${g.rimY} h ${104 - g.rimInset * 2}`} stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+  </svg>
+  <span>{letter} · Ø {Math.round(g.mouthMm)} mm</span>
+{/snippet}
+
+<section class="starters" class:shaping={typeof selection !== "string"} aria-label={t("Try one")}>
   {#if starters.length}
     <h3>{t("Try one")}</h3>
     <select aria-label={t("Vessel")} bind:value={choice} {disabled}>
@@ -28,10 +60,44 @@
         <option value={kind}>{t(VESSEL_NAMES[kind])} · Ø {Math.round(KINDS[kind]!.mouthMm)} mm</option>
       {/each}
       <option value="pair">{t("Compare both flasks")}</option>
+      <option value="custom">{t("Design a flask")}</option>
+      <option value="custom_pair">{t("Compare two designs")}</option>
     </select>
+    {#if typeof selection !== "string"}
+      <fieldset class="profiles" {disabled}>
+        <legend>{t("Flask shape")} · 250 mL</legend>
+        <div class="previews">
+          {#each selection.kinds as kind, i (i)}
+            {@const letter = i === 0 ? "A" : "B"}
+            {#if choice === "custom_pair"}
+              <button type="button" class="preview" data-flask-index={i} aria-pressed={i === active}
+                aria-label={t("Edit flask {letter}, opening {size} mm", { letter, size: settings[i === 0 ? 0 : 1].mouth })}
+                onclick={() => (editing = i === 0 ? 0 : 1)}>
+                {@render preview(kind, i)}
+              </button>
+            {:else}
+              <div class="preview">{@render preview(kind, i)}</div>
+            {/if}
+          {/each}
+        </div>
+        <div class="guide">{t("Preview at 125 mL")}</div>
+        {#each fields as field (field.key)}
+          {@const limits = FLASK_LIMITS[field.key]}
+          <label>
+            <span>{field.name}</span>
+            <strong>{settings[active][field.key]} mm</strong>
+            <input type="range" min={limits[0]} max={limits[1]} step="1" data-dimension={field.key}
+              aria-label={t("Flask {letter} · {dimension}", { letter: active === 0 ? "A" : "B", dimension: field.name })}
+              aria-valuetext={`${settings[active][field.key]} mm`}
+              bind:value={settings[active][field.key]} />
+          </label>
+        {/each}
+        <button type="button" class="reset" onclick={() => (settings = presets())}>{t("Reset dimensions")}</button>
+      </fieldset>
+    {/if}
     <div class="cards">
       {#each starters as starter (starter.id)}
-        <button data-starter={starter.id} {disabled} onclick={() => onstart(starter, choice)}>
+        <button data-starter={starter.id} {disabled} onclick={() => onstart(starter, selection)}>
           <svg viewBox="0 0 24 24" aria-hidden="true" class={starter.icon}>
             {#if starter.icon === "colour"}
               <path d="M12 3c3.6 4.6 5.6 7.8 5.6 10.6a5.6 5.6 0 0 1-11.2 0C6.4 10.8 8.4 7.6 12 3Z" class="fill" />
@@ -90,6 +156,80 @@
     color: var(--ink);
     font: inherit;
     font-size: .75rem;
+  }
+  .starters.shaping {
+    width: min(21rem, calc(100% - 1.6rem));
+    max-height: calc(100% - 3.5rem);
+    overscroll-behavior: contain;
+  }
+  .profiles {
+    min-width: 0;
+    margin: .2rem 0 .45rem;
+    padding: .45rem .55rem;
+    border: 1px solid var(--edge);
+    border-radius: .65rem;
+    font-size: .79rem;
+    font-variant-numeric: tabular-nums;
+    background: var(--surface);
+  }
+  .profiles legend { padding: 0 .25rem; font-weight: 650; }
+  .previews { display: flex; gap: .4rem; }
+  .preview {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    flex: 1;
+    gap: .15rem;
+    min-width: 0;
+    min-height: 44px;
+    color: var(--ink);
+    font: inherit;
+    border-radius: .5rem;
+  }
+  button.preview {
+    padding: .2rem;
+    background: var(--surface);
+    border: 1px solid var(--edge);
+    cursor: pointer;
+  }
+  button.preview[aria-pressed="true"] {
+    border-color: var(--action);
+    box-shadow: inset 0 0 0 1px var(--action);
+    background: color-mix(in srgb, var(--action) 10%, var(--surface));
+    font-weight: 700;
+  }
+  .preview svg { width: 2.5rem; height: 3.45rem; color: var(--primary); }
+  .guide { margin: .25rem 0 .45rem; text-align: center; color: var(--dim); }
+  .profiles label {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 .3rem;
+    overflow-wrap: anywhere;
+  }
+  .profiles input {
+    grid-column: 1 / -1;
+    accent-color: var(--action);
+    width: 100%;
+    min-width: 0;
+    height: 2rem;
+    margin: 0;
+    cursor: pointer;
+  }
+  .reset {
+    display: block;
+    margin: 0 auto;
+    padding: .35rem;
+    border: 0;
+    background: none;
+    color: var(--primary);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  @media (pointer: coarse) {
+    .profiles input, .reset { min-height: 44px; }
   }
   .cards { display: grid; gap: 0.35rem; }
   .cards button {

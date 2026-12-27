@@ -507,6 +507,13 @@ pub struct SceneLiquid {
     /// The path length the colour was computed for. A canvas drawing a
     /// wider or narrower vessel may rescale absorbance against this basis.
     pub path_length_cm: f64,
+    /// Pure-water solvent reference at this temperature, in cP. A
+    /// concentrated mixture can have a very different bulk viscosity.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub water_viscosity_cp: Option<f64>,
+    /// Free-surface tension in N/m, including the declared soap effect.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub surface_tension_n_m: Option<f64>,
     /// Species whose optical contribution could not be computed, so the
     /// `srgb` above is INCOMPLETE and the engine knows which part of it is
     /// missing. Already carried to the PROSE as the `look.spectral-gap`
@@ -864,6 +871,8 @@ pub fn scene_vessel(v: &Vessel) -> SceneVessel {
                 .to_string(),
             cloudiness: seen.cloudiness,
             path_length_cm: crate::vessel::path_cm_for(&v.label),
+            water_viscosity_cp: None,
+            surface_tension_n_m: None,
             spectral_gaps: seen.spectral_gaps.clone(),
             optical_ph_gaps: seen.optical_ph_gaps.clone(),
             optical_species_names: optical_species_names(&seen),
@@ -875,6 +884,8 @@ pub fn scene_vessel(v: &Vessel) -> SceneVessel {
                 colour_word: layer.colour_word.clone(),
                 cloudiness: 0.0,
                 path_length_cm: crate::vessel::path_cm_for(&v.label),
+                water_viscosity_cp: None,
+                surface_tension_n_m: None,
                 spectral_gaps: seen.spectral_gaps.clone(),
                 optical_ph_gaps: seen.optical_ph_gaps.clone(),
                 optical_species_names: optical_species_names(&seen),
@@ -958,6 +969,28 @@ pub fn scene_vessel(v: &Vessel) -> SceneVessel {
             }
         }
         layers.retain(|layer| layer.volume_l > 1e-9);
+    }
+
+    // A single stream cannot borrow one constituent's properties for
+    // separate layers. Even a fully dispersed oil still makes an emulsion.
+    let single_phase = layers.len() == 1
+        && material_layers.is_empty()
+        && emulsion_observation.is_none()
+        && gel_observation.is_none()
+        && curdling_observation.is_none();
+    if let Some(liquid) = liquid.as_mut().filter(|_| single_phase) {
+        let water_ml = crate::liquid_tension::water_ml(v);
+        if water_ml > 0.5 * occupied_l * 1000.0 {
+            liquid.water_viscosity_cp = crate::properties::water_viscosity_cp(v.temperature.0)
+                .ok()
+                .map(|p| p.value);
+        }
+        // The tension model clamps its water term outside this range.
+        // Leave it absent instead of reporting an endpoint as a reading.
+        if water_ml == 0.0 || (273.15..=373.15).contains(&v.temperature.0) {
+            let gamma = crate::surface_tension::surface_gamma(v);
+            liquid.surface_tension_n_m = gamma.filter(|g| g.is_finite() && *g > 0.0);
+        }
     }
 
     let bulk_observations = crate::material::bulk_solid_objects(v);
@@ -1668,6 +1701,47 @@ mod tests {
     }
 
     #[test]
+    fn warm_water_flows_more_easily_and_soap_lowers_its_tension() {
+        let mut v = vessel_with(&[("water", 5.55, Phase::Liquid)]);
+        v.temperature = crate::Kelvin(293.15);
+        let cool = scene_vessel(&v).liquid.unwrap();
+        assert!((cool.water_viscosity_cp.unwrap() - 1.002).abs() < 1e-9);
+        let gamma = cool.surface_tension_n_m.unwrap();
+        assert!((0.072..0.074).contains(&gamma));
+
+        v.temperature = crate::Kelvin(333.15);
+        let warm = scene_vessel(&v).liquid.unwrap();
+        assert!(warm.water_viscosity_cp.unwrap() < 0.5);
+        assert!(warm.surface_tension_n_m.unwrap() < gamma);
+
+        let mut bench = Bench::new();
+        for line in ["add v1 water 100mL", "add v1 dish_soap 10mL"] {
+            let op = crate::script::parse_op(line).unwrap().unwrap();
+            bench.step(op).unwrap();
+        }
+        let soapy = scene_vessel(&bench.vessels[0]).liquid.unwrap();
+        assert!(soapy.water_viscosity_cp.is_some());
+        assert!(soapy.surface_tension_n_m.unwrap() < 0.04);
+    }
+
+    #[test]
+    fn pour_properties_have_explicit_limits_and_old_scenes_still_read() {
+        let mut v = vessel_with(&[("water", 5.55, Phase::Liquid)]);
+        v.temperature = crate::Kelvin(375.0);
+        let json = serde_json::to_value(scene_vessel(&v).liquid.unwrap()).unwrap();
+        assert!(json.get("water_viscosity_cp").is_none());
+        assert!(json.get("surface_tension_n_m").is_none());
+        let old: SceneLiquid = serde_json::from_value(json).unwrap();
+        assert!(old.water_viscosity_cp.is_none());
+        assert!(old.surface_tension_n_m.is_none());
+
+        let alcohol = vessel_with(&[("ethanol", 1.0, Phase::Liquid)]);
+        let liquid = scene_vessel(&alcohol).liquid.unwrap();
+        assert!(liquid.water_viscosity_cp.is_none());
+        assert!((0.020..0.025).contains(&liquid.surface_tension_n_m.unwrap()));
+    }
+
+    #[test]
     fn hexane_on_water_renders_two_layers_water_at_the_bottom() {
         // 5.55 mol water (~100 mL) + 0.5 mol hexane (~65 mL): the LLE
         // splits them; the scene must say so, in the right order, with
@@ -1685,6 +1759,9 @@ mod tests {
         );
         assert_eq!(s.layers[0].species, "water", "bottom layer");
         assert_eq!(s.layers[1].species, "hexane", "top layer floats");
+        let flow = s.liquid.as_ref().unwrap();
+        assert!(flow.water_viscosity_cp.is_none());
+        assert!(flow.surface_tension_n_m.is_none());
         let total: f64 = s.layers.iter().map(|l| l.volume_l).sum();
         let liquid = s.liquid.as_ref().expect("liquid").volume_l;
         assert!(

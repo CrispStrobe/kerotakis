@@ -281,7 +281,7 @@ impl VesselGeometry {
     /// Initial geometry for a vessel created with the given kit kind.
     pub fn for_kind(label: &str) -> Self {
         let mut geometry = Self::default();
-        match label {
+        match crate::vessel::glassware_family(label) {
             "inverted_tube" => {
                 geometry.kind = ApparatusKind::InvertedVessel;
                 geometry.orientation = Orientation::Inverted;

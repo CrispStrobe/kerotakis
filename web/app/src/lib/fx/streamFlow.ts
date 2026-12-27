@@ -6,8 +6,45 @@ const LIP_DRIFT = 15;
 
 export interface Flow {
   runMs: number;
-  /** Peak diameter in the drawing, before acceleration. */
+  /** Reference diameter before acceleration and air admission. */
   width: number;
+  pulses?: AirAdmission;
+}
+
+export interface FlowMaterial {
+  /** Temperature-dependent water reference, not a measured mixture viscosity. */
+  viscosityCp?: number;
+  /** Newtons per metre, including any modelled surfactant reduction. */
+  tensionNm?: number;
+}
+
+export interface AirAdmission {
+  cycles: number;
+  strength: number;
+}
+
+/** A bounded playback model. Alternating air entry requires both a
+ * restricted shoulder and a neck long enough for a liquid plug. Compare
+ * bore with capillary length. A straight tube has no contracting shoulder.
+ * Keep visual pacing separate from the engine's accepted transfer. */
+export function discharge(boreMm: number, neckMm: number, bodyRatio: number, litres: number, material?: FlowMaterial) {
+  const relative = (x: number | undefined, reference: number) =>
+    x && x > 0 && Number.isFinite(x) ? Math.min(4, Math.max(.2, x / reference)) : 1;
+  const viscosity = relative(material?.viscosityCp, 1);
+  const tension = relative(material?.tensionNm, .072);
+  const restrict = Math.max(0, Math.min(1, (bodyRatio - 1) / 1.5));
+  const aspect = Math.min(4, neckMm / boreMm) * restrict;
+  const capillaryMm = 1000 * Math.sqrt(.072 * tension / (1000 * 9.81));
+  const occlusion = Math.min(1, Math.max(0, (12 * capillaryMm - boreMm) / 18));
+  const plugMl = Math.PI * boreMm ** 2 * neckMm / 4000;
+  const plugs = litres * 1000 / Math.max(1, plugMl);
+  const strength = Math.min(.95, occlusion * Math.min(1, aspect / 1.6) *
+    Math.min(1, plugs / 3) / Math.sqrt(viscosity));
+  // Smoothly approach free drainage as the neck widens or shortens.
+  const resistance = Math.pow(viscosity, .16 + .09 * aspect) *
+    (1 + aspect * (.09 + .08 * Math.sqrt(tension)) + .24 * strength);
+  const cycles = Math.min(8, Math.max(2, Math.round(Math.sqrt(plugs) + 1)));
+  return { resistance, pulses: strength > .001 ? { cycles, strength } : undefined };
 }
 
 export interface StreamPoint { x: number; y: number; half: number }
@@ -15,8 +52,8 @@ export interface StreamPoint { x: number; y: number; half: number }
 /** An open mouth limits discharge. The hand also limits how fast a very
  * wide vessel pours. Compress the resulting time to the animation window.
  * The reference opening (10 cm²) and dose (100 mL) set the visual pace. */
-export function pourDuration(litres: number, mouthAreaCm2: number, shortest: number, longest: number): number {
-  const load = Math.sqrt(Math.max(0, litres) / .1) * 10 / Math.max(.01, Math.min(14, mouthAreaCm2));
+export function pourDuration(litres: number, mouthAreaCm2: number, shortest: number, longest: number, resistance = 1): number {
+  const load = Math.sqrt(Math.max(0, litres) / .1) * 10 * resistance / Math.max(.01, Math.min(14, mouthAreaCm2));
   return shortest + (longest - shortest) * load / (1 + load);
 }
 
@@ -26,17 +63,30 @@ export function streamWidth(litres: number, runMs: number): number {
   return Math.min(9, Math.max(1, 20 * Math.sqrt(Math.max(0, litres) * 1000 / runMs)));
 }
 
+// A periodic change of clock with strictly positive derivative. An
+// integer number of cycles makes both endpoints exact even at low fps.
+function phase(flow: Flow, t: number): number {
+  const p = flow.pulses;
+  if (!p || t <= 0 || t >= 1) return t;
+  const omega = 2 * Math.PI * p.cycles;
+  return t - p.strength * Math.sin(omega * t) / omega;
+}
+
 /** Cumulative share past the lip. The same integral sets the source
  * volume and, delayed by the flight time, the receiving volume. */
 export function released(flow: Flow, elapsedMs: number): number {
-  const t = Math.max(0, Math.min(1, elapsedMs / flow.runMs));
+  const t = phase(flow, Math.max(0, Math.min(1, elapsedMs / flow.runMs)));
   return .6 * t * t * (3 - 2 * t) + .4 * t;
 }
 
-/** Derivative of released, divided by its peak. */
+/** Derivative of released, scaled to the peak of steady discharge. */
 export function flux(flow: Flow, elapsedMs: number): number {
-  const t = elapsedMs / flow.runMs;
-  return t < 0 || t > 1 ? 0 : (.4 + 3.6 * t * (1 - t)) / 1.3;
+  const time = elapsedMs / flow.runMs;
+  if (time < 0 || time > 1) return 0;
+  const t = phase(flow, time);
+  const p = flow.pulses;
+  const rate = p ? 1 - p.strength * Math.cos(2 * Math.PI * p.cycles * time) : 1;
+  return rate * (.4 + 3.6 * t * (1 - t)) / 1.3;
 }
 
 export function fallMs(distance: number): number {
@@ -75,7 +125,7 @@ export function jetPath(flow: Flow, elapsedMs: number, distance: number, side: -
   const head = Math.min(elapsedMs, delay);
   const tail = Math.max(0, elapsedMs - flow.runMs);
   if (tail >= head) return [];
-  const steps = 18;
+  const steps = flow.pulses ? Math.max(18, Math.ceil(16 * flow.pulses.cycles * (head - tail) / flow.runMs)) : 18;
   return Array.from({ length: steps + 1 }, (_, i) => {
     const age = tail + (head - tail) * i / steps;
     const { y, diameter } = section(flow, elapsedMs, age);

@@ -97,10 +97,10 @@ impl Bench {
         }
 
         // Apply: take the liquid fraction out of `from`…
+        let carried = crate::foam::pour(self.vessel_mut(*from)?, *fraction);
         let (portions, aqueous_snapshot, moved_protein, moved_protein_denatured) = {
             let src = self.vessel_mut(*from)?;
             let aqueous_snapshot = AqueousTransferSnapshot::take(src, *fraction)?;
-            crate::foam::withdraw(src, *fraction);
             for p in src.contents.iter_mut() {
                 if matches!(p.phase, Phase::Liquid | Phase::Aqueous) {
                     p.moles = Moles(p.moles.0 * (1.0 - fraction));
@@ -154,6 +154,7 @@ impl Bench {
         if let Some(aqueous_snapshot) = aqueous_snapshot {
             aqueous_snapshot.deposit(dst)?;
         }
+        crate::foam::receive(dst, carried);
         events.push(Event::Transferred {
             from: *from,
             to: *to,
@@ -282,6 +283,10 @@ impl Bench {
             }
         }
 
+        // Sample both standing heads before detaching either solution.
+        let carried_a = crate::foam::pour(self.vessel_mut(*a)?, *fraction_a);
+        let carried_b = crate::foam::pour(self.vessel_mut(*b)?, *fraction_b);
+
         // The measured hydroxide/proton coordinates travel with
         // their liquid exactly as on a pour. Left behind, a mixed
         // strong acid and strong base met no hydroxide in the
@@ -293,7 +298,6 @@ impl Bench {
         // Withdraw fractions from sources.
         {
             let src_a = self.vessel_mut(*a)?;
-            crate::foam::withdraw(src_a, *fraction_a);
             for p in src_a.contents.iter_mut() {
                 if matches!(p.phase, Phase::Liquid | Phase::Aqueous) {
                     p.moles = Moles(p.moles.0 * (1.0 - fraction_a));
@@ -312,7 +316,6 @@ impl Bench {
         }
         {
             let src_b = self.vessel_mut(*b)?;
-            crate::foam::withdraw(src_b, *fraction_b);
             for p in src_b.contents.iter_mut() {
                 if matches!(p.phase, Phase::Liquid | Phase::Aqueous) {
                     p.moles = Moles(p.moles.0 * (1.0 - fraction_b));
@@ -382,6 +385,7 @@ impl Bench {
         for snapshot in [snapshot_a, snapshot_b].into_iter().flatten() {
             snapshot.deposit(dst)?;
         }
+        crate::foam::receive(dst, carried_a + carried_b);
         events.push(Event::Mixed {
             a: *a,
             b: *b,

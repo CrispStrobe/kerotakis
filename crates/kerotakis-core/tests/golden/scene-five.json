@@ -70,7 +70,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 99.7,
             "melting_point_k": 273.15,
@@ -153,7 +155,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.103796
+              "surface_tension_n_m": 0.059518,
+              "volume_l": 0.103796,
+              "water_viscosity_cp": 0.289317
             },
             "mass_g": 99.7,
             "melting_point_k": 273.15,
@@ -235,7 +239,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.103796
+              "surface_tension_n_m": 0.059518,
+              "volume_l": 0.103796,
+              "water_viscosity_cp": 0.289317
             },
             "mass_g": 99.7,
             "melting_point_k": 273.15,
@@ -317,7 +323,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.103796
+              "surface_tension_n_m": 0.059518,
+              "volume_l": 0.103796,
+              "water_viscosity_cp": 0.289317
             },
             "mass_g": 99.7,
             "melting_point_k": 273.15,
@@ -420,7 +428,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.103796
+              "surface_tension_n_m": 0.059518,
+              "volume_l": 0.103796,
+              "water_viscosity_cp": 0.289317
             },
             "mass_g": 99.7,
             "melting_point_k": 273.15,
@@ -488,7 +498,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 99.7,
             "melting_point_k": 273.15,
@@ -571,7 +583,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.103796
+              "surface_tension_n_m": 0.059518,
+              "volume_l": 0.103796,
+              "water_viscosity_cp": 0.289317
             },
             "mass_g": 99.7,
             "melting_point_k": 273.15,
@@ -721,7 +735,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.103796
+              "surface_tension_n_m": 0.059518,
+              "volume_l": 0.103796,
+              "water_viscosity_cp": 0.289317
             },
             "mass_g": 99.7,
             "melting_point_k": 273.15,
@@ -871,7 +887,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.103796
+              "surface_tension_n_m": 0.059518,
+              "volume_l": 0.103796,
+              "water_viscosity_cp": 0.289317
             },
             "mass_g": 99.7,
             "melting_point_k": 273.15,
@@ -1021,7 +1039,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.103796
+              "surface_tension_n_m": 0.059518,
+              "volume_l": 0.103796,
+              "water_viscosity_cp": 0.289317
             },
             "mass_g": 99.7,
             "melting_point_k": 273.15,
@@ -1192,7 +1212,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.103796
+              "surface_tension_n_m": 0.059518,
+              "volume_l": 0.103796,
+              "water_viscosity_cp": 0.289317
             },
             "mass_g": 99.7,
             "melting_point_k": 273.15,
@@ -1328,7 +1350,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 99.7,
             "melting_point_k": 273.15,
@@ -1412,7 +1436,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.103796
+              "surface_tension_n_m": 0.059518,
+              "volume_l": 0.103796,
+              "water_viscosity_cp": 0.289317
             },
             "mass_g": 99.7,
             "melting_point_k": 273.15,
@@ -1630,7 +1656,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.103796
+              "surface_tension_n_m": 0.059518,
+              "volume_l": 0.103796,
+              "water_viscosity_cp": 0.289317
             },
             "mass_g": 99.7,
             "melting_point_k": 273.15,
@@ -1848,7 +1876,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.103796
+              "surface_tension_n_m": 0.059518,
+              "volume_l": 0.103796,
+              "water_viscosity_cp": 0.289317
             },
             "mass_g": 99.7,
             "melting_point_k": 273.15,
@@ -2066,7 +2096,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.103796
+              "surface_tension_n_m": 0.059518,
+              "volume_l": 0.103796,
+              "water_viscosity_cp": 0.289317
             },
             "mass_g": 99.7,
             "melting_point_k": 273.15,
@@ -2305,7 +2337,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.103796
+              "surface_tension_n_m": 0.059518,
+              "volume_l": 0.103796,
+              "water_viscosity_cp": 0.289317
             },
             "mass_g": 99.7,
             "melting_point_k": 273.15,
@@ -2509,7 +2543,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 99.7,
             "melting_point_k": 273.15,
@@ -2592,7 +2628,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.103796
+              "surface_tension_n_m": 0.059518,
+              "volume_l": 0.103796,
+              "water_viscosity_cp": 0.289317
             },
             "mass_g": 99.7,
             "melting_point_k": 273.15,
@@ -2796,7 +2834,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.109217
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.109217,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 119.7,
             "melting_point_k": 261.174348,
@@ -2880,7 +2920,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.103796
+              "surface_tension_n_m": 0.059518,
+              "volume_l": 0.103796,
+              "water_viscosity_cp": 0.289317
             },
             "mass_g": 99.7,
             "melting_point_k": 273.15,
@@ -3166,7 +3208,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.103796
+              "surface_tension_n_m": 0.059518,
+              "volume_l": 0.103796,
+              "water_viscosity_cp": 0.289317
             },
             "mass_g": 99.7,
             "melting_point_k": 273.15,
@@ -3454,7 +3498,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.100678
+              "surface_tension_n_m": 0.058613,
+              "volume_l": 0.100678,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 100.6,
             "melting_point_k": 271.573964,
@@ -3556,7 +3602,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110707
+              "surface_tension_n_m": 0.059391,
+              "volume_l": 0.110707,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.6,
             "melting_point_k": 271.715058,
@@ -3681,7 +3729,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110707
+              "surface_tension_n_m": 0.059391,
+              "volume_l": 0.110707,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.6,
             "melting_point_k": 271.715058,
@@ -3806,7 +3856,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110707
+              "surface_tension_n_m": 0.059391,
+              "volume_l": 0.110707,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.6,
             "melting_point_k": 271.715058,
@@ -3931,7 +3983,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110707
+              "surface_tension_n_m": 0.059391,
+              "volume_l": 0.110707,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.6,
             "melting_point_k": 271.715058,
@@ -4077,7 +4131,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110707
+              "surface_tension_n_m": 0.059391,
+              "volume_l": 0.110707,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.6,
             "melting_point_k": 271.715058,
@@ -4172,7 +4228,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.099699
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.099699,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 100.0,
             "melting_point_k": 273.15,
@@ -4274,7 +4332,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110707
+              "surface_tension_n_m": 0.059391,
+              "volume_l": 0.110707,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.6,
             "melting_point_k": 271.715058,
@@ -4389,7 +4449,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.109728
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.109728,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.0,
             "melting_point_k": 273.149886,
@@ -4514,7 +4576,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110707
+              "surface_tension_n_m": 0.059391,
+              "volume_l": 0.110707,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.6,
             "melting_point_k": 271.715058,
@@ -4629,7 +4693,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.109728
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.109728,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.0,
             "melting_point_k": 273.149886,
@@ -4754,7 +4820,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110707
+              "surface_tension_n_m": 0.059391,
+              "volume_l": 0.110707,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.6,
             "melting_point_k": 271.715058,
@@ -4869,7 +4937,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.109728
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.109728,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.0,
             "melting_point_k": 273.149886,
@@ -4994,7 +5064,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110707
+              "surface_tension_n_m": 0.059391,
+              "volume_l": 0.110707,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.6,
             "melting_point_k": 271.715058,
@@ -5109,7 +5181,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.109728
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.109728,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.0,
             "melting_point_k": 273.149886,
@@ -5255,7 +5329,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110707
+              "surface_tension_n_m": 0.059391,
+              "volume_l": 0.110707,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.6,
             "melting_point_k": 271.715058,
@@ -5370,7 +5446,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.109728
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.109728,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.0,
             "melting_point_k": 273.149886,
@@ -5461,7 +5539,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 99.7,
             "melting_point_k": 273.15,
@@ -5564,7 +5644,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110707
+              "surface_tension_n_m": 0.059391,
+              "volume_l": 0.110707,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.6,
             "melting_point_k": 271.715058,
@@ -5679,7 +5761,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.109728
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.109728,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.0,
             "melting_point_k": 273.149886,
@@ -5770,7 +5854,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 101.7,
             "melting_point_k": 273.15,
@@ -5888,7 +5974,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110707
+              "surface_tension_n_m": 0.059391,
+              "volume_l": 0.110707,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.6,
             "melting_point_k": 271.715058,
@@ -6003,7 +6091,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.109728
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.109728,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.0,
             "melting_point_k": 273.149886,
@@ -6114,7 +6204,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110028
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.110028,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 111.7,
             "melting_point_k": 273.149886,
@@ -6255,7 +6347,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110707
+              "surface_tension_n_m": 0.059391,
+              "volume_l": 0.110707,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.6,
             "melting_point_k": 271.715058,
@@ -6370,7 +6464,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.109728
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.109728,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.0,
             "melting_point_k": 273.149886,
@@ -6481,7 +6577,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110028
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.110028,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 111.7,
             "melting_point_k": 273.149886,
@@ -6622,7 +6720,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110707
+              "surface_tension_n_m": 0.059391,
+              "volume_l": 0.110707,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.6,
             "melting_point_k": 271.715058,
@@ -6737,7 +6837,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.109728
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.109728,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.0,
             "melting_point_k": 273.149886,
@@ -6848,7 +6950,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110028
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.110028,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 111.7,
             "melting_point_k": 273.149886,
@@ -6989,7 +7093,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110707
+              "surface_tension_n_m": 0.059391,
+              "volume_l": 0.110707,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.6,
             "melting_point_k": 271.715058,
@@ -7104,7 +7210,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.109728
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.109728,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.0,
             "melting_point_k": 273.149886,
@@ -7215,7 +7323,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110028
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.110028,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 111.7,
             "melting_point_k": 273.149886,
@@ -7377,7 +7487,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110707
+              "surface_tension_n_m": 0.059391,
+              "volume_l": 0.110707,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.6,
             "melting_point_k": 271.715058,
@@ -7492,7 +7604,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.109728
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.109728,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.0,
             "melting_point_k": 273.149886,
@@ -7603,7 +7717,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110028
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.110028,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 111.7,
             "melting_point_k": 273.149886,
@@ -7710,7 +7826,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 99.7,
             "melting_point_k": 273.15,
@@ -7812,7 +7930,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110707
+              "surface_tension_n_m": 0.059391,
+              "volume_l": 0.110707,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.6,
             "melting_point_k": 271.715058,
@@ -7927,7 +8047,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.109728
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.109728,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.0,
             "melting_point_k": 273.149886,
@@ -8038,7 +8160,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110028
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.110028,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 111.7,
             "melting_point_k": 273.149886,
@@ -8145,7 +8269,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 103.7,
             "melting_point_k": 273.15,
@@ -8263,7 +8389,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110707
+              "surface_tension_n_m": 0.059391,
+              "volume_l": 0.110707,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.6,
             "melting_point_k": 271.715058,
@@ -8378,7 +8506,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.109728
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.109728,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.0,
             "melting_point_k": 273.149886,
@@ -8489,7 +8619,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110028
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.110028,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 111.7,
             "melting_point_k": 273.149886,
@@ -8616,7 +8748,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110028
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.110028,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 113.7,
             "melting_point_k": 273.149886,
@@ -8757,7 +8891,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110707
+              "surface_tension_n_m": 0.059391,
+              "volume_l": 0.110707,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.6,
             "melting_point_k": 271.715058,
@@ -8872,7 +9008,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.109728
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.109728,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.0,
             "melting_point_k": 273.149886,
@@ -8983,7 +9121,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110028
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.110028,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 111.7,
             "melting_point_k": 273.149886,
@@ -9110,7 +9250,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110028
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.110028,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 113.7,
             "melting_point_k": 273.149886,
@@ -9251,7 +9393,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110707
+              "surface_tension_n_m": 0.059391,
+              "volume_l": 0.110707,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.6,
             "melting_point_k": 271.715058,
@@ -9366,7 +9510,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.109728
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.109728,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.0,
             "melting_point_k": 273.149886,
@@ -9477,7 +9623,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110028
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.110028,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 111.7,
             "melting_point_k": 273.149886,
@@ -9604,7 +9752,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110028
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.110028,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 113.7,
             "melting_point_k": 273.149886,
@@ -9745,7 +9895,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110707
+              "surface_tension_n_m": 0.059391,
+              "volume_l": 0.110707,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.6,
             "melting_point_k": 271.715058,
@@ -9860,7 +10012,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.109728
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.109728,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.0,
             "melting_point_k": 273.149886,
@@ -9971,7 +10125,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110028
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.110028,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 111.7,
             "melting_point_k": 273.149886,
@@ -10098,7 +10254,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110028
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.110028,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 113.7,
             "melting_point_k": 273.149886,
@@ -10260,7 +10418,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110707
+              "surface_tension_n_m": 0.059391,
+              "volume_l": 0.110707,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.6,
             "melting_point_k": 271.715058,
@@ -10375,7 +10535,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.109728
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.109728,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.0,
             "melting_point_k": 273.149886,
@@ -10486,7 +10648,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110028
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.110028,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 111.7,
             "melting_point_k": 273.149886,
@@ -10613,7 +10777,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110028
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.110028,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 113.7,
             "melting_point_k": 273.149886,
@@ -10720,7 +10886,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 99.7,
             "melting_point_k": 273.15,
@@ -10823,7 +10991,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110707
+              "surface_tension_n_m": 0.059391,
+              "volume_l": 0.110707,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.6,
             "melting_point_k": 271.715058,
@@ -10938,7 +11108,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.109728
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.109728,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.0,
             "melting_point_k": 273.149886,
@@ -11049,7 +11221,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110028
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.110028,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 111.7,
             "melting_point_k": 273.149886,
@@ -11176,7 +11350,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110028
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.110028,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 113.7,
             "melting_point_k": 273.149886,
@@ -11283,7 +11459,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 103.6997,
             "melting_point_k": 273.15,
@@ -11401,7 +11579,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110707
+              "surface_tension_n_m": 0.059391,
+              "volume_l": 0.110707,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.6,
             "melting_point_k": 271.715058,
@@ -11516,7 +11696,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.109728
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.109728,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.0,
             "melting_point_k": 273.149886,
@@ -11627,7 +11809,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110028
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.110028,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 111.7,
             "melting_point_k": 273.149886,
@@ -11754,7 +11938,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110028
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.110028,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 113.7,
             "melting_point_k": 273.149886,
@@ -11881,7 +12067,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110028
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.110028,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 113.6997,
             "melting_point_k": 273.149886,
@@ -12022,7 +12210,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110707
+              "surface_tension_n_m": 0.059391,
+              "volume_l": 0.110707,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.6,
             "melting_point_k": 271.715058,
@@ -12137,7 +12327,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.109728
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.109728,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.0,
             "melting_point_k": 273.149886,
@@ -12248,7 +12440,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110028
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.110028,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 111.7,
             "melting_point_k": 273.149886,
@@ -12375,7 +12569,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110028
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.110028,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 113.7,
             "melting_point_k": 273.149886,
@@ -12502,7 +12698,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110028
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.110028,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 113.6997,
             "melting_point_k": 273.149886,
@@ -12643,7 +12841,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110707
+              "surface_tension_n_m": 0.059391,
+              "volume_l": 0.110707,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.6,
             "melting_point_k": 271.715058,
@@ -12758,7 +12958,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.109728
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.109728,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 110.0,
             "melting_point_k": 273.149886,
@@ -12869,7 +13071,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110028
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.110028,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 111.7,
             "melting_point_k": 273.149886,
@@ -12996,7 +13200,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110028
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.110028,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 113.7,
             "melting_point_k": 273.149886,
@@ -13123,7 +13329,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.110028
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.110028,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 113.6997,
             "melting_point_k": 273.149886,
@@ -14000,7 +14208,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 99.7,
             "melting_point_k": 273.15,
@@ -14294,7 +14504,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 102.7,
             "melting_point_k": 273.15,
@@ -14628,7 +14840,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 102.7,
             "melting_point_k": 273.15,
@@ -14965,7 +15179,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 103.265036,
             "melting_point_k": 273.15,
@@ -15302,7 +15518,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 103.265036,
             "melting_point_k": 273.15,
@@ -15660,7 +15878,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 103.265036,
             "melting_point_k": 273.15,
@@ -15770,7 +15990,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 99.7,
             "melting_point_k": 273.15,
@@ -16066,7 +16288,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 103.265036,
             "melting_point_k": 273.15,
@@ -16251,7 +16475,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 102.7,
             "melting_point_k": 273.15,
@@ -16587,7 +16813,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 103.265036,
             "melting_point_k": 273.15,
@@ -16774,7 +17002,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 103.289711,
             "melting_point_k": 273.15,
@@ -17111,7 +17341,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 103.265036,
             "melting_point_k": 273.15,
@@ -17298,7 +17530,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 103.289711,
             "melting_point_k": 273.15,
@@ -17656,7 +17890,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 103.265036,
             "melting_point_k": 273.15,
@@ -17843,7 +18079,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 103.289711,
             "melting_point_k": 273.15,
@@ -17953,7 +18191,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 99.7,
             "melting_point_k": 273.15,
@@ -18249,7 +18489,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 103.265036,
             "melting_point_k": 273.15,
@@ -18436,7 +18678,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 103.289711,
             "melting_point_k": 273.15,
@@ -18546,7 +18790,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.101382
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.101382,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 102.7,
             "melting_point_k": 271.254494,
@@ -18842,7 +19088,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 103.265036,
             "melting_point_k": 273.15,
@@ -19029,7 +19277,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 103.289711,
             "melting_point_k": 273.15,
@@ -19214,7 +19464,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.101382
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.101382,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 105.7,
             "melting_point_k": 271.254494,
@@ -19550,7 +19802,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 103.265036,
             "melting_point_k": 273.15,
@@ -19737,7 +19991,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 103.289711,
             "melting_point_k": 273.15,
@@ -19924,7 +20180,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.101382
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.101382,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 106.289711,
             "melting_point_k": 271.254494,
@@ -20266,7 +20524,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 103.265036,
             "melting_point_k": 273.15,
@@ -20457,7 +20717,9 @@
                 252,
                 252
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890276
             },
             "mass_g": 103.289711,
             "melting_point_k": 273.15,
@@ -20663,7 +20925,9 @@
                 252,
                 252
               ],
-              "volume_l": 0.101383
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.101383,
+              "water_viscosity_cp": 0.890276
             },
             "mass_g": 106.289711,
             "melting_point_k": 271.254494,
@@ -21015,7 +21279,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 103.265036,
             "melting_point_k": 273.15,
@@ -21206,7 +21472,9 @@
                 252,
                 252
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890276
             },
             "mass_g": 103.289711,
             "melting_point_k": 273.15,
@@ -21412,7 +21680,9 @@
                 252,
                 252
               ],
-              "volume_l": 0.101383
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.101383,
+              "water_viscosity_cp": 0.890276
             },
             "mass_g": 106.289711,
             "melting_point_k": 271.254494,
@@ -21764,7 +22034,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 103.265036,
             "melting_point_k": 273.15,
@@ -21955,7 +22227,9 @@
                 252,
                 252
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890276
             },
             "mass_g": 103.289711,
             "melting_point_k": 273.15,
@@ -22161,7 +22435,9 @@
                 252,
                 252
               ],
-              "volume_l": 0.101383
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.101383,
+              "water_viscosity_cp": 0.890276
             },
             "mass_g": 106.289711,
             "melting_point_k": 271.254494,
@@ -22513,7 +22789,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 103.265036,
             "melting_point_k": 273.15,
@@ -22704,7 +22982,9 @@
                 252,
                 252
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890276
             },
             "mass_g": 103.289711,
             "melting_point_k": 273.15,
@@ -22910,7 +23190,9 @@
                 252,
                 252
               ],
-              "volume_l": 0.101383
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.101383,
+              "water_viscosity_cp": 0.890276
             },
             "mass_g": 106.289711,
             "melting_point_k": 271.254494,
@@ -23262,7 +23544,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 103.265036,
             "melting_point_k": 273.15,
@@ -23453,7 +23737,9 @@
                 252,
                 252
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890276
             },
             "mass_g": 103.289711,
             "melting_point_k": 273.15,
@@ -23659,7 +23945,9 @@
                 252,
                 252
               ],
-              "volume_l": 0.101383
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.101383,
+              "water_viscosity_cp": 0.890276
             },
             "mass_g": 106.289711,
             "melting_point_k": 271.254494,
@@ -24011,7 +24299,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 103.265036,
             "melting_point_k": 273.15,
@@ -24202,7 +24492,9 @@
                 252,
                 252
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890276
             },
             "mass_g": 103.289711,
             "melting_point_k": 273.15,
@@ -24408,7 +24700,9 @@
                 252,
                 252
               ],
-              "volume_l": 0.101383
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.101383,
+              "water_viscosity_cp": 0.890276
             },
             "mass_g": 106.289711,
             "melting_point_k": 271.254494,
@@ -24781,7 +25075,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 103.265036,
             "melting_point_k": 273.15,
@@ -24972,7 +25268,9 @@
                 252,
                 252
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890276
             },
             "mass_g": 103.289711,
             "melting_point_k": 273.15,
@@ -25178,7 +25476,9 @@
                 252,
                 252
               ],
-              "volume_l": 0.101383
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.101383,
+              "water_viscosity_cp": 0.890276
             },
             "mass_g": 106.289711,
             "melting_point_k": 271.254494,
@@ -25664,7 +25964,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 103.265036,
             "melting_point_k": 273.15,
@@ -25855,7 +26157,9 @@
                 252,
                 252
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890276
             },
             "mass_g": 103.289711,
             "melting_point_k": 273.15,
@@ -26061,7 +26365,9 @@
                 252,
                 252
               ],
-              "volume_l": 0.101383
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.101383,
+              "water_viscosity_cp": 0.890276
             },
             "mass_g": 106.289711,
             "melting_point_k": 271.254494,
@@ -26261,7 +26567,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.005
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.005,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 14.985,
             "melting_point_k": 273.15,
@@ -26597,7 +26905,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 103.265036,
             "melting_point_k": 273.15,
@@ -26788,7 +27098,9 @@
                 252,
                 252
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890276
             },
             "mass_g": 103.289711,
             "melting_point_k": 273.15,
@@ -26994,7 +27306,9 @@
                 252,
                 252
               ],
-              "volume_l": 0.101383
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.101383,
+              "water_viscosity_cp": 0.890276
             },
             "mass_g": 106.289711,
             "melting_point_k": 271.254494,
@@ -27196,7 +27510,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.005
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.005,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 15.574711,
             "melting_point_k": 273.15,
@@ -27542,7 +27858,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 103.265036,
             "melting_point_k": 273.15,
@@ -27733,7 +28051,9 @@
                 252,
                 251
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890276
             },
             "mass_g": 103.289711,
             "melting_point_k": 273.15,
@@ -27939,7 +28259,9 @@
                 252,
                 251
               ],
-              "volume_l": 0.101383
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.101383,
+              "water_viscosity_cp": 0.890276
             },
             "mass_g": 106.289711,
             "melting_point_k": 271.254494,
@@ -28145,7 +28467,9 @@
                 66,
                 54
               ],
-              "volume_l": 0.005
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.005,
+              "water_viscosity_cp": 0.890217
             },
             "mass_g": 15.574711,
             "melting_point_k": 273.15,
@@ -28497,7 +28821,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 103.265036,
             "melting_point_k": 273.15,
@@ -28688,7 +29014,9 @@
                 252,
                 251
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890276
             },
             "mass_g": 103.289711,
             "melting_point_k": 273.15,
@@ -28894,7 +29222,9 @@
                 252,
                 251
               ],
-              "volume_l": 0.101383
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.101383,
+              "water_viscosity_cp": 0.890276
             },
             "mass_g": 106.289711,
             "melting_point_k": 271.254494,
@@ -29100,7 +29430,9 @@
                 66,
                 54
               ],
-              "volume_l": 0.005
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.005,
+              "water_viscosity_cp": 0.890217
             },
             "mass_g": 15.574711,
             "melting_point_k": 273.15,
@@ -29241,7 +29573,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 99.7,
             "melting_point_k": 273.15,
@@ -29324,7 +29658,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.140914
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.140914,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 152.2,
             "melting_point_k": 269.669585,
@@ -29423,7 +29759,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.140914
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.140914,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 152.25,
             "melting_point_k": 269.669585,
@@ -29536,7 +29874,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.140914
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.140914,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 152.25,
             "melting_point_k": 269.669585,
@@ -29649,7 +29989,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.140914
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.140914,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 152.25,
             "melting_point_k": 269.669585,
@@ -29783,7 +30125,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.140914
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.140914,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 152.25,
             "melting_point_k": 269.669585,
@@ -29882,7 +30226,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 99.7,
             "melting_point_k": 273.15,
@@ -29965,7 +30311,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.140914
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.140914,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 152.25,
             "melting_point_k": 269.669585,
@@ -30064,7 +30412,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.140914
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.140914,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 152.2,
             "melting_point_k": 269.669585,
@@ -30163,7 +30513,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.140914
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.140914,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 152.25,
             "melting_point_k": 269.669585,
@@ -30262,7 +30614,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.140914
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.140914,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 152.45,
             "melting_point_k": 269.669585,
@@ -30375,7 +30729,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.140914
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.140914,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 152.25,
             "melting_point_k": 269.669585,
@@ -30474,7 +30830,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.140914
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.140914,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 152.45,
             "melting_point_k": 269.669585,
@@ -30587,7 +30945,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.140914
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.140914,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 152.25,
             "melting_point_k": 269.669585,
@@ -30686,7 +31046,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.140914
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.140914,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 152.45,
             "melting_point_k": 269.669585,
@@ -30820,7 +31182,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.140914
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.140914,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 152.25,
             "melting_point_k": 269.669585,
@@ -30919,7 +31283,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.140914
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.140914,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 152.45,
             "melting_point_k": 269.669585,
@@ -31018,7 +31384,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 99.7,
             "melting_point_k": 273.15,
@@ -31101,7 +31469,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.140914
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.140914,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 152.25,
             "melting_point_k": 269.669585,
@@ -31200,7 +31570,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.140914
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.140914,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 152.45,
             "melting_point_k": 269.669585,
@@ -31299,7 +31671,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.140914
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.140914,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 152.2,
             "melting_point_k": 269.669585,
@@ -31398,7 +31772,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.140914
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.140914,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 152.25,
             "melting_point_k": 269.669585,
@@ -31497,7 +31873,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.140914
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.140914,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 152.45,
             "melting_point_k": 269.669585,
@@ -31596,7 +31974,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.140914
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.140914,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 154.2,
             "melting_point_k": 269.669585,
@@ -31709,7 +32089,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.140914
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.140914,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 152.25,
             "melting_point_k": 269.669585,
@@ -31808,7 +32190,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.140914
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.140914,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 152.45,
             "melting_point_k": 269.669585,
@@ -31907,7 +32291,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.140914
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.140914,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 154.2,
             "melting_point_k": 269.669585,
@@ -32022,7 +32408,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 99.7,
             "melting_point_k": 273.15,
@@ -32106,7 +32494,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 104.7,
             "melting_point_k": 273.15,
@@ -32204,7 +32594,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 104.7,
             "melting_point_k": 273.15,
@@ -32379,7 +32771,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 99.7012,
             "melting_point_k": 273.15,
@@ -32537,7 +32931,9 @@
                 255,
                 255
               ],
-              "volume_l": 0.1
+              "surface_tension_n_m": 0.071972,
+              "volume_l": 0.1,
+              "water_viscosity_cp": 0.890288
             },
             "mass_g": 99.7012,
             "melting_point_k": 273.15,

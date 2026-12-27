@@ -1,5 +1,5 @@
 /** Turning an accepted transfer into the one run its three pictures share. */
-import { KINDS } from "../glassware";
+import { glassFor } from "../glassware";
 import type { Effect } from "../magnitudes";
 import type { PourRun } from "./liquidMotion";
 import { CARRY_MS, pourPlan, RETURN_MS } from "./pourMotion";
@@ -54,7 +54,7 @@ export function pourRunFor(
   let side: 1 | -1 = from.x <= into.x ? 1 : -1;
   const other = alongside.find((run) => run.target === target && run.id.startsWith(`${effect.at}:`));
   if (other?.plan.side === side) side = side === 1 ? -1 : 1;
-  const plan = pourPlan(KINDS[from.kind] ?? KINDS.beaker!, liquidBefore.source.volumeL, fraction, side);
+  const plan = pourPlan(glassFor(from.kind), liquidBefore.source.volumeL, fraction, side, liquidBefore.source.material);
   const wish = clock.frame - Math.max(0, age);
   const start = pourStart(wish, { source, target, side }, alongside);
   if (start - wish > MAX_WAIT_MS) return null;
@@ -70,6 +70,6 @@ export function pourRunFor(
     before: liquidBefore,
     lipAt: { x: 50, y: -4 },
     travel: 0,
-    surfaceY: (KINDS[into.kind] ?? KINDS.beaker!).by - 1,
+    surfaceY: glassFor(into.kind).by - 1,
   };
 }

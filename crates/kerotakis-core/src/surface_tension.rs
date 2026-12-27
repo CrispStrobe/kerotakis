@@ -39,7 +39,7 @@ fn reducer_fraction(vessel: &Vessel) -> f64 {
 }
 
 /// N/m, or `None` for a liquid without data.
-fn surface_gamma(vessel: &Vessel) -> Option<f64> {
+pub(crate) fn surface_gamma(vessel: &Vessel) -> Option<f64> {
     let clean = crate::liquid_tension::surface_tension_mn_m(vessel)? * 1e-3;
     let soap = reducer_fraction(vessel);
     Some(clean - (clean - SOAPY_GAMMA_N_PER_M).max(0.0) * soap)
@@ -137,7 +137,7 @@ fn dome_limit_l(gamma: f64, density_g_per_ml: f64) -> f64 {
 }
 
 fn nominal_capacity_l(label: &str) -> Option<f64> {
-    match label {
+    match crate::vessel::glassware_family(label) {
         "beaker" => Some(0.250),
         "flask" | "wide_flask" => Some(0.250),
         _ => None,

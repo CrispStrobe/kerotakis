@@ -1,3 +1,5 @@
+import { FILM_INDEX } from "./glassLight";
+
 /**
  * Project-owned GLSL for the vessel effects. No third-party shader code.
  *
@@ -80,6 +82,8 @@ export const FOAM_SHADE_FRAGMENT = `${HEAD}${NOISE}
 uniform highp sampler2D uCell, uDensity;
 uniform vec4 uView; uniform vec2 uSize; uniform vec2 uTexScale; uniform float uPx;
 uniform vec3 uTint; uniform float uAge; uniform vec3 uShade; uniform float uBench;
+uniform vec3 uFilmPhase;
+const float FILM_N = ${FILM_INDEX};
 out vec4 oColour;
 const vec3 L = vec3(-0.46, -0.66, 0.60);
 
@@ -204,10 +208,22 @@ void main(){
   film *= 1.0 - 0.18 * clear * detail * (0.25 + 0.75 * behind);
   film *= 1.0 - 0.13 * shadeLine * detail;
   film = mix(film, lit, seam * 0.44 * detail);
-  // Thin-film colour is faint, and only where the film is thin and large.
-  float phase = (rel.y * 1.7 + rel.x * 0.6 + cell.w * 5.0 + d * 1.2) * 3.1416;
-  vec3 sheen = 0.5 + 0.5 * cos(phase + vec3(0.0, 2.1, 4.2));
-  film += (sheen - 0.5) * 0.09 * clear * detail * smoothstep(0.3, 1.0, d);
+  // A free cell rounds over at the rim. A packed wall flattens the
+  // dome. Snell's law shortens the interference path at grazing angles.
+  // Cell tags and gravity move the bands with the fluid, even on replay.
+  float capCos = sqrt(max(0.0, 1.0 - dot(rel, rel)));
+  float cosI = mix(n.z, capCos, (1.0 - seam) * (1.0 - 0.6 * thickness));
+  float cosT = sqrt(1.0 - (1.0 - cosI * cosI) / (FILM_N * FILM_N));
+  float depthScale = 1.0 + 0.16 * clamp(rel.y, -1.0, 1.0) + 0.20 * (cell.w - 0.5);
+  // One reflection changes phase on entering the higher-index film.
+  vec3 reflected = 0.5 - 0.5 * cos(uFilmPhase * (depthScale * cosT));
+  float fresnel = 0.02 + 0.98 * pow(max(0.0, 1.0 - cosI), 5.0);
+  float rim = smoothstep(0.35, 0.95, d) * clear * detail * (1.0 - seam);
+  // Restrict interference to resolved film edges. Suppress colour over
+  // strongly dyed foam and keep the engine's bulk colour unchanged.
+  float chroma = 1.0 - smoothstep(0.1, 0.55, strength);
+  vec3 spectral = reflected - vec3(dot(reflected, vec3(0.30, 0.59, 0.11)));
+  film += rim * (0.08 * chroma * spectral + 0.14 * fresnel);
 
   // Glints: the window, small and hard, and its image through the bubble.
   vec2 hi = n.xy - normalize(L + vec3(0,0,1)).xy;

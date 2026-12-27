@@ -109,6 +109,7 @@ export interface LiquidPicture {
   landed: string[];
   /** The glass is off the bench. */
   aloft: boolean;
+  head?: LiquidState["head"];
 }
 
 /** One drawing unit is about a millimetre of a beaker. */
@@ -394,6 +395,9 @@ export class LiquidMotion {
 
     const awaiting = Boolean(this.change?.cause.kind === "pour" && share <= 0);
     const cause = this.change?.cause;
+    // Each accepted command supplies both endpoints. For a queued pour
+    // this.now is the next source snapshot, before that dose leaves.
+    const head = aloft ? out?.before.source.head : undefined;
     const veil = out ? { alpha: VEIL * out.before.source.cloudiness, colour: out.before.source.cloud } : veilAt(this.veil(), share);
     return {
       height,
@@ -417,6 +421,10 @@ export class LiquidMotion {
       awaiting,
       landed: this.inbound.filter((run) => landed(run.plan, at - run.start, run.surfaceY - run.lipAt.y) > 0).map((run) => run.id),
       aloft,
+      head: head && {
+        colour: head.colour,
+        volumeL: head.volumeL * (1 - volume.share) + (this.now.head?.volumeL ?? 0) * volume.share,
+      },
     };
   }
 
