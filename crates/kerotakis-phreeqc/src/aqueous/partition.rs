@@ -885,6 +885,9 @@ pub(super) fn held_moles(vessel: &Vessel, p: &Portion) -> f64 {
     if p.phase != Phase::Solid {
         return 0.0;
     }
+    if is_a_dry_hydrate(vessel, &p.species.0) {
+        return p.moles.0;
+    }
     if kerotakis_core::crystallisation::holds_solid(vessel, &p.species.0)
         || derived::bounded_by_saturation_ledger(&p.species.0)
     {
@@ -903,6 +906,22 @@ pub(super) fn held_moles(vessel: &Vessel, p: &Portion) -> f64 {
         ))
         .max(derived::undissolvable_moles(vessel, &p.species.0))
         .min(p.moles.0)
+}
+
+/// Whether this crystal lies there with nothing but other forms of its salt:
+/// then it does not dissolve in the water that is part of it. Where it melts
+/// in that water, `phase_route` has made the liquid already.
+fn is_a_dry_hydrate(vessel: &Vessel, key: &str) -> bool {
+    let salt_of = |key: &str| {
+        let formula = species::lookup_key(key)?.formula;
+        Some(kerotakis_core::phase_route::split_hydrate(formula).map_or(formula, |(salt, _)| salt))
+    };
+    derived::crystal_water(key) > 0.0
+        && vessel
+            .contents
+            .iter()
+            .filter(|p| p.moles.0 > TRACE && p.phase != Phase::Gas)
+            .all(|p| p.phase == Phase::Solid && salt_of(&p.species.0) == salt_of(key))
 }
 
 /// Whether a liquid portion of this lies beside the solution rather than in it.

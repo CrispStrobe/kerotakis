@@ -42,6 +42,12 @@ url = "https://archive.org/details/international-critical-tables_1928_4"
 licence = "public domain in the United States (published 1928)"
 
 [[source]]
+id = "ict-1930-7"
+citation = "International Critical Tables of Numerical Data, Physics, Chemistry and Technology, vol. VII, McGraw-Hill (1930): F. Ephraim, Decomposition pressures of hydrates, in M. Randall, Free energy of chemical substances, p. 283. Page image read 2026-12-27"
+url = "https://archive.org/details/international-critical-tables_1930_7"
+licence = "public domain in the United States (published 1930)"
+
+[[source]]
 id = "comey-1921"
 citation = "A. M. Comey and D. A. Hahn, A Dictionary of Chemical Solubilities, Inorganic, 2nd edition, Macmillan (1921): potassium hydrogen sulphate (Kremers); melting points of aluminum and ferric nitrate (Ordway)"
 url = "https://archive.org/details/dictionaryofchem00comerich"
@@ -115,9 +121,10 @@ source = "ict-1928-4"
 [[salt]]
 dissolves = "CuSO4"
 crystal = "chalcanthite"
+then = [[101, "CuSO4·3H2O"]]
 ions = [["Cu+2", 1], ["SO4-2", 1]]
-grams_per_kg = [[0, 149], [30, 255], [40, 295], [50, 336], [60, 390], [70, 457], [80, 535], [90, 627], [100, 735]]
-source = "smithsonian-1920-165"
+moles_per_kg = [[-1.6, 0.85], [0, 0.88], [10, 1.08], [20, 1.30], [25, 1.408], [30, 1.53], [40, 1.80], [50, 2.09], [56, 2.29], [60, 2.44], [70, 2.84], [80, 3.39], [90, 4.22], [100, 4.72], [101, 4.79], [110, 4.88], [120, 4.98], [130, 5.08]]
+source = "ict-1928-4"
 
 [[salt]]
 # Below 24 C the hexahydrate, which is not on the shelf.
@@ -241,10 +248,16 @@ grams_per_kg = [[0, 525], [10, 610], [20, 700], [30, 847], [40, 1026], [50, 1697
 source = "smithsonian-1920-165"
 
 [[salt]]
+# Volume IV has the curve break at 72 C and leaves the crystal above it open
+# (x waters); volume VII has six waters give way to four at 35.2 C and measures
+# four beside two. So two is what lies there from 72 C on. The point at 35.2 C
+# is read between its neighbours.
 dissolves = "NiCl2"
 crystal = "NiCl2·6H2O"
+then = [[35.2, "NiCl2·4H2O"], [72, "NiCl2·2H2O"]]
+steps_from = "ict-1930-7"
 ions = [["Ni+2", 1], ["Cl-", 2]]
-grams_per_kg = [[10, 600], [20, 640], [30, 680], [40, 720], [50, 760], [60, 810], [80, 868], [100, 881]]
+grams_per_kg = [[10, 600], [20, 640], [30, 680], [35.2, 700], [40, 720], [50, 760], [60, 810], [72, 868], [80, 868], [100, 881]]
 source = "smithsonian-1920-165"
 also_from = "ict-1928-4"
 

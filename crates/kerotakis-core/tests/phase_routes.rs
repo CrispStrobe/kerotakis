@@ -707,18 +707,30 @@ fn heating_the_pentahydrate_drives_off_exactly_five_waters() {
 
     let events = heat_on_hot_plate(&mut bench, &mut stack, 40_000.0);
 
-    let dehydrated = events
+    // It goes two, two and one: 5 → 3 → 1 → 0.
+    let steps: Vec<(&str, f64)> = events
         .iter()
-        .find_map(|e| match e {
-            Event::Dehydrated { water, hydrate, .. } => Some((water.0, hydrate.0.clone())),
+        .filter_map(|e| match e {
+            Event::Dehydrated { water, hydrate, .. } => Some((hydrate.0.as_str(), water.0 / n)),
             _ => None,
         })
-        .unwrap_or_else(|| panic!("no dehydration reported: {events:#?}"));
-    assert_eq!(dehydrated.1.as_str(), "chalcanthite");
+        .collect();
+    for (hydrate, waters) in [
+        ("chalcanthite", 2.0),
+        ("CuSO4·3H2O", 2.0),
+        ("CuSO4·H2O", 1.0),
+    ] {
+        let given: f64 = steps
+            .iter()
+            .filter(|(key, _)| *key == hydrate)
+            .map(|(_, waters)| waters)
+            .sum();
+        assert!((given - waters).abs() < 1e-9, "{hydrate}: {steps:?}");
+    }
+    let given: f64 = steps.iter().map(|(_, waters)| waters).sum();
     assert!(
-        (dehydrated.0 - 5.0 * n).abs() < 1e-12,
-        "five waters per formula unit, got {}",
-        dehydrated.0
+        (given - 5.0).abs() < 1e-9,
+        "five waters per formula unit, got {given}"
     );
 
     assert!(moles(&bench, "chalcanthite", Phase::Solid) < 1e-12);
@@ -793,7 +805,11 @@ fn the_water_goes_back_in_and_the_ledger_closes_both_ways() {
         if pour == 0 {
             assert!(steam > 0.0 && (now - 373.15).abs() < 1e-6, "{now} K");
             let expected = 5.0 * n - steam;
-            let held = 5.0 * moles(&bench, "chalcanthite", Phase::Solid);
+            // Too little is left for five waters each: some have three.
+            let [five, three, one, dry] = ["chalcanthite", "CuSO4·3H2O", "CuSO4·H2O", "CuSO4"]
+                .map(|key| moles(&bench, key, Phase::Solid));
+            assert!(five > 1e-3 && three > 1e-3 && one + dry < 1e-9);
+            let held = 5.0 * five + 3.0 * three;
             assert!((held - expected).abs() < 1e-9, "{held} mol, not {expected}");
         }
         cool(&mut bench, &mut stack, 200_000.0);

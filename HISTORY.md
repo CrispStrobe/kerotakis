@@ -15,6 +15,30 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ---
 
+## 2026-12-27
+
+**Dry crystals give their water off in steps** (`phase_route.rs`). Heated in a crucible, blue
+vitriol went from five waters to none at one temperature. A hydrate now becomes, of all the drier
+crystals on the shelf, the one over which its steam reaches one atmosphere first. Copper sulfate
+got its crystals with three waters and with one. What it taught: a tabulated temperature of
+dehydration says where the last water leaves, and had been used for the first. And the aqueous
+engine counted crystal water as solvent, so a dry monohydrate "dissolved in itself" at 107 C and
+came out as a mixture. Crystals of one salt with nothing beside them are now left alone.
+
+**The steps stand beside measured vapour pressures** (`phase_route.rs`). Eleven pairs from the
+International Critical Tables VII come out 1.2 K off in the mean. The one pair that did not fit,
+nickel chloride with four waters and with two, was 16 to 22 K off because of a Gibbs energy in the
+NBS tables: six measured pressures over that crystal agree with one another and not with it.
+Nickel chloride has its two drier crystals now. What it taught: a table of measurements that a
+rule was not made from also checks the numbers that went into the rule.
+
+**A little water on white copper sulfate is shared out rightly** (`set_solid`). The heat of
+hydration boils part of the water off. What was left stayed where it was at that moment, so dry
+salt lay beside crystals of three waters. The bench now finds the steam at which the lever rule
+and the heat both close. Two held-out cases had been written for a salt that takes and gives
+five waters at once; their figures were worked out again by hand, from the Critical Tables and
+the heats of formation, before the bench was asked.
+
 ## 2026-12-26
 
 **Epsom salt and nickel sulfate lose their crystal water in steps** (`solubility-v1.toml`). Three

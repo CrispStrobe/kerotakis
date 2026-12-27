@@ -73,6 +73,10 @@ const SOLID_GIBBS: &[(&str, f64)] = &[
     ("ZnSO4·6H2O", -2324.44),
     ("ZnSO4·H2O", -1131.99),
     ("ZnSO4", -871.5),
+    ("chalcanthite", -1879.745),
+    ("CuSO4·3H2O", -1399.96),
+    ("CuSO4·H2O", -918.11),
+    ("CuSO4", -661.8),
     ("CuCl2·2H2O", -655.9),
     ("CuCl2", -175.7),
     ("FeSO4·7H2O", -2509.87),
@@ -81,6 +85,12 @@ const SOLID_GIBBS: &[(&str, f64)] = &[
     ("NiSO4·6H2O", -2224.61),
     ("NiSO4", -759.7),
     ("NiCl2·6H2O", -1713.19),
+    ("NiCl2·4H2O", -1234.9),
+    // Not the -760.1 of the tables. Steam over it and the crystal with four
+    // waters was measured at five temperatures (International Critical Tables
+    // VII, p. 283), which gives -753.1 to -753.8; its steam over the dry salt
+    // at 100 C, 0.164 atm, gives -751.9.
+    ("NiCl2·2H2O", -753.4),
     ("NiCl2", -259.032),
     ("CoSO4·7H2O", -2473.42),
     ("CoSO4·6H2O", -2235.36),

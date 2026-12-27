@@ -557,7 +557,7 @@ min = 0.05
 [[case]]
 id = "copper-sulfate-steams-with-a-few-drops"
 status = "holds"
-why = "Hydration gives 79 kJ/mol copper sulfate: 1.6 g and 0.4 mL reach the boil, and part of the water leaves as steam."
+why = "1.6 g and 0.4 mL reach the boil. There are 2.2 waters to a copper, less what steams away, so crystals with one and with three waters lie side by side. Heats of formation (NBS) of -28.6 and -55.5 kJ/mol from salt and water: 5.5 mmol steam, 6.7 mmol with one water, 3.3 mmol with three."
 script = """
 add v1 CuSO4 0.01mol
 add v1 water 0.4mL
@@ -566,9 +566,16 @@ add v1 water 0.4mL
 min = 90.0
 max = 101.0
 [[case.amount]]
-species = "chalcanthite"
-min = 0.0030
-max = 0.0044
+species = "CuSO4·H2O"
+min = 0.0060
+max = 0.0074
+[[case.amount]]
+species = "CuSO4·3H2O"
+min = 0.0026
+max = 0.0040
+[[case.amount]]
+species = "CuSO4"
+max = 0.0001
 [[case.amount]]
 species = "water"
 max = 0.0001
@@ -667,18 +674,21 @@ wait 24h
 [[case]]
 id = "drying-copper-sulfate-takes-its-heat"
 status = "holds"
-why = "Five waters cost about 300 kJ/mol (NBS): 10 kJ on 25 g of blue vitriol warm it to 200 C and dry less than a quarter."
+why = "The steam over the crystals with five and three waters reaches one atmosphere at 101.4 C, and two waters cost 111 kJ/mol (International Critical Tables VII, p. 263). 2.1 kJ warm 25 g to there, 7.9 kJ turn 0.071 of 0.100 mol. None is dry."
 script = """
 add v1 chalcanthite 25g
 heat v1 10kJ
 """
 [case.celsius]
-min = 195.0
-max = 205.0
+min = 98.0
+max = 104.0
+[[case.amount]]
+species = "CuSO4·3H2O"
+min = 0.064
+max = 0.078
 [[case.amount]]
 species = "CuSO4"
-min = 0.010
-max = 0.025
+max = 0.0001
 
 [[case]]
 id = "wetting-dried-copper-sulfate-gives-heat-back"

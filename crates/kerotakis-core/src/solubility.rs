@@ -86,6 +86,9 @@ pub struct Row {
     /// A second work that fills a gap in the first.
     #[serde(default)]
     pub also_from: Option<String>,
+    /// The work that names the crystals of `then`, where it is another.
+    #[serde(default)]
+    pub steps_from: Option<String>,
     /// The crystal, those that take its place, and the dry salt last where it
     /// is drier still: each with the temperature it lies in the solution to.
     #[serde(skip)]
@@ -123,7 +126,10 @@ fn file() -> &'static DataFile {
                 .expect("the solubility table parses");
         assert_eq!(file.schema, 1, "solubility schema");
         for row in file.salt.iter().chain(&file.beside) {
-            for work in std::iter::once(&row.source).chain(&row.also_from) {
+            for work in std::iter::once(&row.source)
+                .chain(&row.also_from)
+                .chain(&row.steps_from)
+            {
                 assert!(
                     file.source.iter().any(|source| source.id == *work),
                     "{}: unknown source {work}",
@@ -175,6 +181,7 @@ fn measured_curves() -> impl Iterator<Item = Row> {
             moles_per_kg: Vec::new(),
             source: curve.source.to_string(),
             also_from: None,
+            steps_from: None,
             then: Vec::new(),
             forms: Vec::new(),
         })
@@ -1347,7 +1354,7 @@ mod tests {
         let water = water_g(&vessel);
         assert!(water < 99.0, "{water}");
         assert!(
-            (grams / water - 0.255).abs() < 1e-3,
+            (grams / water - 0.2442).abs() < 1e-3,
             "{grams} g in {water} g"
         );
     }

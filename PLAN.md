@@ -3606,12 +3606,28 @@ listed for one experiment.
         to six waters at 48.2 C and to one at 68 C, nickel sulfate from seven to six at 31.5 C.
         The measured curve now holds for magnesium sulfate, not the ion model, which is fitted
         to 3 mol/kg.
-      - [ ] Nickel chloride above 72 C, nickel nitrate above 54 C and the two forms of nickel
-        sulfate with six waters (blue, and green above 53.6 C). The International Critical
-        Tables leave open which crystal the chloride becomes; the NBS tables have two and four
-        waters. Done: a second source names it, and each is on the shelf.
-      - [ ] Without liquid water a hydrate still dries in one step, all the way to the dry salt.
-        Done: it stops at the crystal whose own vapour pressure is next.
+      - [x] **Nickel chloride goes from six waters to four at 35.2 C and to two at 72 C**
+        (2026-12-27). Volume VII of the International Critical Tables names the crystals that
+        volume IV leaves open.
+      - [ ] Nickel nitrate above 54 C and the two forms of nickel sulfate with six waters (blue,
+        and green above 53.6 C). The nitrate with three waters has a heat of formation
+        (-1326.3 kJ/mol, NBS) but no density was found. Done: each is on the shelf.
+      - [x] **Dry crystals give their water off in steps** (2026-12-27). Of the drier crystals
+        on the shelf a hydrate becomes the one over which its steam reaches one atmosphere at
+        the lowest temperature. Copper sulfate got its crystals with three waters and with one.
+      - [x] **The steps stand beside measured vapour pressures** (2026-12-27): eleven pairs of
+        crystals from the International Critical Tables VII, 1.2 K off in the mean and 5.5 K at
+        most (`steam_over_wet_crystals_is_what_was_measured`).
+      - [ ] The last one or two waters are not settled. The old pressures over the sulfates with
+        one water lie 60 to 90 K from what the heats of formation give, those over strontium
+        chloride with two waters 41 to 53 K. Strontium chloride goes by way of one water (NBS:
+        -1136.8 and -1036.3 kJ/mol), which leaves 15 to 17 K; its last water gains only 132
+        J/(mol K), 51 K away by the mean entropy, and that has to be understood before it goes
+        on the shelf. Done: a thermogravimetric or calorimetric source
+        for at least three of them decides, and the rule holds within 10 K or says it does not.
+      - [ ] Crystals lose water in dry air and take it up in damp air at room temperature, by the
+        same pressures. The bench does this only for the liquids. Done: washing soda and blue
+        vitriol left open weather, or do not, by the humidity of the room.
       - Rochelle salt, for want of a heat of melting. Chrome alum, aluminium and copper
         nitrate, sodium sulfide, lead acetate and the hydroxide of strontium stay crystals at any heat. Done for
         each when it has a solubility up to its melting point and that heat.

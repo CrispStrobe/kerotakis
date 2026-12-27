@@ -75,21 +75,23 @@ fn a_wet_crystal_turns_into_the_drier_one_and_back() {
     }
 }
 
-/// Green vitriol, white vitriol and Epsom salt lose their water in two steps each. Warmed and
-/// cooled in small doses the glass stands at both temperatures on the way up
-/// and on the way down, and ends with the crystals it began with.
+/// Green vitriol, white vitriol, Epsom salt and nickel chloride lose their
+/// water in two steps each. Warmed and cooled in small doses the glass stands
+/// at both temperatures on the way up and on the way down, and ends with the
+/// crystals it began with.
 #[test]
 fn a_salt_rests_at_each_of_its_transitions() {
-    for (hydrate, last, transitions, steps) in [
-        ("FeSO4·7H2O", "FeSO4·H2O", [56.6, 64.0], 12),
-        ("ZnSO4·7H2O", "ZnSO4·H2O", [39.0, 70.0], 10),
-        ("epsomite", "MgSO4·H2O", [48.2, 68.0], 12),
+    for (hydrate, last, transitions, joules, steps) in [
+        ("FeSO4·7H2O", "FeSO4·H2O", [56.6, 64.0], 1.5, 12),
+        ("ZnSO4·7H2O", "ZnSO4·H2O", [39.0, 70.0], 1.5, 10),
+        ("epsomite", "MgSO4·H2O", [48.2, 68.0], 1.5, 12),
+        ("NiCl2·6H2O", "NiCl2·2H2O", [35.2, 72.0], 0.75, 14),
     ] {
         let start = format!("new beaker\nadd v1 water 5mL\nadd v1 {hydrate} 60g\n");
-        let warm = "heat v1 1.5kJ\n".repeat(steps);
+        let warm = format!("heat v1 {joules}kJ\n").repeat(steps);
         let (bench, up, _) = run(&(start.clone() + &warm));
         assert!(solid(&bench, last) > 0.01 && solid(&bench, hydrate) < 1e-6);
-        let cold = "cool v1 1.5kJ\n".repeat(steps);
+        let cold = format!("cool v1 {joules}kJ\n").repeat(steps);
         let (bench, all, _) = run(&(start + &warm + &cold));
         let down = &all[up.len()..];
         for transition in transitions {
@@ -100,6 +102,48 @@ fn a_salt_rests_at_each_of_its_transitions() {
         }
         assert!(solid(&bench, last) < 1e-6 && solid(&bench, hydrate) > 0.1);
         near(down[steps - 1], up[2], 2.0, hydrate);
+    }
+}
+
+/// Heated without liquid water a crystal gives its water off in steps too. It
+/// rests at each while two crystals lie side by side, and nothing dissolves in
+/// the water that is part of them.
+#[test]
+fn a_dry_crystal_gives_its_water_off_in_steps() {
+    for chain in [
+        &["chalcanthite", "CuSO4·3H2O", "CuSO4·H2O", "CuSO4"][..],
+        &["epsomite", "MgSO4·6H2O", "MgSO4·H2O", "MgSO4"],
+        &["MnCl2·4H2O", "MnCl2·2H2O", "MnCl2"],
+        &["NiCl2·6H2O", "NiCl2·4H2O", "NiCl2·2H2O", "NiCl2"],
+    ] {
+        let start = format!("new beaker\nadd v1 {} 10g\n", chain[0]);
+        let formula_units = solid(&run(&start).0, chain[0]);
+        let (mut seen, mut script) = (vec![false; chain.len() - 1], start);
+        for _ in 0..36 {
+            script += "heat v1 0.6kJ\n";
+        }
+        let lines: Vec<&str> = script.lines().collect();
+        let mut before = 0.0;
+        for end in 3..=lines.len() {
+            let (bench, read, said) = run(&lines[..end].join("\n"));
+            let held: Vec<f64> = chain.iter().map(|key| solid(&bench, key)).collect();
+            near(held.iter().sum(), formula_units, 1e-9, chain[0]);
+            assert_eq!(
+                bench.vessels[0].contents.len(),
+                held.iter().filter(|n| **n > 0.0).count()
+            );
+            assert!(!said.iter().any(|e| matches!(e, Event::Dissolved { .. })));
+            let now = read[end - 1];
+            for step in 0..seen.len() {
+                let both = held[step] > 1e-6 && held[step + 1] > 1e-6;
+                seen[step] |= both && (now - before).abs() < 0.5;
+            }
+            before = now;
+            if held[chain.len() - 1] > formula_units * 0.999 {
+                break;
+            }
+        }
+        assert!(seen.iter().all(|rested| *rested), "{chain:?}: {seen:?}");
     }
 }
 
