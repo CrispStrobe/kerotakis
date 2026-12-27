@@ -1,6 +1,10 @@
+import hashlib
 import json
+import subprocess
 import sys
+import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -54,6 +58,120 @@ class GradeTests(unittest.TestCase):
         exp = {"id": "x", "expect": [{"type": "event", "event": "observed", "source": "s"}]}
         r = ac.grade_one(exp, self.body(execution_status="refused", exit_status=1))
         self.assertEqual(r["status"], "refused")
+
+    def test_incomplete_or_invalid_observations_cannot_pass(self):
+        exp = {"id": "x", "script": "look v1", "expect": [{"type": "event", "event": "observed"}]}
+        row = json.loads(self.body()["body"])["observations"][0]
+        for invalid in [None, [], [None], [row, row], [dict(row, events=[None])],
+                        [dict(row, events=row["events"] + [{"event": "solver_failed"}])]]:
+            with self.subTest(invalid=invalid):
+                self.assertEqual(ac.grade_one(exp, self.body(observations=invalid))["status"], "refused")
+        for raw in [[], {"status": 200}, {"status": 200, "body": "null"}]:
+            self.assertEqual(ac.grade_one(exp, raw)["status"], "http-error")
+        exp["expect"] = [{"type": "species", "species": ["AgCl"], "vessel": 2, "max_mol": 0}]
+        self.assertEqual(ac.grade_one(exp, self.body())["status"], "fail")
+        exp["expect"] = [{"type": "temperature", "at_command": 2, "value": 35, "tol": 1}]
+        self.assertEqual(ac.grade_one(exp, self.body())["status"], "fail")
+
+
+class LocalRunTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        root = Path(folder.name)
+        self.out = root / "results"
+        self.binary = root / "kero"
+        self.binary.write_bytes(b"engine")
+        self.lock = root / "Cargo.lock"
+        self.lock.write_bytes(b"lock")
+        self.corpus = {"experiments": [
+            {"id": key, "category": "example", "title": key, "script": "look v1",
+             "expect": [{"type": "event", "event": "observed", "source": "test"}]}
+            for key in ("first", "second")]}
+        self.first = self.out / "first.raw.json"
+        row = json.dumps({"events": [{"event": "observed"}], "bench": {"vessels": []}})
+        self.success = subprocess.CompletedProcess([], 0, stdout=row, stderr="")
+        for patcher in (patch.object(ac, "ROOT", root),
+                        patch.object(subprocess, "check_output",
+                                     side_effect=lambda cmd, **kw: "abc" if "rev-parse" in cmd else b"")):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def simulate(self, *outputs, only=None):
+        with patch.object(subprocess, "run", side_effect=outputs) as execute:
+            ac.run_local(self.corpus, self.binary, self.out, only, 1)
+            self.assertEqual(execute.call_count, len(outputs))
+
+    def test_resume_preserves_first_failure_and_records_binary_and_lock(self):
+        self.simulate(subprocess.CompletedProcess([], 1, stdout="", stderr="first error"), only={"first"})
+        original = self.first.read_bytes()
+        self.simulate(self.success)
+        self.simulate()
+        self.assertEqual(self.first.read_bytes(), original)
+        report = ac.grade_dir(self.corpus, self.out)
+        self.assertEqual((report["revision"], report["passed"], report["run"]), ("abc", 1, 2))
+        self.assertIn("first error", report["results"][0]["detail"])
+        self.assertEqual(report["local_source"]["binary_sha256"], hashlib.sha256(b"engine").hexdigest())
+        self.assertEqual(report["local_source"]["cargo_lock_sha256"], hashlib.sha256(b"lock").hexdigest())
+        with self.assertRaises(ValueError):
+            ac.run(self.corpus, "unused", self.out, "unused", None, 0)
+
+    def test_invalid_output_and_timeout_retain_diagnostics(self):
+        self.simulate(subprocess.CompletedProcess([], 0, stdout="bad json", stderr="original"),
+                      subprocess.TimeoutExpired([], 300, output=b"partial", stderr=b"original"))
+        for case, stdout in [("first", "bad json"), ("second", "partial")]:
+            raw = json.loads((self.out / f"{case}.raw.json").read_text())
+            body = json.loads(raw["body"])
+            self.assertEqual((body["stdout"], body["stderr"]), (stdout, "original"))
+        self.assertEqual([r["status"] for r in ac.grade_dir(self.corpus, self.out)["results"]],
+                         ["refused", "refused"])
+
+    def test_reject_changed_inputs(self):
+        self.simulate(self.success, only={"first"})
+        for path in (self.lock, self.binary):
+            original = path.read_bytes()
+            path.write_bytes(b"changed")
+            with self.assertRaises(ValueError):
+                self.simulate()
+            path.write_bytes(original)
+        self.corpus["experiments"][0]["script"] = "look v2"
+        with self.assertRaises(ValueError):
+            self.simulate()
+        with self.assertRaises(ValueError):
+            ac.grade_dir(self.corpus, self.out)
+
+    def test_reject_misfiled_results_and_missing_manifest(self):
+        self.simulate(self.success, only={"first"})
+        (self.out / "second.raw.json").write_bytes(self.first.read_bytes())
+        with self.assertRaises(ValueError):
+            ac.grade_dir(self.corpus, self.out)
+        with self.assertRaises(ValueError):
+            self.simulate()
+        (self.out / "local-run.json").unlink()
+        with self.assertRaises(ValueError):
+            ac.grade_dir(self.corpus, self.out)
+        with self.assertRaises(ValueError):
+            self.simulate()
+
+    def test_legacy_and_deployed_evidence_is_read_only_for_local_runs(self):
+        self.out.mkdir()
+        self.first.write_text('{"status":500}')
+        self.assertEqual(ac.grade_dir(self.corpus, self.out)["run"], 1)
+        with self.assertRaises(ValueError):
+            self.simulate()
+        (self.out / "health.json").write_text('{"revision":"server"}')
+        self.assertEqual(ac.grade_dir(self.corpus, self.out)["revision"], "server")
+        with self.assertRaises(ValueError):
+            self.simulate()
+
+    def test_invalid_selection_fails_before_writing(self):
+        with self.assertRaises(ValueError):
+            self.simulate(only={"missing"})
+        for bad in ["../escape", "second", "SECOND"]:
+            self.corpus["experiments"][0]["id"] = bad
+            with self.assertRaises(ValueError):
+                self.simulate()
+        self.assertFalse(self.out.exists())
 
 
 if __name__ == "__main__":

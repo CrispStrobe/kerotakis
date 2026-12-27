@@ -147,7 +147,7 @@ def audits(records):
     return dict(Counter(v["verdict"] for r in records for v in r.get("verdicts", [])))
 
 
-def classroom(directory):
+def classroom(directory, fleet=None):
     corpus = read(acceptance_corpus.CORPUS)
     report = acceptance_corpus.grade_dir(corpus, directory)
     if report["run"] == 0:
@@ -155,7 +155,11 @@ def classroom(directory):
     groups = defaultdict(Counter)
     for result in report["results"]:
         groups[result["category"]][result["status"]] += 1
-    return dict(groups)
+    source = report["local_source"]
+    if source and fleet and (source["checkout"] != fleet["commit"]
+                             or source["binary_sha256"] != fleet["binary_sha256"]):
+        raise ValueError("classroom and fleet use different checkouts or binaries")
+    return dict(groups), source
 
 
 def render(data):
@@ -203,6 +207,13 @@ Regression checks and experimental accuracy are reported separately.</p>
         counts("Variants · author cases are regression controls", data["variants"], ["holds", "known-gap"])
     if "classroom" in data:
         counts("Classroom expectations", data["classroom"], ["pass", "fail", "refused", "http-error", "not-run"])
+        if source := data.get("classroom_source"):
+            lines = [f"Runner checkout {source['checkout'] or 'unknown'}",
+                     f"Tracked changes {source['tracked_changes']}",
+                     f"Binary SHA-256 {source['binary_sha256']}",
+                     f"Cargo.lock SHA-256 {source['cargo_lock_sha256'] or 'unavailable'}",
+                     f"Corpus SHA-256 {source['corpus_sha256']}"]
+            parts.append("<pre>" + escape("\n".join(lines)) + "</pre>")
     if "audit" in data:
         table("Audit verdicts", ["Classification", "Count"], sorted(data["audit"].items()))
     if fleet := data.get("fleet"):
@@ -232,7 +243,9 @@ def main():
     if args.fleet:
         data["fleet"] = laws(args.fleet)
     if args.classroom:
-        data["classroom"] = classroom(args.classroom)
+        data["classroom"], source = classroom(args.classroom, data.get("fleet"))
+        if source:
+            data["classroom_source"] = source
     if args.audit:
         data["audit"] = audits(read(args.audit))
     if not data:

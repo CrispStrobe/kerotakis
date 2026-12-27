@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from tools import scientific_dashboard as dashboard
 
@@ -42,12 +43,27 @@ class DashboardTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 dashboard.classroom(Path(directory))
             (Path(directory) / "e09.raw.json").write_text('{"status":500}', encoding="utf-8")
-            groups = dashboard.classroom(Path(directory))
+            groups, source = dashboard.classroom(Path(directory))
+            self.assertIsNone(source)
             self.assertEqual(groups["acid-metal"]["http-error"], 1)
             self.assertTrue(all(g["pass"] == 0 for g in groups.values()))
             self.assertTrue(any(g["not-run"] > 0 for g in groups.values()))
             with self.assertRaises(ValueError):
                 dashboard.variants("")
+
+    def test_local_classroom_binding_and_escaping(self):
+        source = {"checkout": "<local>", "binary_sha256": "a" * 64, "tracked_changes": False,
+                  "cargo_lock_sha256": None, "corpus_sha256": "c" * 64}
+        report = {"run": 1, "local_source": source, "results": [{"category": "x", "status": "pass"}]}
+        fleet = {"commit": "<local>", "binary_sha256": "a" * 64}
+        with patch.object(dashboard.acceptance_corpus, "grade_dir", return_value=report):
+            groups, identity = dashboard.classroom(Path("."), fleet)
+            for key in fleet:
+                with self.assertRaises(ValueError):
+                    dashboard.classroom(Path("."), {**fleet, key: "different"})
+        html = dashboard.render({"classroom": groups, "classroom_source": identity})
+        self.assertIn("&lt;local&gt;", html)
+        self.assertIn("a" * 64, html)
 
     def test_unsupported_is_separate_and_html_escapes_text(self):
         demo = dashboard.read(dashboard.ROOT / "docs/schemas/experiment-audit.example.json")

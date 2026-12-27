@@ -10,11 +10,17 @@ experiments. They cannot be combined or used to infer current qualification.
 The [December integration record](#the-101-app-and-the-open-branches-taken-in-2026-12-24)
 covers the 1.0.1 app and the work from #882 and #883.
 
-- The 1.0.2 checkpoint sets macOS and iOS build 12. It includes staged
+- [v1.0.2](https://github.com/CrispStrobe/kerotakis/tree/v1.0.2) tags
+  `336bffbb5` from [#1050](https://github.com/CrispStrobe/kerotakis/pull/1050).
+  The checkpoint sets macOS and iOS build 12. It includes staged
   dehydration and evaporation from open vessels. Surface losses are reported
   separately from boiling and vapour carried by bubbles. The rate calculation
   estimates near-room water cooling before the final surface loss is booked.
   Competition between slow reactions and evaporation is still approximate.
+- After the tag, [classroom runs](scientific-dashboard.md#reproduce) record
+  the runner checkout, binary, lock and corpus. Resuming a local run keeps
+  the original observations, including failures. Regrading the checkpoint
+  still gives 129 of 145. The other 16 remain open.
 - For measurements in a constant-temperature bath, `kero fit --isothermal`
   holds the observed vessel at its post-setup temperature during each wait.
   Evaporation still removes material. Without this option the lesson’s thermal

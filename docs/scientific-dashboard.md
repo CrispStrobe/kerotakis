@@ -46,6 +46,19 @@ python3 tools/scientific_dashboard.py --out "$out/dashboard" \
   --classroom "$out/classroom" --fleet "$out/fleet"
 ```
 
+The local classroom runner records `local-run.json` before the first case.
+It identifies the checkout running the tool, whether tracked files changed,
+the executable and Cargo.lock by SHA-256, and the canonical JSON corpus.
+A checkout alone cannot establish where an executable was built. Keep the
+original build records. A combined dashboard checks the checkout and binary
+against the fleet when the local manifest is present.
+
+Resume an interrupted run with the same command and directory. Use `--only`
+with comma-separated case IDs to run a subset. Existing results including
+refusals and timeouts are kept. For a retry, choose a new directory and
+retain the first one. Legacy directories can still be graded offline.
+Use separate directories for the deployed API and the local CLI.
+
 All inputs are optional individually. To inspect an audit, use `--audit FILE`.
 The dashboard rejects missing systems, inconsistent family identities and
 incomplete fleet reports. It records the Rust log hashes and the fleet’s own
