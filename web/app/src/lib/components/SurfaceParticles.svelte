@@ -38,8 +38,8 @@
 
 <style>
   .surface-particle {
-    fill: #31261f;
-    stroke: #0f0d0b;
+    fill: var(--surface-grain);
+    stroke: var(--surface-grain-edge);
     stroke-width: 0.25;
   }
   .surface-particles.spreading {

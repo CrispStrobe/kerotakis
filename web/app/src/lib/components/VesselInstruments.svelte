@@ -163,12 +163,12 @@
     opacity: 0.8;
   }
   .therm-bulb {
-    fill: var(--hot, #c44);
+    fill: var(--hot);
     stroke: var(--edge-strong);
     stroke-width: 0.6;
   }
   .therm-mercury {
-    fill: var(--hot, #c44);
+    fill: var(--hot);
     opacity: 0.7;
   }
   .probe-stem {
