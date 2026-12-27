@@ -25,6 +25,14 @@ over to the model. Its one number was set by ethanol. Methanol and acetone, whic
 it, came out better, 1-propanol the same. What it taught: the first trial took the heat of
 dissolving as constant and made warm 1-propanol worse; ethanol alone would not have shown it.
 
+**The separating funnel and the column share alcohols out as measured** (`bench.rs`). They still
+took the group model for both layers. The water side now has the values above, and for five
+alcohols the alkane side has what isooctane takes up out of the gas. Three distributions between
+water and isooctane that were shaken, and are in none of these numbers, came from 3.4, 2.8 and 1.4
+times off to 1.3, 1.2 and 1.2 (ethanol, 1-propanol, acetone). 1-Propanol can be extracted at all.
+What it taught: with only the water corrected, methanol and ethanol no longer parted on the column.
+The limit in that test was right, and the fault lay in the other solvent.
+
 **Nine liquids have measured vapour pressures** (`vapour-pressure-v1.toml`). Checking the above
 against partial pressures of 1928 showed ethanol 5 % and 1-propanol 13 % too low as pure liquids: each
 had a line through one point of a safety sheet, printed to two digits, and the boiling point.

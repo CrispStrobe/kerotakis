@@ -119,8 +119,12 @@ fn methanol_column_uses_the_dedicated_subgroup_reference_at_both_temperatures() 
                 _ => None,
             })
             .expect("methanol has a modeled peak");
-        let expected =
-            reference_gamma("water", temperature) / reference_gamma("hexane", temperature);
+        // The subgroup's two coefficients, each brought to its measurement.
+        let (in_water, in_alkane) =
+            bench::measured_dilution_factors(&SpeciesId::new("methanol"), temperature);
+        assert!((0.4..0.9).contains(&in_water) && (3.0..6.0).contains(&in_alkane));
+        let expected = reference_gamma("water", temperature) * in_water
+            / (reference_gamma("hexane", temperature) * in_alkane);
         assert!(
             ((actual - expected) / expected).abs() < 1e-4,
             "T={temperature}: column={actual}, independent implementation={expected}"

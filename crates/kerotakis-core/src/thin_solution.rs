@@ -27,6 +27,12 @@
 //! test in [`crate::gas_boundary`]); methanol, 1-propanol and acetone, and
 //! ethanol of another source, only test it.
 //!
+//! # In an alkane
+//!
+//! There the model makes a lone alcohol up to four times too much at home. What
+//! isooctane takes up out of the gas is measured, and the funnel and the column
+//! ([`crate::bench`]) use it beside the value in water. Mixtures do not.
+//!
 //! # Limits
 //!
 //! Outside 0 to 100 °C the change of 0 or 100 °C is used. A liquid without a
@@ -34,6 +40,7 @@
 
 use std::sync::OnceLock;
 
+use kerotakis_thermo::unifac::GroupDecomposition;
 use serde::Deserialize;
 
 use crate::units::Kelvin;
@@ -43,6 +50,9 @@ const GAS_CONSTANT: f64 = 8.314_462_618;
 const KPA_PER_BAR: f64 = 100.0;
 /// How fast the measured value for much water gives way to the model.
 const SHARPNESS: f64 = 8.0;
+/// 2,2,4-Trimethylpentane: 114.23 g/mol at 0.692 g/mL, and its groups.
+const ISOOCTANE_L_PER_MOL: f64 = 0.1651;
+const ISOOCTANE: [(u32, u32); 4] = [(1, 5), (2, 1), (3, 1), (4, 1)];
 const COLDEST_K: f64 = 273.15;
 const HOTTEST_K: f64 = 373.15;
 /// Moles beside one of water that stand for "very little".
@@ -70,6 +80,7 @@ struct Row {
     heat_evolved_kj_per_mol: f64,
     celsius: f64,
     dissolved_cp: f64,
+    log_gas_to_isooctane: Option<f64>,
     sources: Vec<String>,
 }
 
@@ -109,6 +120,58 @@ impl Row {
     }
 }
 
+/// `ln γ∞` measured less that of the group model.
+fn gap(row: &Row, kelvin: f64) -> Option<f64> {
+    let at = kelvin.clamp(COLDEST_K, HOTTEST_K);
+    let thin = [(WATER, 1.0), (row.key.as_str(), VERY_LITTLE)];
+    let modelled = crate::flash_point::by_groups(&thin, at)?[1];
+    Some(row.ln_gamma(at)? - modelled.ln())
+}
+
+/// Whether a liquid has a row.
+pub(crate) fn is_measured(key: &str) -> bool {
+    rows().iter().any(|row| row.key == key)
+}
+
+/// How many times more active than by the group model a liquid is in very
+/// much water; one for a liquid without a row.
+pub(crate) fn measured_over_modelled(key: &str, kelvin: f64) -> f64 {
+    rows()
+        .iter()
+        .find(|row| row.key == key)
+        .and_then(|row| gap(row, kelvin))
+        .map_or(1.0, f64::exp)
+}
+
+/// The activity coefficient of a little of a liquid in much isooctane at 25 C,
+/// from what it leaves in the gas above: `RT / (K p V)`.
+fn gamma_in_isooctane(row: &Row) -> Option<f64> {
+    let standard = Kelvin::STANDARD.0;
+    let k = 10f64.powf(row.log_gas_to_isooctane?);
+    let kpa = crate::dryness::pure_vapour_pressure_kpa(&row.key, standard)?;
+    // J/mol over kPa is litres per mole.
+    Some(GAS_CONSTANT * standard / (k * kpa * ISOOCTANE_L_PER_MOL))
+}
+
+/// How many times more active than by the group model a liquid is in very
+/// much of an alkane; one for a liquid without a measurement. It was measured
+/// in isooctane at 25 C. The other alkanes and temperatures get the same
+/// factor: what sets them apart is left to the model.
+pub(crate) fn measured_over_modelled_in_alkane(key: &str, groups: &GroupDecomposition) -> f64 {
+    rows()
+        .iter()
+        .find(|row| row.key == key)
+        .and_then(gamma_in_isooctane)
+        .and_then(|measured| {
+            let isooctane = ISOOCTANE.iter().copied().collect();
+            let standard = Kelvin::STANDARD.0;
+            let modelled =
+                kerotakis_thermo::lle::try_infinite_dilution_gamma(groups, &isooctane, standard);
+            Some(measured / modelled.ok()?)
+        })
+        .unwrap_or(1.0)
+}
+
 /// Bring the activity coefficients of one solution to what was measured in
 /// much water.
 pub(crate) fn correct<K: AsRef<str>>(liquid: &[(K, f64)], gamma: &mut [f64], kelvin: f64) {
@@ -128,16 +191,9 @@ pub(crate) fn correct<K: AsRef<str>>(liquid: &[(K, f64)], gamma: &mut [f64], kel
     if known.is_empty() {
         return;
     }
-    let at = kelvin.clamp(COLDEST_K, HOTTEST_K);
-    let mut thin = vec![(WATER, 1.0)];
-    thin.extend(known.iter().map(|(_, row)| (row.key.as_str(), VERY_LITTLE)));
-    let Some(modelled) = crate::flash_point::by_groups(&thin, at) else {
-        return;
-    };
     let gap: Vec<(usize, f64)> = known
         .iter()
-        .zip(&modelled[1..])
-        .filter_map(|((i, row), modelled)| Some((*i, row.ln_gamma(at)? - modelled.ln())))
+        .filter_map(|(i, row)| Some((*i, gap(row, kelvin)?)))
         .collect();
     let sum: f64 = gap.iter().map(|(i, gap)| gap * liquid[*i].1 / total).sum();
     let share = of_water.powf(SHARPNESS);
@@ -218,6 +274,37 @@ mod tests {
             assert!(now < within, "{key}: {now}");
             assert!(now < model + 0.002, "{key}: {now}, {model} without");
         }
+    }
+
+    /// Moles per litre in 2,2,4-trimethylpentane over those in the water, both
+    /// layers shaken together at 25 C, as a decimal logarithm: T. W. Stephens
+    /// and others, Global J. Phys. Chem. 3 (2012) 9, Table 2 (their reference
+    /// 95). The constants here come from Table 1 there, other measurements.
+    #[test]
+    fn it_shares_out_between_two_layers_nearer_to_the_measurements() {
+        const WATER_LITRES: f64 = 0.01807;
+        let solvent = ISOOCTANE.into_iter().collect();
+        let (mut model_off, mut now_off) = (0.0, 0.0);
+        for (key, measured) in [
+            ("ethanol", -1.997),
+            ("propan_1_ol", -1.417),
+            ("propanone", -0.802),
+        ] {
+            let groups = crate::bench::partition_groups(&crate::SpeciesId::new(key)).unwrap();
+            let gamma = |solvent| {
+                kerotakis_thermo::lle::try_infinite_dilution_gamma(&groups, solvent, 298.15)
+                    .unwrap()
+            };
+            let ratio = gamma(&crate::bench::water_groups()) / gamma(&solvent);
+            let model = (ratio * WATER_LITRES / ISOOCTANE_L_PER_MOL).log10();
+            let now = model + measured_over_modelled(key, 298.15).log10()
+                - measured_over_modelled_in_alkane(key, &groups).log10();
+            eprintln!("{key}: {measured} measured, {model:.3} by the model, {now:.3} now");
+            assert!((now - measured).abs() < (model - measured).abs(), "{key}");
+            model_off += (model - measured).powi(2) / 3.0;
+            now_off += (now - measured).powi(2) / 3.0;
+        }
+        assert!(now_off.sqrt() < 0.12 && model_off.sqrt() > 0.35);
     }
 
     /// Henry's constant comes back from the pressure over a thin solution.

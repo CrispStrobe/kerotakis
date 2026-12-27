@@ -3518,13 +3518,19 @@ listed for one experiment.
       melting, freezing, setting or boiling point on the way to room temperature is passed; and no measured rate for a
       partly filled beaker was found, only laws for each half of the way. Done when calcium
       chloride draws water from room air, and one measured beaker is met.
-- [ ] **Thin solutions of liquids, second part.** Alcohols and acetone in much water follow Henry's
-      constant since 2026-12-27 (`thin_solution.rs`). Left: the separating funnel and the column
-      still share out by the group model alone (`bench.rs::try_partition_k`, `column_partition_k`),
-      with ethanol twice too active in the water. Done when it uses the same value there and three
-      measured distributions of an alcohol or acetone come out nearer than now. 1-Propanol between
-      9 and 55 mol% has up to 13 % too little of it over it at 30 °C, by the group model and still. Acetic acid
-      and glycol have no row; the constants found for the acid lie a factor of three apart.
+- [ ] **Thin solutions of liquids, third part.** Vapours, funnel and column have the measured values
+      since 2026-12-27 (`thin_solution.rs`). Left: 1-propanol between 9 and 55 mol% has up to 13 % too
+      little of it over it at 30 °C, by the group model and still. Acetic acid and glycol have no row;
+      the constants found for the acid lie a factor of three apart. Acetone in an alkane has none: its
+      two measurements differ by 1.7 times. Done when each has a value or a reason.
+- [ ] **UNIFAC pairs of the benzene ring** (`unifac.rs`). ACH has no pair with OH, CH3OH, CH2CO, CCOO
+      and COOH, nor CCOO with OH, CH3OH, CH2CO and COOH: 18 numbers, so benzene refuses
+      ethanol and acetone. They stand in Hansen and others 1991, which was not to be had; `thermo` may
+      only check predictions (`provenance/upstreams.toml`). To check them by: acetone, mol/L in benzene
+      over water at 25 °C, 0.94 at 0.4 mol/L in the benzene (International Critical Tables III, p. 425).
+      Also, the pairs still marked `SOURCE_1975` name a paper that has other groups and numbers (COH;
+      CH2/H2O 1452 and 657.7); the values agree with later tables. Done when the 18 are in from a
+      source that was read, and every line names the one it stands in.
 - [ ] **Vapour pressures, second part.** Nine liquids have measured curves (`vapour-pressure-v1.toml`);
       the others a line through one data-sheet point and the boiling point. Done when each has a
       curve or a comparison that puts the line within 5 %.
