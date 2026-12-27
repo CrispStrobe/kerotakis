@@ -1,10 +1,10 @@
 # Kerotakis — Development Plan
 
-## Foam measurements in progress (2026-12-27)
+## Foam measurements and pouring (2026-12-27)
 
-Codex owns these follow-ups on `improve/foam-measurements`, building on
-#1041. The gas and evaporation work stays separate. Check here before
-changing the foam trace, comparison dialog or recording format.
+Codex implemented the follow-ups reserved in #1044 on
+`improve/foam-measurements`, building on #1041. See the [recording
+guide](docs/FOAM-READINGS.md) for the controls and evidence limits.
 
 1. [x] **GLASS-6 — Preserve the experiment clock.** Keep both sides of
    a same-time addition. Derive first overflow from each series on its
@@ -18,9 +18,10 @@ changing the foam trace, comparison dialog or recording format.
    controls on phone and desktop layouts, replay, time alignment and
    export. Document measurement limits and keep physical calibration
    open until independent runs support it.
-4. [ ] **GLASS-9 — Keep the jet inside the receiving glass.** Bound the
+4. [x] **GLASS-9 — Keep the jet inside the receiving glass.** Bound the
    falling stream across the entire neck. Check both pour directions,
    different glass scales and extreme custom profiles through impact.
+   The last drop also needs a source angle derived from the walls.
 
 Current integration state and ordered next work: [STATUS](docs/STATUS.md).
 Dated historical entries retain their original evidence scope.

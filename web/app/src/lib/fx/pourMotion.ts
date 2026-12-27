@@ -13,8 +13,8 @@
 
 import type { Glassware } from "../glassware";
 import { outlineOf, pouringTilt, type Point } from "./liquidShape";
-import { profileFor } from "./glassProfile";
-import { discharge, drift, fallMs, jetPath, pourDuration, released, streamWidth, type AirAdmission, type FlowMaterial, type StreamPoint } from "./streamFlow";
+import { profileFor, type GlassProfile } from "./glassProfile";
+import { discharge, drift, fallMs, jetPath, peakDiameter, pourDuration, released, streamWidth, type AirAdmission, type FlowMaterial, type StreamPoint } from "./streamFlow";
 export { drift, fallMs, type StreamPoint } from "./streamFlow";
 
 /** Lift, cross and tip until the liquid stands at the lip. */
@@ -151,6 +151,27 @@ function lipLimit(upper: readonly Point[], lower: readonly Point[], margin: numb
   return limit - margin;
 }
 
+/** Intersect the permissible launch positions from the rim to the
+ * meniscus. Across each half-unit wall segment the fastest parcel has
+ * the most drift at the bottom, while the widest jet is at the top.
+ * The offset is measured towards the source from the receiver axis. */
+function launchRange(plan: PourPlan, glass: GlassProfile, lipY: number, surfaceY: number) {
+  let min = 0, max = Infinity;
+  const bottom = Math.max(glass.rimY, Math.min(glass.floorY - 1, surfaceY));
+  let y = glass.rimY;
+  let radius = (glass.right(y) - glass.left(y)) / 2;
+  do {
+    const next = Math.min(bottom, y + .5);
+    const r = (glass.right(next) - glass.left(next)) / 2;
+    const room = Math.min(radius, r) - peakDiameter(plan, y - lipY) / 2 - .5;
+    min = Math.max(min, drift(next - lipY) - room);
+    max = Math.min(max, drift(y - lipY) + room);
+    radius = r;
+    y = next;
+  } while (y < bottom);
+  return { min, max };
+}
+
 /**
  * Place the moving glass in the target's drawing units. Hold the lip still
  * while liquid leaves, so one fall time locates the stream and the splash.
@@ -186,7 +207,7 @@ export function pourRoute(plan: PourPlan, target: Glassware, start: Point, scale
     }
     return { x, y, top: y + highest };
   };
-  const widest = plan.width * Math.sqrt(1 + (plan.pulses?.strength ?? 0));
+  const widest = peakDiameter(plan, 0);
   const near = Math.max(0, (mouth - widest) / 2 - 1);
   const lean = Math.min(drift(surfaceY - rim), near);
   let hold = aim(lean);
@@ -199,6 +220,17 @@ export function pourRoute(plan: PourPlan, target: Glassware, start: Point, scale
   if (hold.top < clipY && near > offset) {
     const alternative = aim(near);
     if (alternative.top > hold.top) hold = alternative;
+  }
+  // The launch width alone over-constrains the lip above a narrow
+  // mouth and misses drift farther down its neck. Recheck clearance
+  // after moving the source, since its shoulder may need more lift.
+  for (let i = 0; i < 4; i++) {
+    const range = launchRange(plan, glass, hold.y, surfaceY);
+    const current = ((glass.rimLeft + glass.rimRight) / 2 - hold.x) * plan.side;
+    if (current >= range.min && current <= range.max) break;
+    const preferred = drift(surfaceY - hold.y);
+    const revised = aim(Math.max(range.min, Math.min(range.max, preferred)));
+    hold = { ...revised, y: Math.min(hold.y, revised.y) };
   }
   const { x, y } = hold;
   // Two rows can put the source directly below the target. Slide it to

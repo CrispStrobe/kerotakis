@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fillHeight, KINDS } from "../glassware";
+import { fillHeight, glassFor, KINDS } from "../glassware";
 import type { Effect } from "../magnitudes";
 import { mulberry32 } from "../random";
 import { profileFor } from "./glassProfile";
@@ -94,6 +94,32 @@ describe("one pour", () => {
 });
 
 describe("carrying the glass over a rim", () => {
+  it("fits each edge of a drifting, pulsing jet through the whole receiving neck", () => {
+    for (const kind of ["flask_12_45_60", "flask_12_10_10", "flask_18_35_50"]) {
+      const target = glassFor(kind);
+      const wall = profileFor(target);
+      for (const from of [KINDS.flask!, glassFor("flask_12_45_60"), KINDS.beaker!]) {
+        for (const scale of [.65, 1, 1.65]) for (const side of [-1, 1] as const) {
+          for (const fraction of [.35, 1]) {
+            const plan = pourPlan(from, .25, fraction, side);
+            const { lipAt } = pourRoute(plan, target, [50 - side * 150, 8], scale, 126, -100);
+            let clearance = Infinity;
+            for (const t of [.2, .4, .6, .75, .895, 1, 1.12]) {
+              const points = stream(plan, CARRY_MS + plan.runMs * t, 126 - lipAt.y);
+              for (const p of points) {
+                const y = lipAt.y + p.y, x = lipAt.x + p.x;
+                if (y < wall.rimY) continue;
+                clearance = Math.min(clearance, x - p.half - wall.left(y), wall.right(y) - x - p.half);
+              }
+            }
+            expect(Number.isFinite(clearance)).toBe(true);
+            expect(clearance).toBeGreaterThan(0);
+          }
+        }
+      }
+    }
+  });
+
   it.each([
     ["beaker", "beaker", 0.6],
     ["beaker", "flask", 0.85],
