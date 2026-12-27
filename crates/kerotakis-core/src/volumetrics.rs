@@ -665,7 +665,10 @@ mod tests {
         assert!((-800.0..-700.0).contains(&h), "{h}");
         assert_eq!(mixing_enthalpy_j(&[("ethanol", 1.0), ("hexane", 1.0)]), 0.0);
         // Schmidt 1926: 15 °C, 65 % water and 35 % acetone by weight, 32.2 J/g.
-        let h = mixing_enthalpy_j(&[("water", 65.0 / 18.015), ("propanone", 35.0 / 58.08)]);
+        let h = mixing_enthalpy_j(&[
+            ("water", 65.0 / crate::constants::WATER_MOLAR_MASS_G_PER_MOL),
+            ("propanone", 35.0 / 58.08),
+        ]);
         assert!((h + 3220.0).abs() < 5.0, "{h}");
         assert!(mixing_heat_known("water", "ethanol"));
         assert!(!mixing_heat_known("water", "hexane"));

@@ -70,6 +70,7 @@ fn all_integration_test_files_are_wired() {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests");
     let wired: std::collections::BTreeSet<&str> = [
         "acceptance_corpus_production_path",
+        "browser_snapshot",
         "cabinet",
         "chart",
         "cli_locale",
