@@ -497,3 +497,30 @@ fn smell_and_gas_test_agree_about_dissolved_ammonia() {
         "and so does the litmus: {tested:?}"
     );
 }
+
+#[test]
+fn removing_an_earlier_vessel_does_not_advance_the_gas_clock() {
+    let mut bench = Bench::new();
+    bench.step(Operator::NewVessel { kind: None }).unwrap();
+    // A timed operation on v2 left its clock ahead of the empty v1.
+    let second = &mut bench.vessels[1];
+    second.elapsed_seconds = 9.0;
+    second.gas_evolution.push(gas_boundary::EvolvedGas {
+        species: SpeciesId::new("O2"),
+        moles: 0.001,
+        seconds: 2.0,
+    });
+    let volume = gas_boundary::evolved_volume_ml(second);
+    assert!(volume > 0.0);
+    bench
+        .step(Operator::RemoveVessel {
+            vessel: VesselId(0),
+        })
+        .unwrap();
+    let remaining = bench.vessel(VesselId(1)).unwrap();
+    assert_eq!(remaining.elapsed_seconds, 9.0);
+    assert_eq!(gas_boundary::evolved_volume_ml(remaining), volume);
+    // A real wait without new gas still clears the observation.
+    bench.step(Operator::Wait { seconds: 1.0 }).unwrap();
+    assert!(bench.vessel(VesselId(1)).unwrap().gas_evolution.is_empty());
+}

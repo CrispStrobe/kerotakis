@@ -451,11 +451,14 @@ fn has_surfactant(vessel: &Vessel) -> bool {
     })
 }
 
-fn before_of(before: &[(VesselId, Vessel)], id: VesselId) -> Option<&Vessel> {
+fn before_of(
+    before: &[(VesselId, impl std::borrow::Borrow<Vessel>)],
+    id: VesselId,
+) -> Option<&Vessel> {
     before
         .iter()
         .find(|(candidate, _)| *candidate == id)
-        .map(|(_, vessel)| vessel)
+        .map(|(_, vessel)| vessel.borrow())
 }
 
 fn mineral_calcium_magnesium_moles(vessel: &Vessel) -> f64 {
@@ -477,6 +480,14 @@ pub fn update_luminol_acid_quench(
     vessels: &mut [Vessel],
     op: &Operator,
     before: &[(VesselId, Vessel)],
+) {
+    update_luminol_acid_quench_from(vessels, op, before);
+}
+
+pub(crate) fn update_luminol_acid_quench_from(
+    vessels: &mut [Vessel],
+    op: &Operator,
+    before: &[(VesselId, impl std::borrow::Borrow<Vessel>)],
 ) {
     let Operator::Decant { from, to, .. } = op else {
         return;
@@ -516,7 +527,16 @@ pub fn after_step(
     before: &[(VesselId, Vessel)],
     events: &mut Vec<Event>,
 ) {
-    update_luminol_acid_quench(vessels, op, before);
+    after_step_from(vessels, op, before, events);
+}
+
+pub(crate) fn after_step_from(
+    vessels: &mut [Vessel],
+    op: &Operator,
+    before: &[(VesselId, impl std::borrow::Borrow<Vessel>)],
+    events: &mut Vec<Event>,
+) {
+    update_luminol_acid_quench_from(vessels, op, before);
     // Record a bounded classroom dissolution-rate observation from each
     // freshly dissolved solute added directly as a solid, using the pre-step
     // water temperature. Other steps clear the transient reading so later

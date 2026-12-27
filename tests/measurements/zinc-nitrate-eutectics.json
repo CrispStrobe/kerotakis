@@ -1,0 +1,10 @@
+{
+  "source_id": "ahmed-zinc-eutectics",
+  "method": "DSC at 1 K/min, Table 2, 100 g basis",
+  "hydrate": "Zn(NO3)2·6H2O",
+  "rows": [
+    { "salt": "NaNO3", "salt_g": 3.0, "hydrate_g": 97.0, "onset_celsius": 32.67 },
+    { "salt": "KNO3", "salt_g": 17.0, "hydrate_g": 83.0, "onset_celsius": 22.09 },
+    { "salt": "NH4NO3", "salt_g": 29.0, "hydrate_g": 71.0, "onset_celsius": 11.23 }
+  ]
+}

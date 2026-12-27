@@ -1,11 +1,31 @@
 # Kerotakis current state — 2026-12-26
 
-**2026-11-14 reviewed delivery follow-through:** [Historical coverage](https://github.com/CrispStrobe/kerotakis/blob/14757d27a/audits/working-experiments-20261114-reviewed-sp012.json) is426/468 originals,42remaining,430catalog entries with all429 predecessor objects exact. [The actual predecessor failures and scoped review](https://github.com/CrispStrobe/kerotakis/blob/14757d27a/audits/pr882-reviewed-followups-20261114/README.md) preserve both platform artifacts and full original expectations. Only six lesson blocks and25 mass lines are updated;107 lesson blocks and every other scene line remain exact. Finite-owned-dose successor controls retain all genuine unsupported-stock/phase and atomic rollback cases and add strict signed-clock/overdraw checks. Runtime chemistry, routing and1e-10component/charge bounds are unchanged. Corrected-head full platform/preflight/fleet and successor-test execution remain required before readiness. Proper selector/floor guards passed on predecessor439 on both platforms, not on PR883; the zero-match filter earns no control credit. Historical qualifications do not depend on this delivery gate.
+## Current checkpoint
 
-**2026-11-14 current coverage:** [The catalog](https://github.com/CrispStrobe/kerotakis/blob/15b63aacc/audits/working-experiments-20261114-reviewed-mo003.json) contains 428 entries representing **424/468 originals, 44 remaining**. [MO003 evidence](https://github.com/CrispStrobe/kerotakis/blob/15b63aacc/audits/mo003-finite-carbonate-owner-20261114/README.md) earns both unchanged original criteria at source `4aca6ecd1`, with all 427 predecessor objects preserved. Its 93 output hashes, 43 matched focused tests, full physical ledgers and 500-prompt check verify the source-specific qualification. The selector filter matched zero tests: correctly matched selector/floor controls and full applicable source/platform/fleet acceptance remain delivery gates. PR882 is the separate reviewed prerequisite; its active head and acceptance must be preserved. Earlier coverage figures below describe historical checkpoints.
+Use this section for project status, the [agenda](improvement-agenda-20261014.md)
+for priorities and the [handoff](next-agent-handoff.md) for validation.
+Dated sections preserve findings on their original revisions. In particular,
+the November catalog totals describe different snapshots of the same 468
+experiments. They cannot be combined or used to infer current qualification.
+The [December integration record](#the-101-app-and-the-open-branches-taken-in-2026-12-24)
+covers the 1.0.1 app and the work from #882 and #883.
 
-Older checkpoints (2026-10-27/28 delivery, release acceptance, snapshot cleanup, earlier coverage
-counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-moved-2026-11-12).
+- The bench now follows vessel IDs when recording elapsed time. Removing an
+  earlier vessel preserves the surviving vessel’s gas observation. A real wait
+  without further evolution still clears it. Rollback and observers share one
+  pre-step snapshot.
+- Studies can overlay up to three saved trials with the same sweep variable.
+  Notebook exports include the engine and pack versions when reported. Open
+  the solver chain for the basis, data and limits of a result.
+- The [evidence dashboard](scientific-dashboard.md) reports melt errors,
+  classroom outcomes, audit verdicts and conservation separately. The three
+  historical melt misses and the [zinc gas yield](#classroom-sweep-2026-12-06)
+  remain open. No original forecast or qualification has changed.
+- [PLAN](../PLAN.md) tracks active glassware work. The
+  [delivery policy](PR-WORKFLOW.md) governs new branches and merges.
+  No deployment or release is implied by these source notes.
+
+## Dated findings
 
 ## Melted crystals with a second salt (2026-12-26)
 
@@ -1107,6 +1127,8 @@ The engine's existing activity-range refusal remains in force.
 
 ## Production and qualification
 
+> Archived November 2026 notes. See the [current checkpoint](#current-checkpoint) before choosing work.
+
 **2026-11-21:** `main` is at `5e0d5897` (integration PR #897, folding #890, #893 and #894):
 - hydrogen sulfide now fizzes from the sulfide fast endpoint, as one `GasEvolved hydrogen_sulfide`
   event, with a `not-modeled.sulfide-fast-endpoint` note in EN/DE/FR (#890);
@@ -1151,6 +1173,8 @@ The mass candidate passed 71 focused controls but retained three original solver
 The separate unchanged BD-004 method-versus-inventory comparison qualifies after correcting its omitted 0.188 g retained protein. MO-011's two original criteria qualify on authenticated historical `4bd93add`, with staged ester/ethanol/acetate inventories and no mole-ratio inference from normalised areas. Its original entry stays bound to that historical source; the new replay confirms 2/2 without claiming new hydrolysis physics. Broader coherent-head platform/full-fleet checks and integration remain pending. The successor also retains the previously focused-tested prepared-object single clock/rendering and explicit signed-lead changes; RX-012's legacy automatic-polarity syntax and unsupported PVA dissolution remain holds.
 
 ## Rounds 4 and 5 — PR881 pending acceptance
+
+> Archived November 2026 notes. See the [current checkpoint](#current-checkpoint) before choosing work.
 
 [PR881](https://github.com/CrispStrobe/kerotakis/pull/881) is ready with auto-merge enabled. The previous head failed preflight on two stale Cu₂O coverage tables and native codex lint on two stale magnesium temperature claims; the successor regenerates the tables and corrects the claims using an independently checked phase-aware enthalpy balance. Hosted thermal, codex lint and coverage checks pass; the updated export snapshot also passes on `00784e5fe`. Required checks remain queued. It has not merged or deployed; the production identity above remains current. Its first failing head is `bb168622`: six starch display names lack German translations,
 the bicarbonate demo lacks step prose, and carbonate/gas/selectivity fleet contracts fail. Repair
@@ -1236,6 +1260,8 @@ enthalpies. A second route was withdrawn after double counting: zinc in copper s
 
 ## Open work (detail and acceptance in the [handoff](next-agent-handoff.md))
 
+> Archived November 2026 notes. See the [current checkpoint](#current-checkpoint) before choosing work.
+
 1. Volatile acid–base gases beyond CO2: H2S needs a reduced-sulfur family first, SO2 a sourced gas-phase
    slice; NH3 needs no fizz rule (see the handoff).
 2. Headspace gas colour: done (Cl2, Br2, I2 vapour, NO2, O3 cited; `gas_colour.rs`).
@@ -1246,3 +1272,12 @@ enthalpies. A second route was withdrawn after double counting: zinc in copper s
 5. Typical-experiment sweep through the CLI (15 classroom reactions) and fixes for anything off.
 6. Re-run only originals whose blocker a merged lane removed, once per deployed sha; strict and
    adversarial review; new catalog version. TR-006 stays correctly refused.
+
+## November qualification snapshots
+
+**2026-11-14 reviewed delivery follow-through:** [Historical coverage](https://github.com/CrispStrobe/kerotakis/blob/14757d27a/audits/working-experiments-20261114-reviewed-sp012.json) is426/468 originals,42remaining,430catalog entries with all429 predecessor objects exact. [The actual predecessor failures and scoped review](https://github.com/CrispStrobe/kerotakis/blob/14757d27a/audits/pr882-reviewed-followups-20261114/README.md) preserve both platform artifacts and full original expectations. Only six lesson blocks and25 mass lines are updated;107 lesson blocks and every other scene line remain exact. Finite-owned-dose successor controls retain all genuine unsupported-stock/phase and atomic rollback cases and add strict signed-clock/overdraw checks. Runtime chemistry, routing and1e-10component/charge bounds are unchanged. Corrected-head full platform/preflight/fleet and successor-test execution remain required before readiness. Proper selector/floor guards passed on predecessor439 on both platforms, not on PR883; the zero-match filter earns no control credit. Historical qualifications do not depend on this delivery gate.
+
+**2026-11-14 coverage:** [The catalog](https://github.com/CrispStrobe/kerotakis/blob/15b63aacc/audits/working-experiments-20261114-reviewed-mo003.json) contains 428 entries representing **424/468 originals, 44 remaining**. [MO003 evidence](https://github.com/CrispStrobe/kerotakis/blob/15b63aacc/audits/mo003-finite-carbonate-owner-20261114/README.md) earns both unchanged original criteria at source `4aca6ecd1`, with all 427 predecessor objects preserved. Its 93 output hashes, 43 matched focused tests, full physical ledgers and 500-prompt check verify the source-specific qualification. The selector filter matched zero tests: correctly matched selector/floor controls and full applicable source/platform/fleet acceptance remain delivery gates. PR882 is the separate reviewed prerequisite; its active head and acceptance must be preserved. Earlier coverage figures below describe historical checkpoints.
+
+Older checkpoints (2026-10-27/28 delivery, release acceptance, snapshot cleanup, earlier coverage
+counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-moved-2026-11-12).
