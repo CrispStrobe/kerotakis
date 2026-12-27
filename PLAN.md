@@ -3516,11 +3516,16 @@ listed for one experiment.
       melting, freezing, setting or boiling point on the way to room temperature is passed; and no measured rate for a
       partly filled beaker was found, only laws for each half of the way. Done when calcium
       chloride draws water from room air, and one measured beaker is met.
-- [ ] **Thin spirit at room temperature.** The activities of 3 to 5 mol% ethanol (UNIFAC) put about
-      0.06 more alcohol into its vapour at 25 °C than Smith measured (1975); at 55 °C they
-      agree. Over 0.1 mol/L it is nearly twice what Henry's constant gives (190 mol/kg/bar, Butler
-      1935), so an open beaker loses its last alcohol too fast (`thin-spirit-loses-its-alcohol-slowly`).
-      Done when the measured rows are met at both temperatures, and that case holds.
+- [ ] **Thin solutions of liquids, second part.** Alcohols and acetone in much water follow Henry's
+      constant since 2026-12-27 (`thin_solution.rs`). Left: the separating funnel and the column
+      still share out by the group model alone (`bench.rs::try_partition_k`, `column_partition_k`),
+      with ethanol twice too active in the water. Done when it uses the same value there and three
+      measured distributions of an alcohol or acetone come out nearer than now. 1-Propanol between
+      9 and 55 mol% has up to 13 % too little of it over it at 30 °C, by the group model and still. Acetic acid
+      and glycol have no row; the constants found for the acid lie a factor of three apart.
+- [ ] **Vapour pressures, second part.** Nine liquids have measured curves (`vapour-pressure-v1.toml`);
+      the others a line through one data-sheet point and the boiling point. Done when each has a
+      curve or a comparison that puts the line within 5 %.
 - [ ] **Gas pressure and suck-back** (8). Steam now condenses in a cooling closed vessel.
 - [ ] **Beaker rims, second part.** Foam now has the 0.33 L that a 250 mL beaker holds
       to its rim (ISO 3819). The dome of water still stands on the 250 mL mark, because
@@ -3666,15 +3671,19 @@ listed for one experiment.
         2 kJ, 50 had a step that ended below its beginning, by up to 225 K. The boil, the
         crystals, the residue and the gases that bubbles carry now share the heat of one step
         (`heating_never_cools.rs`).
-      - [ ] What is left of that: 15 of the 115 still go back, 11 of them by less than 10 K. Copper
-        nitrate goes back 16 K and potassium bicarbonate 23 K, which falls apart at 100 C once
-        it is dry. Magnesium sulfate falls apart above 880 C and goes back 60 K. And
-        the crystals of four salts dry a few degrees below the boiling point of their own
-        solution, which cannot be. Done: a hydrate that lies in its boiling solution does not
-        dry below that temperature.
+      - [ ] What is left of that: 17 of the 115 still go back, 12 of them by less than 10 K. Copper
+        nitrate and barium hydroxide go back 16 K, and potassium bicarbonate 23 K, which falls
+        apart at 100 C once it is dry. Magnesium sulfate falls apart above 880 C and goes back
+        60 K, dry or with its water. And the crystals of four salts dry a few degrees below the
+        boiling point of their own solution, which cannot be. Done: a hydrate that lies in its
+        boiling solution does not dry below that temperature.
+      - [x] **Calcium chloride with four, two and one water** (2026-12-27), and its solubility to
+        260 C. The crystal with two waters dries at 172 C.
+      - [ ] Barium hydroxide goes on from eight waters to another hydrate at 78 C, about which the
+        old tables have doubts. Done: its water is known, and it is on the shelf.
       - [ ] Above its last reading the curve of a salt whose hydrates are gone runs level. That
-        is a rule and no measurement. Done: readings above 100 C for calcium chloride and
-        cobalt nitrate stand beside it.
+        is a rule and no measurement. Done: readings above 91 C for cobalt nitrate stand beside
+        it.
       - Rochelle salt, for want of a heat of melting. Chrome alum, aluminium and copper
         nitrate, sodium sulfide, lead acetate and the hydroxide of strontium stay crystals at any heat. Done for
         each when it has a solubility up to its melting point and that heat.

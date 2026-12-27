@@ -1,0 +1,91 @@
+# How active a little of a liquid is in much water.
+#
+# For the liquids that mix with water in every proportion. Read by
+# crates/kerotakis-core/src/thin_solution.rs, which brings the group model
+# (UNIFAC) to these values where the solution is thin. Every number is
+# measured. How each was read and compared: docs/constants-checked-20261223.md.
+#
+# `henry_mol_per_kg_bar`      at 25 C: moles in a kilogram of water under one bar of the vapour.
+# `heat_evolved_kj_per_mol`   by a mole of the liquid in very much water, at `celsius`.
+# `dissolved_cp`              heat capacity at 25 C in very much water, J/(mol K); that of the
+#                             liquid alone is the registry's.
+
+schema = 1
+
+[[source]]
+id = "sander-2023"
+citation = "R. Sander, Compilation of Henry's law constants (version 5.0.0) for water as solvent, Atmos. Chem. Phys. 23 (2023) 10901-12440, CC BY 4.0, Tables A3.2 and A3.6. The alcohols are its rows of Butler, Ramchandani and Thomson, J. Chem. Soc. (1935) 280-285, one series of measurements. Acetone is what its reviews of 2011 to 2019 agree on. 1 mol/(m3 Pa) taken as 100 mol/(kg bar)"
+url = "https://doi.org/10.5194/acp-23-10901-2023"
+
+[[source]]
+id = "ict-1929-5-159"
+citation = "International Critical Tables, vol. V (1929), Heats of Solution of Organic Substances, Table 6, pp. 159-160 (Bose, Z. phys. Chem. 58 (1907) 585). The straight line through 10 and 5 mole per cent, taken on to none"
+url = "https://archive.org/details/international-critical-tables_1929_5"
+
+[[source]]
+id = "ict-1929-5-148"
+citation = "International Critical Tables, vol. V (1929), Heats of Solution of Organic Substances, Table 1, pp. 148-149, at infinite dilution. Rows without a temperature are taken as near 18 C"
+url = "https://archive.org/details/international-critical-tables_1929_5"
+
+[[source]]
+id = "plyasunov-shock-2001"
+citation = "A. V. Plyasunov, E. L. Shock, Geochim. Cosmochim. Acta 65 (2001) 3879-3900. Not read itself: the values are those the WORM thermodynamic database gives from it"
+url = "https://doi.org/10.1016/S0016-7037(01)00678-0"
+
+[[source]]
+id = "shock-helgeson-1990"
+citation = "E. L. Shock, H. C. Helgeson, Geochim. Cosmochim. Acta 54 (1990) 915-945. Not read itself: the values are those the WORM thermodynamic database gives from it"
+url = "https://doi.org/10.1016/0016-7037(90)90429-O"
+
+[[liquid]]
+key = "methanol"
+henry_mol_per_kg_bar = 230
+heat_evolved_kj_per_mol = 7.69
+celsius = 19.69
+dissolved_cp = 158.0
+sources = ["sander-2023", "ict-1929-5-159", "plyasunov-shock-2001"]
+
+[[liquid]]
+key = "ethanol"
+henry_mol_per_kg_bar = 190
+heat_evolved_kj_per_mol = 11.84
+celsius = 17.33
+dissolved_cp = 263.0
+sources = ["sander-2023", "ict-1929-5-159", "plyasunov-shock-2001"]
+
+[[liquid]]
+key = "propan_1_ol"
+henry_mol_per_kg_bar = 140
+heat_evolved_kj_per_mol = 11.85
+celsius = 21.03
+dissolved_cp = 355.0
+sources = ["sander-2023", "ict-1929-5-159", "plyasunov-shock-2001"]
+
+# No heat capacity in water was found for the next two; they have that of the
+# straight alcohol with as many carbon atoms.
+[[liquid]]
+key = "isopropanol"
+henry_mol_per_kg_bar = 120
+heat_evolved_kj_per_mol = 15.74
+celsius = 18.0
+dissolved_cp = 355.0
+sources = ["sander-2023", "ict-1929-5-148", "plyasunov-shock-2001"]
+
+# The crystals give off 13.52 kJ/mol at 15 C. The table does not say that they
+# are crystals, but the alcohol melts at 25.8 C; melting takes 6.70, as in
+# crates/kerotakis-core/src/phase_route.rs.
+[[liquid]]
+key = "tert_butanol"
+henry_mol_per_kg_bar = 83
+heat_evolved_kj_per_mol = 20.22
+celsius = 15.0
+dissolved_cp = 436.8
+sources = ["sander-2023", "ict-1929-5-148", "shock-helgeson-1990"]
+
+[[liquid]]
+key = "propanone"
+henry_mol_per_kg_bar = 27
+heat_evolved_kj_per_mol = 10.5
+celsius = 18.0
+dissolved_cp = 241.4
+sources = ["sander-2023", "ict-1929-5-148", "shock-helgeson-1990"]

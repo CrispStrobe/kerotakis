@@ -1970,7 +1970,7 @@
       "v1: heat of mixing released 292.4 J",
       "v2: new vessel",
       "v2: 25.0 °C → 31.8 °C",
-      "v1 → v2: 0.087 mol ethanol + 0.015 mol methanol + 0.202 mol water over; the pot boiled at 88.7 °C and climbed to 91.2 °C as the more volatile part left",
+      "v1 → v2: 0.084 mol ethanol + 0.015 mol methanol + 0.205 mol water over; the pot boiled at 89.2 °C and climbed to 91.7 °C as the more volatile part left",
       "v3: new vessel",
       "v3: +3.5500 mol water",
       "v3: +0.2000 mol ethanol",
@@ -1986,17 +1986,17 @@
       {
         "contents": [
           {
-            "moles": 0.11251571,
+            "moles": 0.11597069,
             "phase": "Liquid",
             "species": "ethanol"
           },
           {
-            "moles": 0.03536462,
+            "moles": 0.03530106,
             "phase": "Liquid",
             "species": "methanol"
           },
           {
-            "moles": 3.34811968,
+            "moles": 3.34472825,
             "phase": "Liquid",
             "species": "water"
           }
@@ -2008,17 +2008,17 @@
       {
         "contents": [
           {
-            "moles": 0.08748429,
+            "moles": 0.08402931,
             "phase": "Liquid",
             "species": "ethanol"
           },
           {
-            "moles": 0.01463538,
+            "moles": 0.01469894,
             "phase": "Liquid",
             "species": "methanol"
           },
           {
-            "moles": 0.20188032,
+            "moles": 0.20527175,
             "phase": "Liquid",
             "species": "water"
           }
@@ -2030,17 +2030,17 @@
       {
         "contents": [
           {
-            "moles": 0.05003404,
+            "moles": 0.05563296,
             "phase": "Liquid",
             "species": "ethanol"
           },
           {
-            "moles": 0.02220817,
+            "moles": 0.02243206,
             "phase": "Liquid",
             "species": "methanol"
           },
           {
-            "moles": 3.11975778,
+            "moles": 3.11393498,
             "phase": "Liquid",
             "species": "water"
           }
@@ -2052,17 +2052,17 @@
       {
         "contents": [
           {
-            "moles": 0.14996596,
+            "moles": 0.14436704,
             "phase": "Liquid",
             "species": "ethanol"
           },
           {
-            "moles": 0.02779183,
+            "moles": 0.02756794,
             "phase": "Liquid",
             "species": "methanol"
           },
           {
-            "moles": 0.43024222,
+            "moles": 0.43606502,
             "phase": "Liquid",
             "species": "water"
           }
@@ -7954,24 +7954,24 @@
       "v1: heat of mixing absorbed 94.0 J",
       "v2: new vessel",
       "v2: 25.0 °C → 30.8 °C",
-      "v1 → v2: 0.163 mol isopropanol + 0.157 mol methanol + 0.380 mol water over; the pot boiled at 83.4 °C and climbed to 88.8 °C as the more volatile part left"
+      "v1 → v2: 0.162 mol isopropanol + 0.157 mol methanol + 0.381 mol water over; the pot boiled at 83.5 °C and climbed to 89.0 °C as the more volatile part left"
     ],
     "lesson": "three-components-one-cut.lab",
     "vessels": [
       {
         "contents": [
           {
-            "moles": 0.03676095,
+            "moles": 0.03830736,
             "phase": "Liquid",
             "species": "isopropanol"
           },
           {
-            "moles": 0.14339395,
+            "moles": 0.14308422,
             "phase": "Liquid",
             "species": "methanol"
           },
           {
-            "moles": 2.61984509,
+            "moles": 2.61860842,
             "phase": "Liquid",
             "species": "water"
           }
@@ -7983,17 +7983,17 @@
       {
         "contents": [
           {
-            "moles": 0.16323905,
+            "moles": 0.16169264,
             "phase": "Liquid",
             "species": "isopropanol"
           },
           {
-            "moles": 0.15660605,
+            "moles": 0.15691578,
             "phase": "Liquid",
             "species": "methanol"
           },
           {
-            "moles": 0.38015491,
+            "moles": 0.38139158,
             "phase": "Liquid",
             "species": "water"
           }

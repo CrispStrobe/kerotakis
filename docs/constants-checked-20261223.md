@@ -769,6 +769,31 @@ validation. [Blijlevens et al., Table 2](https://publications.tno.nl/publication
 report 116 ± 27 J/(mol K) from pressures for the last water at a one-bar
 reference. That uncertainty still leaves the last transition poorly constrained.
 
+## Liquids in much water (`data/solutions/thin-solutions-v1.toml`, 2026-12-27)
+
+| rows | source | how it was compared |
+|---|---|---|
+| Henry's constants of five alcohols | Sander 2023, rows of Butler et al. 1935 | the reviews in the same table, mol/(kg bar): methanol 170 to 220 beside 230, ethanol 170 to 200 beside 190, 1-propanol 130 to 150 beside 140, isopropanol 120 to 130 beside 120, tert-butanol 69 to 79 beside 83 |
+| Henry's constant of acetone | Sander 2023, reviews of 2011 to 2019 | three of those four have 270, one 290; most measured rows lie between 240 and 350 |
+| heats of solution of methanol, ethanol, 1-propanol | International Critical Tables V, pp. 159-160 (Bose) | the straight line through 10 and 5 mol% taken to zero; Table 1 on p. 148 has 8.37, 10.63 (13 °C) and 12.76 kJ/mol beside 7.69, 11.84 and 11.85 |
+| heats of solution of isopropanol, tert-butanol, acetone | the same, Table 1, pp. 148-149 | not compared with a second source |
+| heat capacities in much water | Plyasunov and Shock 2001; Shock and Helgeson 1990 | read in the WORM database, not in the papers |
+
+No heat capacity in water was found for isopropanol and tert-butanol. They have that of 1-propanol and 1-butanol, an estimate. The table does not say that its tert-butanol was crystalline at 15 °C; the melting point does.
+
+The exponent 8 of the rule is fitted to nine vapours over spirit (Smith 1975). Not fitted are the partial pressures on pp. 290-291 of International Critical Tables III. The mole fraction in the vapour is off by, root mean square:
+
+| liquid | °C | group model alone | now |
+|---|---|---|---|
+| methanol | 40, 59 | 0.032 | 0.026 |
+| ethanol | 20 to 75 | 0.019 | 0.016 |
+| 1-propanol | 30 to 80 | 0.025 | 0.025 |
+| acetone | 25 to 60 | 0.046 | 0.033 |
+
+## Vapour pressures of pure liquids (`data/solutions/vapour-pressure-v1.toml`, 2026-12-27)
+
+Read off the page images of International Critical Tables III, pp. 216-219. Two values that lie off the curve through their neighbours were left out: 1-propanol at 105 °C (1097 mm) and 1-butanol at 70 °C (112.3 mm). Four of the liquids were compared with the pure ends of the mixtures on pp. 290-291, and ethanol with Smith 1975: all twelve values within 4 %. The registry's boiling point is kept, and the points within 5 K of it give way to it.
+
 ## Calcium chloride with one, two and four waters (2026-12-27)
 
 The bench had the crystal with six waters only. Above 30 °C the dry salt came out of a strong solution in place of the crystals that do, and took up heat where they give it off.

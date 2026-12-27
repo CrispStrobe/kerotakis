@@ -17,13 +17,27 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-27
 
+**A little alcohol in much water is as volatile as measured** (`thin_solution.rs`). The group model
+made alcohols and acetone up to three times too active in cold, thin solutions, so a beaker lost
+its last alcohol too fast. Henry's constant, the heat of dissolving and two heat capacities now fix
+the thin end for six liquids, and one shape for all, consistent with the water beside it, leads
+over to the model. Its one number was set by ethanol. Methanol and acetone, which had no part in
+it, came out better, 1-propanol the same. What it taught: the first trial took the heat of
+dissolving as constant and made warm 1-propanol worse; ethanol alone would not have shown it.
+
+**Nine liquids have measured vapour pressures** (`vapour-pressure-v1.toml`). Checking the above
+against partial pressures of 1928 showed ethanol 5 % and 1-propanol 13 % too low as pure liquids: each
+had a line through one point of a safety sheet, printed to two digits, and the boiling point.
+
 **Heating makes nothing colder** (`solve/phase.rs`, `own_water.rs`, `gas_boundary.rs`). A sweep over
 the 115 salts of the solubility table found 50 that a burner cooled: caustic potash from 218 C to
 -7 C, ammonium carbonate from 25 C to -104 C. What it taught: every part kept its own books in
 order and the step as a whole did not. Steam took all the heat before the crystals asked for
 theirs. The residue of a boil was looked at one step too late. Bubbles left at the temperature the
 dose alone would have made. And a search for "the" temperature of a given heat found, where there
-are two, whichever the halving hit.
+are two, whichever the halving hit. The dry salt of calcium chloride used to crystallise where the
+crystals with two waters do; it, four waters and one are on the shelf now, with the steam pressures
+measured over them.
 
 **Cobalt and nickel sulfate stop at one water** (`reagents-v1.tsv`). A review by the U.S. Bureau of
 Mines has the heats that the NBS tables lack. What it taught: a printed table can contradict itself.

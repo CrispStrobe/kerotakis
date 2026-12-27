@@ -794,11 +794,12 @@ mod tests {
             (0.0505, 0.3144),
             (0.0307, 0.2398),
         ];
-        // UNIFAC holds thin spirit too active in the cold: six points too much
-        // alcohol in the vapour at 3 to 5 mol%, where two series of the thesis
-        // (0.24 and 0.35 at 0.031) lie on either side of it.
+        // The group model alone has seven points too much alcohol in the cold.
+        // `crate::thin_solution` brings it to Henry's constant; these rows set
+        // how fast that fades. Two series of the thesis (0.24 and 0.35 at
+        // 0.031) differ by more than what is left.
         let mut off = Vec::new();
-        for (celsius, rows, within) in [(25.07, &cool[..], 0.065), (54.80, &warm[..], 0.03)] {
+        for (celsius, rows, within) in [(25.07, &cool[..], 0.03), (54.80, &warm[..], 0.03)] {
             for &(liquid, vapour) in rows {
                 let mut v = mixed(
                     &[

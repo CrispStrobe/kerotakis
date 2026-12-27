@@ -27,7 +27,7 @@ covers the 1.0.1 app and the work from #882 and #883.
   conditions apply. The fit report records which mode was used.
 - [Heating a wet salt](#heating-makes-nothing-colder-2026-12-27) no longer cools
   it. In a sweep over 115 salts, 50 had a step that ended colder than it began,
-  by up to 225 K. Now 15 do, four of them by more than 10 K.
+  by up to 225 K. Now 17 do, five of them by more than 10 K.
 - [Crystal drying](../PLAN.md) now distinguishes the last two waters of
   strontium chloride. Low hydrates still have large uncertainty. The measured
   pressures for the earlier steps do not validate the final step.
@@ -47,6 +47,16 @@ covers the 1.0.1 app and the work from #882 and #883.
   No deployment or release is implied by these source notes.
 
 ## Dated findings
+
+## Thin spirit and vapour pressures (2026-12-27)
+
+- **A little alcohol or acetone in much water** gives off as much vapour as was
+  measured. It was up to three times too volatile in the cold. An open beaker with
+  0.01 mol of ethanol in 100 mL keeps most of it for a day.
+- **Pure ethanol, 1-propanol and seven other liquids** follow measured vapour
+  pressures. Ethanol had been 5 % and 1-propanol 13 % too low.
+- Not yet: the separating funnel and the column still use the older model for
+  these liquids in water.
 
 ## Melted crystals with a second salt (2026-12-26)
 
@@ -112,10 +122,13 @@ covers the 1.0.1 app and the work from #882 and #883.
   salts of this kind boil hotter still.
 - Above its last reading, the solubility of a salt without its hydrates stays
   level. This is a rule, not a measurement.
-- 15 of the 115 still go back. Potassium bicarbonate (23 K) and magnesium
-  sulfate (60 K, near 900 °C) take up heat as they fall apart. Copper nitrate goes back
-  by 16 K. Ammonium carbonate, by 7 K, loses its gases. The others are below 10 K, and
-  four of these dry a little below the boiling point of their own solution.
+- Calcium chloride has its crystals with four, two and one water. The one with
+  two gives off steam of one atmosphere at 172 °C, from pressures measured
+  over it. Its solubility now goes to 260 °C.
+- 17 of the 115 still go back. Potassium bicarbonate (23 K) and magnesium
+  sulfate (60 K, near 900 °C) take up heat as they fall apart. Copper nitrate
+  and barium hydroxide go back by 16 K, and the others by less than 10.
+  Four of these dry a little below the boiling point of their own solution.
 
 ## More hydrates dry (2026-12-26)
 

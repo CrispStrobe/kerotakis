@@ -1,0 +1,71 @@
+# Vapour pressures of pure liquids, measured.
+#
+# H. R. Raikes and E. J. Bowen, Vapor Pressures of Organic Liquids,
+# International Critical Tables, vol. III (1928), pp. 215-221, public domain in
+# the United States, https://archive.org/details/international-critical-tables_1928_3
+#
+# `mm_hg` are pairs of degrees Celsius and mm of mercury, every ten degrees
+# where the table is closer. `boils_celsius` is the table's boiling point; it
+# counts only where the registry has none. Read by
+# crates/kerotakis-core/src/dryness.rs. How the numbers were compared:
+# docs/constants-checked-20261223.md.
+
+schema = 1
+
+# The table gives log10 p = 8.8017 - 0.05223 * 38324 / T from -10 to 80 C; these are its values.
+[[liquid]]
+key = "methanol"
+page = 216
+boils_celsius = 64.6
+mm_hg = [[-10, 15.62], [0, 29.67], [10, 53.85], [20, 93.85], [30, 157.7], [40, 256.2], [50, 404.1], [60, 620.2], [70, 928.2], [80, 1358.0]]
+
+[[liquid]]
+key = "ethanol"
+page = 217
+boils_celsius = 78.32
+mm_hg = [[-20, 2.5], [-10, 5.6], [0, 12.2], [10, 23.6], [20, 43.9], [30, 78.8], [40, 135.3], [50, 222.2], [60, 352.7], [70, 542.5], [80, 812.6], [90, 1187]]
+
+# Its 1097 mm at 105 C lies off the curve through its neighbours and is left out.
+[[liquid]]
+key = "propan_1_ol"
+page = 218
+boils_celsius = 97.19
+mm_hg = [[0, 3.44], [10, 7.26], [20, 14.5], [30, 27.6], [40, 50.2], [50, 87.2], [60, 147.0], [70, 239.0], [80, 376.0], [90, 574], [100, 842.5], [110, 1206]]
+
+# From 75 C on the table gives log10 p = 9.1362 - 0.05223 * 46774 / T; these are its values.
+# Its 112.3 mm at 70 C lies off the curve through its neighbours and is left out.
+[[liquid]]
+key = "butan_1_ol"
+page = 219
+boils_celsius = 117.71
+mm_hg = [[20, 4.39], [30, 9.52], [40, 18.6], [50, 33.7], [60, 59.2], [75, 131.2], [85, 206.1], [95, 315.8], [105, 473.1], [115, 694.1]]
+
+[[liquid]]
+key = "propanone"
+page = 218
+boils_celsius = 56.1
+mm_hg = [[-30, 11.2], [-10, 38.7], [10, 115.6], [20, 184.8], [30, 282.7], [40, 421.5], [50, 612.6], [60, 860.6], [70, 1190], [80, 1611]]
+
+[[liquid]]
+key = "ethyl_acetate"
+page = 219
+boils_celsius = 77.15
+mm_hg = [[-20, 6.5], [-10, 12.9], [0, 24.2], [10, 42.8], [20, 72.8], [30, 118.7], [40, 186.3], [50, 282.3], [60, 415.3], [70, 596.3], [80, 832.8], [90, 1133], [100, 1520]]
+
+[[liquid]]
+key = "diethyl_ether"
+page = 219
+boils_celsius = 34.6
+mm_hg = [[-40, 19.0], [-30, 37.6], [-10, 112.3], [0, 185.3], [10, 291.7], [20, 442.2], [30, 647.3], [40, 921.3], [50, 1277]]
+
+[[liquid]]
+key = "CH3COOH"
+page = 217
+boils_celsius = 118.5
+mm_hg = [[20, 11.7], [30, 20.6], [40, 34.8], [50, 56.6], [60, 88.9], [70, 136.0], [80, 202.3], [90, 293.7], [100, 417.1], [110, 580.8], [120, 794.0], [130, 1067.6], [140, 1414]]
+
+[[liquid]]
+key = "ethylene_glycol"
+page = 217
+boils_celsius = 197.0
+mm_hg = [[120, 39], [130, 62], [140, 96.8], [150, 147.9], [160, 218.8], [170, 316.2], [180, 446.2], [190, 615.9]]
