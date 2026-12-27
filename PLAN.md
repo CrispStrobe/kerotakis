@@ -6,7 +6,7 @@ Codex owns these follow-ups on `improve/foam-measurements`, building on
 #1041. The gas and evaporation work stays separate. Check here before
 changing the foam trace, comparison dialog or recording format.
 
-1. [ ] **GLASS-6 — Preserve the experiment clock.** Keep both sides of
+1. [x] **GLASS-6 — Preserve the experiment clock.** Keep both sides of
    a same-time addition. Derive first overflow from each series on its
    own clock. Extra video frames and missing volume readings must never
    move the simulation's overflow interval.

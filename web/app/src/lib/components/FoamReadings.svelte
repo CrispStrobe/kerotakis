@@ -2,7 +2,7 @@
   import { untrack } from "svelte";
   import { knownGlass } from "../glassware";
   import { formatLocale, t } from "../i18n.svelte";
-  import { recordFoam, type FoamTrace } from "../foamTrace";
+  import { recordFoam, tracePath, type FoamTrace } from "../foamTrace";
   import { compareFoam, readRecording, type Reading } from "../foamResiduals";
   import type { SceneVessel } from "../host/EngineHost";
 
@@ -46,7 +46,7 @@
 
   const plot = $derived.by(() => {
     if (!active) return null;
-    const points = active.points;
+    const points = tracePath(active.points);
     const first = points[0]!.seconds, last = points.at(-1)!.seconds;
     const value = (p: Reading) => outside ? p.outsideMl : p.heightCm;
     const observed = report?.rows.map(r => r.actual).filter(p => value(p) !== null) ?? [];
@@ -115,11 +115,11 @@
     {/if}
     {#if active.truncated}<p>{t("Showing the last 1,000 samples.")}</p>{/if}
     <details>
-      <summary>{t("Model readings")} ({active.points.length})</summary>
+      <summary>{t("Model readings")} ({tracePath(active.points).length})</summary>
       <div class="samples">
         <table>
           <thead><tr><th>s</th><th>{t("Foam inside")} · cm</th><th>{t("Foam outside")} · mL</th></tr></thead>
-          <tbody>{#each active.points as p}<tr><td>{number(p.seconds)}</td><td>{number(p.heightCm)}</td><td>{number(p.outsideMl)}</td></tr>{/each}</tbody>
+          <tbody>{#each tracePath(active.points) as p}<tr><td>{number(p.seconds)}</td><td>{number(p.heightCm)}</td><td>{number(p.outsideMl)}</td></tr>{/each}</tbody>
         </table>
       </div>
     </details>

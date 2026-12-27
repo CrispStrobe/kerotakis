@@ -1,8 +1,11 @@
-import type { FoamTrace, FoamPoint } from "./foamTrace";
+import { tracePath, type FoamTrace, type FoamPoint } from "./foamTrace";
 
 /** A missing exterior volume is unobserved, never zero. Video frames can
  * usually resolve standing height well before runoff can be quantified. */
-export type Reading = Omit<FoamPoint, "outsideMl"> & { outsideMl: number | null };
+export type Reading = Pick<FoamPoint, "seconds" | "heightCm"> & {
+  outsideMl: number | null;
+  overflow?: boolean;
+};
 export interface Recording {
   vessel: string;
   source: string;
@@ -35,13 +38,15 @@ export function readRecording(csv: string, label: string, heightCm: number): Res
   if (!source || !conditions || !metadata.get("vessel")) return { issue: "metadata" };
   if (metadata.get("vessel") !== label) return { issue: "shape" };
   const header = lines[row++];
-  const frames = header === "frame,height_cm,outside_ml";
+  const visibility = header?.endsWith(",overflow");
+  const fields = visibility ? header!.slice(0, -",overflow".length) : header;
+  const frames = fields === "frame,height_cm,outside_ml";
   const fps = frames ? positiveNumber(metadata.get("fps") ?? "") : null;
-  if (frames ? !fps : header !== "time_s,height_cm,outside_ml" || metadata.has("fps")) return { issue: "rows" };
+  if (frames ? !fps : fields !== "time_s,height_cm,outside_ml" || metadata.has("fps")) return { issue: "rows" };
   const points: Reading[] = [];
   for (; row < lines.length; row++) {
     const columns = lines[row]!.split(",").map(f => f.trim());
-    if (columns.length !== 3 || points.length >= 1000) return { issue: "rows" };
+    if (columns.length !== (visibility ? 4 : 3) || points.length >= 1000) return { issue: "rows" };
     const time = positiveNumber(columns[0]!);
     const height = positiveNumber(columns[1]!);
     const outsideMl = columns[2] === "" ? null : positiveNumber(columns[2]!);
@@ -49,32 +54,47 @@ export function readRecording(csv: string, label: string, heightCm: number): Res
     if ((frames && !Number.isInteger(time)) || !Number.isFinite(seconds) ||
       !(seconds > (points.at(-1)?.seconds ?? -1)) || !(height <= heightCm) ||
       (outsideMl !== null && !Number.isFinite(outsideMl))) return { issue: "rows" };
-    points.push({ seconds, heightCm: height, outsideMl });
+    const point: Reading = { seconds, heightCm: height, outsideMl };
+    const flag = columns[3];
+    if (flag) {
+      if (flag !== "yes" && flag !== "no") return { issue: "rows" };
+      point.overflow = flag === "yes";
+      if (outsideMl !== null && point.overflow !== (outsideMl > 0)) return { issue: "rows" };
+    }
+    points.push(point);
   }
   if (points.length < 2) return { issue: "rows" };
   return { value: { source, conditions, vessel: label, fps, points } };
 }
 
-/** Bracket the first positive exterior observation. No arrival time can
- * be claimed if the first available reading has already overflowed. */
-function landmarks(points: readonly Reading[]) {
-  let rimIntervalS: [number, number] | null = null;
+/** Search the original timeline before clipping to the shared window.
+ * Interpolating a volume does not establish when the rim was crossed.
+ * A later burst cannot replace a censored first one. */
+function firstOverflow(points: readonly Reading[], start: number, end: number): [number, number] | null {
   let dry: number | null = null;
-  let seenOutside = false;
+  for (const p of points) {
+    const wet = p.overflow ?? (p.outsideMl === null ? null : p.outsideMl > 0);
+    if (wet === null) continue;
+    if (wet) return dry !== null && dry >= start && p.seconds <= end ? [dry, p.seconds] : null;
+    dry = p.seconds;
+  }
+  return null;
+}
+
+function landmarks(points: readonly Reading[], rimIntervalS: [number, number] | null, path?: readonly Reading[]) {
   let peak = 0;
   for (const [i, p] of points.entries()) {
     if (p.heightCm > points[peak]!.heightCm) peak = i;
-    if (seenOutside || p.outsideMl === null) continue;
-    if (p.outsideMl === 0) dry = p.seconds;
-    else {
-      if (dry !== null) rimIntervalS = [dry, p.seconds];
-      seenOutside = true;
-    }
   }
   const high = points[peak]!;
+  // Follow the original path down from the matched peak. A dose or
+  // withdrawal is a step, even between widely spaced observations.
+  const end = points.at(-1)!;
+  const descent = path ? [high, ...path.filter(p => p.seconds > high.seconds && p.seconds <= end.seconds), end]
+    : points.slice(peak);
   let halfHeightS: number | null = null;
-  for (let i = peak + 1; i < points.length; i++) {
-    const a = points[i - 1]!, b = points[i]!;
+  for (let i = 1; i < descent.length; i++) {
+    const a = descent[i - 1]!, b = descent[i]!;
     if (high.heightCm > 0 && b.heightCm <= high.heightCm / 2) {
       halfHeightS = a.seconds - high.seconds +
         (b.seconds - a.seconds) * (a.heightCm - high.heightCm / 2) / (a.heightCm - b.heightCm);
@@ -96,8 +116,9 @@ export function compareFoam(model: FoamTrace, observed: Recording) {
     const t = actual.seconds;
     if (t < samples[0]!.seconds || t > samples.at(-1)!.seconds) continue;
     while (samples[i]!.seconds < t) i++;
-    const a = samples[i - 1]!, b = samples[i]!;
-    const u = (t - a.seconds) / (b.seconds - a.seconds);
+    const a = samples[i - 1]!, next = samples[i]!;
+    const b = t < next.seconds && next.before ? next.before : next;
+    const u = (t - a.seconds) / (next.seconds - a.seconds);
     const heightCm = a.heightCm + (b.heightCm - a.heightCm) * u;
     const outsideMl = actual.outsideMl === null ? null : a.outsideMl + (b.outsideMl - a.outsideMl) * u;
     rows.push({
@@ -107,8 +128,11 @@ export function compareFoam(model: FoamTrace, observed: Recording) {
     });
   }
   if (rows.length < 2) return null;
-  const measured = landmarks(rows.map(row => row.actual));
-  const predicted = landmarks(rows.map(row => row.predicted));
+  const start = rows[0]!.actual.seconds, end = rows.at(-1)!.actual.seconds;
+  const measured = landmarks(rows.map(row => row.actual), firstOverflow(observed.points, start, end));
+  const path = tracePath(samples);
+  const predicted = landmarks(rows.map(row => row.predicted),
+    model.truncated ? null : firstOverflow(path, start, end), path);
   const outside = rows.flatMap(row => row.outsideErrorMl === null ? [] : [row.outsideErrorMl]);
   const rms = (values: number[]) => Math.sqrt(values.reduce((sum, x) => sum + x * x, 0) / values.length);
   return {
