@@ -672,6 +672,18 @@ pub(crate) fn open_water_boils_at(vessel: &Vessel) -> Option<f64> {
     (t.within_model_range() && t.boiling_k.is_finite()).then_some(t.boiling_k)
 }
 
+/// The boiling point of the water in an open vessel that stands above it, K:
+/// the heat beyond goes into steam before anything in the water gets as hot.
+pub(crate) fn superheated_open_water_boils_at(vessel: &Vessel) -> Option<f64> {
+    let open = matches!(vessel.headspace, crate::vessel::Headspace::Open);
+    let hot = vessel.temperature.0 > crate::states::WATER_BOILING_K;
+    if !(open && hot && liquid_solvent_moles(vessel) > crate::OBSERVABLE_MOLES) {
+        return None;
+    }
+    let boiling = vessel_transitions(vessel).0.boiling_k;
+    (boiling.is_finite() && vessel.temperature.0 > boiling).then_some(boiling)
+}
+
 /// Say that `moles` of water have boiled out of an open vessel, `raised` K above the boiling point of pure water for
 /// what is dissolved in it. The water and its latent heat are already booked.
 pub(crate) fn book_open_steam(

@@ -1897,6 +1897,8 @@ impl PhaseRouteEquilibrator {
     /// point is as impossible as a block of dry ice at room temperature.
     fn vaporising(&self, vessel: &mut Vessel, events: &mut Vec<Event>, pool: &mut f64) -> bool {
         let mut moved = false;
+        // Nothing in water gets hotter than the water boils.
+        let hottest = crate::solve::superheated_open_water_boils_at(vessel);
         let melting: Vec<(SpeciesId, f64, f64)> = vessel
             .contents
             .iter()
@@ -1905,7 +1907,8 @@ impl PhaseRouteEquilibrator {
             .filter_map(|p| {
                 let melting = melts_at(&p.species.0)?;
                 let latent = fusion_enthalpy(&p.species.0)?;
-                (vessel.temperature.0 >= melting).then(|| (p.species.clone(), melting, latent))
+                let reached = hottest.unwrap_or(vessel.temperature.0);
+                (reached >= melting).then(|| (p.species.clone(), melting, latent))
             })
             .collect();
         for (species, point, latent) in melting {

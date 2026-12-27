@@ -890,6 +890,7 @@ const BOILING_ROUNDS: usize = 8;
 /// without its gases, and perhaps with more salt than it can hold. Its
 /// chemistry is asked again, crystals come out by whichever route owns them,
 /// and as a solution that has lost its salt boils lower, some more water goes.
+/// The steam has the last word, so that nothing is left above its boiling point.
 ///
 /// A solution no engine answers for at the boil stays as the steam left it,
 /// and the honesty pass says so. `steam` is what the boil said, `earlier` what
@@ -904,7 +905,7 @@ fn settle_after_boiling(
     let is_doubt = |event: &Event| matches!(event, Event::NotYetModeled { .. });
     let mut doubts: Vec<Event> = steam.iter().filter(|e| is_doubt(e)).cloned().collect();
     events.extend(steam);
-    for round in 1..=BOILING_ROUNDS {
+    for _ in 0..BOILING_ROUNDS {
         if !(liquid_solvent_moles(vessel) > crate::OBSERVABLE_MOLES && chemistry.applies(vessel)) {
             break;
         }
@@ -924,14 +925,16 @@ fn settle_after_boiling(
             }
         }
         let above = vessel.temperature.0 - vessel_transitions(vessel).0.boiling_k;
-        if above.is_nan() || above <= AT_THE_BOIL_K || round == BOILING_ROUNDS {
+        if above.is_nan() || above <= AT_THE_BOIL_K {
             break;
         }
         let steam = StateEquilibrator.equilibrate(vessel)?;
         if !steam.iter().any(boils_away) {
             break;
         }
-        doubts.extend(steam.iter().filter(|e| is_doubt(e)).cloned());
+        // Each boil doubts the solution it leaves, and the last one stands.
+        events.retain(|event| !doubts.contains(event));
+        doubts = steam.iter().filter(|e| is_doubt(e)).cloned().collect();
         events.extend(steam);
     }
     // A doubt about how hot it boils is no doubt any more once the crystals
@@ -943,11 +946,14 @@ fn settle_after_boiling(
 }
 
 /// How far below its boiling point a solution stands that has just boiled, J.
-fn short_of_the_boil_j(vessel: &Vessel) -> f64 {
-    if liquid_solvent_moles(vessel) <= crate::OBSERVABLE_MOLES {
-        return 0.0;
-    }
-    let boiling = vessel_transitions(vessel).0.boiling_k;
+/// Where the last of the water has gone, into the crystals perhaps, it is the
+/// one it `began` to boil at.
+fn short_of_the_boil_j(vessel: &Vessel, began: f64) -> f64 {
+    let boiling = if liquid_solvent_moles(vessel) <= crate::OBSERVABLE_MOLES {
+        began
+    } else {
+        vessel_transitions(vessel).0.boiling_k
+    };
     if !boiling.is_finite() || vessel.temperature.0 >= boiling - AT_THE_BOIL_K {
         return 0.0;
     }
@@ -967,11 +973,11 @@ fn boil_less(
     events: &mut Vec<Event>,
 ) -> Result<(), SolveError> {
     const ROUNDS: usize = 16;
-    let short = short_of_the_boil_j(vessel);
+    let boiling = vessel_transitions(hot).0.boiling_k;
+    let short = short_of_the_boil_j(vessel, boiling);
     if short <= 0.0 {
         return Ok(());
     }
-    let boiling = vessel_transitions(hot).0.boiling_k;
     let most = hot.energy_between(boiling, hot.temperature.0);
     if !(most.is_finite() && most > 0.0) {
         return Ok(());
@@ -988,7 +994,7 @@ fn boil_less(
         let mut said = Vec::new();
         let steam = StateEquilibrator.equilibrate(&mut trial)?;
         settle_after_boiling(chemistry, &mut trial, steam, earlier, &mut said)?;
-        let missing = short_of_the_boil_j(&trial) - held_back;
+        let missing = short_of_the_boil_j(&trial, boiling) - held_back;
         let close = missing.abs() <= AT_THE_BOIL_K * trial.heat_capacity();
         if missing > 0.0 {
             low = (held_back, missing);
