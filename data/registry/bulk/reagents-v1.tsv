@@ -85,6 +85,9 @@ Mg(NO3)2	magnesium nitrate	Magnesiumnitrat	nitrate de magnésium	Mg(NO3)2	s	2.3	
 CaF2	calcium fluoride	Calciumfluorid	fluorure de calcium	CaF2	s	3.18	S	67.03	-1219.6	1691			brick red	white	0.0016	Fluorite
 Ca(NO3)2	calcium nitrate	Calciumnitrat	nitrate de calcium	Ca(NO3)2	s	2.5	S	149.37	-938.39	834			brick red	white	121	
 CaCl2·6H2O	calcium chloride hexahydrate	Calciumchlorid-Hexahydrat	chlorure de calcium hexahydraté	CaCl2·6H2O	s	1.71	W		-2607.9@nbs-1982	303			brick red	colourless to white crystals	74.5@seidell-1919		
+CaCl2·4H2O	calcium chloride tetrahydrate	Calciumchlorid-Tetrahydrat	chlorure de calcium tétrahydraté	CaCl2·4H2O	s	1.826	H		-2009.6@nbs-1982				brick red	colourless to white crystals			
+CaCl2·2H2O	calcium chloride dihydrate	Calciumchlorid-Dihydrat	chlorure de calcium dihydraté	CaCl2·2H2O	s	1.838	E:unit cell, Crystallography Open Database entry 1001835 (Leclaire and Borel 1977), 531.3 cubic angstrom, four formula units		-1402.9@nbs-1982				brick red	colourless to white crystals			
+CaCl2·H2O	calcium chloride monohydrate	Calciumchlorid-Monohydrat	chlorure de calcium monohydraté	CaCl2·H2O	s	1.96	E:molar volume halfway between calcium chloride and its dihydrate		-1109.2@nbs-1982				brick red	white			
 Ca(NO3)2·4H2O	calcium nitrate tetrahydrate	Calciumnitrat-Tetrahydrat	nitrate de calcium tétrahydraté	Ca(NO3)2·4H2O	s	1.82	S		-2132.33@nbs-1982	316			brick red	colourless to white crystals	129.3@seidell-1919	
 CaC2O4·H2O	calcium oxalate monohydrate	Calciumoxalat-Monohydrat	oxalate de calcium monohydraté	CaC2O4·H2O	s	2.12	S		-1674.86@nbs-1982				brick red	white	0.00067	Whewellite
 CaSO3	calcium sulfite	Calciumsulfit	sulfite de calcium	CaSO3	s	2.5	S						brick red	white	0.0043	Calcium_sulfite_anhydrous

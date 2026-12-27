@@ -1712,7 +1712,9 @@ impl Equilibrator for StateEquilibrator {
                 open_boiling = curve.boil_off(vessel, now);
                 carried = curve.carried(open_boiling);
             }
-            let rest = curve.at((liquid_moles - open_boiling).max(liquid_moles * 1e-9));
+            // The last trace of a solution that boils dry holds on to any
+            // temperature; what was seen to boil is what went before it.
+            let rest = curve.at((liquid_moles - open_boiling).max(liquid_moles * 1e-2));
             let boiling_k = closed_boil.unwrap_or(rest.k);
             let latent_per_mole = water_vaporisation_j(boiling_k, closed_boil.is_some());
             // KID-6: the plateau at the top of the heating curve.
