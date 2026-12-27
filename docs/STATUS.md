@@ -78,8 +78,10 @@ covers the 1.0.1 app and the work from #882 and #883.
 - Without liquid water they give their water off in steps as well (2026-12-27). Copper
   sulfate goes from five waters to three at 101 °C, to one at 107 °C and is dry at 200 °C.
   Epsom salt goes to six at 93 °C, to one at 108 °C and is dry at 265 °C. The temperatures
-  are worked out. For eleven pairs of crystals the vapour pressures behind them are within
+  are worked out. For twelve pairs of crystals the vapour pressures behind them are within
   6 °C of measured ones. Where the last one or two waters leave they can be 50 °C off.
+- **Cobalt and nickel sulfate** stop at one water: cobalt sulfate at 100 °C, dry at 201 °C;
+  nickel sulfate at four waters from 94 °C, at one from 119 °C, dry at 243 °C.
 - **Nickel chloride** goes from six waters to four at 35.2 °C and to two at 72 °C in its
   strong solution.
 - Crystals heated in a dry crucible no longer dissolve in the water that is part of them.

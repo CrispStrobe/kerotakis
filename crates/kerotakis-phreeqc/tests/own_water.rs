@@ -116,6 +116,14 @@ fn a_dry_crystal_gives_its_water_off_in_steps() {
         &["MnCl2·4H2O", "MnCl2·2H2O", "MnCl2"],
         &["SrCl2·6H2O", "SrCl2·2H2O", "SrCl2·H2O", "SrCl2"],
         &["NiCl2·6H2O", "NiCl2·4H2O", "NiCl2·2H2O", "NiCl2"],
+        &["CoSO4·7H2O", "CoSO4·6H2O", "CoSO4·H2O", "CoSO4"],
+        &[
+            "NiSO4·7H2O",
+            "NiSO4·6H2O",
+            "NiSO4·4H2O",
+            "NiSO4·H2O",
+            "NiSO4",
+        ],
     ] {
         let start = format!("new beaker\nadd v1 {} 10g\n", chain[0]);
         let formula_units = solid(&run(&start).0, chain[0]);
