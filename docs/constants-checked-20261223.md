@@ -796,7 +796,7 @@ Read off the page images of International Critical Tables III, pp. 216-219. Two 
 
 ## Barium hydroxide with one and three waters (2026-12-27)
 
-Heats of formation from the [NBS tables](https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf), table 96: -1849.3 kJ/mol with three waters, -1248.5 with one. Densities 2.89 and 3.68 g/mL are estimates: molar volumes on the line between the dry base and the crystal with eight waters. The [International Critical Tables IV](https://archive.org/details/international-critical-tables_1928_4), p. 232, put the change from eight waters at 78.0 °C and write "4(?)" for the crystal that follows. The NBS tables have none with four, so the bench takes the one with three. No pressures were found: they dry at 125 and 148 °C by their heats and the mean entropy of crystal water, and that can be 40 K off.
+Heats of formation from the [NBS tables](https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf), table 96: -1849.3 kJ/mol with three waters, -1248.5 with one. Densities 2.89 and 3.68 g/mL are estimates: molar volumes on the line between the dry base and the crystal with eight waters. The [International Critical Tables IV](https://archive.org/details/international-critical-tables_1928_4), p. 232, put the change from eight waters at 78.0 °C and write "4(?)" for the crystal that follows. The NBS tables have none with four, so the bench takes the one with three. No solubility is given at 78.0 °C either: the 841 g/kg in the table lies on the curve between the readings at 75 and 80 °C. No pressures were found: they dry at 125 and 148 °C by their heats and the mean entropy of crystal water, and that can be 40 K off.
 
 ## Calcium chloride with one, two and four waters (2026-12-27)
 

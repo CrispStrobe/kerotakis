@@ -126,6 +126,8 @@ covers the 1.0.1 app and the work from #882 and #883.
   two gives off steam of one atmosphere at 172 °C, from pressures measured
   over it. Its solubility now goes to 260 °C.
 - Barium hydroxide has its crystals with three and one water.
+- A drier crystal that goes back to a wetter one now goes back whole. Under 0.2 % of it used to stay for good.
+- A second look within one step no longer wipes the record of which solvers gave the first answer.
 - 15 of the 115 still go back. Potassium bicarbonate (23 K) and magnesium
   sulfate (60 K, near 900 °C) take up heat as they fall apart. Copper nitrate
   goes back by 16 K, and the others by less than 10.
