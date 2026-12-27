@@ -29,6 +29,12 @@
 //! counted. The steps are implicit, because the gas leaves far faster than
 //! the water.
 //!
+//! # Below the boil
+//!
+//! Bubbles of another gas are filled with the same vapour, by the partial
+//! pressures at the temperature of the liquid: so fizz over strong
+//! hydrochloric acid fumes, and takes ammonia out of its water.
+//!
 //! # Its limits
 //!
 //! Only gases with a reviewed Henry coefficient
@@ -162,6 +168,16 @@ pub(crate) struct Solution {
     /// Pressure of the room, atm.
     pressure: f64,
     start: State,
+    /// Set where bubbles of another gas carry the vapour off below the boil.
+    below: Option<Below>,
+}
+
+/// A liquid that does not boil.
+#[derive(Debug, Clone, Copy)]
+struct Below {
+    k: f64,
+    /// Pressure of the water's vapour over it, atm.
+    water: f64,
 }
 
 /// How much there is of each form, by family, and the pH and water beside.
@@ -175,6 +191,7 @@ struct State {
 /// What the dissolved matter does to the boiling point of its water, and the
 /// room's pressure on top: kelvin above 100 °C with `water` moles left and
 /// so much gone of each thing that leaves.
+#[derive(Default)]
 pub(crate) struct Raised {
     pub dissolved: f64,
     pub pressure: f64,
@@ -306,6 +323,43 @@ impl Solution {
     /// The solution of a vessel, or `None` where nothing in it leaves with
     /// steam.
     pub fn of(vessel: &Vessel) -> Option<Self> {
+        Self::read(vessel, WATER_BOILING_K)
+    }
+
+    /// The solution as bubbles of the gases `made` find it, which are at their
+    /// own pressure already. `None` where nothing else in it leaves with them.
+    pub fn in_bubbles(vessel: &Vessel, made: &[SpeciesId]) -> Option<Self> {
+        let k = vessel.temperature.0;
+        let mut solution = Self::read(vessel, k)?;
+        let families = &solution.families;
+        solution.leaving.retain(|&(f, i)| {
+            let form = &families[f][i];
+            form.vapour
+                .is_some_and(|vapour| !made.contains(&vapour.species(&form.key)))
+        });
+        (!solution.leaving.is_empty()).then_some(solution)
+    }
+
+    /// Moles that leave beside a mole of water vapour, all together, from the
+    /// liquid at `k` with the water's vapour at `water` atm over it.
+    pub fn beside_vapour(&mut self, k: f64, water: f64) -> f64 {
+        self.below = Some(Below { k, water });
+        if water <= 0.0 {
+            return 0.0;
+        }
+        let raised = Raised::default();
+        let boil = self.boil(&self.start, &raised);
+        self.leaving
+            .iter()
+            .zip(&boil.volatility)
+            .map(|(&(f, i), volatility)| {
+                self.measured_beside(&self.start, &raised, (f, i))
+                    .unwrap_or(volatility * self.start.moles[f][i])
+            })
+            .sum()
+    }
+
+    fn read(vessel: &Vessel, k: f64) -> Option<Self> {
         let water = liquid_water(vessel);
         let pressure = vessel.pressure.0 / crate::constants::STANDARD_ATMOSPHERE;
         let volatile = vessel.contents.iter().any(|p| {
@@ -316,7 +370,7 @@ impl Solution {
         }
         // Heat may have come ahead of the steam it makes.
         let mut at_the_boil = vessel.clone();
-        at_the_boil.temperature = crate::units::Kelvin(WATER_BOILING_K);
+        at_the_boil.temperature = crate::units::Kelvin(k);
         let litres_per_mole = at_the_boil.liquid_volume().0 / water;
         let water_kg = water * crate::constants::WATER_MOLAR_MASS_KG_PER_MOL;
         let mut loose: Vec<(Form, f64)> = Vec::new();
@@ -398,7 +452,7 @@ impl Solution {
         Some(Self {
             families,
             leaving,
-            kw: 10f64.powf(crate::kinetics::log_kw(WATER_BOILING_K)),
+            kw: 10f64.powf(crate::kinetics::log_kw(k)),
             hydrogen_per_activity,
             settled: read_at.is_some(),
             litres_per_mole,
@@ -408,6 +462,7 @@ impl Solution {
                 ph: read_at.unwrap_or(7.0),
                 water_kg,
             },
+            below: None,
         })
     }
 
@@ -447,19 +502,44 @@ impl Solution {
     ) -> Option<f64> {
         let form = &self.families[f][i];
         let molality = raised.still(form, state.moles[f][i]) / state.water_kg;
+        let colder = |acid: &crate::acid_vapour::Acid, strength: f64| {
+            self.below
+                .map_or(1.0, |below| acid.colder(strength, below.k))
+        };
         match form.vapour? {
             Vapour::Gas(_) => None,
-            Vapour::Ions(acid) => Some(acid.beside_of_ions(
-                self.hydrogen(state.ph),
-                molality,
-                self.ionic_strength(state, raised),
-            )),
-            Vapour::Molecules(acid) => Some(acid.beside_of_molecules(molality)),
+            Vapour::Ions(acid) => {
+                let strength = self.ionic_strength(state, raised);
+                let beside = acid.beside_of_ions(self.hydrogen(state.ph), molality, strength);
+                Some(beside * colder(acid, strength))
+            }
+            Vapour::Molecules(acid) => {
+                Some(acid.beside_of_molecules(molality) * colder(acid, molality))
+            }
         }
     }
 
     /// Where the solution boils, and what stands beside its steam there.
     fn boil(&self, state: &State, raised: &Raised) -> Boil {
+        if let Some(below) = self.below {
+            let water = state.water_kg / crate::constants::WATER_MOLAR_MASS_KG_PER_MOL;
+            let litres = self.litres_per_mole * water;
+            let volatility = self
+                .leaving
+                .iter()
+                .map(|&(f, i)| match self.families[f][i].vapour {
+                    Some(Vapour::Gas(row)) => {
+                        let henry = crate::properties::henry_at_t(row, below.k).value;
+                        1.0 / (henry * litres * below.water)
+                    }
+                    _ => 0.0,
+                })
+                .collect();
+            return Boil {
+                k: below.k,
+                volatility,
+            };
+        }
         // Vapour pressure of pure water in units of the room's.
         let water_alone = |k: f64| {
             let k = k - raised.pressure;
@@ -719,6 +799,15 @@ impl Solution {
             out.ph = Some(state.ph);
         }
         out
+    }
+}
+
+impl Solution {
+    /// What goes with `vapour` moles of the water in the bubbles of
+    /// [`Self::in_bubbles`], the liquid at `k`.
+    pub fn carried_below_the_boil(mut self, vapour: f64, k: f64, water: f64) -> Carried {
+        self.below = Some(Below { k, water });
+        self.carried(vapour, &|_, _| Raised::default())
     }
 }
 

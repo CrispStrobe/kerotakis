@@ -33,7 +33,7 @@ fn open_fizz_balance_equals_inputs_minus_escaped_gas() {
         let (sign, species) = match event["event"].as_str() {
             Some("gas_evolved") => (1.0, event["species"].as_str().unwrap()),
             Some("gas_absorbed") => (-1.0, event["species"].as_str().unwrap()),
-            Some("vapour_carried") => (1.0, "water"),
+            Some("vapour_carried") => (1.0, event["species"].as_str().unwrap()),
             _ => continue,
         };
         let gas = kerotakis_core::species::lookup_key(species).unwrap();

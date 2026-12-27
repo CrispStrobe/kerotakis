@@ -1012,12 +1012,28 @@ impl Bench {
             let gas = crate::gas_boundary::bubbled_through(&events, id, waits, surface);
             if gas > 0.0 {
                 let before = vessel.temperature;
-                let moles = crate::gas_boundary::carry_vapour(vessel, gas, heat_kept, began);
-                if moles > 0.0 {
-                    events.push(Event::VapourCarried {
-                        vessel: id,
-                        moles: Moles(moles),
-                    });
+                let made: Vec<SpeciesId> = events
+                    .iter()
+                    .filter_map(Event::left_as_gas)
+                    .filter(|(owner, ..)| *owner == id)
+                    .map(|(_, species, _)| species)
+                    .collect();
+                let left = crate::gas_boundary::carry_vapour(
+                    vessel,
+                    gas,
+                    heat_kept,
+                    began,
+                    &made,
+                    &mut events,
+                );
+                if !left.is_empty() {
+                    for (species, moles) in left {
+                        events.push(Event::VapourCarried {
+                            vessel: id,
+                            species,
+                            moles: Moles(moles),
+                        });
+                    }
                     // An earlier announcement of the step is brought up to
                     // where the vessel ends; without one, this is the change.
                     let told = events.iter().any(

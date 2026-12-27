@@ -272,3 +272,51 @@ fn a_trace_that_leaves_with_the_steam_is_booked_like_the_rest() {
         );
     }
 }
+
+/// Bubbles of another gas are filled with the vapour below the boil too. Over
+/// 22 % acid stand 1.02 mmHg of hydrogen chloride at 30 °C (International
+/// Critical Tables, Zeisberg); the table here was read near 100 °C, so a third
+/// is allowed either way. It grows by 57 kJ/mol, as the boiling pair has it.
+#[test]
+fn a_fizz_in_strong_hydrochloric_acid_fumes() {
+    let acid = |dose: &str| {
+        let (bench, _) = run(&["add v1 water 1000g", dose]);
+        let before = bench.vessel(VesselId(0)).unwrap().temperature.0;
+        let (_, events) = run(&["add v1 water 1000g", dose, "add v1 dry_ice 4.4g"]);
+        (before, evolved(&events, "CO2"), evolved(&events, "HCl"))
+    };
+    let (kelvin, gas, fumes) = acid("add v1 HCl 7.74mol");
+    let atm = 1.02 / 760.0 * (57_000.0 / 8.314 * (1.0 / 303.15 - 1.0 / kelvin)).exp();
+    let expected = gas * atm / (1.0 - atm);
+    assert!(gas > 0.08, "{gas}");
+    assert!(
+        (0.67..1.5).contains(&(fumes / expected)),
+        "{fumes} for {expected} at {kelvin}"
+    );
+    let (_, gas, fumes) = acid("add v1 HCl 0.1mol");
+    assert!(gas > 0.08 && fumes == 0.0, "{gas} {fumes}");
+}
+
+/// Ammonia over its water by Henry's law: 57 mol/(L atm) at 25 °C, 4200 K.
+/// Nitrogen boils through without a reaction.
+#[test]
+fn bubbles_take_ammonia_out_of_its_water() {
+    let base = ["add v1 water 1000g", "add v1 NH3 1mol"];
+    let (bench, _) = run(&base);
+    let kelvin = bench.vessel(VesselId(0)).unwrap().temperature.0;
+    let (after, events) = run(&[base[0], base[1], "add v1 liquid_nitrogen 2.8g"]);
+    let gas = evolved(&events, "N2");
+    assert!((gas - 0.1).abs() < 0.001, "{gas}: {events:?}");
+    let litres = bench.vessel(VesselId(0)).unwrap().liquid_volume().0;
+    let henry = 57.0 * (4200.0 * (1.0 / kelvin - 1.0 / 298.15)).exp();
+    let atm = moles(&bench, "NH3") / litres / henry;
+    let expected = gas * atm / (1.0 - atm - 0.031);
+    let gone = evolved(&events, "NH3");
+    assert!((gone / expected - 1.0).abs() < 0.1, "{gone} for {expected}");
+    let left = moles(&after, "NH3") + moles(&after, "NH4+");
+    let before = moles(&bench, "NH3") + moles(&bench, "NH4+");
+    assert!(
+        (before - left - gone).abs() < 1e-8,
+        "{before} {left} {gone}"
+    );
+}

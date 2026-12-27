@@ -60,6 +60,14 @@ concentrated acid does. For ammonia the old floor of 0.1 % stays until a measure
 bleached by chlorine; `litmus` is still the red one. Nitrogen dioxide
 and sulfur trioxide turn the paper red by the nitric, nitrous and sulfuric acid they make in it.
 
+**Bubbles take every volatile along, not only water.** A gas that bubbles through spirit now
+leaves with alcohol and water, each by its pressure over the mixture; hydrogen chloride leaves strong
+hydrochloric acid that way and ammonia its water, while acetic acid hardly stirs. The vapour over
+spirit was compared with what Smith weighed at 25 and 55 °C, the acid's and the ammonia's with
+tables of their pressures. Two mistakes came to light: water over an acid too strong for the solver
+counted as pure, and what a boiling liquid gives off counted as a gas that bubbles through it, which
+left boiling toluene at −38 °C. The held-out cases caught the second.
+
 **Turmeric is an indicator**, yellow to reddish-brown at pH 7.4 to 9.2, and paper soaked in any
 indicator now names its colour. A drop on paper is acid or alkaline by the way it moves the pH,
 and a poured liquid by its own; the lists of names that decided it are gone. A liquid with two dyes has the word of the mixture: an
