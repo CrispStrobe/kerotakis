@@ -805,7 +805,11 @@ fn the_water_goes_back_in_and_the_ledger_closes_both_ways() {
         if pour == 0 {
             assert!(steam > 0.0 && (now - 373.15).abs() < 1e-6, "{now} K");
             let expected = 5.0 * n - steam;
-            let held = 5.0 * moles(&bench, "chalcanthite", Phase::Solid);
+            // Too little is left for five waters each: some have three.
+            let [five, three, one, dry] = ["chalcanthite", "CuSO4·3H2O", "CuSO4·H2O", "CuSO4"]
+                .map(|key| moles(&bench, key, Phase::Solid));
+            assert!(five > 1e-3 && three > 1e-3 && one + dry < 1e-9);
+            let held = 5.0 * five + 3.0 * three;
             assert!((held - expected).abs() < 1e-9, "{held} mol, not {expected}");
         }
         cool(&mut bench, &mut stack, 200_000.0);

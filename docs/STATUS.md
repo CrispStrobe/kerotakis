@@ -46,8 +46,13 @@ counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-
 - Without liquid water they give their water off in steps as well (2026-12-27). Copper
   sulfate goes from five waters to three at 101 °C, to one at 107 °C and is dry at 200 °C.
   Epsom salt goes to six at 93 °C, to one at 108 °C and is dry at 265 °C. The temperatures
-  are worked out, not measured, except where the last water leaves these two.
+  are worked out. For eleven pairs of crystals the vapour pressures behind them are within
+  6 °C of measured ones. Where the last one or two waters leave they can be 50 °C off.
+- **Nickel chloride** goes from six waters to four at 35.2 °C and to two at 72 °C in its
+  strong solution.
 - Crystals heated in a dry crucible no longer dissolve in the water that is part of them.
+- A few drops on white copper sulfate boil off in part, and the rest makes crystals with one
+  and three waters. Dry salt no longer lies beside them.
 
 ## More hydrates dry (2026-12-26)
 

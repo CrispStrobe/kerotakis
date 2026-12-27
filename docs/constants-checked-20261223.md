@@ -688,6 +688,29 @@ The rule is `drying_steps` in `crates/kerotakis-core/src/phase_route.rs`: a crys
 | CoCl2·6H2O | 2 at 102, dry at 151 |
 | SrCl2·6H2O | 2 at 102, dry at 184 |
 | FeCl2·4H2O | 2 at 109, dry at 160 |
+| NiCl2·6H2O | 4 at 102, 2 at 109, dry at 141 |
+
+**Against measurements.** Vapour pressures over pairs of crystals, from the [International Critical Tables VII](https://archive.org/details/international-critical-tables_1930_7) (1930), read on the page images. The last column is the temperature the rule gives for that pressure, less the measured one.
+
+| Pair | Page | K and atm | Rule less measured, K |
+|---|---|---|---|
+| CuSO4, 5 and 3 waters | 263 | 298.1, 0.0103; 373.1, 0.931 | -0.1; -0.6 |
+| CuSO4, 3 and 1 | 263 | 298.1, 0.00686; 373.1, 0.721 | +0.1; +0.1 |
+| MgSO4, 7 and 6 | 292 | 288.05, 0.00641; 318.17, 0.0753 | +3.3; +5.5 |
+| ZnSO4, 7 and 6 | 254 | 289.6, 0.0096; 307.6, 0.0375 | -0.6; -1.5 |
+| ZnSO4, 6 and 1 | 254 | 290.95, 0.0104; 304.8, 0.02773 | -0.5; -0.7 |
+| MnSO4, 5 and 1 | 276 | 282.1, 0.00741; 293.1, 0.01703 | -3.9; -4.2 |
+| CoCl2, 6 and 2 | 280 | 296.15, 0.0084; 325.35, 0.0639 | +0.4; +0.2 |
+| CoSO4, 7 and 6 | 281 | 298.1, 0.0224; 313.32, 0.0637 | +0.4; +0.1 |
+| SrCl2, 6 and 2 | 298 | 287.85, 0.00432; 323.1, 0.06126 | -1.7; +0.4 |
+| NiCl2, 6 and 4 | 283 | 303.8, 0.0200; 308.35, 0.0296 | -0.5; +0.9 |
+| NiCl2, 4 and 2 | 283 | 298.1, 0.0080; 339.44, 0.1106 | +1.2; -0.2 |
+
+Copper sulfate is given there by formulas and worked out at the ends of their range. Points above the temperature at which the wetter crystal gives way in its solution were left out: for zinc sulfate they run from -7 to -14 K, and for manganese sulfate the pressure printed at 60 °C is higher than that of pure water. Strontium chloride at 0 °C (0.0005 atm) is 11.5 K off, and off the run of its own table. The heats and Gibbs energies of the NBS tables may rest in part on the same measurements, so this is a check of the rule more than of the numbers.
+
+**Not matched.** Over crystals of one or two waters the old pressures and the heats of formation disagree: MgSO4·H2O and ZnSO4·H2O 63 and 72 K at 25 °C, MnSO4·H2O 64 to 66 K, FeSO4·H2O 80 to 93 K, SrCl2·2H2O 41 to 53 K. The old pressures are all too high for the heats. CuSO4·H2O dries at 196 °C by the formula there; the 200 °C tabulated here stays.
+
+**Nickel chloride.** Heats of formation from the NBS tables, p. 2-166: -1516.7 kJ/mol with four waters, -922.2 with two; Gibbs energy with four waters -1234.9. The Gibbs energy printed with two waters, -760.1, was not used. Five pressures over the pair of four and two waters give -753.1 to -753.8, and the pressure over the crystal with two waters at 100 °C (0.164 atm, p. 283) gives -751.9 without the crystal of four. The value here is -753.4, fitted to the first five, so the last line of the table above is no check. The step from six waters to four, 35.2 °C, is the transition point on p. 283; volume IV, p. 225, has the break of the curve at 72 °C and leaves the drier crystal open. Densities: 2.24 g/mL from the unit cell with four waters ([SpringerMaterials](https://materials.springer.com/isp/crystallographic/docs/sd_1003829)), 2.60 worked out here from the cell with two ([abstract](https://www.researchgate.net/publication/399066888_Preparation_Features_and_Some_Properties_of_Nickel_Chloride_Crystal_Hydrates)).
 
 Copper sulfate:
 
@@ -700,4 +723,4 @@ Copper sulfate:
 
 Its solubility now comes from the [International Critical Tables IV](https://archive.org/details/international-critical-tables_1928_4), p. 222, read on the page image, from -1.6 to 130 °C, with the crystal of three waters from 101 °C. The tables put a question mark behind that crystal. The curve replaces that of the Smithsonian Tables, which ended at 100 °C; at 30 °C it holds 4 % less.
 
-**Limits.** The steps were not compared with measured ones. Iron(II) sulfate goes through four waters to one within half a degree, closer than the rule can tell. The crystals of cobalt and nickel sulfate with one water are not on the shelf, so these two dry too early. The mineral poitevinite holds iron in place of some copper, so its density stands in for that of the pure salt.
+**Limits.** What was measured are pressures below one atmosphere, not the steps themselves. Iron(II) sulfate goes through four waters to one within half a degree, closer than the rule can tell. The crystals of cobalt and nickel sulfate with one water are not on the shelf, so these two dry too early. The mineral poitevinite holds iron in place of some copper, so its density stands in for that of the pure salt.

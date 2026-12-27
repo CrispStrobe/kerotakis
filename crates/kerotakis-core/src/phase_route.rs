@@ -203,7 +203,7 @@ fn drying_steps(forms: &[CrystalForm]) -> Vec<Option<Drying>> {
     let dry_at = forms[1..].iter().find_map(|form| is_dry_at_k(form.key));
     let step = |from: usize, to: usize, at_k: Option<f64>| {
         let waters = forms[from].waters - forms[to].waters;
-        let steam = || steam_at_one_atmosphere_k(forms[from].key, forms[to].key, waters);
+        let steam = || steam_reaches_k(forms[from].key, forms[to].key, waters, 1.0);
         Some(Drying {
             at_k: at_k.or_else(steam)?,
             to: forms[to].key,
@@ -223,10 +223,12 @@ fn drying_steps(forms: &[CrystalForm]) -> Vec<Option<Drying>> {
 }
 
 /// The temperature at which the steam over two crystals of a salt, `waters`
-/// apart, reaches one atmosphere, K: where the free energy of drying passes
-/// zero, `T0*dH/(dH - dG)` with both at 298.15 K (a constant heat of drying,
-/// good to some ten kelvin; to fifty where only the heat is known).
-fn steam_at_one_atmosphere_k(from: &str, to: &str, waters: f64) -> Option<f64> {
+/// apart, reaches a pressure, K: where the free energy of drying, less the
+/// work of the pressure, passes zero, with heat and entropy as at 298.15 K.
+/// For crystals of more than two waters it is within 6 K of the pressures that
+/// were measured (see the tests). For those of one or two it can be fifty off
+/// where only the heat is known, and old measurements differ by more.
+fn steam_reaches_k(from: &str, to: &str, waters: f64, atm: f64) -> Option<f64> {
     let heat = drying_j(from, to, waters)?;
     let standard = crate::units::Kelvin::STANDARD.0;
     let gibbs = crate::formation::gibbs_kj;
@@ -235,7 +237,8 @@ fn steam_at_one_atmosphere_k(from: &str, to: &str, waters: f64) -> Option<f64> {
         // The water of every hydrate gains about the same entropy.
         _ => heat - standard * waters * crate::formation::CRYSTAL_WATER_TO_STEAM_J_PER_K,
     };
-    let k = crate::units::Kelvin::STANDARD.0 * heat / (heat - work);
+    let entropy = (heat - work) / standard;
+    let k = heat / (entropy - waters * crate::constants::GAS_CONSTANT * atm.ln());
     (heat > work && work > 0.0 && k.is_finite()).then_some(k)
 }
 
@@ -2104,7 +2107,7 @@ impl PhaseRouteEquilibrator {
             else {
                 continue;
             };
-            let steps = conversions(&present, &target);
+            let mut steps = conversions(&present, &target);
             // The heat may carry the vessel to the temperature where a crystal
             // that is forming stops being stable. It stops there, and the next
             // pass decides again with the forms that are left. If the water
@@ -2116,7 +2119,29 @@ impl PhaseRouteEquilibrator {
             let boiling = WATER_BOILS_K.max(vessel.temperature.0);
             let mut share = share_until(vessel, forms, &steps, |t| t <= limit.min(boiling));
             let mut steam = 0.0;
-            if share < 1.0 && boiling <= limit {
+            // What is left after the steam is shared out by the lever rule too:
+            // no dry salt stays beside a crystal of three waters.
+            let shared = |steam: f64| solid_field(forms, salt, bound + free_water - steam, now);
+            if share < 1.0 && boiling <= limit && shared(0.0).is_some() {
+                let surplus = |steam: f64| {
+                    let steps = conversions(&present, &shared(steam).unwrap());
+                    let mut trial = vessel.clone();
+                    convert(&mut trial, forms, &steps, 1.0);
+                    trial.energy_between(boiling, trial.temperature.0) - steam * STEAM_J_PER_MOL
+                };
+                let (mut low, mut high) = (0.0, free_water);
+                for _ in 0..50 {
+                    let middle = 0.5 * (low + high);
+                    if surplus(middle) > 0.0 {
+                        low = middle;
+                    } else {
+                        high = middle;
+                    }
+                }
+                steam = high;
+                steps = conversions(&present, &shared(steam).unwrap());
+                share = 1.0;
+            } else if share < 1.0 && boiling <= limit {
                 let taken: f64 = steps
                     .iter()
                     .map(|&(a, b, n)| n * (forms[b].waters - forms[a].waters))
@@ -2408,6 +2433,86 @@ mod tests {
         assert_eq!(split_hydrate("NaCl"), None);
         // A lone water without a count is one water, not zero.
         assert_eq!(split_hydrate("XY·H2O"), Some(("XY", 1.0)));
+    }
+
+    /// International Critical Tables VII, pp. 254, 263, 276, 280, 281, 283,
+    /// 292 and 298, K and atm, read on the page images: up to the temperature
+    /// at which the wetter crystal gives way in its solution. Copper sulfate
+    /// is given by formulas there, worked out at both ends of their range.
+    #[test]
+    fn steam_over_wet_crystals_is_what_was_measured() {
+        let measured: [(&str, &str, &[(f64, f64)]); 11] = [
+            (
+                "chalcanthite",
+                "CuSO4·3H2O",
+                &[(298.1, 0.0103), (373.1, 0.931)],
+            ),
+            (
+                "CuSO4·3H2O",
+                "CuSO4·H2O",
+                &[(298.1, 0.00686), (373.1, 0.721)],
+            ),
+            (
+                "epsomite",
+                "MgSO4·6H2O",
+                &[(288.05, 0.00641), (318.17, 0.0753)],
+            ),
+            (
+                "ZnSO4·7H2O",
+                "ZnSO4·6H2O",
+                &[(289.6, 0.0096), (307.6, 0.0375)],
+            ),
+            (
+                "ZnSO4·6H2O",
+                "ZnSO4·H2O",
+                &[(290.95, 0.0104), (304.8, 0.02773)],
+            ),
+            (
+                "MnSO4·5H2O",
+                "MnSO4·H2O",
+                &[(282.1, 0.00741), (293.1, 0.01703)],
+            ),
+            (
+                "CoCl2·6H2O",
+                "CoCl2·2H2O",
+                &[(296.15, 0.0084), (325.35, 0.0639)],
+            ),
+            (
+                "CoSO4·7H2O",
+                "CoSO4·6H2O",
+                &[(298.1, 0.0224), (313.32, 0.0637)],
+            ),
+            (
+                "SrCl2·6H2O",
+                "SrCl2·2H2O",
+                &[(287.85, 0.00432), (323.1, 0.06126)],
+            ),
+            (
+                "NiCl2·6H2O",
+                "NiCl2·4H2O",
+                &[(303.8, 0.02), (308.35, 0.0296)],
+            ),
+            (
+                "NiCl2·4H2O",
+                "NiCl2·2H2O",
+                &[(298.1, 0.008), (339.44, 0.1106)],
+            ),
+        ];
+        let waters = |key| {
+            let formula = crate::species::lookup_key(key).unwrap().formula;
+            split_hydrate(formula).unwrap().1
+        };
+        let mut off = Vec::new();
+        for (wet, dry, points) in measured {
+            for (kelvin, atm) in points {
+                let k = steam_reaches_k(wet, dry, waters(wet) - waters(dry), *atm).unwrap();
+                println!("{wet} {dry} {atm} atm: {:+.1} K", k - kelvin);
+                off.push((k - kelvin).abs());
+            }
+        }
+        let mean = off.iter().sum::<f64>() / off.len() as f64;
+        println!("{mean:.1} K in the mean");
+        assert!(mean < 2.5 && off.iter().all(|k| *k < 6.0), "{off:?}");
     }
 
     /// Drying and wetting are one reaction run both ways: what the drying

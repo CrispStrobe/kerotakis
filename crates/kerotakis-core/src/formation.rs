@@ -85,6 +85,12 @@ const SOLID_GIBBS: &[(&str, f64)] = &[
     ("NiSO4·6H2O", -2224.61),
     ("NiSO4", -759.7),
     ("NiCl2·6H2O", -1713.19),
+    ("NiCl2·4H2O", -1234.9),
+    // Not the -760.1 of the tables. Steam over it and the crystal with four
+    // waters was measured at five temperatures (International Critical Tables
+    // VII, p. 283), which gives -753.1 to -753.8; its steam over the dry salt
+    // at 100 C, 0.164 atm, gives -751.9.
+    ("NiCl2·2H2O", -753.4),
     ("NiCl2", -259.032),
     ("CoSO4·7H2O", -2473.42),
     ("CoSO4·6H2O", -2235.36),

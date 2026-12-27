@@ -5927,6 +5927,88 @@
    "database_phases": []
   },
   {
+   "key": "NiCl2·4H2O",
+   "name": "nickel(II) chloride tetrahydrate",
+   "name_de": "Nickel(II)-chlorid-Tetrahydrat",
+   "name_fr": "chlorure de nickel(II) tétrahydraté",
+   "formula": "NiCl2·4H2O",
+   "phase": "solid",
+   "molar_mass": 201.653,
+   "density": 2.24,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -1516.7,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "green",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "estimated",
+     "source": "crc-97",
+     "method": "unit cell, SpringerMaterials sd_1003829 (Waizumi 1992)"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    }
+   },
+   "database_phases": []
+  },
+  {
+   "key": "NiCl2·2H2O",
+   "name": "nickel(II) chloride dihydrate",
+   "name_de": "Nickel(II)-chlorid-Dihydrat",
+   "name_fr": "chlorure de nickel(II) dihydraté",
+   "formula": "NiCl2·2H2O",
+   "phase": "solid",
+   "molar_mass": 165.623,
+   "density": 2.6,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -922.2,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "yellow-green",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "estimated",
+     "source": "crc-97",
+     "method": "unit cell, 6.97 by 6.90 by 8.818 angstrom, beta 91.50 degrees, four formula units"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    }
+   },
+   "database_phases": []
+  },
+  {
    "key": "Ni(NO3)2·6H2O",
    "name": "nickel(II) nitrate hexahydrate",
    "name_de": "Nickel(II)-nitrat-Hexahydrat",
