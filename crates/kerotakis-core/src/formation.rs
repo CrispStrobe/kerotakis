@@ -108,7 +108,7 @@ const SOLID_GIBBS: &[(&str, f64)] = &[
 
 /// Entropy that a mole of crystal water takes up as it leaves as vapour of one
 /// atmosphere, J/(mol K): the mean over the hydrates of [`SOLID_GIBBS`], which
-/// lie between 137 and 161. For a hydrate whose Gibbs energy is not there.
+/// span about 132 to 161. Used where no closer pair is known.
 pub const CRYSTAL_WATER_TO_STEAM_J_PER_K: f64 = 147.3;
 
 /// Gibbs energy of formation of a solid, kJ/mol.

@@ -729,7 +729,7 @@ fn heating_the_pentahydrate_drives_off_exactly_five_waters() {
     }
     let given: f64 = steps.iter().map(|(_, waters)| waters).sum();
     assert!(
-        (given - 5.0).abs() < 1e-9,
+        (given * n - 5.0 * n).abs() < 1e-12,
         "five waters per formula unit, got {given}"
     );
 

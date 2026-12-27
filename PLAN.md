@@ -3645,8 +3645,11 @@ listed for one experiment.
         one water lie 60 to 90 K from what the heats of formation give, those over strontium
         chloride with two waters 41 to 53 K. Strontium chloride goes by way of one water (NBS:
         -1136.8 and -1036.3 kJ/mol), which leaves 15 to 17 K; its last water gains only 132
-        J/(mol K), 51 K away by the mean entropy, and that has to be understood before it goes
-        on the shelf. Done: a thermogravimetric or calorimetric source
+        J/(mol K), 51 K away by the mean entropy. The bench now uses the tabulated energies
+        of the monohydrate. When that datum is withheld, the two inner waters together give a
+        closer estimate. [Blijlevens et al., Table 2](https://publications.tno.nl/publication/34639730/ppXAoC/blijlevens-2022-study.pdf#page=6)
+        report 116 ± 27 J/(mol K) for the last step from pressure measurements. That broad
+        interval does not establish a 10 K prediction. Done: a thermogravimetric or calorimetric source
         for at least three of them decides, and the rule holds within 10 K or says it does not.
       - [ ] Crystals lose water in dry air and take it up in damp air at room temperature, by the
         same pressures. The bench does this only for the liquids. Done: washing soda and blue

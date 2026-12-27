@@ -203,7 +203,7 @@ fn drying_steps(forms: &[CrystalForm]) -> Vec<Option<Drying>> {
     let dry_at = forms[1..].iter().find_map(|form| is_dry_at_k(form.key));
     let step = |from: usize, to: usize, at_k: Option<f64>| {
         let waters = forms[from].waters - forms[to].waters;
-        let steam = || steam_reaches_k(forms[from].key, forms[to].key, waters, 1.0);
+        let steam = || steam_reaches_k(forms, forms[from].key, forms[to].key, waters, 1.0);
         Some(Drying {
             at_k: at_k.or_else(steam)?,
             to: forms[to].key,
@@ -228,18 +228,43 @@ fn drying_steps(forms: &[CrystalForm]) -> Vec<Option<Drying>> {
 /// For crystals of more than two waters it is within 6 K of the pressures that
 /// were measured (see the tests). For those of one or two it can be fifty off
 /// where only the heat is known, and old measurements differ by more.
-fn steam_reaches_k(from: &str, to: &str, waters: f64, atm: f64) -> Option<f64> {
+fn steam_reaches_k(
+    forms: &[CrystalForm],
+    from: &str,
+    to: &str,
+    waters: f64,
+    atm: f64,
+) -> Option<f64> {
     let heat = drying_j(from, to, waters)?;
     let standard = crate::units::Kelvin::STANDARD.0;
     let gibbs = crate::formation::gibbs_kj;
     let work = match (gibbs(to), gibbs(from)) {
         (Some(dry), Some(wet)) => 1000.0 * (dry + waters * crate::formation::STEAM_GIBBS_KJ - wet),
-        // The water of every hydrate gains about the same entropy.
-        _ => heat - standard * waters * crate::formation::CRYSTAL_WATER_TO_STEAM_J_PER_K,
+        _ => heat - standard * waters * estimated_entropy(forms, to, waters),
     };
     let entropy = (heat - work) / standard;
     let k = heat / (entropy - waters * crate::constants::GAS_CONSTANT * atm.ln());
     (heat > work && work > 0.0 && k.is_finite()).then_some(k)
+}
+
+/// Entropy per mole of steam when a Gibbs energy is missing, J/(mol K).
+/// The last water can bind more strongly than the outer waters. For a
+/// monohydrate, prefer the average for the two innermost waters of this
+/// salt if known. This estimate never uses the monohydrate's Gibbs energy.
+fn estimated_entropy(forms: &[CrystalForm], to: &str, waters: f64) -> f64 {
+    use crate::formation::{gibbs_kj, CRYSTAL_WATER_TO_STEAM_J_PER_K, STEAM_GIBBS_KJ};
+    let inner_pair = || {
+        let pair = forms.iter().find(|f| f.waters == 2.0)?.key;
+        let heat = drying_j(pair, to, 2.0)?;
+        let work = 1000.0 * (gibbs_kj(to)? + 2.0 * STEAM_GIBBS_KJ - gibbs_kj(pair)?);
+        Some((heat - work) / (2.0 * crate::units::Kelvin::STANDARD.0))
+    };
+    if waters == 1.0 && to == forms[0].key {
+        if let Some(entropy) = inner_pair() {
+            return entropy;
+        }
+    }
+    CRYSTAL_WATER_TO_STEAM_J_PER_K
 }
 
 /// Heat for driving `waters` moles of steam out of a mole of one solid form,
@@ -2539,8 +2564,12 @@ mod tests {
         };
         let mut off = Vec::new();
         for (wet, dry, points) in measured {
+            let salt = hydrating_salts()
+                .iter()
+                .find(|forms| forms.iter().any(|form| form.key == wet))
+                .unwrap();
             for (kelvin, atm) in points {
-                let k = steam_reaches_k(wet, dry, waters(wet) - waters(dry), *atm).unwrap();
+                let k = steam_reaches_k(salt, wet, dry, waters(wet) - waters(dry), *atm).unwrap();
                 println!("{wet} {dry} {atm} atm: {:+.1} K", k - kelvin);
                 off.push((k - kelvin).abs());
             }
@@ -2602,8 +2631,8 @@ mod tests {
         assert!(!hydrate_pairs().iter().any(|p| p.anhydrous == "sucrose"));
     }
 
-    /// The entropy that stands in for a missing Gibbs energy is the mean of
-    /// those that are known. For a crystal of more than two waters the
+    /// Treat each measured Gibbs energy as missing in turn and check the
+    /// fallback. For a crystal of more than two waters the
     /// temperature it gives is within 20 K of the one from the Gibbs energy.
     /// The last one or two are held less alike: 31 K too cold for strontium
     /// chloride, 28 K too hot for copper chloride, 46 K for zinc sulfate.
@@ -2621,7 +2650,7 @@ mod tests {
                 let heat = drying_j(form.key, dry, form.waters).unwrap() / form.waters;
                 let work = 1000.0 * ((dry_kj - wet_kj) / form.waters + STEAM_GIBBS_KJ);
                 let entropy = (heat - work) / standard;
-                let off = heat / CRYSTAL_WATER_TO_STEAM_J_PER_K - heat / entropy;
+                let off = heat / estimated_entropy(forms, dry, form.waters) - heat / entropy;
                 let allowed = if form.waters > 2.0 { 20.0 } else { 47.0 };
                 assert!(
                     off.abs() < allowed,
@@ -2638,6 +2667,19 @@ mod tests {
             (mean - CRYSTAL_WATER_TO_STEAM_J_PER_K).abs() < 1.0,
             "{mean}"
         );
+    }
+
+    #[test]
+    fn strontium_chloride_keeps_the_last_water_longest() {
+        let forms = forms_of("SrCl2");
+        let step = |n| forms.iter().find(|f| f.waters == n).unwrap().dries.unwrap();
+        assert_eq!(step(6.0).to, "SrCl2·2H2O");
+        assert_eq!(step(2.0).to, "SrCl2·H2O");
+        assert_eq!(step(1.0).to, "SrCl2");
+        assert!(step(1.0).at_k > step(2.0).at_k);
+        assert!((estimated_entropy(forms, "SrCl2", 1.0) - 137.4).abs() < 0.1);
+        // Where both Gibbs energies are known, they take precedence.
+        assert!((step(1.0).at_k - 499.5).abs() < 1.0);
     }
 
     #[test]
