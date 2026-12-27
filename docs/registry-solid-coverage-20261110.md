@@ -22,7 +22,7 @@ Chromates are absent from every class below for a different reason: the registry
 chromate ion, so a chromate solid could be neither fed nor read back. The `unbookable`
 class lists every such case.
 
-Counts: bookable-unclaimed 162, declined 3, registry-solid 161, unbookable 289.
+Counts: bookable-unclaimed 156, declined 3, registry-solid 167, unbookable 289.
 
 ## Matched registry solids
 
@@ -67,6 +67,7 @@ Counts: bookable-unclaimed 162, declined 3, registry-solid 161, unbookable 289.
 | `CoO` | CoO | minteq.v4:`CoO`, pitzer:`CoO` |
 | `CoS` | CoS | minteq.v4:`CoS(alpha)`, minteq.v4:`CoS(beta)`, pitzer:`CoS(alpha)`, pitzer:`CoS(beta)` |
 | `CoSO4` | CoSO4 | minteq.v4:`CoSO4`, pitzer:`CoSO4` |
+| `CoSO4·6H2O` | CoSO4:6H2O | minteq.v4:`CoSO4:6H2O`, pitzer:`CoSO4:6H2O` |
 | `Cr(OH)3` | Cr(OH)3 | minteq.v4:`Cr(OH)3`, minteq.v4:`Cr(OH)3(am)`, pitzer:`Cr(OH)3`, pitzer:`Cr(OH)3(am)` |
 | `Cr2O3` | Cr2O3 | minteq.v4:`Cr2O3`, pitzer:`Cr2O3` |
 | `Cu` | Cu | minteq.v4:`Cumetal`, wateq4f:`CuMetal` |
@@ -108,6 +109,8 @@ Counts: bookable-unclaimed 162, declined 3, registry-solid 161, unbookable 289.
 | `MgCO3` | MgCO3 | minteq.v4:`Magnesite`, pitzer:`Magnesite`, wateq4f:`Magnesite` |
 | `MgF2` | MgF2 | minteq.v4:`MgF2`, pitzer:`MgF2` |
 | `MgO` | MgO | minteq.v4:`Periclase` |
+| `MgSO4·6H2O` | MgSO4:6H2O | pitzer:`Hexahydrite` |
+| `MgSO4·H2O` | MgSO4:H2O | pitzer:`Kieserite` |
 | `Mn(OH)2` | Mn(OH)2 | minteq.v4:`Pyrochroite`, pitzer:`Pyrochroite`, wateq4f:`Pyrochroite` |
 | `Mn3(PO4)2` | Mn3(PO4)2 | minteq.v4:`Mn3(PO4)2`, pitzer:`Mn3(PO4)2`, wateq4f:`Mn3(PO4)2` |
 | `MnC2O4·2H2O` | Mn(Oxalate):2H2O | minteq.v4:`Manganese_oxalate`, pitzer:`Manganese_oxalate` |
@@ -130,6 +133,7 @@ Counts: bookable-unclaimed 162, declined 3, registry-solid 161, unbookable 289.
 | `NiO` | NiO | minteq.v4:`Bunsenite`, pitzer:`Bunsenite`, wateq4f:`Bunsenite` |
 | `NiS` | NiS | minteq.v4:`NiS(alpha)`, minteq.v4:`NiS(beta)`, minteq.v4:`NiS(gamma)`, pitzer:`Millerite`, wateq4f:`Millerite` |
 | `NiSO4·6H2O` | NiSO4:6H2O | minteq.v4:`Retgersite`, pitzer:`Retgersite`, wateq4f:`Retgersite` |
+| `NiSO4·7H2O` | NiSO4:7H2O | minteq.v4:`Morenosite`, pitzer:`Morenosite`, wateq4f:`Morenosite` |
 | `Pb` | Pb | minteq.v4:`Pbmetal`, wateq4f:`PbMetal` |
 | `Pb(OH)2` | Pb(OH)2 | minteq.v4:`Pb(OH)2`, pitzer:`Pb(OH)2`, wateq4f:`Pb(OH)2` |
 | `Pb3(PO4)2` | Pb3(PO4)2 | minteq.v4:`Pb3(PO4)2`, pitzer:`Pb3(PO4)2`, wateq4f:`Pb3(PO4)2` |
@@ -167,7 +171,9 @@ Counts: bookable-unclaimed 162, declined 3, registry-solid 161, unbookable 289.
 | `ZnO` | ZnO | minteq.v4:`Zincite`, minteq.v4:`ZnO(active)`, pitzer:`Zincite(c)`, pitzer:`ZnO(a)`, wateq4f:`Zincite(c)`, wateq4f:`ZnO(a)` |
 | `ZnS` | ZnS | minteq.v4:`Sphalerite`, minteq.v4:`Wurtzite`, minteq.v4:`ZnS(am)`, pitzer:`Sphalerite`, pitzer:`Wurtzite`, pitzer:`ZnS(a)`, wateq4f:`Sphalerite`, wateq4f:`Wurtzite`, wateq4f:`ZnS(a)` |
 | `ZnSO4` | ZnSO4 | minteq.v4:`Zincosite`, pitzer:`Zincosite`, wateq4f:`Zincosite` |
+| `ZnSO4·6H2O` | ZnSO4:6H2O | minteq.v4:`Bianchite`, pitzer:`Bianchite`, wateq4f:`Bianchite` |
 | `ZnSO4·7H2O` | ZnSO4:7H2O | minteq.v4:`Goslarite`, pitzer:`Goslarite`, wateq4f:`Goslarite` |
+| `ZnSO4·H2O` | ZnSO4:H2O | minteq.v4:`ZnSO4:1H2O`, pitzer:`ZnSO4:H2O`, wateq4f:`ZnSO4:H2O` |
 | `aniline` | Aniline | minteq.v4:`Aniline(l)` |
 | `antlerite` | Cu3(OH)4SO4 | minteq.v4:`Antlerite`, pitzer:`Antlerite`, wateq4f:`Antlerite` |
 | `aspirin` | H(Acetylsalicylate) | minteq.v4:`Aspirin` |
@@ -234,7 +240,6 @@ Counts: bookable-unclaimed 162, declined 3, registry-solid 161, unbookable 289.
 | CoF3 | minteq.v4:`CoF3` |
 | CoFe2O4 | minteq.v4:`CoFe2O4`, pitzer:`CoFe2O4` |
 | CoHPO4 | minteq.v4:`CoHPO4`, pitzer:`CoHPO4` |
-| CoSO4:6H2O | minteq.v4:`CoSO4:6H2O`, pitzer:`CoSO4:6H2O` |
 | Cr | minteq.v4:`Crmetal` |
 | Cr(OH)2 | minteq.v4:`Cr(OH)2` |
 | CrBr3 | minteq.v4:`CrBr3`, pitzer:`CrBr3` |
@@ -297,8 +302,6 @@ Counts: bookable-unclaimed 162, declined 3, registry-solid 161, unbookable 289.
 | MgHPO4:3H2O | minteq.v4:`MgHPO4:3H2O`, pitzer:`MgHPO4:3H2O` |
 | MgSO4:4H2O | pitzer:`Leonhardite` |
 | MgSO4:5H2O | pitzer:`Pentahydrite` |
-| MgSO4:6H2O | pitzer:`Hexahydrite` |
-| MgSO4:H2O | pitzer:`Kieserite` |
 | Mn2(SO4)3 | minteq.v4:`Mn2(SO4)3`, pitzer:`Mn2(SO4)3`, wateq4f:`Mn2(SO4)3` |
 | Mn2O3 | minteq.v4:`Bixbyite`, pitzer:`Bixbyite`, wateq4f:`Bixbyite` |
 | Mn3O4 | minteq.v4:`Hausmannite`, wateq4f:`Hausmannite` |
@@ -320,7 +323,6 @@ Counts: bookable-unclaimed 162, declined 3, registry-solid 161, unbookable 289.
 | NaHCO3:Na2CO3:2H2O | wateq4f:`Trona` |
 | NaK3(SO4)2 | pitzer:`Glaserite` |
 | Ni4(OH)6SO4 | minteq.v4:`Ni4(OH)6SO4`, pitzer:`Ni4(OH)6SO4`, wateq4f:`Ni4(OH)6SO4` |
-| NiSO4:7H2O | minteq.v4:`Morenosite`, pitzer:`Morenosite`, wateq4f:`Morenosite` |
 | Pb(BO2)2 | minteq.v4:`Pb(BO2)2`, wateq4f:`Pb(BO2)2` |
 | Pb10(OH)6O(CO3)6 | minteq.v4:`Pb10(OH)6O(CO3)6`, pitzer:`Pb10(OH)6O(CO3)6` |
 | Pb2(Ferrocyanide) | minteq.v4:`Pb_hexacyanoferrate_II`, pitzer:`Pb_hexacyanoferrate_II` |
@@ -362,8 +364,6 @@ Counts: bookable-unclaimed 162, declined 3, registry-solid 161, unbookable 289.
 | ZnCO3:H2O | minteq.v4:`ZnCO3:1H2O`, pitzer:`ZnCO3:H2O`, wateq4f:`ZnCO3:H2O` |
 | ZnF2 | minteq.v4:`ZnF2`, pitzer:`ZnF2`, wateq4f:`ZnF2` |
 | ZnI2 | minteq.v4:`ZnI2`, pitzer:`ZnI2`, wateq4f:`ZnI2` |
-| ZnSO4:6H2O | minteq.v4:`Bianchite`, pitzer:`Bianchite`, wateq4f:`Bianchite` |
-| ZnSO4:H2O | minteq.v4:`ZnSO4:1H2O`, pitzer:`ZnSO4:H2O`, wateq4f:`ZnSO4:H2O` |
 
 ## Unbookable phases (an element has no registry ion)
 

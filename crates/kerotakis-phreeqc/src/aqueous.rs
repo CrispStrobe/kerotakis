@@ -2947,11 +2947,21 @@ fn dissolve_past_the_equations(vessel: &mut Vessel) -> Option<Vec<Event>> {
             moles,
         });
     }
-    // Cooled, it lets go by the same table, often with all of its water.
-    for out in kerotakis_core::solubility::crystallise(&mut trial) {
+    // Cooled, it lets go by the same table, often with all of its water, and
+    // the heat of that decides how much: one temperature fits. Where the heat
+    // of the crystals is not known the temperature stays.
+    let without_crystals = trial.clone();
+    let mut heat_known = kerotakis_core::hmix::settle_dissolved_by_table(vessel, &mut trial);
+    let mut crystals = kerotakis_core::hmix::let_crystals_out(&mut trial);
+    if crystals.is_empty() {
+        trial = without_crystals;
+        crystals = kerotakis_core::solubility::crystallise(&mut trial);
+        heat_known = kerotakis_core::hmix::settle_dissolved_by_table(vessel, &mut trial);
+    }
+    for out in crystals {
         events.push(out.event(vessel.id));
     }
-    let reason = if kerotakis_core::hmix::settle_dissolved_by_table(vessel, &mut trial) {
+    let reason = if heat_known {
         strong_by_table(particles)
     } else if particles < NO_WATER_LEFT {
         no_answer

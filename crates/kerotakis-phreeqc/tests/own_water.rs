@@ -39,6 +39,70 @@ fn near(got: f64, want: f64, by: f64, what: &str) {
     assert!((got - want).abs() <= by, "{what}: {got}, not {want}");
 }
 
+/// A crystal lying in its strong solution does not outlive its transition: it
+/// rests there until all of it has become the drier solid, which takes the
+/// water up again on the way back. Nothing says that a melting was left out.
+#[test]
+fn a_wet_crystal_turns_into_the_drier_one_and_back() {
+    for (hydrate, dry, transition, grams, water, joules, steps) in [
+        ("LiCl·H2O", "LiCl", 98.0, 60, 3, 2, 9),
+        ("MnCl2·4H2O", "MnCl2·2H2O", 58.1, 60, 5, 1, 8),
+        ("CoSO4·7H2O", "CoSO4·6H2O", 40.7, 60, 5, 1, 12),
+    ] {
+        let start = format!("new beaker\nadd v1 water {water}mL\nadd v1 {hydrate} {grams}g\n");
+        let warm = format!("heat v1 {joules}kJ\n").repeat(steps);
+        let (bench, read, said) = run(&(start.clone() + &warm));
+        assert!(solid(&bench, hydrate) < 1e-6 && solid(&bench, dry) > 0.05);
+        let there = |t: &&f64| (**t - transition).abs() < 0.6;
+        assert!(
+            read.iter().filter(there).count() >= 2,
+            "{hydrate}: {read:?}"
+        );
+        let rises = read[2..].windows(2).all(|pair| pair[1] > pair[0]);
+        assert!(rises, "{hydrate}: {read:?}");
+        let said = format!("{said:?}");
+        assert!(!said.contains("melting is not modelled"), "{said}");
+
+        let cold = format!("cool v1 {joules}kJ\n").repeat(steps);
+        let (bench, read, _) = run(&(start + &warm + &cold));
+        let back = &read[3 + steps..];
+        assert!(
+            back.iter().filter(there).count() >= 2,
+            "{hydrate}: {back:?}"
+        );
+        assert!(solid(&bench, dry) < 1e-6 && solid(&bench, hydrate) > 0.1);
+        near(back[steps - 1], read[2], 2.0, hydrate);
+    }
+}
+
+/// Green vitriol, white vitriol and Epsom salt lose their water in two steps each. Warmed and
+/// cooled in small doses the glass stands at both temperatures on the way up
+/// and on the way down, and ends with the crystals it began with.
+#[test]
+fn a_salt_rests_at_each_of_its_transitions() {
+    for (hydrate, last, transitions, steps) in [
+        ("FeSO4·7H2O", "FeSO4·H2O", [56.6, 64.0], 12),
+        ("ZnSO4·7H2O", "ZnSO4·H2O", [39.0, 70.0], 10),
+        ("epsomite", "MgSO4·H2O", [48.2, 68.0], 12),
+    ] {
+        let start = format!("new beaker\nadd v1 water 5mL\nadd v1 {hydrate} 60g\n");
+        let warm = "heat v1 1.5kJ\n".repeat(steps);
+        let (bench, up, _) = run(&(start.clone() + &warm));
+        assert!(solid(&bench, last) > 0.01 && solid(&bench, hydrate) < 1e-6);
+        let cold = "cool v1 1.5kJ\n".repeat(steps);
+        let (bench, all, _) = run(&(start + &warm + &cold));
+        let down = &all[up.len()..];
+        for transition in transitions {
+            for way in [&up[..], down] {
+                let rests = way.iter().any(|t| (t - transition).abs() < 0.6);
+                assert!(rests, "{hydrate} at {transition}: {way:?}");
+            }
+        }
+        assert!(solid(&bench, last) < 1e-6 && solid(&bench, hydrate) > 0.1);
+        near(down[steps - 1], up[2], 2.0, hydrate);
+    }
+}
+
 /// International Critical Tables V, p. 131, kJ/mol. The first was not used for
 /// the tables of the bench: there the heat follows from the heats of solution
 /// and dilution alone.
