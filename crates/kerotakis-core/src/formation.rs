@@ -64,6 +64,17 @@ const SOLID_GIBBS: &[(&str, f64)] = &[
     ("MgSO4", -1170.6),
     ("Ca(NO3)2·4H2O", -1713.15),
     ("Ca(NO3)2", -743.07),
+    // From steam measured over each and the next drier one (International
+    // Critical Tables VII, p. 294): at 25 C, and for the crystal with two
+    // waters at 129 to 175 C, where it dries. With one water it is an estimate
+    // from the heat and the mean entropy below. The three old readings over
+    // "the lowest hydrate" there name no crystal, and rise with temperature as
+    // for 44 kJ/mol, where this one takes 72.
+    ("CaCl2·6H2O", -2215.66),
+    ("CaCl2·4H2O", -1733.71),
+    ("CaCl2·2H2O", -1250.03),
+    ("CaCl2·H2O", -1004.34),
+    ("CaCl2", -748.1),
     ("SrCl2·6H2O", -2240.92),
     ("SrCl2·2H2O", -1281.8),
     ("SrCl2·H2O", -1036.3),
@@ -242,6 +253,7 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     row("Na2CO3", Phase::Solid, -1130.68, NBS),
     row("Na2SO4", Phase::Solid, -1387.08, NBS),
     row("CoCl2", Phase::Solid, -312.5, NBS),
+    row("CaCl2", Phase::Solid, -795.8, NBS),
     row("KI", Phase::Solid, -327.9, NBS),
     row("KIO3", Phase::Solid, -501.37, NBS),
     row("KNO2", Phase::Solid, -369.82, NBS),

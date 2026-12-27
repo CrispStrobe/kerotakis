@@ -502,16 +502,22 @@ impl BoilingCurve {
         let modelled_within = self.solvent.covers(molality);
         let measured = solutes.and_then(|solutes| {
             // The ion model's constants for these acids are for 25 C, and the
-            // acid in their steam was measured beside the water in it.
-            let acid = self
-                .leaving
-                .as_ref()
-                .is_some_and(crate::steam::Solution::gives_off_a_measured_acid);
+            // acid in their steam was measured beside the water in it. Brine
+            // with a drop of acid in it stays the ion model's.
+            let gives_off = |leaving| crate::steam::Solution::gives_off_a_measured_acid(leaving);
+            let acid = if self.leaving.as_ref().is_some_and(gives_off) {
+                solutes.acid_share()
+            } else {
+                0.0
+            };
             let ((from, to), strength) = match self.solvent.route() {
-                crate::states::ActivityRoute::IonInteraction if !acid => {
-                    (MEASURED_BOILING_FROM_PITZER, solutes.ionic_strength(water))
+                crate::states::ActivityRoute::IonInteraction => {
+                    let ((from, to), (acid_from, acid_to)) =
+                        (MEASURED_BOILING_FROM_PITZER, MEASURED_BOILING_FROM);
+                    let span = (from + acid * (acid_from - from), to + acid * (acid_to - to));
+                    (span, solutes.ionic_strength(water))
                 }
-                _ => (
+                crate::states::ActivityRoute::IdealSolution => (
                     MEASURED_BOILING_FROM,
                     solutes.equivalents_per_kg(water) + solutes.molecules_per_kg(water),
                 ),

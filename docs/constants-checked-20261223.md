@@ -768,3 +768,22 @@ This fallback was chosen after seeing the discrepancy. It is not independent
 validation. [Blijlevens et al., Table 2](https://publications.tno.nl/publication/34639730/ppXAoC/blijlevens-2022-study.pdf#page=6)
 report 116 ± 27 J/(mol K) from pressures for the last water at a one-bar
 reference. That uncertainty still leaves the last transition poorly constrained.
+
+## Calcium chloride with one, two and four waters (2026-12-27)
+
+The bench had the crystal with six waters only. Above 30 °C the dry salt came out of a strong solution in place of the crystals that do, and took up heat where they give it off.
+
+| Crystal | Heat of formation, kJ/mol | Gibbs energy used, kJ/mol | Density, g/mL |
+|---|---|---|---|
+| CaCl2·4H2O | -2009.6 | -1733.71 | 1.826, [ghiaraite](https://www.handbookofmineralogy.org/pdfs/ghiaraite.pdf), measured on the synthetic salt |
+| CaCl2·2H2O | -1402.9 | -1250.03 | 1.838, from the [unit cell](https://www.crystallography.net/cod/1001835.html) of Leclaire and Borel (1977) |
+| CaCl2·H2O | -1109.2 | -1004.34, an estimate | 1.96, estimated: molar volume halfway between the dry salt and the crystal with two |
+| CaCl2 | -795.8 | -748.1 | as before |
+
+The heats, and both values of the dry salt, are from the [NBS tables](https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf), pp. 2-267 and 2-268. The Handbook of Mineralogy also has the crystal with two waters, sinjarite, at 1.66 g/mL. That is from an impure mineral without a refined cell and was not used.
+
+**Solubility.** [Seidell 1919](https://archive.org/details/2ndsolubilitieso00seiduoft), p. 196 (Roozeboom), goes on to 260 °C. The readings above 100 °C were left out until now: 173, 191, 222.5, 255 and 297 g in 100 g of water at 120, 140, 160, 170 and 175.5 °C with two waters; 300, 311, 332 and 347 at 180, 200, 235 and 260 °C with one. The crystals change at 29.8, 45.3 and 175.5 °C.
+
+**Drying.** Steam over the crystals was measured ([International Critical Tables VII](https://archive.org/details/international-critical-tables_1930_7), p. 294): six and four waters 0.00668 atm at 298.1 K, four and two 0.00447 atm at 298.1 K, two and one 0.230 atm at 402.1 K to 1.108 atm at 448.6 K. With the heats above they give the Gibbs energies of the table. The crystal with two waters then dries at 172 °C.
+
+**Limits.** The Gibbs energies of the wetter crystals are fitted to these pressures, so the pressures do not test them. The pressures rise with temperature as if the outer waters took 47 to 48 kJ/mol, and the tables say 57 to 62. Both cannot hold; within the range where these crystals exist it moves the temperature by some 9 K. For the last water there are three pressures, 0.00009 to 0.00176 atm from 273 to 323 K, over a "lowest hydrate" that is not named. They rise as if it took 44 kJ/mol where the tables give 72, and were not used. Its temperature, 213 °C, rests on the mean entropy and can be 40 K off.

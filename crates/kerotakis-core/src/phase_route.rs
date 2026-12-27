@@ -2686,6 +2686,21 @@ mod tests {
         assert!((step(1.0).at_k - 499.5).abs() < 1.0);
     }
 
+    /// International Critical Tables VII, p. 294. Two of these pressures lie
+    /// far from those its Gibbs energy was taken from, the last is one of them.
+    #[test]
+    fn calcium_chloride_keeps_two_waters_to_172_c() {
+        let forms = forms_of("CaCl2");
+        for (kelvin, atm) in [(338.1, 0.017), (373.1, 0.079), (448.6, 1.108)] {
+            let k = steam_reaches_k(forms, "CaCl2·2H2O", "CaCl2·H2O", 1.0, atm).unwrap();
+            assert!((k - kelvin).abs() < 6.0, "{atm} atm: {k} for {kelvin}");
+        }
+        let dries = forms.iter().find(|f| f.waters == 2.0).unwrap().dries;
+        let dries = dries.unwrap();
+        assert_eq!(dries.to, "CaCl2·H2O");
+        assert!((dries.at_k - 445.0).abs() < 2.0, "{}", dries.at_k);
+    }
+
     #[test]
     fn a_hydrate_with_only_a_heat_dries_too() {
         // What the rule gives, 30 K to either side. Not measured values.
