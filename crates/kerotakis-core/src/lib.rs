@@ -184,6 +184,7 @@ pub mod surface_tension;
 pub mod swelling;
 pub mod tannin;
 pub mod thermal_chemistry;
+pub(crate) mod thin_solution;
 pub mod transport;
 pub mod units;
 pub mod uv;

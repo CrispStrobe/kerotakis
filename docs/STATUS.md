@@ -45,6 +45,16 @@ covers the 1.0.1 app and the work from #882 and #883.
 
 ## Dated findings
 
+## Thin spirit and vapour pressures (2026-12-27)
+
+- **A little alcohol or acetone in much water** gives off as much vapour as was
+  measured. It was up to three times too volatile in the cold. An open beaker with
+  0.01 mol of ethanol in 100 mL keeps most of it for a day.
+- **Pure ethanol, 1-propanol and seven other liquids** follow measured vapour
+  pressures. Ethanol had been 5 % and 1-propanol 13 % too low.
+- Not yet: the separating funnel and the column still use the older model for
+  these liquids in water.
+
 ## Melted crystals with a second salt (2026-12-26)
 
 - **A second salt no longer stops the melting.** 100 g of sodium acetate

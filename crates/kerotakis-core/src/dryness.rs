@@ -307,10 +307,85 @@ fn chris_vapour_pressure_kpa(key: &str, t_kelvin: f64) -> Option<f64> {
     Some(p1 * (slope * (1.0 / t1 - 1.0 / t_kelvin)).exp())
 }
 
+const MM_HG_KPA: f64 = 0.133_322_4;
+/// Points of a table this close to the boiling point give way to it.
+const NEAR_THE_BOIL_K: f64 = 5.0;
+
+/// A measured curve: `1/T` falling and `ln p` in kPa.
+struct Curve {
+    key: String,
+    boils_k: f64,
+    points: Vec<(f64, f64)>,
+}
+
+fn curves() -> &'static [Curve] {
+    #[derive(serde::Deserialize)]
+    struct DataFile {
+        schema: u32,
+        liquid: Vec<Row>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Row {
+        key: String,
+        boils_celsius: f64,
+        mm_hg: Vec<(f64, f64)>,
+    }
+    static CURVES: std::sync::OnceLock<Vec<Curve>> = std::sync::OnceLock::new();
+    CURVES.get_or_init(|| {
+        let file: DataFile = toml::from_str(include_str!(
+            "../../../data/solutions/vapour-pressure-v1.toml"
+        ))
+        .expect("the table of vapour pressures parses");
+        assert_eq!(file.schema, 1, "vapour pressure schema");
+        file.liquid
+            .into_iter()
+            .map(|row| {
+                let boils_k = registry_boiling_k(&row.key).unwrap_or(row.boils_celsius + 273.15);
+                let mut points: Vec<(f64, f64)> = row
+                    .mm_hg
+                    .iter()
+                    .map(|(celsius, mm)| (celsius + 273.15, mm * MM_HG_KPA))
+                    .filter(|(kelvin, _)| (kelvin - boils_k).abs() > NEAR_THE_BOIL_K)
+                    .chain([(boils_k, ATMOSPHERE_KPA)])
+                    .map(|(kelvin, kpa)| (1.0 / kelvin, kpa.ln()))
+                    .collect();
+                points.sort_by(|a, b| b.0.total_cmp(&a.0));
+                Curve {
+                    key: row.key,
+                    boils_k,
+                    points,
+                }
+            })
+            .collect()
+    })
+}
+
+/// The measured curve; past its ends the line of the data sheets, moved to
+/// meet it.
+fn measured_vapour_pressure_kpa(key: &str, t_kelvin: f64) -> Option<f64> {
+    let points = &curves().iter().find(|curve| curve.key == key)?.points;
+    let at = 1.0 / t_kelvin;
+    let (coldest, hottest) = (points[0], points[points.len() - 1]);
+    if at > coldest.0 || at < hottest.0 {
+        let end = if at > coldest.0 { coldest } else { hottest };
+        let line = |inverse: f64| chris_vapour_pressure_kpa(key, 1.0 / inverse);
+        return Some(end.1.exp() * line(at)? / line(end.0)?);
+    }
+    points.windows(2).find(|pair| pair[1].0 <= at).map(|pair| {
+        let (colder, warmer) = (pair[0], pair[1]);
+        let share = (colder.0 - at) / (colder.0 - warmer.0);
+        (colder.1 + share * (warmer.1 - colder.1)).exp()
+    })
+}
+
 /// The normal boiling point, K: the registry's, or where the measured vapour
 /// pressure reaches one atmosphere.
 pub fn boiling_point_k(key: &str) -> Option<f64> {
+    let measured = || curves().iter().find(|curve| curve.key == key);
     registry_boiling_k(key).or_else(|| {
+        if let Some(curve) = measured() {
+            return Some(curve.boils_k);
+        }
         let (t1, p1, slope) = chris_line(key)?;
         Some(1.0 / (1.0 / t1 - (ATMOSPHERE_KPA / p1).ln() / slope))
     })
@@ -362,7 +437,9 @@ pub fn heat_of_vaporisation_j(key: &str) -> Option<f64> {
 /// the reviewed heat of vaporisation, or Trouton's rule without one. `None`
 /// when no boiling point is known.
 pub fn pure_vapour_pressure_kpa(key: &str, t_kelvin: f64) -> Option<f64> {
-    if let Some(p) = chris_vapour_pressure_kpa(key, t_kelvin) {
+    if let Some(p) = measured_vapour_pressure_kpa(key, t_kelvin)
+        .or_else(|| chris_vapour_pressure_kpa(key, t_kelvin))
+    {
         return Some(p);
     }
     let boiling = registry_boiling_k(key).or_else(|| {
@@ -1135,6 +1212,46 @@ mod tests {
                 .unwrap();
             let p = pure_vapour_pressure_kpa(key, boiling).unwrap();
             assert!((p - ATMOSPHERE_KPA).abs() < 1e-9, "{key}: {p}");
+        }
+    }
+
+    /// Pure liquids at the ends of series over mixtures, by other hands than
+    /// the curves: International Critical Tables, vol. III, pp. 290-291, mm of
+    /// mercury, and ethanol as D. B. Smith found it (thesis, University of
+    /// Aston 1975).
+    #[test]
+    fn the_curves_meet_what_others_measured() {
+        for (key, celsius, mm) in [
+            ("methanol", 39.9, 260.7),
+            ("methanol", 59.4, 609.3),
+            ("ethanol", 25.07, 59.3),
+            ("ethanol", 54.80, 278.0),
+            ("ethanol", 75.0, 667.0),
+            ("propan_1_ol", 30.3, 28.5),
+            ("propan_1_ol", 49.9, 90.0),
+            ("propan_1_ol", 65.9, 198.8),
+            ("propan_1_ol", 79.8, 374.6),
+            ("propanone", 25.0, 229.0),
+            ("propanone", 45.0, 505.0),
+            ("propanone", 60.0, 860.0),
+        ] {
+            let p = pure_vapour_pressure_kpa(key, celsius + 273.15).unwrap() / MM_HG_KPA;
+            assert!(
+                (p / mm - 1.0).abs() < 0.04,
+                "{key} at {celsius} C: {p}, {mm}"
+            );
+        }
+    }
+
+    /// Past its measured range a curve goes on without a step.
+    #[test]
+    fn a_curve_has_no_step_at_its_ends() {
+        for curve in curves() {
+            for (inverse, _) in &curve.points {
+                let p = |k: f64| pure_vapour_pressure_kpa(&curve.key, k).unwrap();
+                let (below, above) = (p(1.0 / inverse - 0.01), p(1.0 / inverse + 0.01));
+                assert!(above > below && above / below < 1.003, "{}", curve.key);
+            }
         }
     }
 
