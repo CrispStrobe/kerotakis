@@ -7,6 +7,8 @@ export interface FoamPoint {
   heightCm: number;
   /** Excess present now, never the sum of past overflows. */
   outsideMl: number;
+  /** Left limit when a command changes the head without advancing the clock. */
+  before?: { heightCm: number; outsideMl: number };
 }
 
 export interface FoamTrace {
@@ -32,6 +34,12 @@ function point(vessel: Reading): FoamPoint | null {
 
 const empty = (p: FoamPoint) => p.heightCm === 0 && p.outsideMl === 0;
 
+/** Vertical jumps belong to the drawing and event history, never to the
+ * strictly increasing time axis used to look up an observation. */
+export function tracePath(points: readonly FoamPoint[]): FoamPoint[] {
+  return points.flatMap(p => p.before ? [{ seconds: p.seconds, ...p.before }, p] : [p]);
+}
+
 /** Fold an accepted scene into the current run. Never infer a rise between two
  * commands sharing a clock tick. Undo, deletion or a changed profile starts
  * fresh because an old point may belong to a discarded branch of history. */
@@ -56,6 +64,12 @@ export function recordFoam(traces: readonly FoamTrace[], vessels: readonly Readi
     }
     const replace = last.seconds === next.seconds;
     if (replace && trace.points.length === 1 && empty(next)) continue;
+    if (replace && trace.points.length > 1) {
+      const { heightCm, outsideMl } = last.before ?? last;
+      if (next.heightCm !== heightCm || next.outsideMl !== outsideMl) {
+        next.before = { heightCm, outsideMl };
+      }
+    }
     const dropped = !replace && trace.points.length >= LIMIT;
     const points = trace.points.slice(dropped ? 1 : 0, replace ? -1 : undefined);
     points.push(next);

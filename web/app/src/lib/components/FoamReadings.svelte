@@ -2,9 +2,11 @@
   import { untrack } from "svelte";
   import { knownGlass } from "../glassware";
   import { formatLocale, t } from "../i18n.svelte";
-  import { recordFoam, type FoamTrace } from "../foamTrace";
+  import { recordFoam, tracePath, type FoamTrace } from "../foamTrace";
   import { compareFoam, readRecording, type Reading } from "../foamResiduals";
   import type { SceneVessel } from "../host/EngineHost";
+  import type { VideoRecording } from "../foamVideo";
+  import FoamVideo from "./FoamVideo.svelte";
 
   let { vessels, commands, position }: {
     vessels: readonly SceneVessel[];
@@ -17,6 +19,8 @@
   let active = $state.raw<FoamTrace | null>(null);
   let log = $state.raw<string[]>([]);
   let csv = $state("");
+  let useVideo = $state(false);
+  let clip = $state.raw<VideoRecording | null>(null);
   let outside = $state(false);
   $effect(() => {
     const next = recordFoam(untrack(() => traces), vessels, position);
@@ -28,17 +32,20 @@
     active = trace;
     log = commands.slice(0, position);
     csv = "";
+    useVideo = false;
+    clip = null;
     outside = false;
     dialog.showModal();
   }
   const glass = $derived(active ? knownGlass(active.label) : undefined);
   const input = $derived(active && glass && csv.trim()
     ? readRecording(csv, active.label, glass.heightCm) : null);
-  const report = $derived(active && input?.value ? compareFoam(active, input.value) : null);
-  const error = $derived(!input || report ? "" :
-    input.issue === "shape" ? t("The vessel does not match this run.") :
-    input.issue === "metadata" ? t("Include the source, conditions and vessel.") :
-    input.issue === "rows" ? t("Check the header, units and increasing times.") :
+  const observation = $derived(useVideo ? clip : input?.value);
+  const report = $derived(active && observation ? compareFoam(active, observation) : null);
+  const error = $derived(report || !(useVideo ? clip : input) ? "" :
+    !useVideo && input?.issue === "shape" ? t("The vessel does not match this run.") :
+    !useVideo && input?.issue === "metadata" ? t("Include the source, conditions and vessel.") :
+    !useVideo && input?.issue === "rows" ? t("Check the header, units and increasing times.") :
     t("At least two readings must overlap the model clock."));
   const fmt = $derived(new Intl.NumberFormat(formatLocale(), { maximumFractionDigits: 3 }));
   const number = (v: number | null) => v === null ? "—" : fmt.format(v);
@@ -46,7 +53,7 @@
 
   const plot = $derived.by(() => {
     if (!active) return null;
-    const points = active.points;
+    const points = tracePath(active.points);
     const first = points[0]!.seconds, last = points.at(-1)!.seconds;
     const value = (p: Reading) => outside ? p.outsideMl : p.heightCm;
     const observed = report?.rows.map(r => r.actual).filter(p => value(p) !== null) ?? [];
@@ -65,7 +72,7 @@
     const file = {
       format: "kerotakis-foam-1", calibrated: false,
       units: { seconds: "s", heightCm: "cm", outsideMl: "mL" },
-      commands: log, model: active, observation: input?.value ?? null, comparison: report,
+      commands: log, model: active, observation: observation ?? null, comparison: report,
     };
     const blob = new Blob([JSON.stringify(file, null, 2) + "\n"], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -87,7 +94,7 @@
   </div>
 {/if}
 <dialog bind:this={dialog} aria-label={t("Foam over time")} onkeydown={(event) => event.stopPropagation()}
-  onclose={() => { active = null; csv = ""; log = []; }}>
+  onclose={() => { active = null; csv = ""; clip = null; log = []; }}>
   {#if active && glass && plot}
     <header>
       <h2>{t("Foam over time")} · v{active.id + 1}</h2>
@@ -115,19 +122,28 @@
     {/if}
     {#if active.truncated}<p>{t("Showing the last 1,000 samples.")}</p>{/if}
     <details>
-      <summary>{t("Model readings")} ({active.points.length})</summary>
+      <summary>{t("Model readings")} ({tracePath(active.points).length})</summary>
       <div class="samples">
         <table>
           <thead><tr><th>s</th><th>{t("Foam inside")} · cm</th><th>{t("Foam outside")} · mL</th></tr></thead>
-          <tbody>{#each active.points as p}<tr><td>{number(p.seconds)}</td><td>{number(p.heightCm)}</td><td>{number(p.outsideMl)}</td></tr>{/each}</tbody>
+          <tbody>{#each tracePath(active.points) as p}<tr><td>{number(p.seconds)}</td><td>{number(p.heightCm)}</td><td>{number(p.outsideMl)}</td></tr>{/each}</tbody>
         </table>
       </div>
     </details>
     <details>
       <summary>{t("Compare a recording")}</summary>
-      <p>{t("Paste CSV in vessel time. Use decimal points. Leave unknown overflow blank.")}</p>
-      <textarea aria-label={t("Recorded readings")} maxlength="100000" rows="6" spellcheck="false" bind:value={csv}
-        placeholder={`# source=…\n# conditions=…\n# vessel=${active.label}\ntime_s,height_cm,outside_ml`}></textarea>
+      <div class="switch method">
+        <button type="button" aria-pressed={!useVideo} onclick={() => useVideo = false}>CSV</button>
+        <button type="button" class="video-mode" aria-pressed={useVideo} onclick={() => useVideo = true}>{t("Local video")}</button>
+      </div>
+      <div hidden={!useVideo}>
+        <FoamVideo vessel={active.label} insideCm={glass.heightCm} start={plot.first} onrecord={value => clip = value} />
+      </div>
+      {#if !useVideo}
+        <p>{t("Paste CSV in vessel time. Use decimal points. Leave unknown overflow blank.")}</p>
+        <textarea aria-label={t("Recorded readings")} maxlength="100000" rows="6" spellcheck="false" bind:value={csv}
+          placeholder={`# source=…\n# conditions=…\n# vessel=${active.label}\ntime_s,height_cm,outside_ml`}></textarea>
+      {/if}
       {#if error}<p role="status">{error}</p>{/if}
       {#if report}
         <table>
@@ -143,7 +159,7 @@
         <p>{t("Matched readings")} {report.rows.length} · {t("Outside time range")} {report.excluded}</p>
       {/if}
     </details>
-    <button class="save-trace" type="button" disabled={!!error} onclick={save}>{t("Export readings")} · JSON</button>
+    <button class="save-trace" type="button" disabled={useVideo ? !clip : !!error} onclick={save}>{t("Export readings")} · JSON</button>
   {/if}
 </dialog>
 
@@ -157,8 +173,10 @@
   dialog { width: min(94vw, 32rem); max-height: 88dvh; padding: 1rem; border-radius: 1rem; color: var(--ink); background: var(--surface); border: 1px solid var(--edge); font-size: .87rem; box-sizing: border-box; font-variant-numeric: tabular-nums; }
   dialog::backdrop { background: var(--scrim); }
   header, footer, .switch { display: flex; align-items: center; justify-content: space-between; gap: .35rem; }
+  dialog { overflow-wrap: anywhere; hyphens: auto; }
   h2 { font-size: 1.1rem; margin: 0; }
-  .switch button { flex: 1; }
+  .switch button { flex: 1; min-width: 0; }
+  .method { margin-top: .75rem; }
   figure { margin: 1rem 0; font-size: .76rem; color: var(--dim); }
   svg { width: 100%; display: block; }
   details { border-top: 1px solid var(--edge); padding: .65rem 0; }
@@ -169,4 +187,9 @@
   th:first-child { text-align: left; }
   textarea { width: 100%; box-sizing: border-box; background: var(--surface); color: var(--ink); border: 1px solid var(--edge); border-radius: .35rem; padding: .5rem; font-size: 16px; }
   .save-trace { width: 100%; margin-top: .5rem; }
+  @media (max-width: 420px) {
+    dialog { padding: .7rem; }
+    th, td { padding-inline: .18rem; }
+    footer span:nth-child(2) { text-align: center; flex: 1; }
+  }
 </style>

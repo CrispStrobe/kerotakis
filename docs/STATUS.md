@@ -36,6 +36,19 @@ counts) moved to [HISTORY.md](../HISTORY.md#archived-status-and-handoff-entries-
 
 ## Glassware and foam (2026-12-26)
 
+**2026-12-27.** The [foam comparison](FOAM-READINGS.md) accepts local
+video as well as CSV. Mark the inside rim and base once, then the two
+surfaces per frame. Visible overflow can be timed without estimating
+its volume. The chart preserves same-time interventions and each series
+brackets overflow on its own clock. Tests use synthetic footage.
+
+The pouring animation now computes the last-drop angle from the
+source wall profile. At the old 118° limit, 1,797 of 56,916 custom
+shapes could still hold more than 0.01 mL. The widest shoulders need
+up to 136.38°. The hand also aims the stream using its acceleration,
+width and sideways drift through the receiving neck. The engine's
+accepted quantities and the chemistry clock stay unchanged.
+
 On an empty bench choose **Compare both flasks** under **Try one**, then
 **Elephant toothpaste**. Each flask gets the same portions before the shared
 clock advances. Both hold 250 mL to the rim. Their estimated inside diameters

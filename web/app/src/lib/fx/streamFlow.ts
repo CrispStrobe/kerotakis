@@ -101,6 +101,12 @@ export function flight(seconds: number) {
   return { y: LIP_SPEED * seconds + GRAVITY * seconds ** 2 / 2, speed: LIP_SPEED + GRAVITY * seconds };
 }
 
+/** Bound the whole pulse cycle using the same acceleration as section(). */
+export function peakDiameter(flow: Flow, distance: number): number {
+  const speed = flight(fallMs(distance) / 1000).speed;
+  return flow.width * Math.sqrt((1 + (flow.pulses?.strength ?? 0)) * LIP_SPEED / speed);
+}
+
 /** A cross-section belongs to the parcel that left this many milliseconds
  * ago. As its velocity rises, the section shrinks to preserve Q = A v. */
 function section(flow: Flow, elapsedMs: number, flightMs: number) {

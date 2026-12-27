@@ -11,6 +11,7 @@
  */
 import assert from "node:assert/strict";
 import { serve, browser, waitFor } from "./lib/headless.mjs";
+import { checkFoamVideo } from "./lib/foam-video-check.mjs";
 
 const payload = process.argv[2];
 if (!payload) throw new Error("usage: node tools/test-fluid-rendering.mjs <payload-dir>");
@@ -422,7 +423,17 @@ try {
   await page.evaluate(`document.querySelector(".open-trace").click()`);
   await requirePage(`document.querySelectorAll("dialog[open] .samples tbody tr").length >= 2`,
     "both the accepted head and the first drainage tick must be recorded");
+  await page.cdp.send("Emulation.setDeviceMetricsOverride",
+    { width: 320, height: 650, deviceScaleFactor: 1, mobile: true }, page.sessionId);
+  assert.deepEqual(await page.evaluate(`(${checkFoamVideo.toString()})()`), {
+    calibrated: false, fits: true, frames: 2, heights: [4, 9.5],
+    bracket: [0, .25], matched: 2, volumeError: null,
+  });
   await page.evaluate(`document.querySelector("dialog[open] .save-trace").closest("dialog").close()`);
+  await requirePage(`!document.querySelector(".ruler video")`, "clip survived closing its dialog");
+  await page.cdp.send("Emulation.setDeviceMetricsOverride",
+    { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false }, page.sessionId);
+  console.log("Fluid rendering: a local video yields scaled marks and a timed spill without inventing a volume");
   assert.deepEqual(adjusted.map(r => r.bore), [16, 32]);
   assert(adjusted[0].head > adjusted[1].head && adjusted[0].speed > adjusted[1].speed, JSON.stringify(adjusted));
   assert(Math.abs(adjusted[0].spill - adjusted[1].spill) < 1e-6);
