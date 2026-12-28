@@ -9,6 +9,7 @@ Expectations follow the physics; they are never relaxed to match the engine.
     acceptance_corpus.py lint   [--corpus F] [SCRIPT.lab ...]
     acceptance_corpus.py run    --base URL --out DIR [--key-file F] [--only ID,...]
     acceptance_corpus.py local  --binary target/debug/kero --out DIR [--only ID,...]
+    acceptance_corpus.py wall-probes --out FILE [--only ID,...]
     acceptance_corpus.py grade  --out DIR [--json REPORT.json]
 
 `run` stores one raw response per experiment (DIR/<id>.raw.json) and never
@@ -345,6 +346,44 @@ def sampled_temperatures(rows):
     return list(by_vessel.values())
 
 
+def energy_budget(rows: list[dict]) -> list[dict]:
+    """Report heat for the final inventory, with the wall as a subset.
+    The residual can include escaping matter and reaction heat, not just ice."""
+    previous = {}
+    budget = []
+    for step, row in enumerate(rows, 1):
+        for v in row["bench"]["vessels"]:
+            if not isinstance(v, dict) or type(v.get("id")) is not int:
+                continue
+            index = v["id"]
+            start = previous.pop(index, None)
+            end = v.get("temperature")
+            if type(end) not in (int, float) or not 0 <= end < math.inf:
+                continue
+            previous[index] = (end, v.get("label"))
+            doses = [e for e in row["events"]
+                     if e.get("event") == "energy_transferred" and e.get("vessel") == index]
+            if len(doses) != 1:
+                continue
+            dose = doses[0]
+            heating = dose.get("heating")
+            delivered, sensible = dose.get("delivered_j"), dose.get("sensible_j")
+            if type(heating) is not bool or not all(type(x) in (float, int) and math.isfinite(x)
+                                                  for x in (delivered, sensible)):
+                continue
+            entry = {"command": step, "vessel": index + 1, "heating": heating,
+                     "delivered_j": delivered, "sensible_j": sensible, "other_j": delivered - sensible}
+            capacity = v.get("calibrated_wall_j_per_k")
+            if (start and start[1] == v.get("label") and type(capacity) in (float, int)
+                    and 0 <= capacity < math.inf):
+                wall = capacity * (end - start[0]) * (1 if heating else -1)
+                if math.isfinite(wall):
+                    entry.update(wall_j=wall, capacity_j_per_k=capacity)
+            if math.isfinite(entry["other_j"]):
+                budget.append(entry)
+    return budget
+
+
 def grade_one(exp: dict, raw: dict | None) -> dict:
     """Grade one experiment. It passes only if the run completed (exit 0) and
     every expectation holds."""
@@ -376,6 +415,13 @@ def grade_one(exp: dict, raw: dict | None) -> dict:
                 "checks": []}
     if any(event.get("event") == "solver_failed" for event in _events(body)):
         return {"id": exp["id"], "status": "refused", "detail": "solver failed", "checks": []}
+    for line, row in zip(commands(exp.get("script", "")), rows):
+        words = line.split()
+        if words[0] == "wall" and not any(
+                e.get("event") == "wall_calibrated" and type(e.get("vessel")) is int
+                and f"v{e['vessel'] + 1}" == words[1] for e in row["events"]):
+            return {"id": exp["id"], "status": "refused", "detail": "missing wall calibration",
+                    "checks": []}
     checks = []
     for x in exp["expect"]:
         amounts = []
@@ -396,7 +442,7 @@ def grade_one(exp: dict, raw: dict | None) -> dict:
     boundaries = sorted({str(event.get("cause") or "unspecified") for event in _events(body)
                          if event.get("event") == "not_yet_modeled"})
     return {"id": exp["id"], "status": status, "checks": checks, "model_limits": boundaries,
-            "sampled_temperatures": sampled_temperatures(rows)}
+            "sampled_temperatures": sampled_temperatures(rows), "energy_budget": energy_budget(rows)}
 
 
 def _digest(record: dict) -> str:
@@ -453,6 +499,40 @@ def _selection(corpus: dict, only: set[str] | None) -> list[dict]:
     if only and not only <= ids:
         raise ValueError(f"unknown experiment ids: {sorted(only - ids)}")
     return [e for e in cases if not only or e["id"] in only]
+
+
+def wall_probes(corpus: dict, only: set[str] | None = None) -> dict:
+    """Independent, local sensitivity runs. Preserve each original observation
+    point even when calibration adds a command before it."""
+    probes = []
+    for case in _selection(corpus, only):
+        lines = commands(case["script"])
+        if any(line.split()[0] in {"wall", "remove"} for line in lines):
+            raise ValueError(f"{case['id']}: need uncalibrated, consecutively numbered vessels")
+        if problems := lint_script(case["script"], api_verbs()):
+            raise ValueError(f"{case['id']}: {problems}")
+        vessel = 1
+        script = ["wall v1 auto"]
+        index = {}
+        for step, line in enumerate(lines, 1):
+            script.append(line)
+            index[step] = len(script)
+            if line.split()[0] == "new":
+                vessel += 1
+                script.append(f"wall v{vessel} auto")
+        checks = []
+        for original in case["expect"]:
+            check = dict(original)
+            if "at_command" in check:
+                if check["at_command"] not in index:
+                    raise ValueError(f"{case['id']}: invalid observation step")
+                check["at_command"] = index[check["at_command"]]
+            checks.append(check)
+        probes.append({**case, "id": case["id"] + "_wall", "origin": case["id"],
+                       "title": case["title"] + " (estimated wall capacity)",
+                       "script": "\n".join(script) + "\n", "expect": checks})
+    return {**corpus, "description": "Wall sensitivity probes only. Never pool with original grades.",
+            "parent_sha256": _digest(corpus), "experiments": probes}
 
 
 def grade_dir(corpus: dict, out: Path) -> dict:
@@ -625,12 +705,21 @@ def main(argv=None) -> int:
     pb.add_argument("--out", required=True)
     pb.add_argument("--only")
     pb.add_argument("--jobs", type=int, default=4)
+    pw = sub.add_parser("wall-probes")
+    pw.add_argument("--out", required=True)
+    pw.add_argument("--only")
     pg = sub.add_parser("grade")
     pg.add_argument("--out", required=True)
     pg.add_argument("--json")
     a = p.parse_args(argv)
     corpus = json.loads(Path(a.corpus).read_text(encoding="utf-8"))
     verbs = api_verbs()
+    if a.cmd == "wall-probes":
+        probes = wall_probes(corpus, set(a.only.split(",")) if a.only else None)
+        _write_once(Path(a.out), probes)
+        return 0
+    if a.cmd == "local":
+        verbs = verbs | {"wall"}
     if a.cmd == "lint":
         if a.scripts:
             problems = [f"{s}: {x}" for s in a.scripts

@@ -390,6 +390,21 @@ fn strong_sodium_sulfide_gets_an_answer() {
     assert!(ph > 12.0, "{ph}");
 }
 
+/// Adjacent heat doses used to exhaust the pass budget while the native
+/// engine alternated among very close readings at the boiling point.
+#[test]
+fn concentrated_brine_closes_across_adjacent_heat_doses() {
+    for joules in [9998, 10004, 10009, 10015, 10025] {
+        let (bench, _) = run(&format!(
+            "add v1 water 100mL\nadd v1 Na2S 40g\nheat v1 {joules}J"
+        ));
+        let v = &bench.vessels[0];
+        let answer = v.solution.as_ref().unwrap();
+        assert!(answer.ph > 12.0 && answer.ph.is_finite());
+        assert!((moles(&bench, "Na+", Phase::Aqueous) - 1.0251218934).abs() < 1e-6);
+    }
+}
+
 /// Ice and salt come down together in many small rounds of computing. What is
 /// said of it is said once, and adds up to what there is.
 #[test]

@@ -543,6 +543,7 @@ fn unsupported_observation(events: &[Event]) -> Option<(Disposition, &'static st
                     | Event::MaterialAdded { .. }
                     | Event::SolutionAdded { .. }
                     | Event::VesselCreated { .. }
+                    | Event::WallCalibrated { .. }
                     | Event::VesselRemoved { .. }
                     | Event::Stirred { .. }
                     | Event::SolutionRouted { .. }

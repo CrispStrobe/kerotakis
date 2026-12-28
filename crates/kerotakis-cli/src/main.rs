@@ -1193,6 +1193,7 @@ fn usage() -> ! {
          bench commands (REPL and .lab files):\n\
          \x20 add <vessel> <species> <amount><mol|g|mL> [@ <T>C]\n\
          \x20 heat <vessel> <energy><J|kJ>\n\
+         \x20 wall <empty-vessel> auto|<capacity>J/K    include vessel thermal mass\n\
          \x20 cool <vessel> <energy><J|kJ>\n\
          \x20 stir <vessel>\n\
          \x20 wait <duration><s|min|h>\n\
@@ -1311,7 +1312,7 @@ fn repl() {
         if line == "help" {
             println!(
                 "put things in    add <v> <name> <amount><mol|g|mL> [@ <T>C] · stock <name> <amount>\n\
-                 energy           heat/cool <v> <E><J|kJ> · ignite <v> · irradiate <v> <nm> <W/m2>\n\
+                 energy           wall <empty-v> auto|<capacity>J/K · heat/cool <v> <E><J|kJ> · ignite <v> · irradiate <v> <nm> <W/m2>\n\
                  time and mixing  wait <t><s|min|h> · stir <v> [<rpm> <s>] · grind <v> <name> <um>\n\
                  gas boundary     seal <v> <vol> · stopper <v> · plug <v> [cotton] · collect_gas <from> <to>\n\
                  \x20                pour_gas <from> <to> <frac> · regulate <v> <bar> <vol> · sweep <v> <bar> · open <v>\n\

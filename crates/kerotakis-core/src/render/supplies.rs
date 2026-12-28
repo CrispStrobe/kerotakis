@@ -14,6 +14,17 @@ pub(super) fn render(event: &Event, register: Register, locale: Locale) -> Strin
                 &[("vessel", &vessel.to_string())],
             ),
         },
+        Event::WallCalibrated {
+            vessel,
+            joules_per_k,
+        } => locale.fill(
+            "event.wall-calibrated.lv1",
+            "{vessel} has a wall heat capacity of {capacity} J/K.",
+            &[
+                ("vessel", &vessel.to_string()),
+                ("capacity", &locale.number(joules_per_k.to_string())),
+            ],
+        ),
         Event::VesselRemoved { vessel } => match register.level() {
             1 => locale.fill(
                 "event.vessel-removed.lv1",

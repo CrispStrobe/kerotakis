@@ -209,6 +209,67 @@ samples after commands. A peak between commands can be missed. If a
 vessel is omitted from a later snapshot, the last column identifies
 the earlier command that actually reported it.
 
+### Vessel heat capacity
+
+Use the inspector on an empty vessel, or issue `wall v1 auto` before
+adding material. A measured value such as `wall v1 30J/K` replaces
+the estimate. Zero represents a massless wall for the contents calculation.
+This is a constant lumped heat capacity in J/K at the sample temperature.
+It assumes immediate thermal contact and leaves room conductance in W/K
+unchanged. A calibration stays with the vessel when liquid moves.
+
+The estimate uses the existing glassware mass and material data, including
+the custom flask geometry and the porcelain crucible. Types without their
+own thermal row use the existing beaker fallback. Without a wall command
+the original assumptions remain in force. A loaded crucible already counts
+21.25 J/K. Counting this twice would bias d15, d16 and n34. A massless
+empty vessel still uses the ambient clock fallback.
+
+Both heat and cooling events now report sensible energy integrated over
+the temperature range for the **final** inventory. The wall contribution
+is part of this value. The difference from delivered energy can include
+phase changes, reaction heat and material leaving the vessel.
+
+To compare the same forecasts with estimated walls, use a fresh output
+directory. The local probe generator inserts the calibration after each
+vessel is created and remaps explicit sample indices. It preserves the
+original checks and stores a hash of the parent corpus.
+
+```sh
+python3 tools/acceptance_corpus.py wall-probes --out "$out/walls.json"
+python3 tools/acceptance_corpus.py --corpus "$out/walls.json" local --binary target/release/kero --out "$out/walls" --jobs 2
+python3 tools/acceptance_corpus.py --corpus "$out/walls.json" grade --out "$out/walls" --json "$out/walls-report.json"
+```
+
+For e21 the original 25 kJ removal freezes all the water and takes the
+solids to −20.23 °C. With the 83 J/K beaker estimate the simulation leaves
+ice, sucrose crystals and liquid at −13.728 °C. The residual liquid contains
+about 62.2% sucrose by mass. The
+[Carleton SERC phase diagram](https://serc.carleton.edu/files/research_education/equilibria/water-sugar.pdf)
+shows a eutectic at −13.9 °C and 62.4%. This checks the scale of the
+equilibrium point only. It does not measure our vessel, verify nucleation,
+or validate the energy needed to reach it. Keep this probe separate.
+
+To distinguish apparatus error from chemistry, measure the vessel constant
+with known water masses at two temperatures. Use a separate cooling trace
+for ambient losses. Check the resulting parameters at a held-out volume
+and compare both the immediate and delayed temperature in e18.
+
+The 145 estimated-wall probes on top of #1064 gave 125 passes against
+131 on the default route. Only e21 changed to a pass. c21, d01, d02,
+d10, d20, e23 and n49 went the other way. In the three original crucible
+misses, the vessel alone accounts for 4.734 of 5 kJ (d15), 2.805 of 3 kJ
+(d16) and 4.764 of 5 kJ (n34). Do not fit the wall to these endpoints.
+
+### Concentrated solutions near boiling
+
+A macOS failure on #1064 also occurred on Linux in five of 51 simulations
+within 25 J of the original 10 kJ input. A diagnostic replay needed 16–17
+physical passes for two successive answers to agree. The solver now permits
+bounded extra iterations for concentrated solutions with small changes in
+pH and heat. The normal closure checks still apply to every accepted pair.
+A deterministic oscillation test requires rollback at the hard limit.
+
 ### Phase inventories and rate coverage
 
 Two of the [original misses](#classroom-replay-on-2026-12-28) came from

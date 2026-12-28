@@ -30,6 +30,7 @@ pub const VERBS: &[(&str, &str)] = &[
     ("stock", "stock NaCl 0.5mol"),
     ("heat", "heat v1 10kJ"),
     ("cool", "cool v1 10kJ"),
+    ("wall", "wall v1 auto"),
     ("wait", "wait 30s"),
     ("ignite", "ignite v1"),
     ("stir", "stir v1 500rpm 10s"),
@@ -1243,6 +1244,27 @@ fn parse_op_untyped(line: &str) -> Result<Option<Operator>, Refusal> {
                 }
             }
         },
+        "wall" => {
+            let syntax = || usage("wall <vessel> auto|<capacity>J/K");
+            if words.len() != 3 {
+                return Err(syntax());
+            }
+            let joules_per_k = if words[2] == "auto" {
+                None
+            } else {
+                Some(
+                    words[2]
+                        .strip_suffix("J/K")
+                        .and_then(|n| n.parse::<f64>().ok())
+                        .filter(|c| crate::vessel::valid_wall_capacity(*c))
+                        .ok_or_else(syntax)?,
+                )
+            };
+            Operator::CalibrateWall {
+                vessel: parse_vessel(words[1])?,
+                joules_per_k,
+            }
+        }
         "remove" => {
             if words.len() != 2 {
                 return Err(usage("remove <vessel>"));
@@ -2190,6 +2212,9 @@ fn finite_operator_quantities(op: &Operator) -> Result<(), Refusal> {
             total_amount, at, ..
         } => [*total_amount, at.map_or(0.0, |t| t.0), 0.0, 0.0],
         Operator::StockShelf { amount, .. } => [*amount, 0.0, 0.0, 0.0],
+        Operator::CalibrateWall { joules_per_k, .. } => {
+            [joules_per_k.unwrap_or_default(), 0.0, 0.0, 0.0]
+        }
         Operator::Heat { energy, .. } | Operator::Cool { energy, .. } => [energy.0, 0.0, 0.0, 0.0],
         Operator::Stir { rpm, seconds, .. } => [*rpm, *seconds, 0.0, 0.0],
         Operator::Seal {

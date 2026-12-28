@@ -6,6 +6,7 @@
   "remove": "Selected-vessel remove button (empty vessels only)",
   "discard": "Waste station in the utility dialog (empties the selected vessel into the bench waste, ask-once confirm)",
   "heat": "Inspector quick-action (heat 10 kJ)",
+  "wall": "Inspector wall heat capacity control on empty vessels",
   "cool": "Inspector quick-action (cool 10 kJ)",
   "wait": "Header clock button (wait 30 s)",
   "ignite": "Inspector quick-action",
