@@ -136,3 +136,18 @@ fn ribbon_goes_at_a_steady_pace() {
     assert!((1.7..2.05).contains(&(two / one)), "{one} {two}");
     assert!(gone("5min") > 0.95);
 }
+
+/// A ribbon that is gone in the first minutes leaves its heat to the room for the
+/// rest of the wait, as it does when the wait is split.
+#[test]
+fn early_heat_has_the_whole_wait_to_go() {
+    let after = |waits: &str| {
+        let script =
+            format!("add v1 water 100mL\nadd v1 HCl 0.1mol\nadd v1 magnesium_ribbon 0.6g{waits}");
+        run(&script).0.vessel(VesselId(0)).unwrap().temperature.0 - 298.15
+    };
+    let soon = after("\nwait 5min");
+    let (one, two) = (after("\nwait 45min"), after("\nwait 5min\nwait 40min"));
+    assert!(soon > 15.0, "{soon}");
+    assert!((one / two - 1.0).abs() < 0.12, "{one} {two} after {soon}");
+}

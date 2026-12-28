@@ -276,6 +276,50 @@ const SETTLES_AGAIN_K: f64 = 0.01;
 /// Over so many kelvin the pressure of a vapour is taken as straight.
 const STRAIGHT_K: f64 = 2.0;
 
+/// The open surface of a vessel as it stands, for the heat that evaporation takes
+/// at any temperature while a rate is followed.
+pub(crate) struct Surface {
+    liquids: Vec<Volatile>,
+    activity: f64,
+    mouth: Mouth,
+}
+
+impl Surface {
+    /// None where nothing evaporates into the room.
+    pub(crate) fn of(vessel: &Vessel) -> Option<Self> {
+        if !matches!(vessel.headspace, crate::vessel::Headspace::Open) {
+            return None;
+        }
+        let mut liquids = crate::co_boiling::volatiles(vessel);
+        let area = crate::clock::free_surface_area_m2(&vessel.label);
+        if crate::material::floating_oil_l(vessel) / 1000.0 / area >= OIL_COVERS_M {
+            liquids.retain(|liquid| liquid.key != "water");
+        }
+        (!liquids.is_empty()).then(|| Self {
+            activity: crate::solve::vessel_water_activity(vessel),
+            mouth: mouth_at(vessel, area)(1.0),
+            liquids,
+        })
+    }
+
+    /// The heat (W) that leaves with the vapour at this temperature.
+    pub(crate) fn watts(&self, t: f64) -> f64 {
+        let room = crate::clock::ROOM_TEMPERATURE.0;
+        let leaving = flow(&self.liquids, t, room, self.activity, self.mouth).leaving;
+        (self.liquids.iter().zip(leaving))
+            .map(|(liquid, moles)| moles * latent_j(liquid.key, t))
+            .sum()
+    }
+}
+
+fn latent_j(key: &str, t: f64) -> f64 {
+    if key == "water" {
+        crate::solve::water_vaporisation_j(t, false)
+    } else {
+        crate::co_boiling::latent_j(key)
+    }
+}
+
 /// First-order estimate for rates evaluated before the surface actually
 /// dries. Linearise the water flux at the start of a near-ambient wait.
 /// This only shifts the temperature used by a rate law. `dry_after_step`
@@ -325,15 +369,6 @@ impl SurfaceCooling {
     pub(crate) fn at(self, seconds: f64) -> f64 {
         -self.drop_k * (-seconds * self.per_second).exp_m1()
     }
-
-    pub(crate) fn mean(self, seconds: f64) -> f64 {
-        let x = seconds * self.per_second;
-        if x > 0.0 {
-            self.drop_k * (1.0 + (-x).exp_m1() / x)
-        } else {
-            0.0
-        }
-    }
 }
 
 /// A stretch of time that an open vessel stands in the room.
@@ -376,6 +411,7 @@ pub(crate) fn dry_after_step(
     for airing in airings {
         colder = dry(vessel, airing, colder, events);
     }
+    tell_once(events, told);
     vessel.temperature = Kelvin((settled - colder).max(0.0));
     vessel.refresh_pressure();
     if events.len() == told {
@@ -396,6 +432,29 @@ pub(crate) fn dry_after_step(
     } else {
         Dried::Hardly
     }
+}
+
+/// One account of each vapour, however many stretches it left in.
+fn tell_once(events: &mut Vec<Event>, told: usize) {
+    let mut once: Vec<Event> = Vec::new();
+    for event in events.drain(told..) {
+        if let Event::VapourCarried { species, moles, .. } = &event {
+            let same = once.iter_mut().find_map(|e| match e {
+                Event::VapourCarried {
+                    species: s,
+                    moles: total,
+                    ..
+                } if s == species => Some(total),
+                _ => None,
+            });
+            if let Some(total) = same {
+                total.0 += moles.0;
+                continue;
+            }
+        }
+        once.push(event);
+    }
+    events.append(&mut once);
 }
 
 /// Let the liquids of an open vessel dry through one stretch, which it begins
@@ -435,13 +494,6 @@ fn dry(vessel: &mut Vessel, airing: &Airing, colder: f64, events: &mut Vec<Event
             crate::states::heat_capacity_at(d, Phase::Liquid, t)
         })
     };
-    let latent = |key: &str, t: f64| {
-        if key == "water" {
-            crate::solve::water_vaporisation_j(t, false)
-        } else {
-            crate::co_boiling::latent_j(key)
-        }
-    };
     let mixed = liquids.len() > 1;
     let acids = crate::steam::Solution::acids_by_the_surface(vessel);
     let full = weight(&liquids);
@@ -464,7 +516,7 @@ fn dry(vessel: &mut Vessel, airing: &Airing, colder: f64, events: &mut Vec<Event
             flow.leaving
                 .iter()
                 .zip(&liquids)
-                .map(|(rate, l)| rate * latent(l.key, t))
+                .map(|(rate, l)| rate * latent_j(l.key, t))
                 .sum()
         };
         let now = flow(&liquids, t, room_k, activity, mouth);
@@ -589,7 +641,7 @@ mod tests {
         let g = crate::clock::ambient_conductance_w_per_k(&vessel.label);
         let before = vessel.clone();
         let cooling = SurfaceCooling::predict(&vessel, g);
-        assert!(cooling.mean(120.0) > 0.0 && cooling.mean(120.0) < cooling.at(120.0));
+        assert!(cooling.at(120.0) > 0.0);
         assert_eq!(vessel.temperature, before.temperature);
         assert!(dried(&mut vessel, 120.0) > 0.0);
         let actual = before.temperature.0 - vessel.temperature.0;

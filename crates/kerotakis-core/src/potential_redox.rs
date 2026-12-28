@@ -2113,8 +2113,9 @@ pub fn attacks_metal(key: &str) -> bool {
 
 /// Before the solve of a timed step: how much of each oxidant gets to the
 /// metals it attacks (`Vessel::metal_reach`).
-pub(crate) fn expose_metals(vessel: &mut Vessel, seconds: f64, tip_speed_m_s: f64) {
+pub(crate) fn expose_metals(vessel: &mut Vessel, step: &crate::wait_course::Timed) {
     vessel.metal_reach.clear();
+    vessel.metal_heat_kept = None;
     let attacks: Vec<(&Couple, &Couple)> = ROUTES
         .iter()
         .filter(|route| is_metal(pair(route).1))
@@ -2135,14 +2136,7 @@ pub(crate) fn expose_metals(vessel: &mut Vessel, seconds: f64, tip_speed_m_s: f6
             .map(|(_, red)| (red.reduced, 1.0 / per_oxidant(ox, red).1))
             .collect();
         let available = oxidant_available(vessel, ox);
-        crate::metal_attack::expose(
-            vessel,
-            ox.oxidised,
-            available,
-            &metals,
-            seconds,
-            tip_speed_m_s,
-        );
+        crate::metal_attack::expose(vessel, ox.oxidised, available, &metals, step);
     }
     if !vessel.metal_reach.is_empty() {
         vessel.resolved.invalidate();

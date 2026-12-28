@@ -15,6 +15,19 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ---
 
+## 2026-12-28
+
+**What happens at a metal follows the temperature inside a wait** (`wait_course.rs`). A strip in
+acid, copper in iron(III) chloride and foil in lye now go at the temperature of each moment: from
+where the step began, as the room and the open surface cool it and the reaction warms it. The heat
+of the reaction comes from a trial solve, since most of it can lie in what the ions do to each
+other, and it is taken only where it would be felt. The share of it that is left at the end counts
+from when it was released, and the vessel dries as warm as it was. Magnesium ribbon that is gone
+within minutes used to leave 100 mL of acid at 53 °C after 45 minutes; it is 32 °C now.
+What it taught: the plan named only the warming inside a wait. The test that was to lose its
+allowance showed two larger faults beside it: a hot vessel was taken to start at the temperature
+it ended at, and displaced metal and lye kept all their heat however long the wait.
+
 ## 2026-12-27
 
 **A little alcohol in much water is as volatile as measured** (`thin_solution.rs`). The group model

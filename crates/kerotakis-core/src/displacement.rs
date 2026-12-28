@@ -974,7 +974,7 @@ fn clears_hydrogen_barrier(vessel: &Vessel, acid: &Couple, red: &Couple) -> bool
 
 /// Before the solve of a timed step: how much of each metal ion gets to the
 /// larger pieces of a less noble metal (`Vessel::metal_reach`).
-pub(crate) fn expose_metals(vessel: &mut Vessel, seconds: f64, tip_speed_m_s: f64) {
+pub(crate) fn expose_metals(vessel: &mut Vessel, step: &crate::wait_course::Timed) {
     let mut attacks: Vec<(&'static Couple, Vec<(&'static str, f64)>)> = Vec::new();
     for red in displacing_metals().filter(|c| crate::metal_attack::in_pieces(vessel, c.reduced)) {
         for ox in nobler_ions(vessel, red).chain(acid_on_its_way(vessel, red)) {
@@ -990,14 +990,7 @@ pub(crate) fn expose_metals(vessel: &mut Vessel, seconds: f64, tip_speed_m_s: f6
     }
     for (ox, metals) in attacks {
         let available = oxidant_available(vessel, ox);
-        crate::metal_attack::expose(
-            vessel,
-            ox.oxidised,
-            available,
-            &metals,
-            seconds,
-            tip_speed_m_s,
-        );
+        crate::metal_attack::expose(vessel, ox.oxidised, available, &metals, step);
     }
     vessel.resolved.invalidate();
 }
@@ -1367,7 +1360,9 @@ pub fn displace(vessel: &mut Vessel) -> (Vec<Event>, Vec<Displacement>) {
         vessel.solute_charge = solute_charge(vessel);
 
         if matches!(vessel.thermal_mode, ThermalMode::Adiabatic) && vessel.heat_capacity() > 0.0 {
-            let t_new = vessel.temperature_after_from(t_ref, held_before + heat_joules);
+            // Over a wait the room has had its share by the end.
+            let kept = vessel.step_start.as_ref().map_or(1.0, |s| s.heat_kept);
+            let t_new = vessel.temperature_after_from(t_ref, held_before + heat_joules * kept);
             vessel.temperature = Kelvin(t_new.max(0.0));
         }
         // This solver has just charged the formation-enthalpy heat of the

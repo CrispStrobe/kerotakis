@@ -42,6 +42,7 @@ use crate::phrase::{Phrase, Slot};
 use crate::species::{self, Phase, SpeciesId};
 use crate::units::{Kelvin, Moles};
 use crate::vessel::{ThermalMode, Vessel};
+use crate::wait_course::{Course, Timed};
 
 /// Aluminium's ion couple, `Al³⁺ + 3 e⁻ → Al`. Not in
 /// [`displacement::SERIES`]: aluminium's oxide film makes its displacement
@@ -216,12 +217,11 @@ fn aluminium_loss(hydroxide_molar: f64, temperature_k: f64) -> f64 {
 const ALUMINIUM_POWDER_CM2_PER_MOL: f64 = 5996.0;
 
 /// Before the solve of a timed step: how much of its larger pieces of aluminium the
-/// alkali gets through (`Vessel::metal_reach`). The heat of the reaction stays in the
-/// liquid here, which is what makes foil in lye speed up; what the room takes away in
-/// the meantime is left out, so a long wait is a little too fast.
-pub(crate) fn expose_metals(vessel: &mut Vessel, seconds: f64) {
+/// alkali gets through (`Vessel::metal_reach`). The reaction warms the
+/// liquid as it goes, which is what makes foil in lye speed up, and the room cools it.
+pub(crate) fn expose_metals(vessel: &mut Vessel, step: &Timed) {
     const METAL: &str = "Al";
-    if seconds <= 0.0 || !alkaline(vessel) || !crate::metal_attack::in_pieces(vessel, METAL) {
+    if step.seconds <= 0.0 || !alkaline(vessel) || !crate::metal_attack::in_pieces(vessel, METAL) {
         return;
     }
     let Some(ph) = vessel.solution.as_ref().map(|s| s.ph) else {
@@ -230,33 +230,33 @@ pub(crate) fn expose_metals(vessel: &mut Vessel, seconds: f64) {
     let base = free_base(vessel);
     let present = moles_in(vessel, METAL, Phase::Solid);
     let most = present.min(base);
-    let start = vessel.temperature.0;
-    let capacity = vessel.heat_capacity();
-    let warming = match of_metal(METAL).and_then(|a| a.enthalpy_kj_per_mol()) {
-        Some(dh) if capacity > 0.0 && matches!(vessel.thermal_mode, ThermalMode::Adiabatic) => {
-            -dh * 1000.0 / capacity
-        }
-        _ => 0.0,
-    };
+    let heat_j_per_mol = of_metal(METAL)
+        .and_then(|a| a.enthalpy_kj_per_mol())
+        .map_or(0.0, |dh| -dh * 1000.0);
+    let mut course = Course::of(vessel, step);
     let hydroxide = 10f64.powf(ph - PKW);
     let mut gone = 0.0;
-    let mut left = seconds;
+    let mut left = step.seconds;
     while left > 0.0 && gone < most * (1.0 - 1e-9) {
         let metal = present - gone;
         let area = metal
             * crate::metal_attack::relative_surface(vessel, METAL, metal)
             * ALUMINIUM_POWDER_CM2_PER_MOL;
-        let temperature = (start + warming * gone).min(373.15_f64.max(start));
-        let rate = area * aluminium_loss(hydroxide * (1.0 - gone / base), temperature);
+        let rate = area * aluminium_loss(hydroxide * (1.0 - gone / base), course.now());
         if rate <= 0.0 {
             break;
         }
         // Small steps in what is left, and in the warming.
-        let step = left.min(0.01 * most / rate);
-        gone = (gone + rate * step).min(most);
-        left -= step;
+        let lasts = left
+            .min(0.01 * most / rate)
+            .min(course.step(rate * heat_j_per_mol));
+        let more = (gone + rate * lasts).min(most) - gone;
+        gone += more;
+        course.pass(lasts, more * heat_j_per_mol);
+        left -= lasts;
     }
     vessel.metal_reach.push(("OH-", METAL, gone));
+    crate::metal_attack::note_heat_kept(vessel, &course, gone);
     vessel.resolved.invalidate();
 }
 
@@ -388,7 +388,8 @@ pub fn dissolve(vessel: &mut Vessel) -> Vec<Event> {
                 if matches!(vessel.thermal_mode, ThermalMode::Adiabatic)
                     && vessel.heat_capacity() > 0.0
                 {
-                    let t_new = vessel.temperature_after_from(t_ref, held_before + q);
+                    let kept = vessel.step_start.as_ref().map_or(1.0, |s| s.heat_kept);
+                    let t_new = vessel.temperature_after_from(t_ref, held_before + q * kept);
                     vessel.temperature = Kelvin(t_new.max(0.0));
                 }
                 if let Some(start) = vessel.step_start.as_mut() {

@@ -98,12 +98,10 @@ fn left_after(waits: &[u32], celsius: Option<f64>) -> (f64, f64) {
     (run.moles("Cu"), run.moles("water"))
 }
 
-/// Splitting the time does not change how far it gets, but for two things that
-/// happen between the waits. What evaporates in the first leaves the second a
-/// stronger solution: by half of all that goes, for the half of the copper that
-/// is still to come. The mean exposure temperature includes cooling by the
-/// room and surface. The heat of reaction still affects only the next wait,
-/// worth less than a quarter of a degree.
+/// Splitting the time does not change how far it gets, but for what evaporates in
+/// the first wait: it leaves the second a stronger solution, by half of all that
+/// goes, for the half of the copper that is still to come. The warmth of the
+/// reaction and what the room and the surface take count from the first second.
 #[test]
 fn one_wait_equals_two() {
     let (metal, wet) = left_after(&[], Some(25.0));
@@ -112,11 +110,11 @@ fn one_wait_equals_two() {
         let stronger = 0.5 * (wet - water) / wet;
         (one, (one - two - stronger * 0.5 * (metal - one)).abs())
     };
-    let ((warm, in_warm), (cold, in_cold)) = (split(Some(25.0)), split(Some(24.0)));
-    assert!(in_warm.max(in_cold) < 2e-6, "{in_warm} {in_cold}");
-    let a_degree = cold - warm;
-    let (_, free) = split(None);
-    assert!(free < 0.25 * a_degree, "{free}, a degree {a_degree}");
+    // In the room it dries more as it warms, not evenly: 0.04 % of what is etched.
+    for (bath, within) in [(Some(25.0), 2e-6), (Some(24.0), 2e-6), (None, 4e-6)] {
+        let (_, apart) = split(bath);
+        assert!(apart < within, "{bath:?}: {apart}");
+    }
 }
 
 /// 2 FeCl3 + Cu -> 2 FeCl2 + CuCl2 by the solutions in the NBS tables of 1982
@@ -142,4 +140,39 @@ fn etching_copper_warms_by_the_tabulated_heat() {
 fn a_displacement_is_not_charged_twice() {
     let run = Run::new("add v1 water 100mL\nadd v1 CuSO4 0.01mol\nadd v1 Zn 2g");
     assert!((4.6..5.7).contains(&run.rise()), "{}", run.rise());
+}
+
+/// The room cools a hot etch only by and by: it starts at the heat it was given.
+/// In ten minutes 100 mL lose a few degrees of 35, so it goes nearly as fast as in
+/// a bath of the same warmth.
+#[test]
+fn a_hot_etch_starts_hot() {
+    let etched = |heat: &str| {
+        let run = Run::new(&format!("{ETCH}\ngrind v1 Cu 1500um{heat}"));
+        let mut bench = run.bench;
+        let engine = Box::new(PhreeqcEquilibrator::new().expect("engine"));
+        let tail: Vec<Box<dyn Equilibrator>> =
+            vec![Box::new(DisplacementEquilibrator::wrapping(engine))];
+        let mut stack = SolverStack::new(kerotakis_stack::standard_solvers(tail));
+        let mut wait = |bench: &mut Bench| {
+            let op = kerotakis_core::script::parse_op("wait 10min");
+            bench
+                .step_with(
+                    op.expect("parse").expect("a known verb"),
+                    &mut stack,
+                    &PermissiveScreen,
+                )
+                .expect("step");
+            let vessel = bench.vessel(VesselId(0)).unwrap();
+            5.0 / 63.546 - vessel.moles_of(&SpeciesId::new("Cu")).0
+        };
+        let mut bath = bench.clone();
+        let vessel = &mut bath.vessels[0];
+        vessel.thermal_mode =
+            kerotakis_core::vessel::ThermalMode::Thermostatted(vessel.temperature);
+        (wait(&mut bench), wait(&mut bath))
+    };
+    let ((cold, _), (hot, bath)) = (etched(""), etched("\nheat v1 15kJ"));
+    assert!(hot > 1.5 * cold, "{hot} {cold}");
+    assert!((0.85..1.0).contains(&(hot / bath)), "{hot} {bath}");
 }

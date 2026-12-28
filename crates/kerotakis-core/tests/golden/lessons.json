@@ -2329,7 +2329,7 @@
     ]
   },
   "elephant-toothpaste": {
-    "event_count": 46,
+    "event_count": 44,
     "events_sample": [
       "v1: +101.000 g 3% hydrogen peroxide (2 known ingredient(s))",
       "v1: +10.300 g dish soap (1 known ingredient(s))",
@@ -2350,7 +2350,7 @@
       "v1: 42.9 °C → 42.5 °C",
       "v1: the bubbles carried 0.004 mol water away as vapour",
       "v1: 0.000 mol water evaporated into the room's air",
-      "v1: 0.000 mol water evaporated into the room's air"
+      "v2: 25.0 °C → 26.7 °C"
     ],
     "lesson": "elephant-toothpaste.lab",
     "vessels": [

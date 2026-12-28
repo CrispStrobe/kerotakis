@@ -39,12 +39,14 @@
 //! surface by [`relative_surface`].
 //!
 //! **Bias.** Without such a row the step at the surface is taken as fast, so the
-//! rate is an upper bound. Oxide films, alloying and the warming of the film are
-//! not modelled.
+//! rate is an upper bound. Oxide films, alloying and the warming of the film above
+//! the liquid are not modelled. The liquid itself warms and cools in the course of the
+//! step ([`crate::wait_course`]).
 
 use crate::mineral_rate::{bubble_transfer, kinematic_viscosity, mass_transfer, FINE_POWDER_UM};
 use crate::species::{self, Phase};
 use crate::vessel::{MaterialLot, Vessel};
+use crate::wait_course::{Course, Timed};
 use kerotakis_data::PieceShape;
 
 const T0: f64 = 298.15;
@@ -459,23 +461,27 @@ pub(crate) fn spend(vessel: &mut Vessel, oxidant: &str, metal: &str, moles: f64)
     }
 }
 
+/// The heat of a step leaves the vessel as that of its largest attack does, and
+/// the vessel dries as warm as that made it.
+pub(crate) fn note_heat_kept(vessel: &mut Vessel, course: &Course, moles: f64) {
+    let largest = vessel.metal_heat_kept.map_or(0.0, |(_, moles)| moles);
+    if let Some(kept) = course.heat_kept().filter(|_| moles > largest) {
+        vessel.metal_heat_kept = Some((kept.clamp(0.0, 1.0), moles));
+        if let Some(airings) = course.airings() {
+            vessel.airings = airings;
+        }
+    }
+}
+
 /// Puts what [`reach`] finds on the vessel, for the solve that follows.
 pub(crate) fn expose(
     vessel: &mut Vessel,
     oxidant: &'static str,
     oxidant_moles: f64,
     metals: &[(&'static str, f64)],
-    seconds: f64,
-    tip_speed_m_s: f64,
+    step: &Timed,
 ) {
-    let reached = reach(
-        vessel,
-        oxidant,
-        oxidant_moles,
-        metals,
-        seconds,
-        tip_speed_m_s,
-    );
+    let reached = reach(vessel, oxidant, oxidant_moles, metals, step);
     vessel
         .metal_reach
         .extend(reached.into_iter().map(|(metal, n)| (oxidant, metal, n)));
@@ -511,35 +517,26 @@ fn pieces(vessel: &mut Vessel, metal: &str) -> Vec<Pieces> {
 
 /// Oxidant (mol) that reaches each metal within `seconds`. The metals share
 /// one solution, `oxidant_moles` in `water_kg`; `per_metal` is the oxidant one
-/// mole of a metal uses up.
+/// mole of a metal uses up. The heat it gives off speeds up the rest.
 fn reach(
     vessel: &mut Vessel,
     oxidant: &str,
     oxidant_moles: f64,
     metals: &[(&'static str, f64)],
-    seconds: f64,
-    tip_speed_m_s: f64,
+    timed: &Timed,
 ) -> Vec<(&'static str, f64)> {
+    let &Timed {
+        seconds,
+        tip_speed_m_s,
+        ..
+    } = timed;
     let volume_m3 = vessel.liquid_volume().0 / 1000.0;
     let carriers = carriers(vessel, oxidant);
     if carriers.is_empty() || seconds <= 0.0 || oxidant_moles <= 0.0 || volume_m3 <= 0.0 {
         return Vec::new();
     }
-    // Average the initial departure from room temperature and the cooling
-    // of the open surface. Reaction heat is still settled after exposure.
-    let conductance = crate::clock::ambient_conductance_w_per_k(&vessel.label);
-    let room = crate::clock::ROOM_TEMPERATURE.0;
-    let temperature = room
-        + (vessel.temperature.0 - room) * crate::clock::heat_share_kept(vessel, seconds)
-        - crate::drying::SurfaceCooling::predict(vessel, conductance).mean(seconds);
-    let viscosity = kinematic_viscosity(temperature);
-    // Stokes–Einstein carries the diffusivity over temperature.
-    let faster = temperature / T0 * kinematic_viscosity(T0) / viscosity;
-    let gas_per_oxidant = if oxidant == PROTON {
-        HYDROGEN_M3_PER_MOL_K * temperature
-    } else {
-        0.0
-    };
+    let mut course = Course::of(vessel, timed);
+    let heat_j_per_mol = timed.heat.per_mole(oxidant);
 
     struct Metal {
         key: &'static str,
@@ -586,6 +583,15 @@ fn reach(
     let mut oxidant_left = oxidant_moles;
     let mut left = seconds;
     while left > 0.0 && oxidant_left > 1e-6 * oxidant_moles {
+        let temperature = course.now();
+        let viscosity = kinematic_viscosity(temperature);
+        // Stokes–Einstein carries the diffusivity over temperature.
+        let faster = temperature / T0 * kinematic_viscosity(T0) / viscosity;
+        let gas_per_oxidant = if oxidant == PROTON {
+            HYDROGEN_M3_PER_MOL_K * temperature
+        } else {
+            0.0
+        };
         let concentration = oxidant_left / volume_m3;
         // Oxidant per second at every population, and the longest step that
         // takes a small part of either reagent.
@@ -667,7 +673,10 @@ fn reach(
         if total <= 0.0 {
             break;
         }
-        step = step.min(0.02 * oxidant_left / total);
+        step = step
+            .min(0.02 * oxidant_left / total)
+            .min(course.step(total * heat_j_per_mol));
+        let before = oxidant_left;
         let mut rates = rates.into_iter();
         for metal in &mut metals {
             for piece in &mut metal.pieces {
@@ -678,8 +687,10 @@ fn reach(
                 oxidant_left -= used;
             }
         }
+        course.pass(step, (before - oxidant_left) * heat_j_per_mol);
         left -= step;
     }
+    note_heat_kept(vessel, &course, oxidant_moles - oxidant_left);
     metals
         .into_iter()
         .filter(|m| m.reached > 0.0)
@@ -693,6 +704,15 @@ mod tests {
     use crate::species::SpeciesId;
     use crate::units::Moles;
 
+    fn at_room(seconds: f64, tip_speed_m_s: f64) -> Timed {
+        Timed {
+            seconds,
+            tip_speed_m_s,
+            began_k: T0,
+            heat: Default::default(),
+        }
+    }
+
     fn etch(diameter_um: Option<f64>, seconds: f64, tip: f64) -> f64 {
         let mut vessel = Vessel::new(crate::VesselId(0), "beaker");
         vessel.deposit(SpeciesId::new("water"), Moles(5.534), Phase::Liquid);
@@ -704,9 +724,15 @@ mod tests {
             None,
             diameter_um,
         );
-        reach(&mut vessel, "Fe+3", 0.04, &[("Cu", 2.0)], seconds, tip)
-            .first()
-            .map_or(0.0, |(_, n)| *n)
+        reach(
+            &mut vessel,
+            "Fe+3",
+            0.04,
+            &[("Cu", 2.0)],
+            &at_room(seconds, tip),
+        )
+        .first()
+        .map_or(0.0, |(_, n)| *n)
             / 0.04
     }
 
@@ -776,7 +802,14 @@ mod tests {
                 None,
                 Some(1.0e4),
             );
-            let protons = reach(&mut vessel, "H+", molar, &[("Mg", 2.0)], 10.0, 0.0)[0].1;
+            let protons = reach(
+                &mut vessel,
+                "H+",
+                molar,
+                &[("Mg", 2.0)],
+                &at_room(10.0, 0.0),
+            )[0]
+            .1;
             let rate = protons / 2.0 * 24_305.0 / std::f64::consts::PI * 6.0;
             assert!(
                 (0.7..1.4).contains(&(rate / measured)),
