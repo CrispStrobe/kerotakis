@@ -234,3 +234,38 @@ fn spirit_boils_hotter_as_it_weakens() {
     });
     assert!(!excused);
 }
+
+/// Half a mole of acid with half a mole of water: what the table of 1929 gives
+/// off or takes up, whichever is poured first, and in one go or in two.
+#[test]
+fn acids_warm_or_cool_water_as_measured() {
+    for (key, evolved_j) in [
+        ("formic_acid", 725.0),
+        ("CH3COOH", -305.0),
+        ("propanoic_acid", -1225.0),
+        ("butanoic_acid", -920.0),
+    ] {
+        let acid = format!("add v1 {key} 0.5mol");
+        let first = run(&[&acid, "add v1 water 0.5mol"]).0;
+        let v = first.vessel(VesselId(0)).unwrap();
+        let warmed = v.temperature.0 - Kelvin::STANDARD.0;
+        let expected = evolved_j / v.heat_capacity();
+        assert!(
+            (warmed / expected - 1.0).abs() < 0.05,
+            "{key}: {warmed} K against {expected} K"
+        );
+        for other in [
+            run(&["add v1 water 0.5mol", &acid]).0,
+            run(&[
+                "add v1 water 0.3mol",
+                &format!("add v1 {key} 0.2mol"),
+                &format!("add v1 {key} 0.3mol"),
+                "add v1 water 0.2mol",
+            ])
+            .0,
+        ] {
+            let t = other.vessel(VesselId(0)).unwrap().temperature.0;
+            assert!((t - v.temperature.0).abs() < 0.02, "{key}: {t}");
+        }
+    }
+}

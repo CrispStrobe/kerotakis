@@ -813,6 +813,15 @@ pub fn species_enthalpy(key: &str, phase: Phase, db_tag: &str) -> Result<f64, Un
             // keeps the ions-only price below.
             let neat_liquid = phase == Phase::Liquid
                 && species::lookup_key(key).is_some_and(|d| d.standard_phase == Phase::Liquid);
+            // A weak acid goes in as a whole molecule, with a measured heat.
+            if let Some(heat) = neat_liquid
+                .then(|| kerotakis_core::volumetrics::dissolving_enthalpy_j_per_mol(key))
+                .flatten()
+            {
+                if let Some(dissolved) = aqueous_enthalpy(key, db_tag) {
+                    return Ok(dissolved - heat / 1000.0);
+                }
+            }
             if let Some(curated) = neat_liquid.then(|| curated_solid(key, db_tag)).flatten() {
                 return curated;
             }
@@ -2027,6 +2036,23 @@ mod tests {
             let water = aqueous_enthalpy("H2S", db).or_else(|| aqueous_enthalpy("H2S(aq)", db));
             let leaving = gas - water.expect("dissolved");
             assert!((leaving - 19.07).abs() < off, "{db}: {leaving}");
+        }
+    }
+
+    /// What an acid gives off on its way into much water stands in the neat
+    /// liquid's price, on every database, and the dissolved acid's is as ever.
+    #[test]
+    fn a_neat_weak_acid_carries_its_heat_of_solution() {
+        for (key, evolved) in [
+            ("CH3COOH", 0.46),
+            ("formic_acid", 1.28),
+            ("propanoic_acid", -1.27),
+            ("butanoic_acid", -0.74),
+        ] {
+            let neat = species_enthalpy(key, Phase::Liquid, DB).expect("priced");
+            let dissolved = species_enthalpy(key, Phase::Aqueous, DB).expect("priced");
+            let found = neat - dissolved;
+            assert!((found - evolved).abs() < 0.01, "{key}: {found}");
         }
     }
 

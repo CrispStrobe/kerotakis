@@ -398,6 +398,15 @@ fn insoluble_verdict(vessel: &Vessel, species: &SpeciesId, name: &str, limit: f6
 
 pub struct HonestyEquilibrator;
 
+/// Two liquids whose mixing nobody's measurement in this lab describes.
+fn no_row_for_the_pair(vessel: &Vessel, reason: Phrase) -> Event {
+    Event::not_modeled(
+        vessel.id,
+        crate::ops::NotModelledCause::NotParameterised,
+        reason,
+    )
+}
+
 impl Equilibrator for HonestyEquilibrator {
     fn name(&self) -> &'static str {
         "honesty"
@@ -437,6 +446,17 @@ impl Equilibrator for HonestyEquilibrator {
             .iter()
             .filter(|shape| crate::displacement::owns_sentence(shape))
             .cloned()
+            .chain(
+                crate::hmix::unmeasured_mixing(vessel)
+                    .into_iter()
+                    .map(|reason| {
+                        let shape = reason.shape();
+                        if !previously_said.contains(&shape) {
+                            events.push(no_row_for_the_pair(vessel, reason));
+                        }
+                        shape
+                    }),
+            )
             .collect();
         vessel.honesty_said.clone_from(&carried);
         let mut standing: Vec<String> = carried;
@@ -752,6 +772,12 @@ impl Equilibrator for HonestyEquilibrator {
         // apart (sweep D, G-D1): said here, after every route has run.
         events.extend(crate::salt_decomposition::unsourced_decompositions(vessel));
         events.extend(crate::solubility::waiting_for_a_seed(vessel));
+        events.extend(
+            crate::hmix::unmeasured_mixing(vessel)
+                .into_iter()
+                .filter(|reason| !vessel.honesty_said.contains(&reason.shape()))
+                .map(|reason| no_row_for_the_pair(vessel, reason)),
+        );
 
         // Same order and same reason as `equilibrate` above: the solvent's
         // state is asked before a standing answer can short-circuit it.

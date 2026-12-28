@@ -25,6 +25,7 @@ use crate::vessel::{
     Headspace, MaterialLot, MaterialObject, MaterialObjectState, ObjectComponent, ThermalMode,
     UnresolvedMaterialPortion, Vessel, VesselId,
 };
+use crate::wait_course::{ReleasedHeat, Timed};
 
 mod add_material;
 mod coalesce;
@@ -730,6 +731,10 @@ impl Bench {
                 crate::iron_ferrocyanide::settle(vessel, &mut mixed_in);
             }
         }
+        // Where each vessel stands before the clocks run.
+        let began: Vec<(VesselId, f64)> = (self.vessels.iter())
+            .map(|v| (v.id, v.temperature.0))
+            .collect();
         let mut events = self.apply(&op, &direct, solver, screen, &mut disposition)?;
         if !mixed_in.is_empty() {
             mixed_in.append(&mut events);
@@ -767,7 +772,7 @@ impl Bench {
                 events.extend(local);
             }
         }
-        self.dissolve_lumps(&op, solver, &mut events);
+        self.dissolve_lumps(&op, &began, solver, &mut events);
         self.validate_numeric_state()?;
         if matches!(&op, Operator::Wait { seconds } if *seconds > 0.0) {
             for vessel in &self.vessels {
@@ -805,7 +810,10 @@ impl Bench {
             // than its own call-start (see `Vessel::step_start`).
             let mut start = crate::vessel::StepStart::capture(vessel);
             if let Operator::Wait { seconds } = &op {
-                start.heat_kept = crate::clock::heat_share_kept(vessel, *seconds);
+                start.heat_kept = vessel.metal_heat_kept.map_or_else(
+                    || crate::clock::heat_share_kept(vessel, *seconds),
+                    |(kept, _)| kept,
+                );
             }
             let heat_kept = start.heat_kept;
             let began = vessel.temperature.0;
@@ -897,6 +905,7 @@ impl Bench {
             crate::food::sequester_hardness_after_solve(vessel, &mut events);
             vessel.zero_time_dose = false;
             vessel.metal_reach.clear();
+            vessel.metal_heat_kept = None;
             vessel.step_seconds = 0.0;
             vessel.nitrous_seconds = 0.0;
             vessel.step_start = None;
@@ -1712,6 +1721,7 @@ impl Bench {
     fn dissolve_lumps(
         &mut self,
         op: &Operator,
+        began: &[(VesselId, f64)],
         solver: &mut dyn Equilibrator,
         events: &mut Vec<Event>,
     ) {
@@ -1737,7 +1747,17 @@ impl Bench {
                     trial.solution = None;
                 }
             };
-            match crate::mineral_rate::advance(vessel, seconds, tip_speed, &mut settle) {
+            let mut step = Timed {
+                seconds,
+                tip_speed_m_s: tip_speed,
+                began_k: began
+                    .iter()
+                    .find(|(id, _)| *id == vessel.id)
+                    .map_or(vessel.temperature.0, |(_, k)| *k),
+                heat: ReleasedHeat::default(),
+            };
+            vessel.metal_heat_kept = None;
+            match crate::mineral_rate::advance(vessel, &step, &mut settle) {
                 Ok(dissolved) => {
                     for solid in dissolved {
                         if solid.moles < crate::OBSERVABLE_MOLES {
@@ -1766,10 +1786,51 @@ impl Bench {
                 }
             }
             vessel.step_seconds = seconds;
-            crate::potential_redox::expose_metals(vessel, seconds, tip_speed);
-            crate::displacement::expose_metals(vessel, seconds, tip_speed);
-            crate::amphoteric::expose_metals(vessel, seconds);
+            let expose = |vessel: &mut Vessel, step: &Timed| {
+                crate::potential_redox::expose_metals(vessel, step);
+                crate::displacement::expose_metals(vessel, step);
+                crate::amphoteric::expose_metals(vessel, step);
+            };
+            expose(vessel, &step);
+            if let Some(heat) = Self::heat_of_attack(vessel, solver) {
+                step.heat = heat;
+                expose(vessel, &step);
+            }
         }
+    }
+
+    /// The heat that dissolved oxidants release at metals in this step, by a
+    /// trial solve of the step without it; none where it would not be felt.
+    /// Only the solve knows it: what the ions do to each other can be most of
+    /// it.
+    fn heat_of_attack(vessel: &Vessel, solver: &mut dyn Equilibrator) -> Option<ReleasedHeat> {
+        /// More than any couple of the shelf gives off, J per mole of oxidant.
+        const AT_MOST: f64 = 6e5;
+        let capacity = vessel.heat_capacity();
+        // Alkali on aluminium knows its own.
+        let reached: f64 = vessel
+            .metal_reach
+            .iter()
+            .filter(|(oxidant, ..)| *oxidant != "OH-")
+            .map(|(.., moles)| moles)
+            .sum();
+        if !matches!(vessel.thermal_mode, ThermalMode::Adiabatic)
+            || capacity <= 0.0
+            || reached * AT_MOST < crate::wait_course::FELT_K * capacity
+        {
+            return None;
+        }
+        let mut trial = vessel.clone();
+        trial.solution = None;
+        trial.step_start = Some(crate::vessel::StepStart::capture(&trial));
+        trial.zero_time_dose = false;
+        trial.co2_film_boundary = matches!(trial.headspace, Headspace::Open);
+        if !solver.applies(&trial) || solver.equilibrate(&mut trial).is_err() {
+            return None;
+        }
+        let joules = (trial.temperature.0 - vessel.temperature.0) * capacity;
+        (joules.abs() >= crate::wait_course::FELT_K * capacity)
+            .then(|| ReleasedHeat::new(joules, &vessel.metal_reach))
     }
 
     /// Direct bench operations can be model evaluations even though they do

@@ -15,6 +15,30 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ---
 
+## 2026-12-28
+
+**What happens at a metal follows the temperature inside a wait** (`wait_course.rs`). A strip in
+acid, copper in iron(III) chloride and foil in lye now go at the temperature of each moment: from
+where the step began, as the room and the open surface cool it and the reaction warms it. The heat
+of the reaction comes from a trial solve, since most of it can lie in what the ions do to each
+other, and it is taken only where it would be felt. The share of it that is left at the end counts
+from when it was released, and the vessel dries as warm as it was. Magnesium ribbon that is gone
+within minutes used to leave 100 mL of acid at 53 °C after 45 minutes; it is 32 °C now.
+What it taught: the plan named only the warming inside a wait. The test that was to lose its
+allowance showed two larger faults beside it: a hot vessel was taken to start at the temperature
+it ended at, and displaced metal and lye kept all their heat however long the wait.
+
+**Marble in hot acid, and hot water that dries beside a slow reaction, start hot too**
+(`mineral_rate`, `clock.rs`). Looking for the same fault elsewhere found it twice. Lumps now
+follow the same course of temperature, and the solves they need anyway say how much the
+dissolving warms. Water at 60 °C with iron powder in it lost 0.024 mol in an hour, where water
+alone lost 0.065; now both lose the same.
+
+**Densities that were measured part of the way are used that far** (`volumetrics.rs`). Propanoic,
+butanoic and lactic acid and acetonitrile were weighed in water up to 40, 62, 9 and 16 per cent.
+Forty per cent propanoic acid reads 1.02 g/mL as measured, not 0.99. From the last point on the
+saving of room fades evenly to none in the pure liquid, and the bench says that this is assumed.
+
 ## 2026-12-27
 
 **A little alcohol in much water is as volatile as measured** (`thin_solution.rs`). The group model
@@ -32,6 +56,25 @@ water and isooctane that were shaken, and are in none of these numbers, came fro
 times off to 1.3, 1.2 and 1.2 (ethanol, 1-propanol, acetone). 1-Propanol can be extracted at all.
 What it taught: with only the water corrected, methanol and ethanol no longer parted on the column.
 The limit in that test was right, and the fault lay in the other solvent.
+
+**Two liquids warm, cool and shrink as measured, or the bench says that it does not know**
+(`volumetrics.rs`, `hmix.rs`). 45 pairs of liquids now have a measured heat of mixing where eight
+had one, and six more a measured volume with water. Chloroform with acetone goes from 25 to 41 °C;
+it used to do nothing. Heat is counted layer by layer. Acetic and formic acid take the room in
+water that they were measured to take: half and half, acetic acid read 1.02 g/mL, now 1.05. A pair
+without a row says so once, where there is enough of both to notice. What it taught: acetone in
+water had its heat from the group model, "checked in sign and shape". The size was never checked,
+and was a quarter of the measured one. Set against all the pairs, the model finds a third to a half
+of the heat between organic liquids, so it fills no gaps here.
+
+**Strong acids of vinegar's family warm or cool the water they are poured into** (`hmix.rs`,
+`enthalpy.rs`). Formic acid warms its own volume of water by 5.6 °C, propanoic acid cools it by 5;
+both used to do nothing. A row of measured heats alone would have been wrong: when an alkali took
+the acid away, the mixing heat would have come back out. The dissolved molecule is now counted from
+endless dilution, as ions are, and the neat liquid carries the heat of getting there.
+
+**The numbers of the browser's reference are an ordinary test** (`browser_snapshot.rs`). A last
+digit that moved in a lesson had passed every check before the merge and turned main red after it.
 
 **Every liquid of the shelf has a vapour pressure with a measurement or a tested rule behind it**
 (`dryness.rs`, `vapour-pressure-v1.toml`). Below their boiling points most followed Trouton's rule

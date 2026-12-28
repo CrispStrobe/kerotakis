@@ -84,6 +84,37 @@ heat v1 45kJ
 celsius = { min = 83.6, max = 84.6 }
 
 [[case]]
+id = "glycol-warms-water"
+status = "holds"
+why = "Half a mole of ethylene glycol with half a mole of water gives off 0.61 to 0.73 kJ (International Critical Tables V, p. 154, 32 and 17 °C). The mixture holds 0.106 kJ/K or so, so it warms by 5.5 to 7.5 °C."
+script = """
+add v1 water 9.0g
+add v1 ethylene_glycol 31.0g
+"""
+celsius = { min = 30.0, max = 33.0 }
+
+[[case]]
+id = "acetic-acid-and-water-take-less-room"
+status = "holds"
+why = "50 g of acetic acid and 50 g of water weigh 1.0534 g/mL together at 25 °C (International Critical Tables III, p. 124): 94.9 mL, not the 97.7 mL of the two apart."
+script = """
+add v1 CH3COOH 50g
+add v1 water 50g
+measure v1 density
+"""
+text = ["1.05 g/mL"]
+
+[[case]]
+id = "propanoic-acid-cools-water"
+status = "holds"
+why = "Half a mole of propanoic acid with half a mole of water takes up 1.2 kJ (International Critical Tables V, p. 159). The 46 g hold 0.10 to 0.13 kJ/K: 9 to 12 °C colder."
+script = """
+add v1 water 9.0g
+add v1 propanoic_acid 37.04g
+"""
+celsius = { min = 12.5, max = 16.5 }
+
+[[case]]
 id = "formic-acid-boils"
 status = "holds"
 why = "Pure formic acid boils near 101 °C."

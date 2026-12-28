@@ -193,6 +193,7 @@ pub mod vessel;
 pub mod volatility;
 pub mod volumetrics;
 /// Shared pure-ice/liquid-water fusion and liquidus model.
+mod wait_course;
 pub mod water_fusion;
 
 pub use appearance::{observe, Appearance};

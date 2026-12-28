@@ -11,8 +11,13 @@
 //! every pair contributes what it would at its own proportions, scaled by the
 //! square of its share of the whole. That is exact for a pair, does not care
 //! in which order the liquids were poured, and changes nothing when a third
-//! liquid is only a trace. A pair nobody measured is counted as ideal, no
-//! shrinkage and no heat.
+//! liquid is only a trace. A pair without a row is counted as ideal, no
+//! shrinkage and no heat, and the bench says so where it could be noticed
+//! ([`crate::hmix::unmeasured_mixing`]). A row of densities may stop short of the
+//! pure liquid. From its last point the saving of room then fades evenly to none
+//! in the pure liquid, which the bench says as well. UNIFAC does not stand in for it: set
+//! against the measured pairs of organic liquids it finds a third to a half of
+//! their heat, and none for cyclohexane with hexane.
 
 use std::sync::OnceLock;
 
@@ -88,6 +93,9 @@ struct DensityRow {
 struct HeatRow {
     species: String,
     with: String,
+    /// The aqueous engine takes `species` up as a dissolved molecule.
+    #[serde(default)]
+    dissolves_as_molecule: bool,
     evolved: Vec<EvolvedRow>,
     source: String,
 }
@@ -160,6 +168,8 @@ struct Mixture {
     source: String,
     /// `(Celsius, [(mass fraction of species, excess volume mL/g)])`.
     rows: Vec<(f64, Vec<(f64, f64)>)>,
+    /// Mass fraction of species up to which it was measured.
+    measured_to: f64,
 }
 
 impl Mixture {
@@ -171,8 +181,7 @@ impl Mixture {
 struct MixingHeat {
     species: String,
     with: String,
-    /// A computed curve in place of measured rows, J/mol of mixture.
-    computed: Option<fn(f64) -> f64>,
+    dissolves_as_molecule: bool,
     /// `(Celsius, [(mole fraction, heat evolved / x(1−x), J/mol)])`. Divided
     /// like this every measured pair is nearly a straight line.
     rows: Vec<(f64, Vec<(f64, f64)>)>,
@@ -205,7 +214,7 @@ fn tables() -> &'static Tables {
                 "unknown source {id}"
             );
         };
-        let liquids = file
+        let liquids: Vec<Liquid> = file
             .liquid
             .iter()
             .map(|row| {
@@ -233,13 +242,23 @@ fn tables() -> &'static Tables {
             .iter()
             .map(|row| {
                 known(&row.source);
+                let measured_to = row.percent[row.percent.len() - 1] / 100.0;
+                let whole = measured_to == 1.0;
                 let rows = row
                     .density
                     .iter()
                     .map(|at| {
                         assert_eq!(at.g_per_ml.len(), row.percent.len(), "{}", row.species);
-                        let (none, all) = (at.g_per_ml[0], at.g_per_ml[at.g_per_ml.len() - 1]);
-                        let points = row
+                        let none = at.g_per_ml[0];
+                        let all = if whole {
+                            at.g_per_ml[at.g_per_ml.len() - 1]
+                        } else {
+                            // The pure liquid as the bench has it otherwise.
+                            let data = species::lookup_key(&row.species).expect("a stocked liquid");
+                            let curve = liquids.iter().find(|l: &&Liquid| l.species == row.species);
+                            data.density / curve.map_or(1.0, |l| l.relative_volume(at.celsius))
+                        };
+                        let mut points: Vec<(f64, f64)> = row
                             .percent
                             .iter()
                             .zip(&at.g_per_ml)
@@ -248,10 +267,14 @@ fn tables() -> &'static Tables {
                                 (w, 1.0 / density - w / all - (1.0 - w) / none)
                             })
                             .collect();
+                        if !whole {
+                            points.push((1.0, 0.0));
+                        }
                         (at.celsius, points)
                     })
                     .collect();
                 Mixture {
+                    measured_to,
                     species: row.species.clone(),
                     with: row.with.clone(),
                     source: row.source.clone(),
@@ -279,16 +302,10 @@ fn tables() -> &'static Tables {
                 MixingHeat {
                     species: row.species.clone(),
                     with: row.with.clone(),
-                    computed: None,
+                    dissolves_as_molecule: row.dissolves_as_molecule,
                     rows,
                 }
             })
-            .chain(std::iter::once(MixingHeat {
-                species: "propanone".into(),
-                with: "water".into(),
-                computed: Some(crate::hmix::acetone_water_j_per_mol),
-                rows: Vec::new(),
-            }))
             .collect();
         Tables {
             sources: file.source,
@@ -348,12 +365,18 @@ pub fn moles_at_room(data: &SpeciesData, volume: Liters) -> Moles {
     ))
 }
 
-/// The work the densities of these two liquids together were read from.
-pub(crate) fn mixture_source(a: &str, b: &str) -> Option<&'static str> {
+fn mixture(a: &str, b: &str) -> Option<&'static Mixture> {
     tables()
         .mixtures
         .iter()
         .find(|m| (m.species == a && m.with == b) || (m.species == b && m.with == a))
+}
+
+/// The work the densities of these two liquids together were read from, if it has
+/// them in every proportion.
+pub(crate) fn mixture_source(a: &str, b: &str) -> Option<&'static str> {
+    mixture(a, b)
+        .filter(|m| m.measured_to == 1.0)
         .map(|m| m.source.as_str())
 }
 
@@ -458,6 +481,36 @@ fn kohler<P: Pairing>(
         .sum()
 }
 
+/// What is known of the room two liquids take together.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RoomTogether {
+    Measured,
+    /// In thinner mixtures than this one.
+    MeasuredThinner,
+    Unknown,
+}
+
+/// What is known of the room these amounts, mol, of two liquids take together.
+pub fn room_together(a: (&str, f64), b: (&str, f64)) -> RoomTogether {
+    let Some(mixture) = mixture(a.0, b.0) else {
+        return RoomTogether::Unknown;
+    };
+    let grams = |(key, moles): (&str, f64)| {
+        species::lookup_key(key).map_or(0.0, |data| moles * data.molar_mass)
+    };
+    let (own, other) = if mixture.species == a.0 {
+        (a, b)
+    } else {
+        (b, a)
+    };
+    // A hair past the last point is not another mixture.
+    if grams(own) <= (mixture.measured_to + 0.005) * (grams(own) + grams(other)) {
+        RoomTogether::Measured
+    } else {
+        RoomTogether::MeasuredThinner
+    }
+}
+
 /// Whether the heat two liquids give off on mixing is known.
 pub fn mixing_heat_known(a: &str, b: &str) -> bool {
     tables().heats.iter().any(|pair| {
@@ -466,13 +519,22 @@ pub fn mixing_heat_known(a: &str, b: &str) -> bool {
     })
 }
 
+/// Heat a mole of a liquid acid takes up as it dissolves in endless water,
+/// J/mol: the thin end of its row. `None` for a liquid that stays one in water.
+pub fn dissolving_enthalpy_j_per_mol(key: &str) -> Option<f64> {
+    let pair = tables()
+        .heats
+        .iter()
+        .find(|pair| pair.dissolves_as_molecule && pair.species == key)?;
+    Some(-between_rows(&pair.rows, MIXING_HEAT_CELSIUS, |points| {
+        interpolate(points, 0.0)
+    }))
+}
+
 /// Excess enthalpy of the measured pairs among `moles`, J. Negative where
 /// mixing gives off heat.
 pub fn mixing_enthalpy_j(moles: &[(&str, f64)]) -> f64 {
     kohler(moles, &tables().heats, |pair: &MixingHeat, x| {
-        if let Some(curve) = pair.computed {
-            return curve(x);
-        }
         -x * (1.0 - x)
             * between_rows(&pair.rows, MIXING_HEAT_CELSIUS, |points| {
                 interpolate(points, x)
@@ -525,6 +587,45 @@ mod tests {
     fn a_millilitre_at_room_temperature_is_the_registry_millilitre_of_water() {
         assert_eq!(relative_volume("water", ROOM_K), 1.0);
         assert_eq!(swelling("H2O2", 350.0), 1.0, "nobody measured it: no claim");
+    }
+
+    /// Rows that stop short give back their densities, go over to the pure liquid
+    /// without a jump, and say where they stop. The other isotherm of the same page,
+    /// 18 °C, has propanoic acid at 10 per cent 0.0078 over water, and n-butyric at
+    /// 10 per cent 0.0055.
+    #[test]
+    fn a_row_may_stop_short_of_the_pure_liquid() {
+        for (key, percent, celsius, expected) in [
+            ("propanoic_acid", 40.0, 25.0, 1.02051),
+            ("butanoic_acid", 62.0, 25.0, 0.99132),
+            ("acetonitrile", 16.0, 15.0, 0.97515),
+            ("lactic_acid", 9.0, 25.0, 1.01801),
+        ] {
+            let at = |p: f64| density(&[(key, p), ("water", 100.0 - p)], celsius);
+            let read = at(percent);
+            assert!((read - expected).abs() < 2e-4, "{key}: {read} {expected}");
+            let mut last = read;
+            for step in 1..=20 {
+                let next = at(percent + (99.999 - percent) * f64::from(step) / 20.0);
+                assert!((next - last).abs() < 0.02, "{key}: {last} {next}");
+                last = next;
+            }
+            let pure = density(&[(key, 100.0)], celsius);
+            assert!((last - pure).abs() < 1e-4, "{key}: {last} {pure}");
+            let known = |p: f64| {
+                let moles = |key: &str, g: f64| g / lookup_key(key).unwrap().molar_mass;
+                room_together(("water", moles("water", 100.0 - p)), (key, moles(key, p)))
+            };
+            assert_eq!(known(percent), RoomTogether::Measured);
+            assert_eq!(known(percent + 5.0), RoomTogether::MeasuredThinner);
+        }
+        for (key, above) in [("propanoic_acid", 0.0078), ("butanoic_acid", 0.0055)] {
+            let mixed = density(&[(key, 10.0), ("water", 90.0)], 18.0);
+            let ours = mixed - density(&[("water", 100.0)], 18.0);
+            assert!((ours - above).abs() < 0.0025, "{key}: {ours}");
+        }
+        let none = room_together(("water", 1.0), ("dmso", 1.0));
+        assert_eq!(none, RoomTogether::Unknown);
     }
 
     /// Against Tanaka's equation, which is another determination altogether.
@@ -601,6 +702,36 @@ mod tests {
         assert!((three - two).abs() < 0.1, "{two} {three}");
     }
 
+    /// Two tables of the same volume, different hands: joules a gram at 14 °C
+    /// and kilojoules a mole at 25 °C. They lie up to a fifth apart.
+    #[test]
+    fn the_two_tables_of_heats_agree() {
+        for (a, m_a, b, m_b, joules) in [
+            ("chloroform", 119.378, "propanone", 58.08, 2327.0),
+            ("chloroform", 119.378, "diethyl_ether", 74.123, 2653.0),
+            ("ethyl_acetate", 88.106, "diethyl_ether", 74.123, -297.0),
+        ] {
+            // Half and half by weight, 100 g.
+            let h = -mixing_enthalpy_j(&[(a, 50.0 / m_a), (b, 50.0 / m_b)]);
+            assert!((h / joules - 1.0).abs() < 0.2, "{a} {b}: {h} J");
+        }
+    }
+
+    /// International Critical Tables III: 50 g of the liquid with 50 g of water.
+    #[test]
+    fn liquids_shrink_in_water_as_measured() {
+        for (key, celsius, measured) in [
+            ("CH3COOH", 25.0, 1.0534),
+            ("formic_acid", 20.0, 1.1207),
+            ("glycerol", 20.0, 1.1263),
+            ("propan_1_ol", 30.0, 0.9015),
+            ("tert_butanol", 20.0, 0.9040),
+        ] {
+            let found = density(&[(key, 50.0), ("water", 50.0)], celsius);
+            assert!((found - measured).abs() < 0.004, "{key}: {found} g/mL");
+        }
+    }
+
     #[test]
     fn a_hexane_layer_takes_no_part() {
         let apart = volume_ml(&[("hexane", 50.0)], 25.0)
@@ -621,6 +752,12 @@ mod tests {
         let h = mixing_enthalpy_j(&[("ethanol", 0.18), ("water", 0.82)]);
         assert!((-800.0..-700.0).contains(&h), "{h}");
         assert_eq!(mixing_enthalpy_j(&[("ethanol", 1.0), ("hexane", 1.0)]), 0.0);
+        // Schmidt 1926: 15 °C, 65 % water and 35 % acetone by weight, 32.2 J/g.
+        let h = mixing_enthalpy_j(&[
+            ("water", 65.0 / crate::constants::WATER_MOLAR_MASS_G_PER_MOL),
+            ("propanone", 35.0 / 58.08),
+        ]);
+        assert!((h + 3220.0).abs() < 5.0, "{h}");
         assert!(mixing_heat_known("water", "ethanol"));
         assert!(!mixing_heat_known("water", "hexane"));
     }
