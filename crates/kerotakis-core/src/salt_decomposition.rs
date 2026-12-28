@@ -159,6 +159,17 @@ pub const ROWS: &[Row] = &[
         heat_j_per_mol: 167_963.0,
         source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: NH4HCO3 -849.4, NH3(g) -46.11, H2O(g) -241.818, CO2(g) -393.509. Onset: the registry's reviewed decomposition point.",
     },
+    // Hartshorn. Water dissolves it first; what then leaves is the solution's
+    // to say.
+    Row {
+        salt: "(NH4)2CO3",
+        residues: &[],
+        gases: &[("NH3", 2.0), ("water", 1.0), ("CO2", 1.0)],
+        onset: Onset::Cited(333.15),
+        catalyst: None,
+        heat_j_per_mol: 214_600.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: NH4+(aq) -132.51, CO3-2(aq) -677.14, NH3(g) -46.11, H2O(g) -241.818, CO2(g) -393.509. The tables have no value for the solid, and this bench charges nothing for dissolving it, so its ions stand for it and the heat of solution is left out of both. Onset: 60 C, the temperature by which hartshorn is commonly said to be gone, a classroom figure and no measured point.",
+    },
     Row {
         salt: "Na2C2O4",
         residues: &[("Na2CO3", 1.0)],
@@ -601,7 +612,9 @@ pub fn equation(row: &Row) -> String {
         };
         format!(
             "{lead}{}{}",
-            crate::ionic::subscript(key),
+            crate::ionic::subscript(
+                species::lookup_key(key).map_or(key, |data| data.formula.trim_end_matches("(aq)"))
+            ),
             if gas { "↑" } else { "" }
         )
     };
@@ -940,6 +953,10 @@ mod tests {
     fn equations_read_as_written() {
         assert_eq!(equation(&ROWS[0]), "2 CuSO₄ →Δ 2 CuO + 2 SO₂↑ + O₂↑");
         assert_eq!(equation(&ROWS[1]), "2 KClO₃ →Δ 2 KCl + 3 O₂↑");
+        assert_eq!(
+            equation(row_for("(NH4)2CO3").unwrap()),
+            "(NH₄)₂CO₃ →Δ 2 NH₃↑ + H₂O↑ + CO₂↑"
+        );
     }
 
     fn hot(key: &str, moles: f64, t: f64) -> Vessel {

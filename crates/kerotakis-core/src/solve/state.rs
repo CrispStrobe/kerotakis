@@ -972,6 +972,21 @@ pub(crate) fn water_saturation_kpa(t_k: f64) -> Option<f64> {
         .ok()
 }
 
+/// The cold end of the vapour pressure curve of water, K.
+fn coldest_saturation_k() -> Option<f64> {
+    let (cold_c, _) = crate::states::solvent_row()?
+        .vapour_pressure
+        .as_ref()?
+        .correlation
+        .valid_range()?;
+    Some(
+        Kelvin::from_celsius(cold_c)
+            .0
+            .max(crate::states::WATER_FREEZING_K)
+            + 1e-6,
+    )
+}
+
 /// Where water heated in a rigid closed vessel comes to rest, K.
 ///
 /// The steam cannot leave, so heat above the resting temperature makes just
@@ -1059,7 +1074,9 @@ fn condensing_moles(
     if steam <= 0.0 {
         return None;
     }
-    let held = water_saturation_kpa((t_k - elevation_k).max(crate::states::WATER_FREEZING_K))?;
+    // Colder than the curve reaches there is less still to hold up; none is no
+    // reason to keep the steam.
+    let held = water_saturation_kpa((t_k - elevation_k).max(coldest_saturation_k()?))?;
     let allowed = match vessel.headspace {
         crate::vessel::Headspace::Sealed { volume } if volume.0 > 0.0 => {
             held * volume.0 / (crate::constants::GAS_CONSTANT * t_k)

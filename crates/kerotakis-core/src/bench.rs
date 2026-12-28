@@ -927,6 +927,9 @@ impl Bench {
             if heat_start.is_some_and(|(heated, _, _)| heated == id) {
                 self.deliver_remaining_heat(id, solver, &mut events);
             }
+            if matches!(op, Operator::Cool { vessel, .. } if vessel == id) {
+                self.draw_remaining_cold(id, solver, &mut events);
+            }
             self.vessel_mut(id)?.co2_film_boundary = false;
             let vessel = self.vessel_mut(id)?;
             crate::protein::record_heat_history(vessel);

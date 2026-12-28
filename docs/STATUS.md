@@ -205,6 +205,9 @@ covers the 1.0.1 app and the work from #882 and #883.
   chalk 885 °C, slaked lime 517 °C, magnesium carbonate 304 °C, magnesium hydroxide 276 °C.
   These are equilibrium temperatures; real magnesium carbonate is slower and wants more.
   In a vessel held at a temperature the air still carries the gas off, so it goes earlier.
+- Ammonium chloride sublimes at 337.8 °C for 176 kJ/mol and hartshorn leaves for 215 kJ/mol; both
+  used to go for nothing. The heat of hartshorn leaves out its heat of solution, which is unknown.
+- A large cooling dose is taken in full while something condenses, sets or freezes.
 - Chromium(VI) oxide leaves green chromium(III) oxide and oxygen from 250 °C.
 - Phenol under water melts at 40.9 °C over as much heat as that takes, and freezes there
   again. What freezes no longer warms past its melting point on the way.

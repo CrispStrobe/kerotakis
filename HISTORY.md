@@ -25,6 +25,16 @@ from 700 to 664 °C over the flame.
 What it taught: over pure carbon dioxide the balances of carbon and oxygen are one equation twice, and
 the minimiser has no answer. A hundredth part of air is enough.
 
+**Cooling takes the whole dose** (`bench/cool.rs`). A dose larger than the warmth of the contents down to
+absolute zero was cut off there, though what condenses gives up far more: steam three times as much. The
+rest is asked again now, as heating has long done against the flame. A portion goes halfway to absolute
+zero at most as long as the contents give heat back, or the nitrogen of the flask would turn liquid too.
+And steam under a lid stayed steam when one dose took it below 0 °C, where the vapour pressure curve ends.
+
+**Sal ammoniac and hartshorn pay for leaving** (`phase_route.rs`, `salt_decomposition.rs`). Ammonium chloride
+sublimed and ammonium carbonate came apart for nothing: a kilojoule carried off 2.7 g of the one, two all
+of the other, and the empty dish stood at 275 °C. They cost 176 and 215 kJ/mol now.
+
 **Calcium chloride is not melted twice** (`thermal.rs`). The registry has it melt at 782 °C, the thermal
 records at 775 °C: in between it was solid for one and liquid for the other, and the melting took its heat
 twice. Where the bench pays for a melting, its own melting point counts.

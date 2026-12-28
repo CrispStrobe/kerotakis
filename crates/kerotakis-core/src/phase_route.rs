@@ -794,6 +794,10 @@ pub struct LatentHeat {
 
 /// Enthalpies of sublimation, keyed by the solid that leaves.
 pub const SUBLIMATION_ENTHALPIES: &[LatentHeat] = &[LatentHeat {
+    species: "NH4Cl",
+    kj_per_mol: 176.0,
+    provenance: "NH4Cl(cr) = NH3(g) + HCl(g), which is what its vapour is: formation enthalpies in kJ/mol from the NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), NH4Cl -314.43, NH3 -46.11, HCl -92.307, at 298.15 K. It is not corrected to the 611 K at which the salt sublimes; there it is smaller by a few per cent",
+}, LatentHeat {
     species: "dry_ice",
     // 25.23 kJ/mol.
     kj_per_mol: 25.23,

@@ -736,16 +736,18 @@ fn permanganate_decomposition(vessel: &mut Vessel, events: &mut Vec<Event>) -> b
     true
 }
 
-/// Dry ammonium chloride above a bounded open-tube sublimation onset and below
-/// its normal 337.8 °C dissociation point. This does not overrule the
-/// phase-route sublimation at the reviewed normal point; it lets a heated
-/// open tube with table salt show the volatile ammonium chloride leaving and
-/// coating the cool wall below 337.8 °C. Editorial open-tube onset 450 K.
+/// Dry ammonium chloride kept hot, above a bounded open-tube sublimation onset
+/// and below its normal 337.8 °C dissociation point: a tube held there with
+/// table salt shows the volatile ammonium chloride leaving and coating the cool
+/// wall. Editorial open-tube onset 450 K. Over a flame it leaves at the
+/// reviewed point and for the heat it costs, by the phase route.
 fn ammonium_chloride_open_sublimation(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
     if vessel.temperature.0 < 450.0 || vessel.temperature.0 >= 610.95 {
         return false;
     }
-    if has_liquid_water(vessel) {
+    if has_liquid_water(vessel)
+        || matches!(vessel.thermal_mode, crate::vessel::ThermalMode::Adiabatic)
+    {
         return false;
     }
     let amount = solid(vessel, "NH4Cl");

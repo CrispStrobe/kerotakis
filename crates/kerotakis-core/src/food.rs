@@ -115,17 +115,7 @@ fn reaction(vessel: &Vessel, events: &mut Vec<Event>, equation: &str) {
 
 /// Whether the dry/solid household reactions in this module have work to do.
 pub fn solid_chemistry_fires(vessel: &Vessel) -> bool {
-    let dry_ammonia = dry_ammonia_ready(vessel);
-    dry_ammonia || hot_dry_hartshorn(vessel) > TRACE
-}
-
-/// Hartshorn hot enough to come apart as a solid. Water dissolves it first,
-/// and what then leaves is the solution's to say.
-fn hot_dry_hartshorn(vessel: &Vessel) -> f64 {
-    if vessel.temperature.0 < HARTSHORN_DECOMPOSITION_K || has_liquid_water(vessel) {
-        return 0.0;
-    }
-    solid(vessel, "(NH4)2CO3")
+    dry_ammonia_ready(vessel)
 }
 
 /// The dry mixture only releases its surface-contact share once the tube is
@@ -148,16 +138,8 @@ fn dry_ammonia_ready(vessel: &Vessel) -> bool {
 /// waft and damp-litmus test. Wet mixtures are owned by aqueous speciation.
 pub const DRY_AMMONIA_SURFACE_FRACTION: f64 = 0.10;
 
-/// Hartshorn decomposes completely near 60 °C; an editorial classroom onset
-/// used to distinguish it from ammonium chloride's much higher dissociation
-/// point, not a measured thermochemical decomposition temperature.
-pub const HARTSHORN_DECOMPOSITION_K: f64 = 333.15;
-
-/// Bounded solid-state and thermal household-material reactions:
-/// * 2 NH4Cl(s) + Ca(OH)2(s) -> CaCl2(s) + 2 NH3(g) + 2 H2O(l)
-///   (the dry mixture releases ammonia without added water);
-/// * (NH4)2CO3(s) -> 2 NH3(g) + CO2(g) + H2O(g) above the editorial
-///   hartshorn decomposition onset.
+/// 2 NH4Cl(s) + Ca(OH)2(s) -> CaCl2(s) + 2 NH3(g) + 2 H2O(l): the dry mixture
+/// releases ammonia without added water.
 pub fn apply_solid_chemistry(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
     let mut moved = false;
 
@@ -189,20 +171,6 @@ pub fn apply_solid_chemistry(vessel: &mut Vessel, events: &mut Vec<Event>) -> bo
             );
             moved = true;
         }
-    }
-
-    let hartshorn = hot_dry_hartshorn(vessel);
-    if hartshorn > TRACE {
-        withdraw(vessel, "(NH4)2CO3", hartshorn, &[Phase::Solid]);
-        emit_gas(vessel, "NH3", 2.0 * hartshorn, events);
-        emit_gas(vessel, "CO2", hartshorn, events);
-        emit_gas(vessel, "water", hartshorn, events);
-        reaction(
-            vessel,
-            events,
-            "(NH₄)₂CO₃(s) →Δ 2 NH₃↑ + CO₂↑ + H₂O↑ (no solid residue)",
-        );
-        moved = true;
     }
 
     moved

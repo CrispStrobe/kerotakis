@@ -86,7 +86,14 @@ impl Bench {
                 } else {
                     wanted
                 };
-                let to = Kelvin(wanted.max(0.0));
+                // Halfway for now: what condenses or sets on the way warms it
+                // again, and nothing else is to liquefy meanwhile. The rest is
+                // `draw_remaining_cold`'s.
+                let to = if wanted < 0.0 {
+                    Kelvin(0.5 * from.0)
+                } else {
+                    Kelvin(wanted)
+                };
                 let moved = -v.energy_between(from.0, to.0);
                 v.temperature = to;
                 events.push(Event::TemperatureChanged {
@@ -143,34 +150,7 @@ impl Bench {
                     ));
                 }
                 if wanted < 0.0 {
-                    let could_pay = holds / 1000.0;
-                    events.push(Event::not_modeled(
-                        *vessel,
-                        crate::ops::NotModelledCause::ModelBoundary,
-                        Phrase::new(
-                            "not-modeled.cooling-below-absolute-zero",
-                            "this vessel had only {available} kJ to give up before absolute \
-     zero, and {asked} kJ were asked of it. No coolant \
-     is modelled here — nothing sets how cold the \
-     surroundings are — so the rest simply could not \
-     be removed. The heat a substance holds is \
-     integrated over its own heat capacity where \
-     the registry carries one, but below about \
-     200 K even a tabulated curve has run out of \
-     table and is held flat, so this floor is a \
-     model boundary rather than a measurement",
-                            vec![
-                                (
-                                    "available".to_string(),
-                                    Slot::number(format!("{:.2}", could_pay)),
-                                ),
-                                (
-                                    "asked".to_string(),
-                                    Slot::number(format!("{:.2}", energy.0 / 1000.0)),
-                                ),
-                            ],
-                        ),
-                    ));
+                    events.push(ran_out(*vessel, holds, energy.0));
                 }
             }
         } else {
@@ -185,4 +165,147 @@ impl Bench {
         }
         Ok(events)
     }
+
+    /// Take what is left of a cooling dose, pass by pass.
+    ///
+    /// `apply_cool` can only take the warmth the contents hold, down to
+    /// absolute zero. What condenses, sets or freezes there gives up more than
+    /// that and is warm again afterwards: steam three times what it holds.
+    /// So the rest is asked of it again, until the dose is taken or a pass
+    /// leaves nothing to take.
+    pub(super) fn draw_remaining_cold(
+        &mut self,
+        id: VesselId,
+        solver: &mut dyn Equilibrator,
+        events: &mut Vec<Event>,
+    ) {
+        let short = |event: &Event| {
+            matches!(event, Event::NotYetModeled { vessel, reason: Some(reason), .. }
+                if *vessel == id && reason.key == RAN_OUT)
+        };
+        let Some(note) = events.iter().position(short) else {
+            return;
+        };
+        let booked = |event: &Event| {
+            matches!(event, Event::EnergyTransferred { vessel, heating: false, .. }
+                if *vessel == id)
+        };
+        let Some(Event::EnergyTransferred {
+            requested_j,
+            delivered_j,
+            ..
+        }) = events.iter().find(|event| booked(event))
+        else {
+            return;
+        };
+        let (requested, mut taken) = (*requested_j, *delivered_j);
+        let mut passes = 1u32;
+        let mut capped = false;
+        // How cold the last pass left it before the solvers had their turn.
+        let mut chilled = events.iter().find_map(|event| match event {
+            Event::TemperatureChanged { vessel, from, .. } if *vessel == id => Some(0.5 * from.0),
+            _ => None,
+        });
+        while requested - taken > 1e-6 {
+            let Ok(vessel) = self.vessel_mut(id) else {
+                break;
+            };
+            let now = vessel.temperature;
+            let holds = -vessel.energy_between(now.0, 0.0);
+            if !holds.is_finite() || holds <= 1e-6 || freezing_boundary_binds(vessel) {
+                break;
+            }
+            if passes >= HEAT_DELIVERY_PASSES {
+                capped = true;
+                break;
+            }
+            let gave_heat = chilled.is_some_and(|cold| now.0 > cold + 1e-6);
+            let floor = if gave_heat { 0.5 * now.0 } else { 0.0 };
+            let left = requested - taken;
+            let down_to_the_floor = -vessel.energy_between(now.0, floor);
+            let (to, chunk) = if left < down_to_the_floor {
+                (vessel.temperature_after(-left).max(floor), left)
+            } else {
+                (floor, down_to_the_floor)
+            };
+            chilled = Some(to);
+            vessel.temperature = Kelvin(to);
+            vessel.solution = None;
+            vessel.step_start = Some(crate::vessel::StepStart::capture(vessel));
+            taken += chunk;
+            passes += 1;
+            if solver.applies(vessel) {
+                match solver.equilibrate(vessel) {
+                    Ok(more) => {
+                        for event in more {
+                            if !events.contains(&event)
+                                && !events
+                                    .iter_mut()
+                                    .any(|told| crate::clock::adds_up(told, &event))
+                            {
+                                events.push(event);
+                            }
+                        }
+                    }
+                    Err(e) => events.push(Event::SolverFailed {
+                        reason: e.owned_reason().cloned().map(Box::new),
+                        vessel: id,
+                        solver: solver.name().to_string(),
+                        detail: e.to_string(),
+                    }),
+                }
+            }
+            vessel.step_start = None;
+            vessel.refresh_pressure();
+        }
+        if requested - taken > 1e-6 {
+            events[note] = ran_out(id, taken, requested);
+        } else {
+            events.remove(note);
+        }
+        if let Some(Event::EnergyTransferred {
+            delivered_j,
+            passes: reported,
+            capped: hit_cap,
+            ..
+        }) = events.iter_mut().find(|event| booked(event))
+        {
+            *delivered_j = taken;
+            *reported = passes;
+            *hit_cap = capped;
+        }
+    }
+}
+
+const RAN_OUT: &str = "not-modeled.cooling-below-absolute-zero";
+
+/// The contents had no more heat to give.
+fn ran_out(vessel: VesselId, held_j: f64, asked_j: f64) -> Event {
+    Event::not_modeled(
+        vessel,
+        crate::ops::NotModelledCause::ModelBoundary,
+        Phrase::new(
+            "not-modeled.cooling-below-absolute-zero",
+            "this vessel had only {available} kJ to give up before absolute \
+     zero, and {asked} kJ were asked of it. No coolant \
+     is modelled here — nothing sets how cold the \
+     surroundings are — so the rest simply could not \
+     be removed. The heat a substance holds is \
+     integrated over its own heat capacity where \
+     the registry carries one, but below about \
+     200 K even a tabulated curve has run out of \
+     table and is held flat, so this floor is a \
+     model boundary rather than a measurement",
+            vec![
+                (
+                    "available".to_string(),
+                    Slot::number(format!("{:.2}", held_j / 1000.0)),
+                ),
+                (
+                    "asked".to_string(),
+                    Slot::number(format!("{:.2}", asked_j / 1000.0)),
+                ),
+            ],
+        ),
+    )
 }

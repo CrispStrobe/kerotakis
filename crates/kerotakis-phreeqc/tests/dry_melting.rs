@@ -191,3 +191,27 @@ fn dry_baking_soda_gives_steam_and_gas_alike() {
             .any(|event| matches!(event, Event::SolverFailed { .. })));
     }
 }
+
+/// Steam under a lid is water again when it is cold, in one dose or in many:
+/// a dose that landed below 0 °C used to leave it steam at -99 °C.
+#[test]
+fn steam_gives_its_heat_back_however_the_cooling_is_dealt_out() {
+    let end = |doses: &[&str]| {
+        let mut flask = Crucible::with("water");
+        for line in ["add v1 water 0.03mol", "seal v1 10L", "heat v1 6kJ"] {
+            flask.step(line);
+        }
+        for dose in doses {
+            flask.step(&format!("cool v1 {dose}"));
+        }
+        (flask.celsius(), flask.holds("water", Phase::Gas))
+    };
+    let (t, steam) = end(&["5kJ"]);
+    assert!((20.0..45.0).contains(&t), "{t}");
+    assert!(steam < 0.025, "{steam}");
+    for doses in [&["2kJ", "3kJ"][..], &["1kJ"; 5][..]] {
+        let (again, left) = end(doses);
+        assert!((again - t).abs() < 0.5, "{doses:?}: {again} against {t}");
+        assert!((left - steam).abs() < 1e-3, "{doses:?}: {left} and {steam}");
+    }
+}

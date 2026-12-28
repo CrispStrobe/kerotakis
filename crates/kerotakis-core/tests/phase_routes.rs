@@ -116,10 +116,21 @@ fn ammonium_chloride_leaves_and_common_salt_stays() {
 
     // Enough heat to pass ammonium chloride's 338 °C sublimation point and
     // nowhere near sodium chloride's 800.7 °C melting point — the window
-    // the separation lives in. 0.2 mol NH4Cl + 0.1 mol NaCl is 21.9 J/K, so
-    // 9 kJ lands somewhere near 700 K.
+    // the separation lives in. 0.2 mol NH4Cl + 0.1 mol NaCl is 21.9 J/K: 6.8 kJ
+    // to the point, 35.2 kJ for the salt that leaves (it used to leave for
+    // nothing, after 9 kJ), and 1 kJ on top for the salt that stays.
     let before = mass(&bench);
-    let events = heat(&mut bench, &mut stack, 9_000.0);
+    let halfway = {
+        let (mut bench, mut stack) = (bench.clone(), self::stack());
+        heat(&mut bench, &mut stack, 24_000.0);
+        (
+            vessel_of(&bench).temperature.0,
+            moles(&bench, "NH4Cl", Phase::Solid),
+        )
+    };
+    assert!((halfway.0 - 610.95).abs() < 0.1, "it rests: {halfway:?}");
+    assert!((halfway.1 - 0.1).abs() < 0.01, "half is left: {halfway:?}");
+    let events = heat(&mut bench, &mut stack, 43_000.0);
     let t = vessel_of(&bench).temperature.0;
     assert!(
         (610.95..1073.85).contains(&t),
@@ -186,7 +197,8 @@ fn a_sealed_vessel_keeps_the_vapour_and_gives_it_back_on_cooling() {
     // is what caught it, which is why it asserts the temperature and not
     // just the phase.
     let sealed_mass = mass(&bench);
-    heat(&mut bench, &mut stack, 1_600.0);
+    // And 3.5 kJ more for the salt to go.
+    heat(&mut bench, &mut stack, 5_100.0);
     let hot = vessel_of(&bench).temperature.0;
     assert!(
         hot >= 610.95,
@@ -207,7 +219,22 @@ fn a_sealed_vessel_keeps_the_vapour_and_gives_it_back_on_cooling() {
         "a sealed vessel conserves mass exactly through a phase change"
     );
 
-    cool(&mut bench, &mut stack, 900.0);
+    // More than the vapour holds as warmth: it gives up its latent heat on the
+    // way, and all of the dose is taken.
+    let events = cool(&mut bench, &mut stack, 4_900.0);
+    assert!(
+        events.iter().any(|e| matches!(
+            e,
+            Event::EnergyTransferred { requested_j, delivered_j, .. }
+                if (requested_j - delivered_j).abs() < 1e-6
+        )),
+        "{events:?}"
+    );
+    let settled: Vec<_> = events
+        .iter()
+        .filter(|e| matches!(e, Event::StateChanged { .. }))
+        .collect();
+    assert_eq!(settled.len(), 1, "told once: {settled:?}");
     let cold = vessel_of(&bench).temperature.0;
     assert!(
         cold < 610.95,
@@ -410,16 +437,16 @@ fn a_lone_block_of_dry_ice_settles_on_its_own_sublimation_point() {
 /// The latent-heat table is deliberately partial, and this is the row
 /// that proves it stayed that way.
 ///
-/// Ammonium chloride's crucible separation is a mass ledger that nobody
-/// weighed the heat of, and giving it an enthalpy it does not have would
-/// move every temperature in the tests above it. A substance with no row
-/// sublimes as it always did: all of it, at no cost.
+/// Nobody here has a heat for graphite, and a substance with no row sublimes
+/// all at once and at no cost. Ammonium chloride was the example until it got
+/// its heat from the formation enthalpies.
 #[test]
 fn a_substance_with_no_enthalpy_row_sublimes_exactly_as_before() {
     use kerotakis_core::phase_route::{
         is_condensed_gas, sublimation_enthalpy, sublimation_product,
     };
-    assert!(sublimation_enthalpy("NH4Cl").is_none());
+    assert!(sublimation_enthalpy("graphite").is_none());
+    assert!(sublimation_enthalpy("NH4Cl").is_some());
     assert!(sublimation_enthalpy("dry_ice").is_some());
     // Ammonium chloride's vapour is ammonium chloride; dry ice's is
     // carbon dioxide, and the pairing is read off the formula.
@@ -430,11 +457,12 @@ fn a_substance_with_no_enthalpy_row_sublimes_exactly_as_before() {
 
     // And the behaviour: heat it past its point and it is simply gone,
     // with no temperature the enthalpy would have taken away.
-    let mut bench = Bench::new();
-    let mut stack = stack();
-    add(&mut bench, &mut stack, "NH4Cl", 0.2);
-    heat(&mut bench, &mut stack, 9_000.0);
-    assert!(moles(&bench, "NH4Cl", Phase::Solid) < 1e-9);
+    let mut vessel = Vessel::new(VesselId(0), "crucible");
+    vessel.temperature = Kelvin(4700.0);
+    vessel.deposit(SpeciesId::new("graphite"), Moles(0.2), Phase::Solid);
+    PhaseRouteEquilibrator.equilibrate(&mut vessel).unwrap();
+    assert!(vessel.moles_of(&SpeciesId::new("graphite")).0 < 1e-9);
+    assert!((vessel.temperature.0 - 4700.0).abs() < 1e-9);
 }
 
 // ── the cryogen route ──────────────────────────────────────────────

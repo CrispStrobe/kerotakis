@@ -188,6 +188,10 @@ fn ammonium_chloride_open_sublimation_and_bisulfate_copper_fusion() {
     let mut v = vessel("tube");
     v.deposit(SpeciesId::new("NH4Cl"), Moles(0.01), Phase::Solid);
     v.temperature = Kelvin(500.0);
+    // By itself it cools as the first of it leaves; kept hot, it all goes.
+    run(&mut v);
+    assert!((solid(&v, "NH4Cl") - 0.01).abs() < 1e-9);
+    v.thermal_mode = kerotakis_core::vessel::ThermalMode::Thermostatted(Kelvin(500.0));
     let events = run(&mut v);
     assert!(solid(&v, "NH4Cl") <= TRACE);
     assert!(events.iter().any(|e| matches!(
