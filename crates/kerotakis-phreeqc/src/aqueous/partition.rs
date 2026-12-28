@@ -561,8 +561,12 @@ pub(super) fn append_candidate_phases(
         // with air, but fresh copper hydroxide does not turn into it in a
         // lesson. Copper meeting carbonate that was put in the water comes
         // down as the basic carbonate at once.
-        if matches!(cand.species, "antlerite" | "brochantite" | "langite")
-            || (cand.species == "Cu2(OH)2CO3" && !basic_carbonate)
+        // Basic copper nitrate is made by heating the nitrate; a solution of it
+        // is a little past that limit on paper and stays clear.
+        if matches!(
+            cand.species,
+            "antlerite" | "brochantite" | "langite" | "Cu2(OH)3NO3"
+        ) || (cand.species == "Cu2(OH)2CO3" && !basic_carbonate)
         {
             continue;
         }

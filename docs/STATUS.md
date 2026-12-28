@@ -163,11 +163,15 @@ covers the 1.0.1 app and the work from #882 and #883.
 - Iron(III), aluminium and chromium(III) nitrate melt, boil down and give off
   nitric acid at 150 °C, from the crystal as from a solution, and leave their
   oxides. The basic salts on the way are not shown, nor the acid that leaves
-  earlier. Copper and bismuth nitrate with crystal water do not fall apart yet.
+  earlier. Bismuth nitrate with crystal water does not fall apart yet.
+- Copper nitrate melts, boils down, leaves its green basic nitrate at 170 °C, and
+  that turns to black oxide under brown fumes at 215 °C. The dry salt, which water
+  never gives, does not come of it any more. The basic nitrate is on the shelf and
+  dissolves in acid.
 - Ice no longer lies in a hot solution that is too strong for the freezing model.
-- 15 of now 117 salts still go back. Potassium bicarbonate (23 K) and magnesium
-  sulfate (60 K, near 900 °C) take up heat as they fall apart. Copper nitrate
-  goes back by 16 K, and the others by less than 10.
+- 14 of now 117 salts still go back. Potassium bicarbonate (23 K) and magnesium
+  sulfate (60 K, near 900 °C) take up heat as they fall apart. The others
+  go back by 11 K or less.
   Four of these dry a little below the boiling point of their own solution.
 
 ## More hydrates dry (2026-12-26)

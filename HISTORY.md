@@ -17,6 +17,13 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-28
 
+**Copper nitrate turns green, then black** (`acid_nitrates.rs`, `salt_decomposition.rs`). Its blue
+crystals melt and boil down, at 170 °C green basic copper nitrate is left, and at 215 °C that turns to
+black oxide under brown fumes. The bench used to leave dry copper nitrate, which no solution gives,
+and it lay there at 1500 °C.
+What it taught: the reader of formulas took the nitrogen and the three hydrogens of Cu2(OH)3NO3 for
+ammonia, so the solid could not dissolve in anything.
+
 **Three nitrates lose their acid with their water** (`acid_nitrates.rs`). Iron(III), aluminium and
 chromium(III) nitrate stayed as they were up to 1500 °C. No dry salt comes of them: they melt, boil
 down and give off nitric acid until the oxide is left. The metal keeps the water that its acid needs,

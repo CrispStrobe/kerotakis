@@ -1,5 +1,6 @@
 //! Iron(III), aluminium and chromium(III) nitrate give off nitric acid with
 //! their water and leave the oxide, from the crystal and from the solution.
+//! Copper nitrate leaves its basic nitrate, and that the oxide.
 
 use kerotakis_core::script::parse_op;
 use kerotakis_core::*;
@@ -113,4 +114,73 @@ fn no_ice_lies_above_its_melting_point() {
         let ice = bench.vessels[0].contents.iter().filter(ice).count();
         assert!(ice == 0 || read[3] <= 0.01, "{read:?}");
     }
+}
+
+/// Copper nitrate melts, boils down, leaves its green basic nitrate, and that
+/// turns to black oxide under brown fumes. The dry salt does not come of it.
+#[test]
+fn copper_nitrate_goes_through_its_basic_nitrate() {
+    for water in ["add v1 water 0.1mL", "add v1 water 5mL"] {
+        let mut lines = vec!["new beaker", "add v1 Cu(NO3)2·3H2O 0.02mol", water];
+        lines.extend(vec!["heat v1 1kJ"; 24]);
+        let (_, said, read) = run(&lines);
+        assert!(
+            read[3..].windows(2).all(|two| two[1] > two[0] - 0.5),
+            "{read:?}"
+        );
+        for rests in [170.0, 215.0] {
+            assert!(read.iter().any(|t| (t - rests).abs() < 0.1), "{read:?}");
+        }
+        let made = |key: &str| -> f64 {
+            let all = said.iter().flatten();
+            all.map(|event| match event {
+                Event::Precipitated { species, moles, .. } if species.0 == key => moles.0,
+                _ => 0.0,
+            })
+            .sum()
+        };
+        assert_eq!(made("Cu(NO3)2"), 0.0);
+        assert!((made("Cu2(OH)3NO3") - 0.01).abs() < 1e-6);
+        // Black oxide alone, before it gives off oxygen above 1000 C.
+        let done = read
+            .iter()
+            .position(|t| *t > 230.0)
+            .expect("past the last step");
+        let (bench, ..) = run(&lines[..=done]);
+        let left = &bench.vessels[0].contents;
+        assert_eq!(
+            (left.len(), left[0].species.0.as_str()),
+            (1, "CuO"),
+            "{left:?}"
+        );
+        assert!((left[0].moles.0 - 0.02).abs() < 1e-6);
+        assert!((gone(&said, "HNO3") - 0.03).abs() < 1e-6);
+        assert!((gone(&said, "NO2") - 0.01).abs() < 1e-6);
+    }
+}
+
+/// The basic nitrate dissolves in acid, by the solubility product that the
+/// databases carry; a solution of copper nitrate does not drop it.
+#[test]
+fn basic_copper_nitrate_dissolves_in_acid() {
+    let solid = |bench: &Bench| bench.vessels[0].moles_of(&SpeciesId::new("Cu2(OH)3NO3")).0;
+    let start = [
+        "new beaker",
+        "add v1 water 50mL",
+        "add v1 Cu2(OH)3NO3 0.004mol",
+    ];
+    let (bench, ..) = run(&start);
+    assert!(solid(&bench) > 0.0039);
+    let mut lines = start.to_vec();
+    lines.push("add v1 HCl 0.02mol");
+    let (bench, ..) = run(&lines);
+    assert!(solid(&bench) < 1e-9);
+    let copper = bench.vessels[0].moles_of(&SpeciesId::new("Cu+2")).0;
+    assert!((copper - 0.008).abs() < 1e-5, "{copper}");
+    let (bench, ..) = run(&[
+        "new beaker",
+        "add v1 water 50mL",
+        "add v1 Cu(NO3)2·3H2O 0.05mol",
+    ]);
+    assert_eq!(solid(&bench), 0.0);
 }

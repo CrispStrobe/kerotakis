@@ -3696,9 +3696,10 @@ listed for one experiment.
         (2026-12-28, `acid_nitrates.rs`), from the crystal and from the solution.
       - [ ] Of the acid of these melts some leaves below 150 C (of iron nitrate a sixth by 125 C).
         Done: a measured pressure of the acid over the melt, and it goes by that.
-      - [ ] The hydrated nitrates of copper and bismuth stay as they are up to 1500 C. They lose
-        acid before they are dry. Done: a source for the steps, and the basic salt or oxide it
-        names is what lies in the crucible.
+      - [x] **Copper nitrate goes through its basic nitrate to the oxide** (2026-12-28), at 170 and
+        215 C. The dry salt no longer comes out of water.
+      - [ ] Bismuth nitrate with crystal water stays as it is up to 1500 C. It loses acid before it
+        is dry. Done: a source for the steps, and the basic salts it names lie in the crucible.
       - [ ] Sodium and potassium nitrite stay at 1500 C. Done: a source for where they fall apart.
       - [x] **Dry crystals give their water off in steps** (2026-12-27). Of the drier crystals
         on the shelf a hydrate becomes the one over which its steam reaches one atmosphere at

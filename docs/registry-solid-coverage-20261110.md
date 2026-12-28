@@ -22,7 +22,7 @@ Chromates are absent from every class below for a different reason: the registry
 chromate ion, so a chromate solid could be neither fed nor read back. The `unbookable`
 class lists every such case.
 
-Counts: bookable-unclaimed 156, declined 3, registry-solid 167, unbookable 289.
+Counts: bookable-unclaimed 155, declined 3, registry-solid 168, unbookable 289.
 
 ## Matched registry solids
 
@@ -73,6 +73,7 @@ Counts: bookable-unclaimed 156, declined 3, registry-solid 167, unbookable 289.
 | `Cu` | Cu | minteq.v4:`Cumetal`, wateq4f:`CuMetal` |
 | `Cu(OH)2` | Cu(OH)2 | minteq.v4:`Cu(OH)2`, minteq.v4:`Cu(OH)2(fresh)`, pitzer:`Cu(OH)2`, pitzer:`Cu(OH)2(fresh)`, wateq4f:`Cu(OH)2`, wateq4f:`Cu(OH)2(fresh)` |
 | `Cu2(OH)2CO3` | Cu2(OH)2CO3 | minteq.v4:`Malachite`, pitzer:`Malachite`, wateq4f:`Malachite` |
+| `Cu2(OH)3NO3` | Cu2(OH)3NO3 | minteq.v4:`Cu2(OH)3NO3`, pitzer:`Cu2(OH)3NO3`, wateq4f:`Cu2(OH)3NO3` |
 | `Cu2Fe(CN)6` | Cu2(Ferrocyanide) | minteq.v4:`Cu_hexacyanoferrate_II`, pitzer:`Cu_hexacyanoferrate_II` |
 | `Cu2O` | Cu2O | minteq.v4:`Cuprite`, wateq4f:`Cuprite` |
 | `Cu2S` | Cu2S | minteq.v4:`Chalcocite`, wateq4f:`Chalcocite` |
@@ -253,7 +254,6 @@ Counts: bookable-unclaimed 156, declined 3, registry-solid 167, unbookable 289.
 | Cu0.6Cu0.8S | minteq.v4:`BlaubleiII`, wateq4f:`BlaubleiII` |
 | Cu0.9Cu0.2S | minteq.v4:`BlaubleiI`, wateq4f:`BlaubleiI` |
 | Cu2(OH)3Br | minteq.v4:`Cu2(OH)3Br`, pitzer:`Cu2(OH)3Br` |
-| Cu2(OH)3NO3 | minteq.v4:`Cu2(OH)3NO3`, pitzer:`Cu2(OH)3NO3`, wateq4f:`Cu2(OH)3NO3` |
 | Cu2SO4 | minteq.v4:`Cu2SO4`, wateq4f:`Cu2SO4` |
 | Cu3(OH)2(CO3)2 | minteq.v4:`Azurite`, pitzer:`Azurite`, wateq4f:`Azurite` |
 | Cu3(PO4)2 | minteq.v4:`Cu3(PO4)2`, pitzer:`Cu3(PO4)2`, wateq4f:`Cu3(PO4)2` |

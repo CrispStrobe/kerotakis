@@ -340,13 +340,20 @@ impl Row {
             form.until_k = celsius + ZERO_CELSIUS_K;
         }
         let driest = &forms[forms.len() - 1].solid;
-        if crystal_water(&self.dissolves) < crystal_water(driest) {
+        if self.has_a_dry_form() && crystal_water(&self.dissolves) < crystal_water(driest) {
             forms.push(Form {
                 solid: self.dissolves.clone(),
                 until_k: f64::INFINITY,
             });
         }
         forms
+    }
+
+    /// Whether the salt without water comes out of its solution. It does not
+    /// where the crystal gives off acid before it is dry.
+    pub(crate) fn has_a_dry_form(&self) -> bool {
+        crystal_water(&self.dissolves) <= 0.0
+            && !crate::acid_nitrates::gives_off_acid(&self.crystal)
     }
 
     /// Whether this is the salt, dry or with any of its crystal waters.

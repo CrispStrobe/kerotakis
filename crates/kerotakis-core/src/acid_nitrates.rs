@@ -1,13 +1,13 @@
 //! Nitrates whose metal holds water faster than nitric acid: iron(III),
-//! aluminium, chromium(III).
+//! aluminium, chromium(III), copper(II).
 //!
 //! No dry salt comes of them. The crystals melt in their own water, and what
 //! goes on heating is water and nitric acid side by side, until the oxide is
-//! left. A crystal in a crucible is a row of
+//! left, or of copper the basic nitrate. A crystal in a crucible is a row of
 //! [`crate::salt_decomposition::ROWS`]. This module does the same for the melt
 //! and for a solution that is boiled down: the metal keeps the water that its
-//! acid needs, half a mole for each nitrate, and at the temperature of the row
-//! both leave.
+//! acid and its solid need, half a mole for each hydrogen in them, and at the
+//! temperature of the row the acid leaves.
 //!
 //! What is claimed: the oxide, the nitric acid and the water, at one
 //! temperature. What is not: the basic salts on the way, and that some of the
@@ -22,22 +22,28 @@ use crate::units::Moles;
 use crate::vessel::{Headspace, Vessel};
 
 const NITRATE: &str = "NO3-";
-const NITRATES: f64 = 3.0;
 const TRACE: f64 = 1e-9;
 /// What else may be dissolved beside a mole of the metal.
 const FOREIGN: f64 = 0.01;
-/// Water taken up as the ions of a mole of nitric acid become the acid and
-/// the oxide.
-const WATER_PER_NITRATE: f64 = 0.5;
 
 /// The metals, by the crystal whose row they follow, and the heat its
 /// dissolving takes up, kJ/mol: NBS tables (1982). They have none for chromium,
 /// which stands halfway between the other two (Estimate).
 const METALS: &[(&str, &str, f64)] = &[
+    ("Cu+2", "Cu(NO3)2·3H2O", 14.4),
     ("Fe+3", "Fe(NO3)3·9H2O", 49.3),
     ("Al+3", "Al(NO3)3·9H2O", 38.6),
     ("Cr+3", "Cr(NO3)3·9H2O", 44.0),
 ];
+
+/// Nitrates for each metal: as many as its charge.
+fn nitrates(ion: &str) -> f64 {
+    if ion.ends_with('3') {
+        3.0
+    } else {
+        2.0
+    }
+}
 
 /// A solution of one of them and of nothing else.
 struct Melt {
@@ -46,6 +52,10 @@ struct Melt {
     dissolves_j: f64,
     metal: f64,
     nitrate: f64,
+    /// Nitric acid that a mole of the metal gives off, and the water it keeps
+    /// for that, both when no acid has left before.
+    acid: f64,
+    keeps: f64,
     /// Base that stands for acid which has left already.
     base: f64,
     water: f64,
@@ -73,22 +83,29 @@ impl Melt {
         let dissolved = vessel.contents.iter().filter(|p| p.phase == Phase::Aqueous);
         let all: f64 = dissolved.map(|p| p.moles.0).sum();
         let foreign = all - metal - nitrate - base;
-        let open = (nitrate + base - NITRATES * metal).abs();
-        (nitrate > TRACE && foreign.max(open) <= FOREIGN * metal).then(|| Self {
+        let gas = |key: &str| -> f64 {
+            let ours = row.gases.iter().filter(|(gas, _)| *gas == key);
+            ours.map(|(_, n)| n).sum()
+        };
+        let acid = gas("HNO3");
+        let open = (nitrate + base - nitrates(ion) * metal).abs();
+        (acid * metal > base + TRACE && foreign.max(open) <= FOREIGN * metal).then(|| Self {
             ion,
             row,
             dissolves_j: 1000.0 * dissolves_kj,
             metal,
             nitrate,
+            acid,
+            keeps: crate::solubility::crystal_water(crystal) - gas("water"),
             base,
             water: there("water", Phase::Liquid),
         })
     }
 
-    /// Water that becomes part of the acid; less for each base that is there
-    /// in place of a nitrate.
+    /// Water that becomes part of the acid and of the solid; less for each base
+    /// that is there in place of a nitrate.
     fn needs(&self) -> f64 {
-        (WATER_PER_NITRATE * (self.nitrate - self.base)).max(0.0)
+        (self.keeps * self.metal - self.base).max(0.0)
     }
 }
 
@@ -131,7 +148,7 @@ fn heat_j(melt: &Melt, water_made: f64) -> Option<f64> {
         .map(|(_, n)| n)
         .sum();
     // Each acid that left before took its share of the heat with it.
-    let left = melt.nitrate / melt.metal / NITRATES;
+    let left = 1.0 - melt.base / melt.metal / melt.acid;
     Some(left * (melt.row.heat_j_per_mol - melt.dissolves_j - boiled * steam) + water_made * steam)
 }
 
@@ -144,9 +161,9 @@ fn part(vessel: &Vessel) -> Option<(Vessel, Vec<Event>)> {
         return None;
     }
     let per = |moles: f64| moles / melt.metal;
-    let water = WATER_PER_NITRATE * (per(melt.nitrate) - per(melt.base));
+    let water = melt.keeps - per(melt.base);
     let made = (-water).max(0.0);
-    let gases = [("HNO3", per(melt.nitrate)), ("water", made)];
+    let gases = [("HNO3", melt.acid - per(melt.base)), ("water", made)];
     let beside = [
         (NITRATE, Phase::Aqueous, -per(melt.nitrate)),
         (BASE_EQUIVALENTS, Phase::Aqueous, -per(melt.base)),
@@ -211,15 +228,22 @@ fn equation(melt: &Melt) -> String {
     let salt = melt.row.salt.split('·').next().unwrap_or(melt.row.salt);
     let oxide = melt.row.residues.first().map_or("", |(key, _)| key);
     format!(
-        "2 {} + 3 H₂O →Δ {} + 6 HNO₃↑",
+        "2 {} + {} H₂O →Δ {} + {} HNO₃↑",
         crate::ionic::subscript(salt),
-        sub(oxide)
+        2.0 * melt.keeps,
+        sub(oxide),
+        2.0 * melt.acid
     )
+}
+
+/// Whether this crystal loses acid with its last water.
+pub(crate) fn gives_off_acid(crystal: &str) -> bool {
+    METALS.iter().any(|(_, key, _)| *key == crystal)
 }
 
 /// Whether this crystal is a melt before it comes apart.
 pub(crate) fn melts_first(vessel: &Vessel, crystal: &str) -> bool {
-    matches!(vessel.headspace, Headspace::Open) && METALS.iter().any(|(_, key, _)| *key == crystal)
+    matches!(vessel.headspace, Headspace::Open) && gives_off_acid(crystal)
 }
 
 /// Melt crystals that [`crate::own_water`] cannot melt, for want of the heat of
@@ -248,7 +272,7 @@ fn melt(vessel: &Vessel) -> Option<(Vessel, Vec<Event>)> {
             salt: crystal,
             beside: &[
                 (ion, Phase::Aqueous, 1.0),
-                (NITRATE, Phase::Aqueous, NITRATES),
+                (NITRATE, Phase::Aqueous, nitrates(ion)),
                 ("water", Phase::Liquid, waters),
             ],
             residues: &[],

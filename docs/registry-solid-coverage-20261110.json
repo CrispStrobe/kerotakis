@@ -6,9 +6,9 @@
     "pitzer"
   ],
   "counts": {
-    "bookable-unclaimed": 156,
+    "bookable-unclaimed": 155,
     "declined": 3,
-    "registry-solid": 167,
+    "registry-solid": 168,
     "unbookable": 289
   },
   "registry_solids_matched": [
@@ -57,6 +57,7 @@
     "Cu",
     "Cu(OH)2",
     "Cu2(OH)2CO3",
+    "Cu2(OH)3NO3",
     "Cu2Fe(CN)6",
     "Cu2O",
     "Cu2S",
@@ -1016,6 +1017,26 @@
         {
           "database": "wateq4f",
           "phase": "Malachite"
+        }
+      ],
+      "class": "registry-solid"
+    },
+    {
+      "formula": "Cu2(OH)3NO3",
+      "registry_species": "Cu2(OH)3NO3",
+      "reason": null,
+      "phases": [
+        {
+          "database": "minteq.v4",
+          "phase": "Cu2(OH)3NO3"
+        },
+        {
+          "database": "pitzer",
+          "phase": "Cu2(OH)3NO3"
+        },
+        {
+          "database": "wateq4f",
+          "phase": "Cu2(OH)3NO3"
         }
       ],
       "class": "registry-solid"
@@ -4088,26 +4109,6 @@
         {
           "database": "pitzer",
           "phase": "Cu2(OH)3Br"
-        }
-      ],
-      "class": "bookable-unclaimed"
-    },
-    {
-      "formula": "Cu2(OH)3NO3",
-      "registry_species": null,
-      "reason": null,
-      "phases": [
-        {
-          "database": "minteq.v4",
-          "phase": "Cu2(OH)3NO3"
-        },
-        {
-          "database": "pitzer",
-          "phase": "Cu2(OH)3NO3"
-        },
-        {
-          "database": "wateq4f",
-          "phase": "Cu2(OH)3NO3"
         }
       ],
       "class": "bookable-unclaimed"

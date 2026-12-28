@@ -305,6 +305,25 @@ pub const ROWS: &[Row] = &[
     },
     // Melts in its own water before; `acid_nitrates` holds the melt.
     Row {
+        salt: "Cu(NO3)2·3H2O",
+        residues: &[("Cu2(OH)3NO3", 0.5)],
+        gases: &[("HNO3", 1.5), ("water", 1.5)],
+        onset: Onset::Cited(443.15),
+        catalyst: None,
+        heat_j_per_mol: 221_600.0,
+        source: "Smithsonian Physical Tables, 7th ed. (1920), melting and boiling points of inorganic compounds: melts at 114.5 C, at 170 C 'decomposes'. The basic nitrate as product: Y. Nishiwaki and M. Kumasaki, Sci. Tech. Energetic Materials 81 (2020) 76, p. 78. Some of the acid leaves as NO2, which is not shown. Enthalpy from formation enthalpies in kJ/mol: the crystal -1217.1, HNO3(g) -135.06, H2O(g) -241.818 (NBS tables, Wagman et al. 1982), the basic nitrate -860.4, from its ions there and the -72.59 for dissolving it in acid that wateq4f.dat and minteq.v4.dat carry.",
+    },
+    Row {
+        salt: "Cu2(OH)3NO3",
+        residues: &[("CuO", 2.0)],
+        gases: &[("NO2", 1.0), ("O2", 0.25), ("water", 1.5)],
+        onset: Onset::Cited(488.15),
+        catalyst: None,
+        heat_j_per_mol: 216_200.0,
+        source: "Y. Nishiwaki and M. Kumasaki, 'Degradation mechanism of BCN in GN/BCN/water system', Sci. Tech. Energetic Materials 81 (2020) 76, https://www.jes.or.jp/mag_eng/stem/Vol.81/documents/Vol.81,No.3,p.76-81.pdf: equation 3, and table 2: warmed by 5 K a minute in nitrogen it loses weight from 215 C, fastest at 228. Enthalpy from formation enthalpies in kJ/mol: the basic nitrate -860.4 (see the row above), CuO -157.3, NO2 33.18, H2O(g) -241.818 (NBS tables).",
+    },
+    // Melts in its own water before; `acid_nitrates` holds the melt.
+    Row {
         salt: "Fe(NO3)3·9H2O",
         residues: &[("Fe2O3", 0.5)],
         gases: &[("HNO3", 3.0), ("water", 7.5)],

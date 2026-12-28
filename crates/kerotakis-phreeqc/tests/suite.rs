@@ -351,6 +351,7 @@ fn all_integration_test_files_are_wired() {
     let wired: std::collections::BTreeSet<&str> = [
         "acid_base",
         "acid_from_sulfite",
+        "acid_nitrates",
         "acid_on_pieces",
         "acid_permanganate_cache_only",
         "acid_permanganate_endpoint",

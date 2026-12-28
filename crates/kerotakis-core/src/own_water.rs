@@ -168,8 +168,7 @@ impl Melt {
         /// stronger than the crystal.
         const LEAST: f64 = 1.25;
         let bound = self.salt.min(self.water / waters);
-        let has_a_dry_form = solubility::crystal_water(&self.row.dissolves) <= 0.0;
-        if has_a_dry_form || self.salt * waters <= self.water {
+        if self.row.has_a_dry_form() || self.salt * waters <= self.water {
             return bound;
         }
         let strongest = strongest.max(LEAST / waters);
@@ -203,7 +202,7 @@ impl Melt {
         // The dry salt lies beside the melt, and beside crystals that have
         // taken all the water.
         let mut dry = 0.0;
-        if solubility::crystal_water(&row.dissolves) <= 0.0 {
+        if row.has_a_dry_form() {
             let left = (self.water - crystal * waters).max(0.0);
             let beside_the_crystal = self.salt - crystal - holds(kelvin.min(melts)) * left;
             let melt_holds = |kelvin: f64| {
@@ -312,7 +311,7 @@ fn beside(row: &'static Row, all_known: bool) -> Vec<&'static str> {
     if all_known {
         return row.solids().skip(1).collect();
     }
-    let dry = Some(row.dissolves.as_str()).filter(|dry| *dry != row.crystal);
+    let dry = row.has_a_dry_form().then_some(row.dissolves.as_str());
     dry.into_iter().collect()
 }
 
@@ -322,7 +321,7 @@ fn all_known(row: &Row) -> bool {
     let priced = |key: &str| crate::crystallisation::dissolution_enthalpy_kj(key).is_some();
     !row.then.is_empty()
         && !row.waits_for_a_seed
-        && solubility::crystal_water(&row.dissolves) <= 0.0
+        && row.has_a_dry_form()
         && row.solids().all(priced)
 }
 
@@ -347,7 +346,7 @@ fn follows_a_drier_hydrate(row: &Row) -> bool {
 /// takes, the curve is not this salt's. (Where the crystal's own water is
 /// short for the salt, that salt still goes in by the curve.)
 pub(crate) fn dry_salt_fits(row: &Row) -> bool {
-    if solubility::crystal_water(&row.dissolves) > 0.0 {
+    if !row.has_a_dry_form() {
         return true;
     }
     if follows_a_drier_hydrate(row) {

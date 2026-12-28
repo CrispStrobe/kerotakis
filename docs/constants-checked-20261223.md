@@ -954,4 +954,8 @@ From [Stern 1972](https://srd.nist.gov/jpcrdreprint/1.3253104.pdf), the review t
 
 **Heats.** From the formation enthalpies of the [NBS tables 1982](https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf). They have none for the chromium crystal. It is worked out from its ions, with 44 kJ/mol for dissolving it, halfway between iron (49.3) and aluminium (38.6).
 
+**Copper nitrate, three waters.** The [Smithsonian Tables 1920](https://archive.org/details/smithsphystables00smitrich) have it melt at 114.5 °C and decompose at 170 °C. [Nishiwaki and Kumasaki 2020](https://www.jes.or.jp/mag_eng/stem/Vol.81/documents/Vol.81,No.3,p.76-81.pdf) found basic copper nitrate where it was heated (p. 78), and CuO, NO2, oxygen and water where that is heated (equation 3), from 215 °C and fastest at 228 °C (table 2). They write NO2 for the first step as well. The bench gives nitric acid there, since water is still at hand.
+
+**Basic copper nitrate, Cu2(OH)3NO3.** Formation enthalpy -860.4 kJ/mol: from -72.5924 for dissolving it in acid (minteq.v4.dat; wateq4f.dat has -17.35 kcal) and the ions of the NBS tables. Heat of the two steps: 221.6 kJ for a mole of the crystal, 216.2 for a mole of the basic nitrate. Density 3.38 g/mL from its [unit cell](https://www.crystallography.net/cod/9008310.html).
+
 **Limits.** At 125 °C the iron melt held 2.4 to 2.6 nitrates for each iron, so a sixth of the acid had left. The bench keeps it until 150 °C. Chromium passes through CrO2.2 between 270 and 390 °C, which is not shown.

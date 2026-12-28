@@ -2884,6 +2884,15 @@ fn contribution_from_counts(
                     continue;
                 }
             }
+            // Nor is a basic nitrate an ammine: beside its nitrate,
+            // Cu2(OH)3NO3 has one oxygen for each hydrogen.
+            if *group_formula == "NH3" {
+                let of = |el: &str| counts.get(el).copied().unwrap_or(0.0);
+                let beside_nitrate = of("O") - 3.0 * of("N");
+                if beside_nitrate > 0.0 && (beside_nitrate - of("H")).abs() < 1e-9 {
+                    continue;
+                }
+            }
             let atom_count: f64 = sig.values().sum();
             let consumed = fit * atom_count;
             let clean_free_acid = fit == 1.0
