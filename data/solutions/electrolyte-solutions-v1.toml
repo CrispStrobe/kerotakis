@@ -28,7 +28,7 @@ use = "lowering of the vapour pressure at 100 C, mmHg, at 0.5, 1, 2, 3, 4, 5, 6,
 [[source]]
 id = "ict-1928-303"
 citation = "International Critical Tables, vol. III, McGraw-Hill, New York 1928, p. 303, Greenewalt's table for aqueous sulfuric acid, line B.P."
-use = "boiling point at 760 mmHg against mass percent"
+use = "boiling point at 760 mmHg against mass percent; lines A and B, vapour pressure in mmHg as log10 p = A - B/T"
 
 [[source]]
 id = "nbs-500"
@@ -626,6 +626,19 @@ anion = "NO3-"
 source = "smithsonian-1920-182"
 molality = [0.5, 1.0, 2.0, 3.0, 4.0]
 lowering_mmhg = [16.6, 39.0, 93.5, 157.5, 223.8]
+
+# Vapour over sulfuric acid of any strength, the undissociated acid included.
+# Nearly all of it is water. Read 2026-12-28 on the page image; the lines give
+# back the printed pressures at 25 C within 1 % for most strengths, 4 % for all.
+
+[[acid_vapour]]
+acid = "H2SO4"
+anions = ["SO4-2", "HSO4-"]
+source = "ict-1928-303"
+page = "303"
+mass_percent = [10.0, 20.0, 30.0, 35.0, 40.0, 45.0, 50.0, 55.0, 60.0, 65.0, 70.0, 75.0, 80.0, 85.0, 90.0, 95.0]
+a = [8.925, 8.922, 8.864, 8.873, 8.844, 8.809, 8.832, 8.827, 8.841, 8.853, 9.032, 9.034, 9.293, 9.239, 9.255, 9.79]
+b = [2259.0, 2268.0, 2271.0, 2286.0, 2299.0, 2322.0, 2357.0, 2400.0, 2458.0, 2533.0, 2688.0, 2810.0, 3040.0, 3175.0, 3390.0, 3888.0]
 
 # The same solutions near room temperature. Hydrated ions hold their water faster
 # in the cold: the boiling points alone would leave a third too much vapour over

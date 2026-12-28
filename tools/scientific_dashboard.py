@@ -158,7 +158,8 @@ def audits(records):
 
 def classroom(directory, fleet=None, *, details=None):
     corpus = read(acceptance_corpus.CORPUS)
-    report = acceptance_corpus.grade_dir(corpus, directory)
+    balances = read(acceptance_corpus.CORPUS.with_name("balance-probes-v1.json"))
+    report = acceptance_corpus.grade_dir(corpus, directory, diagnostics=balances)
     if report["run"] == 0:
         raise ValueError("no classroom observations supplied")
     groups = defaultdict(Counter)
@@ -279,15 +280,39 @@ Regression checks and experimental accuracy are reported separately.</p>
                       ([r["id"], r["title"], r["status"],
                         r.get("detail") or " · ".join(c["got"] for c in r["checks"] if not c["ok"])]
                        for r in gaps))
+            balances = [(r, probe) for r in cases for probe in r.get("diagnostics", [])]
+            if balances:
+                table("Internal balances (excluded from classroom totals)",
+                      ["Case", "Original", "Diagnostic", "Result", "Readings"],
+                      ([r["id"], r["status"], probe["id"], probe["status"],
+                        probe.get("detail") or " · ".join(c["got"] for c in probe["checks"])]
+                       for r, probe in balances))
+                parts.append("<pre>Balance corpus SHA-256 " +
+                             escape(balances[0][0]["diagnostic_sha256"]) + "</pre>")
             amounts = [(r, item) for r in cases for check in r["checks"] for item in check.get("dissolved", [])]
             if amounts:
-                table("Dissolved amounts", ["Case", "Species", "Inventory (mol)", "Solution species (mol)"],
-                      ([r["id"], item["species"], f"{item['inventory_mol']:.5g}",
-                        "unreported" if item["solution_mol"] is None else f"{item['solution_mol']:.5g}"]
-                       for r, item in amounts))
-                parts.append("<p>Inventory may include material bound in complexes. The solution column "
-                             "uses the reported molality and solvent mass. Only the original inventory "
-                             "check contributes to the grade.</p>")
+                def number(value):
+                    return "unreported" if value is None else f"{value:.5g}"
+
+                table("Dissolved amounts", ["Case", "Species", "Inventory (mol)", "Solution species (mol)",
+                                            "Molality (mol/kg)", "Activity", "Activity coefficient"],
+                      ([r["id"], item["species"], number(item["inventory_mol"]), number(item["solution_mol"]),
+                        number(item.get("molality")), number(item.get("activity")),
+                        number(item.get("activity_coefficient"))] for r, item in amounts))
+                parts.append("<p>Inventory may include material bound in complexes. Solution amounts use "
+                             "molality and solvent mass. Only the original inventory check contributes "
+                             "to the grade.</p>")
+            extents = [(r["id"], e) for r in gaps for e in r.get("reaction_extents", [])]
+            if extents:
+                table("Reaction pathways in classroom misses",
+                      ["Case", "Command", "Vessel", "Reaction", "Extent (mol)", "Time (s)", "Mean rate (mol/s)"],
+                      ([case, e["command"], f"v{e['vessel']}", e["reaction"], f"{e['extent_mol']:.6g}",
+                        e["seconds"] if e["seconds"] is not None else "unreported",
+                        "unreported" if e["extent_mol_s"] is None else f"{e['extent_mol_s']:.6g}"]
+                       for case, e in extents))
+                parts.append("<p>Each rate uses the duration of its reaction event. Parallel reactions "
+                             "can share the same interval. Multiply extent by the stoichiometric "
+                             "coefficient to obtain the amount consumed or produced.</p>")
             limited = [r for r in cases if r.get("model_limits")]
             if limited:
                 table("Cases with model limits", ["Case", "Experiment", "Expectation", "Reported limits"],

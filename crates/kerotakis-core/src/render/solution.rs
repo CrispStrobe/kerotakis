@@ -1,5 +1,8 @@
 use super::*;
 
+/// Colder than this no heat drives water out of a crystal: dry air takes it.
+const CRUMBLES_BELOW_K: f64 = 323.15;
+
 pub(super) fn render(event: &Event, register: Register, locale: Locale) -> String {
     match event {
         Event::SolutionCharacterized {
@@ -360,6 +363,25 @@ pub(super) fn render(event: &Event, register: Register, locale: Locale) -> Strin
             let water_g = species::lookup(&crate::SpeciesId::new("water"))
                 .map(|d| water.0 * d.molar_mass)
                 .unwrap_or(0.0);
+            if at.0 < CRUMBLES_BELOW_K {
+                return match register.level() {
+                    1 => locale.fill(
+                        "event.crumbles-in-air.lv1",
+                        "The crystals turn dull and crumble. The room's air is dry enough to draw the water out of them.",
+                        &[],
+                    ),
+                    2 => locale.fill(
+                        "event.crumbles-in-air.lv2",
+                        "{vessel}: {hydrate} crumbles in the dry air to {anhydrous}",
+                        &[("vessel", &vessel.to_string()), ("hydrate", hname), ("anhydrous", aname)],
+                    ),
+                    _ => locale.fill(
+                        "event.crumbles-in-air.lv3",
+                        "{vessel}: {units} mol {hydrate} → {units} mol {anhydrous} + {water} mol H2O(g), whose pressure over the two crystals is above the room's",
+                        &[("vessel", &vessel.to_string()), ("units", &locale.number(format!("{:.6}", formula_units.0))), ("hydrate", hname), ("anhydrous", aname), ("water", &locale.number(format!("{:.6}", water.0)))],
+                    ),
+                };
+            }
             match register.level() {
                 1 => locale.fill(
                     "event.dehydrated.lv1",

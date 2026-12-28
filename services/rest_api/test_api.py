@@ -109,6 +109,15 @@ class ApiTests(unittest.TestCase):
             with self.subTest(script=script), self.assertRaises(HTTPException):
                 api.validate_script(script)
 
+    def test_wall_capacity_matches_engine_units_and_range(self):
+        for value in ("auto", "0J/K", "30J/K", ".25J/K", "1.5e+2J/K"):
+            api.validate_script(f"wall v1 {value} # before filling")
+        for args in ("", "auto", "v0 auto", "v1 auto extra", "v1 1", "v1 1J/k",
+                     "v1 -1J/K", "v1 1_0J/K", "v1 NaNJ/K", "v1 1e303J/K", "v1 infJ/K"):
+            with self.subTest(args=args), self.assertRaises(api.HTTPException) as error:
+                api.validate_script(f"wall {args}")
+            self.assertEqual(error.exception.status_code, 422)
+
     def test_every_core_verb_and_alias_has_api_admission(self):
         # Read the engine's public grammar inventory, not another hand-copied
         # allowlist. A new engine verb must obtain an explicit API contract.

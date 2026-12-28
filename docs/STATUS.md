@@ -10,6 +10,10 @@ experiments. They cannot be combined or used to infer current qualification.
 The [December integration record](#the-101-app-and-the-open-branches-taken-in-2026-12-24)
 covers the 1.0.1 app and the work from #882 and #883.
 
+- [Reaction and solution balances](scientific-dashboard.md#reaction-and-solution-balances)
+  explain seven classroom misses using the same responses. All seven internal
+  checks pass. Original outcomes remain 131 of 145. The REST API now admits
+  empty-vessel wall calibration with the engine's units and numeric range.
 - [Concentrated solutions](scientific-dashboard.md#concentrated-solutions-near-boiling)
   can use a longer bounded iteration budget to meet the same convergence
   criteria after the macOS sodium sulfide failure.

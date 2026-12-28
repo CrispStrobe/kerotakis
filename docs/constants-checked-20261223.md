@@ -1047,3 +1047,11 @@ nitrogen at 10 K/min: [round robin of NIST](https://tsapps.nist.gov/publication/
 Table 9. For potassium oxalate (500 °C) and manganese(II) oxalate (215 °C) the temperatures are quotations of
 Wikipedia, which names the papers; those were not read. Wikipedia's page on potassium oxalate carries a notice
 that parts may be machine-written, so its value is weak; three search excerpts put the change at 500 to 582 °C.
+
+## Vapour over sulfuric acid (`acid_vapour`, 2026-12-28)
+
+Lines A and B of Greenewalt's table (International Critical Tables III, p. 303), `log10 p = A - B/T`. They give back the printed pressures at 25 °C (35 °C for 95 %) within 1 % at eleven strengths, 1.6 % at 65 and 35 %, 2.6 % at 55 %, 3.7 % at 45 %. The strength of 25 % has no line and was kept as a check: read between 20 and 30 % it is within 3 % of the printed 19.4 mmHg.
+
+## Soda and Glauber's salt (`SOLID_GIBBS`, 2026-12-28)
+
+Read off the page images of the NBS tables (J. Phys. Chem. Ref. Data 11 (1982), Supplement 2), pp. 2-306, 2-307, 2-313 and 2-314, kJ/mol: Na2SO4 -1270.16 and with ten waters -3646.85; Na2CO3 -1044.44, with one water -1285.31 and with ten -3427.66. The crystal with seven waters (-2714.2) is not on the shelf. The tables note that enthalpy, Gibbs energy and entropy of these crystals do not quite agree with each other.

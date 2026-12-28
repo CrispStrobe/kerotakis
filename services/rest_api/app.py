@@ -38,7 +38,7 @@ LEASE_SECONDS = 90
 # English-only simulation commands. Filesystem, language and game/session
 # controls remain excluded; register selects presentation only. Explicit loop
 # budgets complement the independent child CPU/wall/output/memory limits.
-VERBS = frozenset("new add heat cool wait stir seal open "
+VERBS = frozenset("new wall add heat cool wait stir seal open "
                   "ignite filter decant drain measure "
                   "chromatograph electrolyse electrolyze cell grind centrifuge "
                   "irradiate dilute magnet react test inspect particles sweep "
@@ -751,6 +751,14 @@ def validate_script(script: str):
                 if tuple(word.lower() for word in words[position:position + len(alias)]) == alias:
                     words[position:position + len(alias)] = [canonical]
                     break
+        if verb == "wall":
+            if len(words) != 3 or not re.fullmatch(r"v[1-9][0-9]*", words[1]):
+                raise HTTPException(422, "Use wall <vessel> auto or wall <vessel> <capacity>J/K")
+            if words[2] != "auto":
+                match = re.fullmatch(r"([+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)J/K", words[2])
+                capacity = float(match[1]) if match else -1
+                if capacity < 0 or not math.isfinite(capacity * 1e6):
+                    raise HTTPException(422, "Expected a nonnegative wall capacity in J/K within engine range")
         if verb == "register" and (len(words) != 2 or words[1] not in ("lv1", "lv2", "lv3")):
             raise HTTPException(422, "Use register lv1, lv2 or lv3")
         if verb in ("remove", "discard") and (

@@ -142,7 +142,8 @@ supported = ["M", "M0", "TIME", "TC", "TK", "SIM_TIME", "TOTAL_TIME", "CELL_NO",
 
 [limits]
 statement_budget = 1000000
-wall_clock_seconds = 2
+# The last resort: the statement budget is met at the same place on every machine.
+wall_clock_seconds = 30
 recursion_depth = 50
 output_bytes = 1048576
 array_elements_per_execution = 1000000

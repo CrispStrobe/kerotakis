@@ -57,11 +57,13 @@ class DashboardTests(unittest.TestCase):
 
     def test_classroom_detail_keeps_limits_and_trace_amounts_visible(self):
         cases = [{"id": "a", "title": "<script>", "status": "fail",
+                  "reaction_extents": [{"command": 2, "vessel": 1, "reaction": "<pathway>",
+                                        "extent_mol": 2e-6, "seconds": 200, "extent_mol_s": 1e-8}],
                   "model_limits": ["<limit>"], "checks": [{"ok": False, "got": "<reading>",
                   "dissolved": [{"species": "Cu", "inventory_mol": 0.02, "solution_mol": 1e-12},
                                 {"species": "M", "inventory_mol": 0.0, "solution_mol": None}]}]}]
         html = dashboard.render({"classroom": {}, "classroom_cases": cases})
-        for phrase in ("1e-12", "unreported", "&lt;reading&gt;", "&lt;limit&gt;", "&lt;script&gt;"):
+        for phrase in ("1e-12", "Activity coefficient", "1e-08", "&lt;pathway&gt;", "unreported", "&lt;reading&gt;", "&lt;limit&gt;", "&lt;script&gt;"):
             self.assertIn(phrase, html)
         self.assertNotIn("<reading>", html)
 
