@@ -89,6 +89,9 @@ fn withdraw_gas(
     }
     src.dense_gas.retain(|layer| layer.moles.0 > 0.0);
     for region in &mut src.local_regions {
+        if !region.exposes_gas() {
+            continue;
+        }
         for p in &mut region.products {
             if p.phase == Phase::Gas {
                 take(&p.species, &mut p.moles);

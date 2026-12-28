@@ -1479,24 +1479,32 @@ fn release_staged_carbonate_gas(vessel: &mut Vessel, seconds: f64, events: &mut 
             }
             let take = portion.moles.0 * fraction;
             if take > 0.0 {
-                portion.moles = Moles(portion.moles.0 - take);
-                released_total += take;
+                // Carry the last trace with the parcel instead of deleting it.
+                let remaining = portion.moles.0 - take;
+                if remaining <= TRACE {
+                    released_total += portion.moles.0;
+                    portion.moles = Moles(0.0);
+                } else {
+                    released_total += take;
+                    portion.moles = Moles(remaining);
+                }
             }
         }
-        region.products.retain(|p| p.moles.0 > TRACE);
+        region.products.retain(|p| p.moles.0 > 0.0);
     }
     vessel
         .local_regions
         .retain(|r| r.kind != crate::locality::RegionKind::StagedGas || !r.products.is_empty());
-    if released_total <= TRACE {
+    if released_total <= 0.0 {
         return;
     }
-    vessel.deposit(SpeciesId::new("CO2"), Moles(released_total), Phase::Gas);
-    vessel.refresh_pressure();
+    // The operator may have opened or swept the vessel since staging.
+    let species = SpeciesId::new("CO2");
+    crate::gas_boundary::release(vessel, species.clone(), Moles(released_total), events);
     events.push(Event::GasProduced {
         vessel: vessel.id,
         reaction: "carbonate-acid-evolution".to_string(),
-        species: SpeciesId::new("CO2"),
+        species,
         moles: Moles(released_total),
         rate_moles_per_second: released_total / seconds,
     });

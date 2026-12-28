@@ -303,3 +303,47 @@ fn passive_collection_counts_associating_molecules_during_transfer() {
         assert!((bench.vessels[0].gas_moles().0 + dst.gas_moles().0 - 0.005).abs() < 1e-14);
     }
 }
+
+#[test]
+fn neither_collection_nor_a_purge_accelerates_staged_gas() {
+    use crate::locality::{LocalRegion, RegionKind};
+    use crate::units::Pascal;
+    let mut bench = Bench::new();
+    let mut staged = LocalRegion::new(RegionKind::StagedGas, "carbonate-acid-CO2");
+    staged.add_product(SpeciesId::new("CO2"), Moles(0.002), Phase::Gas);
+    bench.vessels[0].local_regions.push(staged);
+    bench.vessels[0].headspace = Headspace::Sealed {
+        volume: Liters(0.1),
+    };
+    bench
+        .vessels
+        .push(Vessel::new(VesselId(1), "collection_tube"));
+    let collect = Operator::TransferGas {
+        from: VesselId(0),
+        to: VesselId(1),
+        fraction: 1.0,
+        dense: false,
+    };
+    bench.apply_gas_boundary(&collect).unwrap();
+    assert_eq!(bench.vessels[1].gas_moles().0, 0.0);
+    let sweep = Operator::Sweep {
+        vessel: VesselId(0),
+        pressure: Pascal::ATMOSPHERIC,
+    };
+    let events = bench.apply_gas_boundary(&sweep).unwrap();
+    assert_eq!(events.len(), 1);
+    let src = &mut bench.vessels[0];
+    assert_eq!(src.local_regions[0].product_moles("CO2"), 0.002);
+    let mut events = Vec::new();
+    crate::thermal_chemistry::advance_time(src, 5.0, &mut events);
+    let released: f64 = events
+        .iter()
+        .filter_map(|e| match e {
+            Event::GasEvolved { species, moles, .. } if species.0 == "CO2" => Some(moles.0),
+            _ => None,
+        })
+        .sum();
+    assert!(released > 0.0 && released < 0.002);
+    assert_eq!(src.gas_moles().0, 0.0);
+    assert!((src.local_regions[0].product_moles("CO2") + released - 0.002).abs() < 1e-14);
+}

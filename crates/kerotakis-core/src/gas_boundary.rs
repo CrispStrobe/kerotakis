@@ -532,9 +532,14 @@ pub fn mouth_fraction(vessel: &Vessel, key: &str) -> Option<f64> {
 /// Matter available to collect or sweep. The mouth signal in gas_evolution
 /// is evidence of gas that already left and is never part of this inventory.
 pub(crate) fn transferable_gas(v: &Vessel) -> impl Iterator<Item = (&SpeciesId, f64)> {
+    let exposed = v
+        .local_regions
+        .iter()
+        .filter(|region| region.exposes_gas())
+        .flat_map(|region| &region.products);
     v.contents
         .iter()
-        .chain(crate::locality::local_portions(v))
+        .chain(exposed)
         .filter(|p| p.phase == Phase::Gas)
         .map(|p| (&p.species, p.moles.0))
         .chain(
