@@ -906,3 +906,36 @@ aqueous route continues to handle a suspended precipitate. Particle size,
 heating rate and the subsequent crystallisation of CuO remain outside this
 comparison. The original d16 script and the 4 kJ follow-up retain their
 first observations and outcome thresholds.
+
+## Nickel and cobalt nitrate with three waters (2026-12-28)
+
+| Crystal | Heat of formation, kJ/mol | Density, g/mL |
+|---|---|---|
+| Ni(NO3)2·3H2O | -1326.3 | 2.34, estimated |
+| Co(NO3)2·3H2O | -1325.9 | 2.25, estimated |
+| Ni(NO3)2 | -415.1 | 3.11, from the [unit cell](https://www.crystallography.net/cod/1542186.html) of Weigel, Imelik and Laffitte (1962) |
+| Zn(NO3)2 | -483.7 | 3.15, estimated: molar volume halfway between the nitrates of nickel and cobalt |
+
+The heats are from the [NBS tables](https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf). No density of the crystals with three waters was found. Their molar volumes lie on the line between the unit cells with two and with six waters.
+
+**Solubility.** [International Critical Tables IV](https://archive.org/details/international-critical-tables_1928_4), p. 225. The cobalt curve replaces the older one of Seidell 1919 and goes to 91 °C, where the crystal with three waters melts. The crystals change at 54.5 °C (nickel) and 55 °C (cobalt).
+
+**Heat of melting.** The 36.8 kJ/mol of the crystal with six waters of cobalt nitrate stay as measured. The heat of its melt is worked out from them, and with the change at 55 °C it moves from -111.45 to -111.35 kcal/mol.
+
+**Barium hydroxide at 78 °C.** 90 g of the dry base in 100 mL of water, heated with 60 kJ and cooled with 30, used to rest at 78 °C with 990 g dissolved in a kilogram of water. The table has 841. Now 0.197 mol lie there with eight waters and 0.103 mol with three. By hand: 0.197 x 95 + 0.103 x 31 = 21.9 kJ, and 21.6 are left after cooling the solution to 78 °C.
+
+## Nitrates to oxides (2026-12-28)
+
+From [Stern 1972](https://srd.nist.gov/jpcrdreprint/1.3253104.pdf), the review that the bench already used for the alkali nitrates.
+
+| Nitrate | Falls apart at, K | Heat, kJ/mol | Leaves |
+|---|---|---|---|
+| magnesium | 600 | 255.14 | MgO |
+| calcium | 833 | 369.49 | CaO |
+| strontium | 913 | 452.578 | SrO |
+| barium | 798 | 504.72 | BaO |
+| zinc | 513 | 201.778 | ZnO |
+| nickel | 533 | 241.758 | NiO |
+| cobalt | 543 | 189.858 | Co3O4 |
+
+**Limits.** The bench has one temperature for each salt and no rate. Cobalt nitrate begins to go at 100 to 105 °C and goes fastest at 270 °C; the second is used. Nickel nitrate passes through the nitrite, which is not shown. The density of Co3O4, 6.06 g/mL, is from its [unit cell](https://www.crystallography.net/cod/9005887.html).

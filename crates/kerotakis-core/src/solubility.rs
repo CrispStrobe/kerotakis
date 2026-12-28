@@ -419,6 +419,56 @@ impl Row {
         })
     }
 
+    /// The crystals of this salt, from the wettest to the driest.
+    pub(crate) fn solids(&self) -> impl Iterator<Item = &str> {
+        self.forms.iter().map(|form| form.solid.as_str())
+    }
+
+    /// Moles of each of [`Self::solids`] that lie at rest at `kelvin` where
+    /// there are `salt` moles of the salt and `water` of water in all; the rest
+    /// is dissolved. Beside a solution lies the one crystal that belongs to the
+    /// temperature. Where the water does not reach for that, it is shared by
+    /// two neighbours and no solution is left.
+    pub(crate) fn at_rest(&self, salt: f64, water: f64, kelvin: f64) -> Vec<f64> {
+        let holds = self.grams_per_kg_at(kelvin) / 1000.0 * WATER_MOLAR_MASS_G_PER_MOL
+            / self.dry_g_per_mol();
+        let waters: Vec<f64> = self.solids().map(crystal_water).collect();
+        let from = |here: usize| {
+            let mut lies = vec![0.0; waters.len()];
+            let over = salt - holds * water;
+            if here >= waters.len() || over <= 0.0 {
+                return lies;
+            }
+            if water >= waters[here] * salt {
+                let gains = 1.0 - holds * waters[here];
+                lies[here] = if gains > 0.0 {
+                    (over / gains).min(salt)
+                } else {
+                    salt
+                };
+                return lies;
+            }
+            let split = (here + 1..waters.len()).find(|drier| waters[*drier] * salt <= water);
+            if let Some(drier) = split {
+                let wet = (water - waters[drier] * salt) / (waters[drier - 1] - waters[drier]);
+                lies[drier - 1] = wet;
+                lies[drier] = salt - wet;
+            }
+            lies
+        };
+        let Some(here) = self.form_at(kelvin) else {
+            return vec![0.0; waters.len()];
+        };
+        let share = self.share_out(kelvin);
+        let mut lies = from(here);
+        if share < 1.0 {
+            for (lies, next) in lies.iter_mut().zip(from(here + 1)) {
+                *lies = share * *lies + (1.0 - share) * next;
+            }
+        }
+        lies
+    }
+
     /// Grams of the dry salt in a kilogram of water. Colder than measured the
     /// first reading stands. Hotter, ln s runs on with 1/T at the slope the
     /// curve ended with, or at that of the whole curve if it is gentler.
@@ -1078,6 +1128,28 @@ fn give_up_crystal_water(
     turn(vessel, hydrate, drier, moles, out);
 }
 
+/// Two crystals of a salt that lie in one solution are neighbours: where there
+/// is one between them, they turn into it, and the water of the wetter pays
+/// for the drier. `here` is the wettest form there can be.
+fn share_the_water(vessel: &mut Vessel, row: &Row, here: usize, out: &mut Vec<Crystals>) {
+    let forms = row.forms.get(here..).unwrap_or_default();
+    for wet in 0..forms.len() {
+        for dry in (wet + 2..forms.len()).rev() {
+            for between in wet + 1..dry {
+                let [wet, between, dry] = [wet, between, dry].map(|at| forms[at].solid.as_str());
+                let waters = [wet, between, dry].map(crystal_water);
+                let (gives, takes) = (waters[0] - waters[1], waters[1] - waters[2]);
+                let shares =
+                    (solid_moles(vessel, wet) * gives).min(solid_moles(vessel, dry) * takes);
+                if shares > TRACE {
+                    turn(vessel, wet, between, shares / gives, out);
+                    turn(vessel, dry, between, shares / takes, out);
+                }
+            }
+        }
+    }
+}
+
 /// One solid for another, mole for mole. Its water is the caller's.
 fn turn(vessel: &mut Vessel, from: &str, to: &str, moles: f64, out: &mut Vec<Crystals>) {
     let (from, to) = (SpeciesId::new(from), SpeciesId::new(to));
@@ -1166,31 +1238,42 @@ fn crystallise_by(vessel: &mut Vessel, rows: &[&'static Row]) -> Vec<Crystals> {
             partly_out.push(&row.dissolves);
         }
         // Not more than the water that has to go along.
+        let water = 0.999 * water_g(vessel) / WATER_MOLAR_MASS_G_PER_MOL;
         let along = crystal_water(crystal);
-        let there_is_water_for = if along > 0.0 {
-            0.999 * water_g(vessel) / WATER_MOLAR_MASS_G_PER_MOL / along
-        } else {
-            f64::INFINITY
-        };
-        come_out(
-            vessel,
-            row,
-            crystal,
-            excess.min(there_is_water_for),
-            &mut out,
-        );
-        if excess > there_is_water_for {
-            // The crystals have drunk the solution dry. What the last drop
-            // cannot hold is left without water, where the shelf has the dry
-            // salt.
-            if crystal_water(&row.dissolves) > 0.0 {
+        if excess * along <= water {
+            come_out(vessel, row, crystal, excess, &mut out);
+            continue;
+        }
+        // The crystals drink the solution dry, all but a last drop. The water
+        // goes to them and to the next drier ones, as far as it reaches.
+        let holds = vessel.crystal_limits.of(row) * row.grams_per_kg_at(vessel.temperature.0)
+            / 1000.0
+            * 0.001
+            * water_g(vessel);
+        let salt = row.dissolved_moles(vessel) - holds / row.dry_g_per_mol();
+        let its = row.forms.iter().position(|form| form.solid == crystal);
+        let (mut wet, mut waters) = (crystal, along);
+        let mut shared = None;
+        for form in row.forms.iter().skip(its.map_or(usize::MAX, |its| its + 1)) {
+            let fewer = crystal_water(&form.solid);
+            let of_the_wet = (water - fewer * salt) / (waters - fewer);
+            if of_the_wet >= 0.0 {
+                shared = Some((of_the_wet.min(salt), form.solid.as_str()));
                 break;
             }
-            let holds = vessel.crystal_limits.of(row) * row.grams_per_kg_at(vessel.temperature.0)
-                / 1000.0
-                * water_g(vessel);
-            let dry = row.dissolved_moles(vessel) - holds / row.dry_g_per_mol();
-            come_out(vessel, row, &row.dissolves, dry, &mut out);
+            (wet, waters) = (form.solid.as_str(), fewer);
+        }
+        match shared {
+            Some((of_the_wet, drier)) => {
+                come_out(vessel, row, wet, of_the_wet, &mut out);
+                come_out(vessel, row, drier, salt - of_the_wet, &mut out);
+                share_the_water(vessel, row, its.unwrap_or(0), &mut out);
+            }
+            // The shelf has nothing drier.
+            None => {
+                come_out(vessel, row, wet, water / waters, &mut out);
+                break;
+            }
         }
     }
     out
@@ -1370,6 +1453,34 @@ mod tests {
         let strength = row.dissolved_moles(&vessel) * row.dry_g_per_mol() / water_g(&vessel);
         assert!((strength - 0.093).abs() < 1e-4, "{strength} g/g");
         assert!(crystallise(&mut vessel).is_empty(), "nothing more to come");
+    }
+
+    /// With too little water for the crystal it would let out, a solution
+    /// leaves two neighbours, and no dry salt as long as the drier one can hold
+    /// all the water there is.
+    #[test]
+    fn scarce_water_is_shared_by_neighbouring_crystals() {
+        for (dry_salt, expected) in [
+            (
+                0.0,
+                [
+                    ("cobalt_nitrate_hexahydrate", 1.0 / 3.0),
+                    ("Co(NO3)2·3H2O", 2.0 / 3.0),
+                ],
+            ),
+            (0.5, [("Co(NO3)2·3H2O", 4.0 / 3.0), ("Co(NO3)2", 1.0 / 6.0)]),
+        ] {
+            let mut vessel = solution(&[("Co+2", 1.0), ("NO3-", 2.0)], 20.0);
+            let water = SpeciesId::new("water");
+            let there = water_g(&vessel) / WATER_MOLAR_MASS_G_PER_MOL;
+            vessel.withdraw_phase(&water, Moles(there - 4.0), Phase::Liquid);
+            vessel.deposit(SpeciesId::new("Co(NO3)2"), Moles(dry_salt), Phase::Solid);
+            crystallise(&mut vessel);
+            for (solid, moles) in expected {
+                let got = solid_moles(&vessel, solid);
+                assert!((got - moles).abs() < 0.01, "{dry_salt} {solid}: {got}");
+            }
+        }
     }
 
     #[test]
