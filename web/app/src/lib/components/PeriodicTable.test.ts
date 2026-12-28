@@ -120,6 +120,16 @@ describe("the periodic table's German", () => {
     expect(rendered).toContain("Salz aus Sole kristallisieren");
     expect(rendered).toContain("an English line nobody has translated");
   });
+
+  it("shows the experiment's own prose from its French sibling when the shell is French", () => {
+    const entry = codex.reactions.find((candidate) => candidate.id === SAMPLE)!;
+    expect(entry.summary_fr).toBeTruthy();
+    expect(entry.summary_fr).not.toBe(entry.summary);
+    i18n.setLocale("fr");
+    const rendered = text(body());
+    expect(rendered).toContain(norm(entry.summary_fr!));
+    expect(rendered).not.toContain(norm(entry.summary!));
+  });
 });
 
 describe("the periodic table's reagents", () => {

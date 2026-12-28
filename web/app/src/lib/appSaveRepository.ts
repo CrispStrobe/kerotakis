@@ -228,7 +228,7 @@ export function bootstrapAppSave(storage: KeyValueStorage): AppSaveBootstrapResu
   const profile = validProfile(profileRaw);
   if (profile) { save.profile = profile; foundLegacy = true; }
   if (theme === "light" || theme === "dark" || theme === "contrast") { save.settings.theme = theme; foundLegacy = true; }
-  if (locale === "en" || locale === "de") { save.settings.locale = locale; foundLegacy = true; }
+  if (locale !== null && /^[a-z]{2,3}$/.test(locale)) { save.settings.locale = locale; foundLegacy = true; }
 
   save = writeModeValues(writeModeValues(save, "story", values.story), "sandbox", values.sandbox);
   const saved = repository.save(save);

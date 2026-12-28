@@ -3337,11 +3337,11 @@ that raised it. Nothing below is a commitment to an order.
   temperature. #509 also named the term the two-line ledger never
   had — the sensible heat the CO₂ carries out — which is what takes the #488
   chalk case from 93.6 % to 99.5 %.
-- **The 28 codex models are exported and never rendered** (#505) —
-  `parseCodexIndex` keeps `doc.reactions` and drops `models` and `concepts`,
-  so every model, including every `fails_at`, reaches the browser and is
-  thrown away; there is no `Model` type in the shell. The German for them is
-  correct and *ready* rather than visible. Worth its own roadmap item.
+- **The 28 codex models are exported and rendered** (#505, closed) —
+  `parseCodexDocument` keeps `reactions`, `models`, and `concepts`; `Catalog.svelte`
+  renders all 28 models including `explains` and `fails_at`, and uses modular
+  `tEngine`/`tEngineList` lookups so English, German, French, and future locales
+  render without hardcoded language checks.
 - **`curriculum[].system` renders as a raw de-hyphenated slug** — "bayern
   lehrplanplus", "england national curriculum", in both languages; four
   missing bundle keys on I18N-2's surface. It belongs with the neighbouring
@@ -3534,14 +3534,22 @@ is removed, each stays out of the other's area and merges small and often.
         interfacial step integration into `electrochemistry/{parameters,balance,step}.rs`
         and kinetic network stepping into `kinetics/advance.rs`, keeping curated reaction
         tables in `kinetics.rs` for the coverage scripts.
-  5. [ ] **Extract remaining non-thermal seams of `crates/kerotakis-phreeqc/src/aqueous.rs`
-        (now 5,380 lines across 11 `aqueous/*.rs` submodules) and `bench.rs` (4,824 lines).**
-        Move remaining routing/comparison helpers out without touching active chemistry
-        files while `claude/*` sessions are active.
-  6. [ ] **Web & CI ergonomics.** Extract pure logic out of large web files
-        (`App.svelte` 3,420 lines, `magnitudes.ts` 3,121 lines, `session.svelte.ts` 3,072
-        lines) while respecting `Vessel.svelte` source-scanning tests, and advance
-        "Faster checks, second part" / browser snapshot gate hygiene where safe.
+  5. [x] **Split `crates/kerotakis-core/src/script.rs` (3,206 → 2,031 lines),
+        `crates/kerotakis-core/src/vessel.rs` (3,053 → 2,022 lines), and
+        `web/app/src/lib/magnitudes.ts` (3,122 → 1,409 lines), and close modular
+        localization gaps across the Web Codex/Kids/Periodic Table/Save layers.**
+        Extracted `script/{aliases,tests}.rs`, `vessel/{glassware,interfaces,provenance}.rs`,
+        and `magnitudes/{types,scaling}.rs` while preserving all source-scanner
+        invariants (`effectVisibility.test.ts`, `nonaqueous_solution_coverage.py`,
+        `transport_source_withdrawal_coverage.py`, `i18n_coverage.rs`). Replaced
+        hardcoded German-only checks with generic `tEngine`/`tEngineList`/`registerText`
+        and `${field}_${locale}` lookups so French (`fr`) and future locales render
+        and restore cleanly.
+  6. [ ] **Next monoliths & CI ergonomics.** Extract remaining non-thermal seams of
+        `crates/kerotakis-phreeqc/src/aqueous.rs` (5,437 lines), `bench.rs` (4,824 lines),
+        and large web modules (`App.svelte` 3,420 lines, `session.svelte.ts` 3,072 lines)
+        while respecting `Vessel.svelte` source-scanning tests and active `claude/*`
+        chemistry files.
 
 ### Gaps the independent grader measured, 2026-12-22
 

@@ -18,19 +18,24 @@ export interface CodexDiagnosis {
   option: number;
   reveals: string;
   reveals_de?: string;
+  reveals_fr?: string;
   next?: string;
   next_de?: string;
+  next_fr?: string;
 }
 
 export interface CodexPrediction {
   question: string;
   question_de?: string;
+  question_fr?: string;
   options: string[];
-  /** Positional twin of `options`; same length or ignored. */
+  /** Positional twins of `options`; same length or ignored. */
   options_de?: string[];
+  options_fr?: string[];
   answer: number;
   misconception?: string | null;
   misconception_de?: string | null;
+  misconception_fr?: string | null;
   diagnosis?: CodexDiagnosis[];
 }
 
@@ -66,6 +71,7 @@ export interface CodexEntry {
   equation?: string | null;
   summary?: string | null;
   summary_de?: string | null;
+  summary_fr?: string | null;
   concepts?: string[];
   requires?: string[];
   apparatus?: string[];
@@ -98,12 +104,16 @@ export interface CodexModel {
   id: string;
   name: string;
   name_de?: string;
+  name_fr?: string;
   power: string;
   power_de?: string;
+  power_fr?: string;
   explains: string[];
   explains_de?: string[];
+  explains_fr?: string[];
   fails_at: string[];
   fails_at_de?: string[];
+  fails_at_fr?: string[];
   superseded_by?: string | null;
   requires?: string[];
   embodied_by?: string | null;

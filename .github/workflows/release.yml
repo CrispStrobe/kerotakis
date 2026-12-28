@@ -85,7 +85,7 @@ jobs:
       # 3.10 — which has no `tomllib`. v0.1.0's Linux build died on exactly that
       # while CI stayed green, because CI's payload job runs on ubuntu-latest.
       # Naming the version here means the runner image's age stops mattering.
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
