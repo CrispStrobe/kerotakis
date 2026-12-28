@@ -939,3 +939,19 @@ From [Stern 1972](https://srd.nist.gov/jpcrdreprint/1.3253104.pdf), the review t
 | cobalt | 543 | 189.858 | Co3O4 |
 
 **Limits.** The bench has one temperature for each salt and no rate. Cobalt nitrate begins to go at 100 to 105 °C and goes fastest at 270 °C; the second is used. Nickel nitrate passes through the nitrite, which is not shown. The density of Co3O4, 6.06 g/mL, is from its [unit cell](https://www.crystallography.net/cod/9005887.html).
+
+## Nitrates that lose acid (2026-12-28)
+
+| Crystal, nine waters | Loses weight fastest, °C | Lost in all, % | By the formula, % | Heat used, kJ/mol |
+|---|---|---|---|---|
+| iron(III) nitrate | 125 to 165 | 80.4 | 80.2 | 654.4 |
+| aluminium nitrate | 130 to 170 | 86.1 | 86.4 | 700.4 |
+| chromium(III) nitrate | 120 to 170 | 81.2 | 81.0 | 726.9 (estimate) |
+
+**Losses.** [Vander Wall 1962, IDO-14597](https://www.osti.gov/servlets/purl/4741955), figures 1 to 3, warmed by 1.1 K a minute. The bench uses 150 °C for all three.
+
+**Gases.** [Bureau of Mines RI 9146](https://stacks.cdc.gov/view/cdc/10316) found 84.2 % of the nitrogen of aluminium nitrate as nitric acid, and the rest as oxides of nitrogen. The bench gives all of it as acid. For iron and chromium this is by analogy.
+
+**Heats.** From the formation enthalpies of the [NBS tables 1982](https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf). They have none for the chromium crystal. It is worked out from its ions, with 44 kJ/mol for dissolving it, halfway between iron (49.3) and aluminium (38.6).
+
+**Limits.** At 125 °C the iron melt held 2.4 to 2.6 nitrates for each iron, so a sixth of the acid had left. The bench keeps it until 150 °C. Chromium passes through CrO2.2 between 270 and 390 °C, which is not shown.

@@ -1037,6 +1037,7 @@ impl Equilibrator for CuratedEquilibrator {
             || crate::nitrogen_oxides::fires(vessel)
             || crate::nitrate_decomposition::fires(vessel)
             || crate::salt_decomposition::fires(vessel)
+            || crate::acid_nitrates::fires(vessel)
             || crate::sulfide_synthesis::fires(vessel)
             || crate::oxide_hydration::fires(vessel)
             || crate::food::solid_chemistry_fires(vessel)
@@ -1269,6 +1270,9 @@ impl Equilibrator for CuratedEquilibrator {
             // Dry sulfates and chlorates with a cited row (D1/D8, 2026-12-01
             // sweep): the same heat-limited shape, products per salt.
             if crate::salt_decomposition::apply(vessel, &mut events) {
+                progressed = true;
+            }
+            if crate::acid_nitrates::apply(vessel, &mut events) {
                 progressed = true;
             }
             // A metal and sulfur lit together make the metal sulfide, one

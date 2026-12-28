@@ -17,6 +17,14 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-28
 
+**Three nitrates lose their acid with their water** (`acid_nitrates.rs`). Iron(III), aluminium and
+chromium(III) nitrate stayed as they were up to 1500 °C. No dry salt comes of them: they melt, boil
+down and give off nitric acid until the oxide is left. The metal keeps the water that its acid needs,
+and at 150 °C both go. The loss of weight agrees with three measured ones within 0.5 per cent.
+What it taught: posed at an ionic strength of 30, a database had the acid of the chromium melt boil
+off at 96 °C, below the boiling point of water. Such a melt is not posed any more. And a little ice
+in a solution too strong for the freezing model used to lie there at 1500 °C.
+
 **Metal nitrates end as their oxides** (`nitrate_decomposition.rs`). The nitrates of magnesium,
 calcium, strontium, barium, zinc, nickel and cobalt had no temperature at which they fall apart, so
 a crucible held them unchanged at any heat. They have one now, with its heat, from a review of the

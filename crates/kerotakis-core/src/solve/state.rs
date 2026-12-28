@@ -615,21 +615,31 @@ impl BoilingCurve {
     /// stronger and boils hotter, and drawing water out of a strong solution
     /// costs its heat of dilution again, so the three are found together.
     fn boil_off(&self, vessel: &Vessel, now: f64) -> f64 {
+        let held = crate::acid_nitrates::water_held(vessel);
+        self.boil_off_all(vessel, now)
+            .min((self.water - held).max(0.0))
+    }
+
+    /// The heat above the boiling point that is left when `gone` moles have
+    /// boiled away, J.
+    fn spare_j(&self, vessel: &Vessel, now: f64, gone: f64) -> f64 {
+        let booked = vessel.solution_heat();
+        let left = self.water - gone;
+        let k = self.at(left).k;
+        vessel.energy_between(k, now)
+            - gone * water_vaporisation_j(k, false)
+            - (self.heat_with(left, k, booked).at(k) - booked.at(k))
+            + self.crystal_heat_j(left, k)
+            - self.on_the_way(left).map_or(0.0, |point| point.heat_j)
+    }
+
+    fn boil_off_all(&self, vessel: &Vessel, now: f64) -> f64 {
         if self.pure() {
             let k = self.at(self.water).k;
             return (vessel.energy_between(k, now) / water_vaporisation_j(k, false))
                 .min(self.water);
         }
-        let booked = vessel.solution_heat();
-        let spare = |gone: f64| {
-            let left = self.water - gone;
-            let k = self.at(left).k;
-            vessel.energy_between(k, now)
-                - gone * water_vaporisation_j(k, false)
-                - (self.heat_with(left, k, booked).at(k) - booked.at(k))
-                + self.crystal_heat_j(left, k)
-                - self.on_the_way(left).map_or(0.0, |point| point.heat_j)
-        };
+        let spare = |gone: f64| self.spare_j(vessel, now, gone);
         if spare(0.0) <= 0.0 {
             return 0.0;
         }
@@ -705,7 +715,9 @@ pub(crate) fn open_water_boils_at(vessel: &Vessel) -> Option<f64> {
 pub(crate) fn superheated_open_water_boils_at(vessel: &Vessel) -> Option<f64> {
     let open = matches!(vessel.headspace, crate::vessel::Headspace::Open);
     let hot = vessel.temperature.0 > crate::states::WATER_BOILING_K;
-    if !(open && hot && liquid_solvent_moles(vessel) > crate::OBSERVABLE_MOLES) {
+    let boils = liquid_solvent_moles(vessel) > crate::OBSERVABLE_MOLES
+        && !crate::acid_nitrates::is_boiled_down(vessel);
+    if !(open && hot && boils) {
         return None;
     }
     let boiling = vessel_transitions(vessel).0.boiling_k;
@@ -1346,6 +1358,29 @@ impl Equilibrator for StateEquilibrator {
         // would leave ice sitting at room temperature, which is not. The
         // liquidus it melts at is the same uncertain number either way, so
         // the asymmetry is about which wrong answer is recoverable.
+        // Where the freezing point cannot be told, it is still below that of
+        // pure water: no ice lies in any solution above it.
+        let pure_k = crate::states::WATER_FREEZING_K;
+        if !t.freezing_k.is_finite() && frozen_water && now > pure_k {
+            let spare_j = vessel.energy_between(pure_k, now);
+            let latent_j = crate::states::WATER_H_FUS;
+            let melting = frozen_moles.min(spare_j / latent_j);
+            let melted = vessel.withdraw_phase(&solvent, Moles(melting), Phase::Solid);
+            vessel.deposit(solvent.clone(), melted, Phase::Liquid);
+            let left_j = spare_j - melted.0 * latent_j;
+            vessel.temperature = Kelvin(settle_from(vessel, pure_k, left_j, cp));
+            events.push(Event::state_changed(
+                vessel.id,
+                solvent,
+                Phase::Solid,
+                Phase::Liquid,
+                Kelvin(pure_k),
+                0.0,
+                melted,
+            ));
+            vessel.solution = None;
+            return Ok(events);
+        }
         // NaN denotes an unadmitted root, not a pure-water fallback. Do
         // not allow IEEE comparisons to silently skip its model refusal.
         if !t.freezing_k.is_finite()
@@ -1753,6 +1788,14 @@ impl Equilibrator for StateEquilibrator {
             let latent_total = liquid_moles * latent_per_mole;
             let crystals_j = curve.crystal_heat_j(liquid_moles * 1e-9, boiling_k);
             let boiled_dry = boiling >= liquid_moles;
+            // Water that belongs to an acid stays, and is heated.
+            let beyond = if closed_boil.is_none() && !boiled_dry {
+                let held = crate::acid_nitrates::water_held(vessel);
+                let stopped = held > 0.0 && liquid_moles - boiling <= held * (1.0 + 1e-9);
+                stopped.then(|| curve.spare_j(vessel, now, boiling).max(0.0))
+            } else {
+                None
+            };
 
             if boiling <= crate::OBSERVABLE_MOLES {
                 return Ok(events);
@@ -1813,7 +1856,9 @@ impl Equilibrator for StateEquilibrator {
             // Heat from a reaction reaches the steam as well: it leaves as
             // hot as what stays behind. A burner boils the water off first
             // and only then heats the residue.
-            let settled = if !boiled_dry {
+            let settled = if let Some(beyond) = beyond {
+                Kelvin(settle_from(vessel, boiling_k, beyond, cp))
+            } else if !boiled_dry {
                 Kelvin(boiling_k)
             } else {
                 let steam_left = matches!(vessel.headspace, crate::vessel::Headspace::Open);

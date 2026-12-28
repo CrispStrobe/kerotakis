@@ -6,6 +6,8 @@
 
 #[path = "acid_from_sulfite.rs"]
 mod acid_from_sulfite;
+#[path = "acid_nitrates.rs"]
+mod acid_nitrates;
 #[path = "acid_on_pieces.rs"]
 mod acid_on_pieces;
 #[path = "acid_permanganate_endpoint.rs"]

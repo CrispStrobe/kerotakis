@@ -3692,9 +3692,13 @@ listed for one experiment.
         Done: each is on the shelf, with a density.
       - [x] **Seven nitrates fall apart to their oxides** (2026-12-28, Stern 1972): magnesium,
         calcium, strontium, barium, zinc, nickel, cobalt.
-      - [ ] The hydrated nitrates of copper, iron, aluminium, chromium and bismuth stay as they are
-        up to 1500 C. They lose acid before they are dry. Done: a source for the steps,
-        and the basic salt or oxide it names is what lies in the crucible.
+      - [x] **Iron(III), aluminium and chromium(III) nitrate leave nitric acid and their oxides**
+        (2026-12-28, `acid_nitrates.rs`), from the crystal and from the solution.
+      - [ ] Of the acid of these melts some leaves below 150 C (of iron nitrate a sixth by 125 C).
+        Done: a measured pressure of the acid over the melt, and it goes by that.
+      - [ ] The hydrated nitrates of copper and bismuth stay as they are up to 1500 C. They lose
+        acid before they are dry. Done: a source for the steps, and the basic salt or oxide it
+        names is what lies in the crucible.
       - [ ] Sodium and potassium nitrite stay at 1500 C. Done: a source for where they fall apart.
       - [x] **Dry crystals give their water off in steps** (2026-12-27). Of the drier crystals
         on the shelf a hydrate becomes the one over which its steam reaches one atmosphere at

@@ -303,6 +303,36 @@ pub const ROWS: &[Row] = &[
         heat_j_per_mol: 48_182.0,
         source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: Ni(OH)2 -529.7, NiO -239.7, H2O(g) -241.818. Onset: where the gas reaches one bar, from the same tables' entropies, but not below the usual temperature for this kind of solid (Estimate).",
     },
+    // Melts in its own water before; `acid_nitrates` holds the melt.
+    Row {
+        salt: "Fe(NO3)3·9H2O",
+        residues: &[("Fe2O3", 0.5)],
+        gases: &[("HNO3", 3.0), ("water", 7.5)],
+        onset: Onset::Cited(423.15),
+        catalyst: None,
+        heat_j_per_mol: 654_385.0,
+        source: "E. M. Vander Wall, 'Thermal decomposition of hydrated iron, chromium, and nickel nitrates and their mixtures', IDO-14597 (Phillips Petroleum for the US Atomic Energy Commission, 1962), https://www.osti.gov/servlets/purl/4741955, figure 1: warmed by 1.1 K a minute it loses weight fastest between 125 and 165 C, and 80.2 per cent in all (Fe2O3 is 80.2). The acid is taken from aluminium nitrate, where it was measured. Enthalpy from the NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: the crystal -3285.3, Fe2O3 -824.2, HNO3(g) -135.06, H2O(g) -241.818.",
+    },
+    // Melts in its own water before; `acid_nitrates` holds the melt.
+    Row {
+        salt: "Al(NO3)3·9H2O",
+        residues: &[("Al2O3", 0.5)],
+        gases: &[("HNO3", 3.0), ("water", 7.5)],
+        onset: Onset::Cited(423.15),
+        catalyst: None,
+        heat_j_per_mol: 700_395.0,
+        source: "E. M. Vander Wall, 'Thermal decomposition of hydrated iron, chromium, and nickel nitrates and their mixtures', IDO-14597 (Phillips Petroleum for the US Atomic Energy Commission, 1962), https://www.osti.gov/servlets/purl/4741955, figure 3: warmed by 1.0 K a minute it loses weight fastest between 130 and 170 C, and 86.1 per cent in all (Al2O3 is 86.4). Gases: A. Adams and P. A. Romans, Bureau of Mines RI 9146 (1987), 84.2 per cent of the nitrogen as HNO3, the rest as NO2, NO and N2O. Enthalpy from the NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: the crystal -3757.06, Al2O3 -1675.7, HNO3(g) -135.06, H2O(g) -241.818.",
+    },
+    // Melts in its own water before; `acid_nitrates` holds the melt.
+    Row {
+        salt: "Cr(NO3)3·9H2O",
+        residues: &[("Cr2O3", 0.5)],
+        gases: &[("HNO3", 3.0), ("water", 7.5)],
+        onset: Onset::Cited(423.15),
+        catalyst: None,
+        heat_j_per_mol: 726_900.0,
+        source: "E. M. Vander Wall, 'Thermal decomposition of hydrated iron, chromium, and nickel nitrates and their mixtures', IDO-14597 (Phillips Petroleum for the US Atomic Energy Commission, 1962), https://www.osti.gov/servlets/purl/4741955, figure 2: warmed by 1.0 K a minute it loses weight fastest between 120 and 170 C, and 81.2 per cent in all (Cr2O3 is 81.0). A mixed oxide, CrO2.2, that lasts from 270 to 390 C is not shown. Gases as for aluminium nitrate, where they were measured. Enthalpy (Estimate): the tables have none for the crystal. From the ion, (Cr(H2O)6)+3 -1999.1, with nitrate -205.0 and water -285.83, less 44 kJ/mol for dissolving it, halfway between the nitrates of iron (49.3) and aluminium (38.6); then Cr2O3 -1139.7, HNO3(g) -135.06, H2O(g) -241.818.",
+    },
     Row {
         salt: "Al(OH)3",
         residues: &[("Al2O3", 0.5)],
@@ -559,7 +589,7 @@ fn candidates(vessel: &Vessel, beside_fuel: bool) -> Vec<(&'static Row, f64, f64
     ROWS.iter()
         .filter_map(|row| {
             let moles = dry_moles(vessel, row.salt);
-            if moles <= TRACE {
+            if moles <= TRACE || crate::acid_nitrates::melts_first(vessel, row.salt) {
                 return None;
             }
             let onset = onset_k(row, vessel)?;
@@ -571,11 +601,17 @@ fn candidates(vessel: &Vessel, beside_fuel: bool) -> Vec<(&'static Row, f64, f64
 fn roast(row: &'static Row, onset_k: f64) -> Roast<'static> {
     Roast {
         salt: row.salt,
+        beside: &[],
         residues: row.residues,
         gases: row.gases,
         onset_k,
         heat_j_per_mol: row.heat_j_per_mol,
     }
+}
+
+/// The row of this salt.
+pub(crate) fn row_for(salt: &str) -> Option<&'static Row> {
+    ROWS.iter().find(|row| row.salt == salt)
 }
 
 /// Whether any salt would decompose on this solve.
