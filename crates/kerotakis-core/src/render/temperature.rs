@@ -147,6 +147,11 @@ pub(super) fn render(event: &Event, register: Register, locale: Locale) -> Strin
                     "{vessel} releases {delivered} kJ of heat. This energy step has no elapsed-time model yet.",
                     &[("vessel", &vessel), ("delivered", &delivered_kj)],
                 ),
+                _ if !*heating && split => locale.fill(
+                    "event.energy-transferred.cooling-split",
+                    "{vessel} released {delivered} kJ of the requested {requested} kJ. Temperature change accounts for {sensible} kJ on the final contents. Other changes account for {chemistry} kJ.",
+                    &[("vessel", &vessel), ("requested", &requested_kj), ("delivered", &delivered_kj), ("sensible", &sensible_kj), ("chemistry", &chemistry_kj)],
+                ),
                 2 if *heating && (short || split) => locale.fill(
                     "event.energy-transferred.lv2-heating",
                     "{vessel}: {requested} kJ requested; {delivered} kJ delivered, {undelivered} kJ undelivered — {source}, ceiling {ceiling} °C; of what arrived, {sensible} kJ is warmth the vessel still holds and {chemistry} kJ went into chemistry or a phase change ({passes} passes) — time model {coupling}",

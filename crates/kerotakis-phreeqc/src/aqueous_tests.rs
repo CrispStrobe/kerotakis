@@ -2042,6 +2042,39 @@ mod canonical_physical_closure_tests {
         }
     }
 
+    #[test]
+    fn concentrated_noise_buys_work_but_never_physical_acceptance() {
+        for settles in [true, false] {
+            let mut vessel = state();
+            let original = serde_json::to_vec(&vessel).unwrap();
+            let mut calls: usize = 0;
+            let answer = PhreeqcEquilibrator::solve_at_temperature_with(
+                &mut vessel,
+                |candidate, _, _, _| {
+                    calls += 1;
+                    let info = candidate.solution.as_mut().unwrap();
+                    info.ionic_strength = 2.0;
+                    info.ph = if calls.is_multiple_of(2)
+                        || (settles && calls > MAX_CANONICAL_AQUEOUS_PASSES)
+                    {
+                        8.3
+                    } else {
+                        8.30002
+                    };
+                    Ok(quote(0.0))
+                },
+            );
+            if settles {
+                answer.unwrap();
+                assert_eq!(calls, MAX_CANONICAL_AQUEOUS_PASSES + 1);
+            } else {
+                assert!(matches!(answer, Err(SolveError::NotConverged { .. })));
+                assert_eq!(calls, MAX_EXTENDED_AQUEOUS_PASSES);
+                assert_eq!(serde_json::to_vec(&vessel).unwrap(), original);
+            }
+        }
+    }
+
     fn pending_state() -> Vessel {
         let mut vessel = state();
         vessel.unresolved_materials.push(UnresolvedMaterialPortion {

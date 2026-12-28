@@ -339,6 +339,7 @@
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
+            "can_calibrate_wall": true,
             "clauses": [
               {
                 "en": "the beaker is empty",
@@ -1123,6 +1124,7 @@
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
+            "can_calibrate_wall": true,
             "clauses": [
               {
                 "en": "the beaker is empty",
@@ -2248,6 +2250,7 @@
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
+            "can_calibrate_wall": true,
             "clauses": [
               {
                 "en": "the beaker is empty",
@@ -4022,6 +4025,7 @@
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
+            "can_calibrate_wall": true,
             "clauses": [
               {
                 "en": "the beaker is empty",
@@ -5220,6 +5224,7 @@
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
+            "can_calibrate_wall": true,
             "clauses": [
               {
                 "en": "the beaker is empty",
@@ -7378,6 +7383,7 @@
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
+            "can_calibrate_wall": true,
             "clauses": [
               {
                 "en": "the beaker is empty",
@@ -10309,6 +10315,7 @@
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
+            "can_calibrate_wall": true,
             "clauses": [
               {
                 "en": "the beaker is empty",
@@ -13983,6 +13990,7 @@
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
+            "can_calibrate_wall": true,
             "clauses": [
               {
                 "en": "the beaker is empty",
@@ -15576,6 +15584,7 @@
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
+            "can_calibrate_wall": true,
             "clauses": [
               {
                 "en": "the beaker is empty",
@@ -17588,6 +17597,7 @@
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
+            "can_calibrate_wall": true,
             "clauses": [
               {
                 "en": "the beaker is empty",
@@ -24773,6 +24783,7 @@
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
+            "can_calibrate_wall": true,
             "clauses": [
               {
                 "en": "the beaker is empty",
@@ -30037,6 +30048,7 @@
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
+            "can_calibrate_wall": true,
             "clauses": [
               {
                 "en": "the beaker is empty",
@@ -31095,6 +31107,7 @@
             "boundary": "open",
             "bubbling": false,
             "bulk_objects": [],
+            "can_calibrate_wall": true,
             "clauses": [
               {
                 "en": "the beaker is empty",

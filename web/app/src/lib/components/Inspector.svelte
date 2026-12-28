@@ -23,6 +23,7 @@
     reaction,
     position = 0,
     total = 0,
+    wall,
     thermalHistory = [],
     onsample,
     onjump,
@@ -41,6 +42,7 @@
     reaction?: (Precipitation & { position: number }) | null;
     position?: number;
     total?: number;
+    wall?: import("../host/EngineHost").SceneVessel;
     thermalHistory?: Frame[];
     onsample?: import("../thermalHistory").SamplingRun;
     onjump?: (position: number) => void;
@@ -110,6 +112,24 @@
     </section>
   {/if}
   {#key vessel}
+    {#if onaction && wall && (wall.can_calibrate_wall || wall.calibrated_wall_j_per_k != null)}
+      <details class="inspector-disclosure">
+        <summary>{t("Wall heat capacity")}{wall.calibrated_wall_j_per_k != null ? " · " + wall.calibrated_wall_j_per_k + " J/K" : ""}</summary>
+        {#if wall.can_calibrate_wall}
+          <form class="actions wall" onsubmit={(e) => {
+            e.preventDefault();
+            const input = e.currentTarget.querySelector("input");
+            if (input?.validity.valid && Number.isFinite(input.valueAsNumber)) onaction?.(`wall ${v} ${input.valueAsNumber}J/K`);
+          }}>
+            <button type="button" disabled={busy || position !== total} onclick={() => onaction?.(`wall ${v} auto`)}>{t("Estimate from vessel")}</button>
+            <label>{t("Measured capacity")} <input type="number" step="any" min="0" required disabled={busy || position !== total} /> J/K</label>
+            <button disabled={busy || position !== total}>{t("Set capacity")}</button>
+          </form>
+        {:else}
+          <p>{t("Set capacity before filling the vessel.")}</p>
+        {/if}
+      </details>
+    {/if}
     <ThermalHistory history={thermalHistory} {vessel} {position} {onjump} {busy} {onsample} atEnd={position === total} />
   {/key}
   <details class="inspector-disclosure" bind:open={particlesOpen}
@@ -205,6 +225,8 @@
   }
   button:hover:enabled { border-color: var(--hot); }
   button:disabled { opacity: .5; cursor: default; }
+  .wall { align-items: center; font-size: .85rem; }
+  .wall input { width: 6rem; padding: .35rem; background: var(--panel); color: var(--ink); border: 1px solid var(--edge); }
   .actions { display: flex; flex-wrap: wrap; gap: .25rem; padding: 0 .55rem .35rem; }
   .fail { padding: .3rem .55rem; color: var(--bad); }
   pre {

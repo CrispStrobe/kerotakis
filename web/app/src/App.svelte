@@ -2154,6 +2154,7 @@
           {@const detail = session.inspector}
           <Inspector
             vessel={session.inspector.vessel}
+            wall={session.scene?.vessels.find(v => v.id === session.inspector?.vessel)}
             thermalHistory={session.thermalHistory}
             onsample={(...args) => session.sampleWait(...args)}
             lines={session.inspector.lines}

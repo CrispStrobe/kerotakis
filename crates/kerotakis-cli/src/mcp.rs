@@ -324,7 +324,7 @@ fn tool_definitions() -> serde_json::Value {
                 below the human-observability floor are included so the books always balance \
                 — presentation filtering (Event::is_observable) is a rendering concern and \
                 agents get the ledger. Commands: add <v> <species> <amount><mol|g|mL> \
-                [@ <T>C] · heat/cool <v> <E><J|kJ> · stir <v> · wait <n>s · ignite <v> · \
+                [@ <T>C] · wall <empty-v> auto|<capacity>J/K · heat/cool <v> <E><J|kJ> · stir <v> · wait <n>s · ignite <v> · \
                 filter <from> <to> · decant <from> <to> <fraction> · evaporate <v> <fraction> \
                 · measure <v> <thermometer|balance|ph> · cell <v> <v> · look <v> · new · inspect [v] · \
                 particles [v] · explain [v]. Species names come from the `species` tool.",
