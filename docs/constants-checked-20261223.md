@@ -976,3 +976,39 @@ From [Stern 1972](https://srd.nist.gov/jpcrdreprint/1.3253104.pdf), the review t
 ## Boiling points of mixed solutions (2026-12-28)
 
 Potassium bicarbonate loses carbon dioxide as it boils, and then holds potash and bicarbonate side by side. At 15 mol of potassium in a kilogram of water, two thirds of the charge on carbonate, the ion model of pitzer.dat gives a boiling point 34 K above that of water and Raoult's law 11 K. Potash alone at that strength boils 15 K above water ([Smithsonian Tables 1920](https://archive.org/details/smithsphystables00smitrich), table 226). There is no measurement for the mixture here; that the bicarbonate acts as the carbonate does is an assumption.
+
+## Heats of melting (2026-12-28)
+
+**Halides.** [Bureau of Mines Bulletin 674](https://stacks.cdc.gov/view/cdc/219528) (Pankratz 1984, public domain), the line of phase changes under each table, read on the page images. Beside it the difference of NASA's records for liquid and crystal, where both are there; that is a check and not a source.
+
+| Salt | Melts, K | kcal/mol | kJ/mol | NASA, kJ/mol |
+|---|---|---|---|---|
+| AgCl | 730 | 2.945 | 12.32 |  |
+| AgBr | 700 | 2.030 | 8.49 |  |
+| AgI | 831 | 2.250 | 9.41 |  |
+| CaF2 | 1690 | 7.120 | 29.79 | 30.0 |
+| CuCl | 696 | 1.693 | 7.08 |  |
+| CuI | 868 | 1.896 | 7.93 | 7.93 |
+| FeCl2 | 950 | 10.270 | 42.97 |  |
+| FeCl3 | 577 | 10.300 | 43.10 |  |
+| KI | 954 | 5.740 | 24.02 | 24.02 |
+| NaI | 934 | 5.675 | 23.74 | 23.68 |
+| LiBr | 823 | 4.220 | 17.66 | 17.66 |
+| LiF | 1121.3 | 6.465 | 27.05 | 27.08 |
+| MnCl2 | 923 | 9.010 | 37.70 |  |
+| NiCl2 | 1304 | 18.467 | 77.27 |  |
+| PbI2 | 683 | 5.600 | 23.43 | 23.4 |
+| SnCl2 | 520 | 3.500 | 14.64 |  |
+| ZnCl2 | 570 | 2.330 | 9.75 |  |
+
+**Salts of oxygen acids and two oxides.** [NBS Circular 500](https://archive.org/details/circularofbureau500ross), series II, kcal/mol: silver nitrate 2.76, silver sulfate 4., lead sulfate 9.6, sodium sulfate 5.8, sodium silicate 12.5, potassium phosphate 8.9, sodium chlorate 5.4, ammonium nitrate 1.3. NASA's records give sodium sulfate 23.5 kJ/mol against 24.3 here, and ammonium nitrate 5.86 against 5.44. From [Bulletin 672](https://stacks.cdc.gov/view/cdc/219421): iron(II) oxide 7.491 (measured on Fe0.947O) and bismuth(III) oxide 4.000.
+
+**Organic solids.** [International Critical Tables, vol. V](https://archive.org/details/international-critical-tables_1929_5), pp. 133-134, kJ/mol: benzoic acid 17.3, phenol 11.4 (undercooled, at 25 °C), menthol 12.2, 2-naphthol 18.8.
+
+**Left out, because two sources disagree and no third was opened.** Lithium sulfate (Circular 500: 12.6 kJ/mol, NASA: 9.3), barium hydroxide (14.2, 16.0), boron oxide (22.0, 24.6). Zinc chloride was the warning: the circular prints 5.5 kcal/mol and Bulletin 674 prints 2.330. Palmitic acid stands in the Critical Tables with a melting point of 55 °C, 8 K too low, so its heat was not taken. The heat of cobalt chloride in Bulletin 674 is an estimate.
+
+**Melts of these salts with others** count as ideal, with crystals that stay apart. No pair of them was looked up.
+
+## Magnesium sulfate (2026-12-28)
+
+MgSO4 → MgO + SO2 + ½ O2 takes 386.4 kJ/mol ([NBS tables 1982](https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf)) and gains 286.1 J/(mol K), so its gases reach one atmosphere at 1350 K. [Stern and Weise 1966](https://nvlpubs.nist.gov/nistpubs/Legacy/NSRDS/nbsnsrds7.pdf), p. 20, melt it at 1400 K. Sulfur trioxide, of which there is some at that temperature, is not shown.

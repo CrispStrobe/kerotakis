@@ -17,6 +17,20 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-28
 
+**30 more solids melt** (`salt-melts-v1.toml`, `phase_route.rs`). They had a melting point and no
+heat of melting, so silver nitrate lay in the crucible as a crystal at 500 °C with a warning beside it. The
+heats are read from two bulletins of the Bureau of Mines, Circular 500 and the International Critical
+Tables, and seven of them agree with NASA's records to one per cent.
+What it taught: the circular of 1952 gives zinc chloride 5.5 kcal/mol, the bulletin of 1984 gives 2.33.
+One printed source is not a check. And once a solid could melt, three rules turned out to mean
+"liquid at room temperature" where they said "liquid": potassium iodide dissolved in its own melt,
+phenol's vapour was counted as a gas bubbling through it, and both had been hidden by the missing number.
+
+**Magnesium sulfate falls apart at one temperature** (`salt_decomposition.rs`). The open-air
+equilibrium started each step under fresh air and ended it up to 60 K colder than the last. It is now
+a row like that of copper sulfate. The same solver gave up on potassium and sodium bromide, whose
+two elements only ever come together, and that is mended (`gibbs.rs`).
+
 **Two nitrites fall apart** (`salt_decomposition.rs`). Sodium and potassium nitrate left their
 nitrites, and those lay in the crucible at 1500 °C. From 750 and 800 °C they now give nitrogen and
 oxygen and leave the oxide.

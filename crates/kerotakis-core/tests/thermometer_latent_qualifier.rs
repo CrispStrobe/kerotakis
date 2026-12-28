@@ -63,10 +63,10 @@ fn vessel_with(contents: &[(&str, f64, Phase)], t_k: f64) -> vessel::Vessel {
     v
 }
 
-/// A sharp-melting solid with a sourced melting point (483 K) and no
+/// A sharp-melting solid with a sourced melting point (432 K) and no
 /// sourced enthalpy of fusion: the fixture for the unpaid path now that
 /// every polymer row pays its grade latent heat (2026-11-11).
-const UNPAID: &str = "AgNO3";
+const UNPAID: &str = "salicylic_acid";
 
 #[test]
 fn po009_blend_thermometer_reading_is_unqualified_now_the_grade_heat_is_paid() {

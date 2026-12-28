@@ -85,7 +85,7 @@ fn bubbles_take_no_more_heat_than_there_is() {
 /// 889 °C after the next, as each began under fresh air.
 #[test]
 fn magnesium_sulfate_falls_apart_at_one_temperature() {
-    for (salt, doses) in [("MgSO4", 12), ("epsomite", 19)] {
+    for (salt, doses) in [("MgSO4", 12), ("epsomite", 23)] {
         let read = heated(salt, doses);
         let hot: Vec<f64> = read.into_iter().filter(|at| *at > 900.0).collect();
         assert!(hot.len() > 4, "{salt}: {hot:.1?}");

@@ -3765,8 +3765,9 @@ listed for one experiment.
         (`heating_never_cools.rs`).
       - [x] **Boiling points of mixed solutions lean on the ions that were measured** (2026-12-28).
         Potassium bicarbonate boiled down no longer fails to solve, and goes back 7 K, not 23.
-      - [ ] What is left of that: 14 of 117 still go back, 12 of them by 11 K or less. Magnesium sulfate falls apart above 880 C and goes back
-        60 K, dry or with its water. And the crystals of four salts dry a few degrees below the
+      - [x] **Magnesium sulfate falls apart at one temperature** (2026-12-28), 1077 C, below its
+        melting point. It went back 60 K.
+      - [ ] What is left of that: 12 of 117 still go back, all by 11 K or less. And the crystals of four salts dry a few degrees below the
         boiling point of their own solution, which cannot be. Done: a hydrate that lies in its
         boiling solution does not dry below that temperature.
       - [x] **Calcium chloride with four, two and one water** (2026-12-27), and its solubility to
@@ -3776,6 +3777,12 @@ listed for one experiment.
       - [ ] Above its last reading the curve of a salt whose hydrates are gone runs level. That
         is a rule and no measurement. Done: readings above 91 C for cobalt nitrate stand beside
         it.
+      - [x] **30 more solids melt** (2026-12-28): 24 salts, two oxides and four organic solids got
+        a printed heat of melting (`salt-melts-v1.toml`, `dry_melting.rs`).
+      - [ ] Another 65 have a melting point and no heat to pay for it. Among those of a school:
+        salicylic acid, glucose, camphor, palmitic acid, boron oxide, potassium hydrogen sulfate,
+        lithium sulfate, barium hydroxide. Done for each with a printed heat; where two sources
+        disagree, with a third.
       - Rochelle salt, for want of a heat of melting. Chrome alum, aluminium and copper
         nitrate, sodium sulfide, lead acetate and the hydroxide of strontium stay crystals at any heat. Done for
         each when it has a solubility up to its melting point and that heat.

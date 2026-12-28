@@ -186,9 +186,14 @@ covers the 1.0.1 app and the work from #882 and #883.
   800 °C. Nitrate and nitrite standing side by side below that is not shown.
 - A mixed solution boils like the ions in it that were measured, once these hold a
   third of the charge or more. Potassium bicarbonate boiled down stays solved.
-- 14 of now 117 salts still go back. Magnesium
-  sulfate goes back 60 K near 900 °C, where it falls apart. The others
-  go back by 11 K or less.
+- Heated dry, 30 more solids melt and freeze with their measured heat: silver nitrate and
+  the silver halides, zinc and iron(III) chloride, the iodides of potassium, sodium
+  and lead, sodium sulfate, ammonium nitrate, benzoic acid, phenol, menthol,
+  2-naphthol and others. 65 with a known melting point still wait for that heat.
+- Lead iodide melts at 412 °C; air drives violet iodine out of the melt, not out of the
+  crystals. How fast that goes is not known here.
+- Magnesium sulfate falls apart at 1077 °C and stays there while it does.
+- 12 of now 117 salts still go back, all by 11 K or less.
   Four of these dry a little below the boiling point of their own solution.
 
 ## More hydrates dry (2026-12-26)

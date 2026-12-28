@@ -863,7 +863,8 @@ fn epsomite_carries_its_seven_waters_through_the_same_ledger() {
     let n = 0.03;
     add(&mut bench, &mut stack, "epsomite", n);
     let before = mass(&bench);
-    heat(&mut bench, &mut stack, 60_000.0);
+    // Enough for the water, too little to break up the sulfate at 1077 °C.
+    heat(&mut bench, &mut stack, 16_000.0);
 
     assert!((moles(&bench, "MgSO4", Phase::Solid) - n).abs() < 1e-12);
     let lost = before - mass(&bench);

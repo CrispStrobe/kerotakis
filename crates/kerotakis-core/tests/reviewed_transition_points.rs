@@ -188,10 +188,10 @@ fn a_liquid_is_never_warned_about() {
 
 #[test]
 fn the_warning_is_rendered_in_german_and_french() {
-    // A sharp-melting solid with no sourced enthalpy of fusion (AgNO3,
-    // 483 K): every range row now pays, so the sharp-point refusal is the
+    // A sharp-melting solid with no sourced enthalpy of fusion (salicylic
+    // acid, 432 K): every range row now pays, so the sharp-point refusal is the
     // one left to render.
-    let mut v = vessel_with(&[("AgNO3", 0.01, Phase::Solid)], 500.0);
+    let mut v = vessel_with(&[("salicylic_acid", 0.01, Phase::Solid)], 500.0);
     let events = settle(&mut v);
     let Some(Event::NotYetModeled {
         reason: Some(reason),
@@ -206,7 +206,7 @@ fn the_warning_is_rendered_in_german_and_french() {
     assert_eq!(reason.key, "not-modeled.melting-not-modelled");
     assert!(en.contains("melting is not modelled"), "{en}");
     assert!(
-        en.contains("210"),
+        en.contains("159"),
         "the sourced melting point is quoted: {en}"
     );
     assert!(de.contains("Schmelzpunkt"), "{de}");
