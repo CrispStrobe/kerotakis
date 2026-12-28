@@ -3796,7 +3796,7 @@ listed for one experiment.
       - [ ] Above its last reading the curve of a salt whose hydrates are gone runs level. That
         is a rule and no measurement. Done: readings above 91 C for cobalt nitrate stand beside
         it.
-      - [x] **30 more solids melt** (2026-12-28): 24 salts, two oxides and four organic solids got
+      - [x] **31 more solids melt** (2026-12-28): 25 salts, two oxides and four organic solids got
         a printed heat of melting (`salt-melts-v1.toml`, `dry_melting.rs`).
       - [ ] Another 65 have a melting point and no heat to pay for it. Among those of a school:
         salicylic acid, glucose, camphor, palmitic acid, boron oxide, potassium hydrogen sulfate,

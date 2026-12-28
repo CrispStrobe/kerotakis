@@ -43,7 +43,7 @@ What it taught: this too was hidden while phenol had no heat of melting.
 solver errors in every step: the water of the reaction lay as a film of micromoles on the powder. It
 now leaves with the carbon dioxide and is paid for as steam.
 
-**30 more solids melt** (`salt-melts-v1.toml`, `phase_route.rs`). They had a melting point and no
+**31 more solids melt** (`salt-melts-v1.toml`, `phase_route.rs`). They had a melting point and no
 heat of melting, so silver nitrate lay in the crucible as a crystal at 500 °C with a warning beside it. The
 heats are read from two bulletins of the Bureau of Mines, Circular 500 and the International Critical
 Tables, and seven of them agree with NASA's records to one per cent.
