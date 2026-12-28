@@ -101,6 +101,7 @@ step "curiosity prose self-test"; gated python3 -m unittest tools.tests.test_cur
 step "kids experiment catalog self-test"; gated python3 -m unittest tools.tests.test_kids_catalog
 step "per-step prose self-test"; gated python3 -m unittest tools.tests.test_step_prose
 step "experiment audit schema self-test"; gated python3 tools/experiment-audit.py --self-test docs/schemas/experiment-audit.example.json
+step "release packages"; gated python3 -m unittest tools.tests.test_stage_release tools.tests.test_release_dashboard
 step "scientific dashboard"; gated python3 -m unittest tools.tests.test_scientific_dashboard tools.tests.test_acceptance_corpus
 # I18N-9. In the --light block with the curiosity prose gate and for the
 # same reason: a lesson whose German is missing is a content hole a reader

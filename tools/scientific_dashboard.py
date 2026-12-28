@@ -41,14 +41,20 @@ def require_success(log, suite):
 def melts(log):
     require_success(log, "melt")
     onsets, published, salts = {}, {}, {}
-    residuals, trial = [], []
+    residuals, trial, drying = [], [], {}
     for line in log.splitlines():
         # libtest may prepend a test name when run on one thread.
-        match = re.search(r"\b(MELT|ZINC|SALT) (\{.*\})$", line)
+        match = re.search(r"\b(MELT|ZINC|SALT|DRYING) (\{.*\})$", line)
         if not match:
             continue
         row = json.loads(match[2])
-        if match[1] in ("MELT", "ZINC"):
+        if match[1] == "DRYING":
+            key = row["from"] + " → " + row["to"]
+            delta = row["model_c"] - row["onset_c"]
+            if key in drying or not math.isfinite(delta) or row["mbar"] != 12:
+                raise ValueError(f"inconsistent drying comparison: {key}")
+            drying[key] = {**row, "delta_K": delta}
+        elif match[1] in ("MELT", "ZINC"):
             target = published if match[1] == "ZINC" else onsets
             key = " + ".join(f"{n} g {k}" for k, n in row["mixture"])
             delta = row["found"] - row["measured"]
@@ -66,7 +72,10 @@ def melts(log):
             trial.extend(row["trial"])
     if (len(onsets), len(published), len(salts), len(residuals)) != (8, 3, 37, 127):
         raise ValueError("incomplete melt evidence")
-    return {"onsets": onsets, "published_zinc": published, "systems": salts, "overall": errors(residuals), "trial": errors(trial)}
+    if drying and set(drying) != {"CaCl2·2H2O → CaCl2·H2O", "CaCl2·H2O → CaCl2"}:
+        raise ValueError("incomplete drying evidence")
+    return {"onsets": onsets, "published_zinc": published, "systems": salts,
+            "overall": errors(residuals), "trial": errors(trial), "drying": drying}
 
 
 def variants(log):
@@ -147,7 +156,7 @@ def audits(records):
     return dict(Counter(v["verdict"] for r in records for v in r.get("verdicts", [])))
 
 
-def classroom(directory, fleet=None):
+def classroom(directory, fleet=None, *, details=None):
     corpus = read(acceptance_corpus.CORPUS)
     report = acceptance_corpus.grade_dir(corpus, directory)
     if report["run"] == 0:
@@ -159,6 +168,8 @@ def classroom(directory, fleet=None):
     if source and fleet and (source["checkout"] != fleet["commit"]
                              or source["binary_sha256"] != fleet["binary_sha256"]):
         raise ValueError("classroom and fleet use different checkouts or binaries")
+    if details is not None:
+        details.extend(report["results"])
     return dict(groups), source
 
 
@@ -198,6 +209,10 @@ Regression checks and experimental accuracy are reported separately.</p>
                 "yes" if r["near"] else "gap"] for k, r in m["onsets"].items()))
         table("Published zinc mixtures · separate comparison", ["Mixture", "Calculated − observed (K)", "Within 3 K"],
               ([k, r["delta_K"], "yes" if r["near"] else "gap"] for k, r in m["published_zinc"].items()))
+        if m.get("drying"):
+            table("CaCl₂ at 12 mbar · equilibrium estimate and observed heating onset",
+                  ["Step", "Model (°C)", "Ramp at 0.1 K/min (°C)", "Difference (K)"],
+                  ([k, r["model_c"], r["onset_c"], r["delta_K"]] for k, r in m["drying"].items()))
         rows = sorted(m["systems"].items(), key=lambda item: -item[1]["worst"])
         rows.insert(0, ("All", {**m["overall"], "trial": m["trial"]}))
         table("Log activity product errors", ["Ions, °C, precipitating cation", "n", "RMS", "Worst |error|",
@@ -214,6 +229,26 @@ Regression checks and experimental accuracy are reported separately.</p>
                      f"Cargo.lock SHA-256 {source['cargo_lock_sha256'] or 'unavailable'}",
                      f"Corpus SHA-256 {source['corpus_sha256']}"]
             parts.append("<pre>" + escape("\n".join(lines)) + "</pre>")
+        if cases := data.get("classroom_cases"):
+            gaps = [r for r in cases if r["status"] not in ("pass", "not-run")]
+            if gaps:
+                table("Classroom misses", ["Case", "Experiment", "Status", "Observed and expected"],
+                      ([r["id"], r["title"], r["status"],
+                        r.get("detail") or " · ".join(c["got"] for c in r["checks"] if not c["ok"])]
+                       for r in gaps))
+            amounts = [(r, item) for r in cases for check in r["checks"] for item in check.get("dissolved", [])]
+            if amounts:
+                table("Dissolved amounts", ["Case", "Species", "Inventory (mol)", "Solution species (mol)"],
+                      ([r["id"], item["species"], f"{item['inventory_mol']:.5g}",
+                        "unreported" if item["solution_mol"] is None else f"{item['solution_mol']:.5g}"]
+                       for r, item in amounts))
+                parts.append("<p>Inventory may include material bound in complexes. The solution column "
+                             "uses the reported molality and solvent mass. Only the original inventory "
+                             "check contributes to the grade.</p>")
+            limited = [r for r in cases if r.get("model_limits")]
+            if limited:
+                table("Cases with model limits", ["Case", "Experiment", "Expectation", "Reported limits"],
+                      ([r["id"], r["title"], r["status"], ", ".join(r["model_limits"])] for r in limited))
     if "audit" in data:
         table("Audit verdicts", ["Classification", "Count"], sorted(data["audit"].items()))
     if fleet := data.get("fleet"):
@@ -243,7 +278,8 @@ def main():
     if args.fleet:
         data["fleet"] = laws(args.fleet)
     if args.classroom:
-        data["classroom"], source = classroom(args.classroom, data.get("fleet"))
+        data["classroom_cases"] = []
+        data["classroom"], source = classroom(args.classroom, data.get("fleet"), details=data["classroom_cases"])
         if source:
             data["classroom_source"] = source
     if args.audit:

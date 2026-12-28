@@ -113,6 +113,26 @@ const SOLID_GIBBS: &[(&str, f64)] = &[
     ("MnCl2", -440.5),
 ];
 
+/// Gibbs energy at 298.15 K of drying a crystal to the next drier one, kJ/mol,
+/// where that step was measured by its steam and the crystal has no Gibbs
+/// energy of its own. International Critical Tables VII, p. 294, with the heats
+/// of the NBS tables: the reading at 25 C, and for the crystal with two waters
+/// those at 129 to 175 C, where it dries. The old readings over "the lowest
+/// hydrate" of calcium chloride there name no crystal, and rise with
+/// temperature as for 44 kJ/mol where the one with one water takes 72.
+const DRYING_STEPS: &[(&str, &str, f64)] = &[
+    ("CaCl2·6H2O", "CaCl2·4H2O", 24.81),
+    ("CaCl2·4H2O", "CaCl2·2H2O", 26.80),
+    ("CaCl2·2H2O", "CaCl2·H2O", 17.12),
+];
+
+/// The step of [`DRYING_STEPS`] that a crystal dries by: to what, and its
+/// Gibbs energy in kJ/mol.
+pub fn drying_step_kj(key: &str) -> Option<(&'static str, f64)> {
+    let step = DRYING_STEPS.iter().find(|step| step.0 == key)?;
+    Some((step.1, step.2))
+}
+
 /// Entropy that a mole of crystal water takes up as it leaves as vapour of one
 /// atmosphere, J/(mol K): the mean over the hydrates of [`SOLID_GIBBS`], which
 /// span about 132 to 161. Used where no closer pair is known.
@@ -242,6 +262,7 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     row("Na2CO3", Phase::Solid, -1130.68, NBS),
     row("Na2SO4", Phase::Solid, -1387.08, NBS),
     row("CoCl2", Phase::Solid, -312.5, NBS),
+    row("CaCl2", Phase::Solid, -795.8, NBS),
     row("KI", Phase::Solid, -327.9, NBS),
     row("KIO3", Phase::Solid, -501.37, NBS),
     row("KNO2", Phase::Solid, -369.82, NBS),

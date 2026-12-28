@@ -149,6 +149,12 @@ pub trait Equilibrator {
     }
     fn equilibrate(&mut self, vessel: &mut Vessel) -> Result<Vec<Event>, SolveError>;
 
+    /// Equilibrate again within one question, once an answer has changed what
+    /// there is to ask. The routes that gave the first answer stay on record.
+    fn equilibrate_further(&mut self, vessel: &mut Vessel) -> Result<Vec<Event>, SolveError> {
+        self.equilibrate(vessel)
+    }
+
     /// Record a model-backed operation that runs directly on the bench rather
     /// than through an equilibrium pass. Most equilibrators ignore this;
     /// [`SolverStack`] retains it beside equilibrium routes so diagnostics can
@@ -901,6 +907,14 @@ impl Equilibrator for SolverStack {
         self.last_routes.push(route);
     }
 
+    fn equilibrate_further(&mut self, vessel: &mut Vessel) -> Result<Vec<Event>, SolveError> {
+        let mut routes = std::mem::take(&mut self.last_routes);
+        let answer = self.equilibrate(vessel);
+        routes.append(&mut self.last_routes);
+        self.last_routes = routes;
+        answer
+    }
+
     fn time_boundaries(&self, vessel: &Vessel) -> Vec<Event> {
         self.solvers
             .iter()
@@ -1066,7 +1080,8 @@ pub(crate) use saturation::aqueous_room;
 pub use saturation::{saturation_moves, undissolved_phase, SaturationMove};
 pub(crate) use state::{
     book_open_steam, carried_by_steam, flash_after_burst, open_water_boils_at,
-    vessel_water_activity, water_saturation_kpa, water_vaporisation_j,
+    superheated_open_water_boils_at, vessel_water_activity, water_saturation_kpa,
+    water_vaporisation_j,
 };
 pub use state::{
     vessel_solvent_activity, vessel_transitions, StateEquilibrator,

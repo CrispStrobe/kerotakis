@@ -816,7 +816,13 @@ impl Bench {
                 );
             }
             let heat_kept = start.heat_kept;
-            let began = vessel.temperature.0;
+            // A dose of heat stands on the thermometer before anything in the
+            // vessel has answered it. It came in while that happened, so what
+            // the vessel began at is the temperature before the dose.
+            let began = heat_start
+                .filter(|(heated, ..)| *heated == id)
+                .map_or(vessel.temperature, |(_, before, _)| before)
+                .0;
             let waits = matches!(op, Operator::Wait { .. });
             let surface = crate::gas_boundary::surface_parcels(vessel);
             vessel.step_start = Some(start);
@@ -2038,6 +2044,7 @@ impl Bench {
         };
 
         let mut delivered = first;
+        self.settle_what_boiled_dry(id, solver, events, 0);
         delivered -= self.hold_at_source_ceiling(id, ceiling, delivered, events);
         let mut passes = 1u32;
         let mut capped = false;
@@ -2088,6 +2095,7 @@ impl Bench {
             };
             delivered += chunk;
             passes += 1;
+            let said = events.len();
             {
                 let Ok(vessel) = self.vessel_mut(id) else {
                     break;
@@ -2104,6 +2112,7 @@ impl Bench {
                     }
                 }
             }
+            self.settle_what_boiled_dry(id, solver, events, said);
             delivered -= self.hold_at_source_ceiling(id, ceiling, delivered, events);
             if let Ok(vessel) = self.vessel_mut(id) {
                 vessel.step_start = None;
@@ -2124,6 +2133,69 @@ impl Bench {
             *delivered_j = delivered;
             *reported = passes;
             *hit_cap = capped;
+        }
+    }
+
+    /// Water that boils away to the last drop leaves its salt, with all the
+    /// heat that was not spent on the steam. By then the solvers of the pass
+    /// have had their turn: they saw a solution. What the residue does with
+    /// the heat (it loses crystal water, melts, falls apart) is asked now, or
+    /// it would stand far above the temperature it cannot pass and drop back
+    /// to it in the next step, with the burner on. `said` is where the events
+    /// of the pass begin.
+    fn settle_what_boiled_dry(
+        &mut self,
+        id: VesselId,
+        solver: &mut dyn Equilibrator,
+        events: &mut Vec<Event>,
+        said: usize,
+    ) {
+        /// What dries can melt, and what melts can fall apart.
+        const ROUNDS: usize = 4;
+        let of_water = |event: &Event| {
+            matches!(event, Event::StateChanged { vessel, species, from: Phase::Liquid, to: Phase::Gas, .. }
+                if *vessel == id && species.0 == "water")
+        };
+        if !events[said..].iter().any(of_water) {
+            return;
+        }
+        for _ in 0..ROUNDS {
+            let Ok(vessel) = self.vessel_mut(id) else {
+                return;
+            };
+            let wet = vessel.contents.iter().any(|p| {
+                p.species.0 == "water"
+                    && p.phase == Phase::Liquid
+                    && p.moles.0 > crate::OBSERVABLE_MOLES
+            });
+            if wet || vessel.contents.is_empty() || !solver.applies(vessel) {
+                return;
+            }
+            let as_dried = vessel.clone();
+            let before = vessel.temperature;
+            vessel.heat_input = Some(crate::vessel::HeatInput {
+                contents: vessel.contents.clone(),
+                temperature: before,
+                delivered_j: 0.0,
+            });
+            vessel.step_start = Some(crate::vessel::StepStart::capture(vessel));
+            let settled = solver.equilibrate_further(vessel);
+            vessel.step_start = None;
+            vessel.heat_input = None;
+            vessel.refresh_pressure();
+            let Ok(more) = settled else {
+                *vessel = as_dried;
+                return;
+            };
+            let moved = (vessel.temperature.0 - before.0).abs() > 1e-6;
+            for event in more {
+                if !(matches!(event, Event::NotYetModeled { .. }) && events.contains(&event)) {
+                    events.push(event);
+                }
+            }
+            if !moved {
+                return;
+            }
         }
     }
 

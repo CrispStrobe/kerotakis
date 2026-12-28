@@ -3371,6 +3371,140 @@
    "database_phases": []
   },
   {
+   "key": "CaCl2·4H2O",
+   "name": "calcium chloride tetrahydrate",
+   "name_de": "Calciumchlorid-Tetrahydrat",
+   "name_fr": "chlorure de calcium tétrahydraté",
+   "formula": "CaCl2·4H2O",
+   "phase": "solid",
+   "molar_mass": 183.038,
+   "density": 1.826,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -2009.6,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "brick red",
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "handbook-of-mineralogy"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   },
+   "database_phases": []
+  },
+  {
+   "key": "CaCl2·2H2O",
+   "name": "calcium chloride dihydrate",
+   "name_de": "Calciumchlorid-Dihydrat",
+   "name_fr": "chlorure de calcium dihydraté",
+   "formula": "CaCl2·2H2O",
+   "phase": "solid",
+   "molar_mass": 147.008,
+   "density": 1.838,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -1402.9,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "brick red",
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "estimated",
+     "source": "crc-97",
+     "method": "unit cell, Crystallography Open Database entry 1001835 (Leclaire and Borel 1977), 531.3 cubic angstrom, four formula units"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   },
+   "database_phases": []
+  },
+  {
+   "key": "CaCl2·H2O",
+   "name": "calcium chloride monohydrate",
+   "name_de": "Calciumchlorid-Monohydrat",
+   "name_fr": "chlorure de calcium monohydraté",
+   "formula": "CaCl2·H2O",
+   "phase": "solid",
+   "molar_mass": 128.993,
+   "density": 2.32,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -1109.2,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "brick red",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "estimated",
+     "source": "crc-97",
+     "method": "unit cell, Eberbach et al. (2025), doi:10.1021/acs.cgd.4c00628, Fig. 5c and Table S2, 185 cubic angstrom, two formula units"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   },
+   "database_phases": []
+  },
+  {
    "key": "Ca(NO3)2·4H2O",
    "name": "calcium nitrate tetrahydrate",
    "name_de": "Calciumnitrat-Tetrahydrat",
@@ -4204,6 +4338,96 @@
    "database_phases": [
     "Ba(OH)2:8H2O"
    ]
+  },
+  {
+   "key": "Ba(OH)2·3H2O",
+   "name": "barium hydroxide trihydrate",
+   "name_de": "Bariumhydroxid-Trihydrat",
+   "name_fr": "hydroxyde de baryum trihydraté",
+   "formula": "Ba(OH)2·3H2O",
+   "phase": "solid",
+   "molar_mass": 225.389,
+   "density": 2.89,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -1849.3,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "apple green",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "estimated",
+     "source": "crc-97",
+     "method": "molar volume on the line between barium hydroxide and its octahydrate"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   },
+   "database_phases": []
+  },
+  {
+   "key": "Ba(OH)2·H2O",
+   "name": "barium hydroxide monohydrate",
+   "name_de": "Bariumhydroxid-Monohydrat",
+   "name_fr": "hydroxyde de baryum monohydraté",
+   "formula": "Ba(OH)2·H2O",
+   "phase": "solid",
+   "molar_mass": 189.359,
+   "density": 3.68,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -1248.5,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "apple green",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "estimated",
+     "source": "crc-97",
+     "method": "molar volume on the line between barium hydroxide and its octahydrate"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   },
+   "database_phases": []
   },
   {
    "key": "Sr(OH)2",
