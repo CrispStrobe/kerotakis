@@ -1479,7 +1479,13 @@ pub fn bystanders(vessel: &Vessel, just_plated: &[&str]) -> Vec<Event> {
         if acid_attacks {
             events.push(Event::not_modeled(
                 vessel.id,
-                crate::ops::NotModelledCause::RateNotModelled,
+                if crate::kinetics::acid_dissolution_row(c.reduced)
+                    .is_some_and(|row| row.can_run(vessel))
+                {
+                    crate::ops::NotModelledCause::ModelBoundary
+                } else {
+                    crate::ops::NotModelledCause::RateNotModelled
+                },
                 acid_on_pieces(name),
             ));
             continue;
@@ -1786,7 +1792,7 @@ pub fn metals_outside_the_series(vessel: &mut Vessel) -> Vec<Event> {
                 vessel.honesty_said.push(shape);
                 events.push(Event::not_modeled(
                     vessel.id,
-                    crate::ops::NotModelledCause::RateNotModelled,
+                    crate::ops::NotModelledCause::ModelBoundary,
                     reason,
                 ));
             }

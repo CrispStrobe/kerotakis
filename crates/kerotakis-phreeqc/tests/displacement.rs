@@ -1544,3 +1544,18 @@ fn zinc_in_sulfate_discloses_the_rate_extrapolation_only_on_reaction() {
     let (_, _, chloride) = metal_in_dilute_hcl("Zn", 0.05, 600.0);
     assert!(!notice(&chloride));
 }
+
+#[test]
+fn aluminium_rate_has_limits_but_is_not_missing() {
+    let (_, added, waited) = metal_in_dilute_hcl("Al", 0.005, 600.0);
+    assert!(added.iter().any(|e| matches!(e, Event::NotYetModeled {
+        cause: ops::NotModelledCause::ModelBoundary, reason: Some(r), ..
+    } if r.key == "not-modeled.acid-on-pieces")));
+    assert!(waited
+        .iter()
+        .any(|e| matches!(e, Event::Reacted { reaction, .. }
+        if reaction == "aluminium-acid-dissolution")));
+    assert!(waited.iter().any(|e| matches!(e, Event::NotYetModeled {
+        cause: ops::NotModelledCause::ModelBoundary, reason: Some(r), ..
+    } if r.key == "not-modeled.aluminium-acid-rate")));
+}

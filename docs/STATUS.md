@@ -10,6 +10,9 @@ experiments. They cannot be combined or used to infer current qualification.
 The [December integration record](#the-101-app-and-the-open-branches-taken-in-2026-12-24)
 covers the 1.0.1 app and the work from #882 and #883.
 
+- [Phase inventories and rate coverage](scientific-dashboard.md#phase-inventories-and-rate-coverage)
+  correct d22 and n42 under the original criteria. The model now reports
+  where it extrapolates rates. Physical calibration remains open.
 - [Interval sampling](scientific-dashboard.md#interval-sampling) advances
   the whole bench through undoable waits. In the four controls, switching
   from ten to thirty intervals changed yields by less than 0.02% and the
