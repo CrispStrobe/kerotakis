@@ -92,11 +92,17 @@ export function niceTicks(lo: number, hi: number, want = 5): number[] {
   const step = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10) * mag;
   const start = Math.ceil(lo / step) * step;
   const ticks: number[] = [];
-  // Guard float drift at the top end.
-  for (let v = start; v <= hi + step * 1e-9; v += step) {
-    ticks.push(Math.abs(v) < step * 1e-9 ? 0 : Number(v.toPrecision(12)));
+  // Adjacent floating-point temperatures can have a step smaller than
+  // one ULP. Incrementing v by that step stalls, and rounded duplicate
+  // ticks also break keyed SVG rendering.
+  if (!(step > 0) || !Number.isFinite(start)) return [lo];
+  for (let i = 0; i <= Math.max(1, want); i++) {
+    const v = start + i * step;
+    if (v > hi + step * 1e-9) break;
+    const tick = Math.abs(v) < step * 1e-9 ? 0 : Number(v.toPrecision(12));
+    if (tick >= lo - step * 1e-9 && tick <= hi + step * 1e-9 && tick !== ticks.at(-1)) ticks.push(tick);
   }
-  return ticks;
+  return ticks.length ? ticks : [lo];
 }
 
 /** SVG path for a polyline through the given scales. */

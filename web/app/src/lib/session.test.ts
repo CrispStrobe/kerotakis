@@ -3270,3 +3270,30 @@ describe("clearing the bench clears the whole bench", () => {
     expect(s.lastDiscard).toBe(null);
   });
 });
+
+it("records accepted thermal samples across automatic waits and discards a replaced future", async () => {
+  const host = new FakeHost();
+  const session = new Session(host, new FakeStorage());
+  const reading = (seconds: number, celsius: number) => ({
+    scene: 1, vessels: [{ id: 0, label: "beaker", elapsed_s: seconds, temperature_k: 273.15 + celsius }],
+  }) as Scene;
+  session.scene = reading(0, 25);
+  let current = reading(0, 40);
+  host.scene = async () => current;
+  host.runScript = async (line) => {
+    if (line === "bad") throw new Error("refusal");
+    return { steps: [{ operator: { op: line.split(" ")[0] }, events: [], rendered: [] }], scene: current };
+  };
+  expect(await session.submit("heat v1 1kJ")).toBe(true);
+  current = reading(1, 38);
+  expect(await session.submit("wait 1s", {clock: true})).toBe(true);
+  expect(await session.submit("bad")).toBe(false);
+  expect(session.thermalHistory.map(f => f.readings[0]!.celsius)).toEqual([25, 40, 38]);
+  current = reading(0, 40);
+  await session.jumpTo(1);
+  current = reading(10, 32);
+  await session.submit("wait 10s");
+  expect(session.thermalHistory.map(f => f.readings[0]!.celsius)).toEqual([25, 40, 32]);
+  await session.clear();
+  expect(session.thermalHistory).toEqual([]);
+});

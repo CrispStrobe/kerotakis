@@ -1,5 +1,18 @@
 # Kerotakis — Development Plan
 
+## Classroom timing (2026-12-28)
+
+- [x] Show temperatures by command in the inspector, including immediate
+  jumps, elapsed time and mean reaction rates over individual waits.
+- [x] Evaluate kinetic rates along the passive surface heat exchange path
+  for open aqueous vessels, including warm solutions and mixed volatiles.
+- [x] Compare one wait with ten equal waits in c04, d17, e09 and e18.
+  See the [timing controls](docs/scientific-dashboard.md#wait-consistency).
+- [ ] Separate the effect of updating dissolved activities and volatile
+  inventories from the effect of heat transfer during a long wait.
+- [ ] Obtain independent temperature and conversion traces with matching
+  concentrations, exposed area and elapsed time before fitting rates.
+
 ## Measured vessels and drainage (2026-12-28)
 
 The `improve/measured-vessels` branch extends #1052. See the

@@ -87,3 +87,12 @@ describe("chart core (the CAP-3 contract, consumer side)", () => {
     ]);
   });
 });
+
+it("terminates with distinct ticks when thermal samples differ by a rounding error", () => {
+  for (const [lo, hi] of [[25, 25.000000000000004], [25, 25.000000000001], [0, Number.MIN_VALUE]] as const) {
+    const ticks = niceTicks(lo, hi);
+    expect(ticks.length).toBeGreaterThan(0);
+    expect(new Set(ticks).size).toBe(ticks.length);
+    expect(ticks.every(n => n >= lo && n <= hi)).toBe(true);
+  }
+});

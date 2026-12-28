@@ -1145,7 +1145,7 @@ pub(super) fn advance_network_with_heats<'a>(
     let mut deltas_buf: Vec<(&str, Phase, f64)> = Vec::new();
     let mut proposed_buf = vec![0.0; network.reactions.len()];
 
-    let cooling = crate::drying::SurfaceCooling::predict(vessel, room_w_per_k);
+    let cooling = &crate::drying::SurfaceCooling::predict(vessel, room_w_per_k, seconds);
     for _ in 0..MAX_EVENT_RESTARTS {
         let remaining = seconds - elapsed;
         if remaining <= seconds.max(1.0) * f64::EPSILON {

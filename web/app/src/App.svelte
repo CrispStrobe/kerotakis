@@ -2154,6 +2154,7 @@
           {@const detail = session.inspector}
           <Inspector
             vessel={session.inspector.vessel}
+            thermalHistory={session.thermalHistory}
             lines={session.inspector.lines}
             particles={session.inspector.particles}
             particleLines={session.inspector.particleLines}
