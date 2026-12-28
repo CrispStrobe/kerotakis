@@ -209,6 +209,94 @@ samples after commands. A peak between commands can be missed. If a
 vessel is omitted from a later snapshot, the last column identifies
 the earlier command that actually reported it.
 
+### Phase inventories and rate coverage
+
+Two of the [original misses](#classroom-replay-on-2026-12-28) came from
+how the solver accounted for phases. The forecasts and probes are unchanged.
+
+- **d22** counted dissolved molecular chlorine in the gas reading. Hydrolysis
+  still sees the conserved molecular pool. Only the gas fraction contributes
+  to pressure. Repartitioning also runs when the headspace changes without
+  further reaction, including when loading a previous gas-only inventory.
+- **n42** used the candle extinction limit during the burn even after
+  checking the fuel at ignition. Both stages now use the same fuel data.
+  The condensed reaction can consume only the material it can withdraw.
+  The simulated vessel bursts in this case, so the carbon balance includes
+  released gas. This adiabatic calculation cannot predict vessel failure in
+  an experiment. The fuel inputs use the original nitrogen-diluent column
+  of [NFPA 69, Annex C, Table C.1(a)](https://docinfofiles.nfpa.org/files/AboutTheCodes/69/69_FDR_F2023.pdf)
+  as simulation approximations only.
+
+**Rate evidence.** A modeled rate can be outside the conditions of its
+source. The engine now flags this separately from missing rate coverage.
+For c04 the regression checks both chromium carriers against all four
+alcohol rates at 297 K in 4 M sulfuric acid from
+[Hassan et al., Table 1](https://www.researchgate.net/publication/317449684_Kinetics_of_oxidation_of_aliphatic_alcohols_by_potassium_dichromate_in_aqueous_and_micellar_media).
+That check cannot establish accuracy at 0.2 M.
+
+For d17, [Al-Mayouf and Al-Suhybani, Table 4](https://direct.ksu.edu.sa/server/api/core/bitstreams/c259086e-c2a3-49bd-aa90-ae245433315d/content#page=12)
+report 80.15 µA/cm² in 0.6 M HCl at 25 °C without inhibitor. Their polished
+aluminium electrode and polarization measurement after 30 minutes at open
+circuit differ from a ten-minute hydrogen trace for powder. For a scale
+check, assume all cathodic current produces hydrogen, with the model's
+initial area of 0.005 mol × 5996 cm²/mol = 29.98 cm². Then
+`j = 2 F n(H₂) / (A t)` gives about 311 µA/cm² for the simulated
+29.03 µmol over 600 s. The forecast of 4 mmol would require about
+42,911 µA/cm². This comparison gives no basis for increasing the rate.
+Surface preparation, changing area and competing reactions matter.
+
+Fourteen forecasts remain unresolved. The original table below tracks
+the dose and activity assumptions (c01, n26, c16, e04, n05), heat and
+timing (d15, d16, n34, e18, e21), and sugar ignition (n45). The three
+rate cases (c04, d17, e09) need independent measurements at the modeled
+conditions, including exposed metal area where relevant.
+
+### Interval sampling
+
+Open **Temperature and reaction rates** in the vessel inspector. Set the
+seconds per interval (1–3600) and the number of intervals (2–60). Check
+the total before choosing **Sample whole bench**. Ten 60-second waits
+advance every vessel by ten minutes. Each wait runs the normal chemistry,
+including evaporation and solution updates, then records a timeline step.
+Stop after any interval or close the panel. Completed steps remain available
+for undo. Sampling from an earlier step is disabled to preserve later work.
+
+Use **Plot reading** to switch between temperature, pH, liquid volume and
+individual reaction or evaporation rates. The chart places each mean rate
+at the end of its interval. The table and JSON show the number of moles
+evaporated per species in each interval. Missing rates leave gaps.
+An ordinary single wait still produces a single endpoint.
+
+To reproduce the schedule comparison with a built CLI, use a fresh output
+directory. The tool preserves raw responses and source metadata there.
+It writes CSV to standard output and never grades altered scripts.
+
+```sh
+python3 tools/wait_sampling.py --binary target/debug/kero --out /tmp/kerotakis-waits > samples.csv
+```
+
+These 24 runs gave 272 samples with the #1061 engine (binary SHA-256
+`37ae6db6adfd06b1372550a2a58c00a1bc78518a61961810ffd7de6b17e15a4d`).
+The first three columns of results use 600 seconds. The last uses 300.
+Extra digits expose numerical differences and imply no measurement precision.
+
+| Intervals | c04 aqueous Cr(III), µmol | d17 escaped H₂, µmol | e09 escaped H₂, µmol | e18 °C |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 3.014019 | 29.028943 | 120.043720 | 33.419164 |
+| 2 | 3.019727 | 29.033922 | 120.024707 | 33.418892 |
+| 5 | 3.023098 | 29.036974 | 120.013060 | 33.417935 |
+| 10 | 3.024167 | 29.038009 | 120.009269 | 33.417801 |
+| 20 | 3.024553 | 29.038531 | 120.007404 | 33.417761 |
+| 30 | 3.024712 | 29.038295 | 120.006782 | 33.417753 |
+
+The d17 trend reverses slightly at 30 intervals. In c04 after ten waits,
+the liquid ethanol inventory fell by 102.15 µmol. Surface evaporation
+accounts for 97.62 µmol of that change. Assigning the entire loss to
+reaction would substantially overstate conversion. The pH fell from
+0.81448 to 0.79784. These schedules refresh several quantities together,
+so they cannot isolate the effect of acidity. None resolves the original
+classroom misses or validates a rate constant.
+
 ### Wait consistency
 
 In the vessel inspector, open **Temperature and reaction rates**. The chart

@@ -89,18 +89,17 @@ pub const LIMITING_OXYGEN_FRACTION: f64 = 0.16;
 /// Measured limiting oxygen concentrations (nitrogen diluent, 25 °C,
 /// 1 atm) for the volatile curated fuels, as a mole fraction.
 ///
-/// Source: NFPA 69, Standard on Explosion Prevention Systems (2019),
-/// Annex C, Table C.1(a), which reproduces the U.S. Bureau of Mines
-/// determinations (Zabetakis, Bulletin 627, 1965). Tier: secondary
-/// quoted. These are premixed-vapour limits; a spirit burner's liquid
-/// evaporates into the closed gas before and while it burns, so the
-/// vapour limit, not the candle-wick teaching value, is what ends it.
+/// NFPA 69 Annex C, Table C.1(a), original nitrogen-diluent column
+/// (legacy determinations, not the adjusted process design values).
+/// https://docinfofiles.nfpa.org/files/AboutTheCodes/69/69_FDR_F2023.pdf
+/// A premixed vapour limit approximates extinction over the liquid here.
+/// The evolving CO2 and steam mixture is not a pure nitrogen diluent.
 /// A fuel without a row keeps [`LIMITING_OXYGEN_FRACTION`].
 pub const MEASURED_LIMITING_OXYGEN: &[(&str, f64)] = &[
     ("ethanol", 0.105),
     ("methanol", 0.100),
     ("propanone", 0.115),
-    ("hexane", 0.120),
+    ("hexane", 0.119),
 ];
 
 /// The oxygen fraction below which this curated fuel's flame goes out.
@@ -627,15 +626,30 @@ fn air(vessel: &Vessel) -> Air {
 /// fraction. A vessel that is ALREADY below the limit returns zero or
 /// less: that is the carbon-dioxide extinguisher, and it needs no
 /// special case.
-#[cfg(test)]
-fn oxygen_limited_extent(fuel: &Fuel, oxygen: f64, total: f64) -> f64 {
+fn oxygen_limited_extent(fuel: &Fuel, oxygen: f64, total: f64, char_share: f64) -> f64 {
     let f = limiting_oxygen_fraction(fuel.species);
+    // Each carbon left as char removes one O2 and one CO2 from the
+    // equation. Gas expansion per extent therefore stays the same.
     let swell = fuel.carbon_dioxide + fuel.water - fuel.oxygen;
-    let denominator = fuel.oxygen + f * swell;
+    let demand = (fuel.oxygen - char_share * fuel.carbon_dioxide).max(0.0);
+    let denominator = demand + f * swell;
     if denominator <= 0.0 {
-        return (oxygen / fuel.oxygen).max(0.0);
+        return (oxygen / demand.max(1e-12)).max(0.0);
     }
     ((oxygen - f * total) / denominator).max(0.0)
+}
+
+const CONDENSED: &[Phase] = &[Phase::Solid, Phase::Liquid, Phase::Aqueous];
+
+/// Only count phases that this route can withdraw. Vapour belongs to
+/// the gas solver and must not also generate heat and products here.
+fn condensed_moles(vessel: &Vessel, species: &str) -> f64 {
+    vessel
+        .contents
+        .iter()
+        .filter(|p| p.species.0 == species && CONDENSED.contains(&p.phase))
+        .map(|p| p.moles.0)
+        .sum()
 }
 
 /// Burning as a solver: it runs where a curated fuel is above its
@@ -665,7 +679,7 @@ fn burnable(vessel: &Vessel) -> Vec<(&'static Fuel, f64)> {
         .filter(|fuel| vessel.temperature.0 >= fuel.autoignition_k)
         .filter(|fuel| !(sugar_barrier && fuel.species == "sucrose"))
         .filter_map(|fuel| {
-            let moles = vessel.moles_of(&SpeciesId::new(fuel.species)).0;
+            let moles = condensed_moles(vessel, fuel.species);
             (moles > crate::OBSERVABLE_MOLES).then_some((fuel, moles))
         })
         .collect()
@@ -799,15 +813,7 @@ fn burn_condensed(
             Air::Room => present,
             Air::Inert => 0.0,
             Air::Owned { oxygen, total } => {
-                let f = LIMITING_OXYGEN_FRACTION;
-                let swell = co2_per_mol + fuel.water - oxygen_per_mol;
-                let denominator = oxygen_per_mol + f * swell;
-                let limit = if denominator <= 0.0 {
-                    (oxygen / oxygen_per_mol.max(1e-12)).max(0.0)
-                } else {
-                    ((oxygen - f * total) / denominator).max(0.0)
-                };
-                limit.min(present)
+                oxygen_limited_extent(fuel, oxygen, total, char_share).min(present)
             }
         };
         if extent <= crate::OBSERVABLE_MOLES {
@@ -839,11 +845,7 @@ fn burn_condensed(
         // burned has left the vessel either way. Taking it from
         // `Phase::Solid` alone would have burned the diesel without
         // consuming it, and the ledger would have carried it forever.
-        vessel.withdraw_phases(
-            &id,
-            Moles(extent),
-            &[Phase::Solid, Phase::Liquid, Phase::Aqueous],
-        );
+        vessel.withdraw_phases(&id, Moles(extent), CONDENSED);
         let remaining = vessel.moles_of(&id);
         if char_moles > crate::OBSERVABLE_MOLES {
             vessel.deposit(SpeciesId::new("C"), Moles(char_moles), Phase::Solid);
@@ -986,15 +988,9 @@ fn curated_provenance() -> Provenance {
         "curated combustion (Kerotakis)",
         // A bare id, and there is nothing in it to translate.
         "kerotakis:combustion:curated-fuels-v1",
-        // A whole English sentence, on a field a reader sees. The
-        // oxygen fraction is a NUMBER: German writes 0,16.
-        crate::phrase::Phrase::new(
+        crate::phrase::Phrase::bare(
             "provenance.model.curated-complete-combustion",
-            "complete combustion to CO2 and H2O at a tabulated heat of combustion, with a limiting oxygen fraction of {fraction} for a closed boundary",
-            vec![(
-                "fraction".to_string(),
-                crate::phrase::Slot::number("0.16"),
-            )],
+            "complete combustion to CO2 and H2O at a tabulated heat of combustion, with a fuel-specific oxygen limit where available and a 16% fallback in a closed vessel",
         ),
         FUELS
             .iter()
@@ -1606,7 +1602,7 @@ fn spark_flame(vessel: &mut Vessel) -> Option<Vec<Event>> {
         .collect();
     let condensed: Vec<(&'static Fuel, f64)> = FUELS
         .iter()
-        .map(|f| (f, vessel.moles_of(&SpeciesId::new(f.species)).0))
+        .map(|f| (f, condensed_moles(vessel, f.species)))
         .filter(|(_, n)| *n > crate::OBSERVABLE_MOLES)
         .collect();
     let metals: Vec<(&'static MetalFuel, f64)> = METAL_FUELS
@@ -2058,6 +2054,40 @@ mod tests {
         }
     }
 
+    #[test]
+    fn condensed_flames_use_the_fuel_limit_and_conserve_the_vapour() {
+        for &(key, limit) in MEASURED_LIMITING_OXYGEN {
+            let fuel = fuel_of(key).unwrap();
+            let mut v = Vessel::new(crate::VesselId(0), "beaker");
+            v.headspace = Headspace::Sealed {
+                volume: crate::units::Liters(1.0),
+            };
+            v.temperature = Kelvin(fuel.autoignition_k + 1.0);
+            let id = SpeciesId::new(key);
+            v.deposit(id.clone(), Moles(0.0001), Phase::Gas);
+            v.deposit(SpeciesId::new("O2"), Moles(0.006), Phase::Gas);
+            v.deposit(SpeciesId::new("N2"), Moles(0.034), Phase::Gas);
+            assert!(burnable(&v).is_empty());
+            v.deposit(id.clone(), Moles(0.01), Phase::Liquid);
+            let fuels = burnable(&v);
+            assert_eq!(fuels[0].1, 0.01);
+            let initial = air(&v);
+            let (events, heat) = burn_condensed(&mut v, &fuels, initial);
+            assert!(
+                heat > 0.0
+                    && events
+                        .iter()
+                        .any(|e| matches!(e, Event::FlameStarved { .. }))
+            );
+            assert!((oxygen_fraction(&v) - limit).abs() < 1e-12, "{key}");
+            assert_eq!(gas_moles_of(&v, key), 0.0001);
+            let burned = 0.01 - condensed_moles(&v, key);
+            assert!((0.006 - gas_moles_of(&v, "O2") - burned * fuel.oxygen).abs() < 1e-12);
+            assert!((gas_moles_of(&v, "CO2") - burned * fuel.carbon_dioxide).abs() < 1e-12);
+            assert!((gas_moles_of(&v, "water") - burned * fuel.water).abs() < 1e-12);
+        }
+    }
+
     /// The extinguisher, as arithmetic: a jar whose oxygen fraction is
     /// already under the limit burns nothing at all, however much oxygen
     /// it holds in absolute terms.
@@ -2066,9 +2096,9 @@ mod tests {
         let fuel = fuel_of("paraffin").expect("paraffin is a curated fuel");
         // 1 mol of oxygen is a great deal of oxygen — inside 10 mol of
         // carbon dioxide it is 9%, and no candle burns in that.
-        assert_eq!(oxygen_limited_extent(fuel, 1.0, 11.0), 0.0);
+        assert_eq!(oxygen_limited_extent(fuel, 1.0, 11.0, 0.0), 0.0);
         // The same oxygen in ordinary air does burn.
-        assert!(oxygen_limited_extent(fuel, 1.0, 5.0) > 0.0);
+        assert!(oxygen_limited_extent(fuel, 1.0, 5.0, 0.0) > 0.0);
     }
 
     /// A sealed jar leaves most of its oxygen behind — the point of the
@@ -2081,7 +2111,7 @@ mod tests {
         // 0.0086 mol is oxygen.
         let oxygen = 0.0086;
         let total = 0.041;
-        let extent = oxygen_limited_extent(fuel, oxygen, total);
+        let extent = oxygen_limited_extent(fuel, oxygen, total, 0.0);
         let left = oxygen - extent * fuel.oxygen;
         assert!(left > 0.0, "the flame must not consume the last oxygen");
         assert!(

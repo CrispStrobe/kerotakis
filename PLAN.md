@@ -1,5 +1,24 @@
 # Kerotakis — Development Plan
 
+## Phase inventories and rate coverage (2026-12-28)
+
+- [x] Separate dissolved chlorine from gas in measurements and pressure.
+- [x] Share fuel-specific oxygen limits between ignition and sustained
+  burning. Keep vapour out of the condensed fuel budget.
+- [x] Distinguish missing kinetics from extrapolation. Check both chromium
+  carriers and compare the aluminium forecast with independent evidence.
+- [ ] Obtain matched time series for c04, d17 and e09 before revising rates.
+  Track the other open cases in the [replay](docs/scientific-dashboard.md#phase-inventories-and-rate-coverage).
+
+## Sampled waits (2026-12-28)
+
+- [x] Make interval sampling explicit and interruptible. Record pH,
+  volume, evaporation and mean reaction rates alongside temperature.
+- [x] Compare six schedules with unchanged total time in four classroom
+  cases. See the [272 simulated samples](docs/scientific-dashboard.md#interval-sampling).
+- [ ] Obtain matched rate data before changing rate laws. In particular,
+  distinguish liquid ethanol consumed from ethanol lost at the surface.
+
 ## Classroom timing (2026-12-28)
 
 - [x] Show temperatures by command in the inspector, including immediate

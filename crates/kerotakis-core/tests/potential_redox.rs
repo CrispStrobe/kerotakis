@@ -340,3 +340,39 @@ fn acidified_dichromate_names_the_alcohols_without_a_rate() {
     assert!(!note_keys(&potential_redox::dormant_notes(&ethanol))
         .contains(&"not-modeled.oxidation-product-unregistered".to_string()));
 }
+
+/// Hassan, Al-Hakimi & Alahmadi (2011), Table 1. Recover the measured
+/// second-order constants at 297 K from both chromium carriers. These
+/// numbers test units and stoichiometric normalization, not dilution.
+#[test]
+fn chromium_carriers_recover_the_same_reference_alcohol_rates() {
+    use kerotakis_core::kinetics::{lookup, ACID_EQUIVALENTS};
+    for (alcohol, measured) in [
+        ("methanol", 0.270),
+        ("ethanol", 5.781),
+        ("propan-1-ol", 7.759),
+        ("isopropanol", 4.863),
+    ] {
+        for (prefix, species) in [("dichromate", "Cr2O7-2"), ("hydrogen-chromate", "HCrO4-")] {
+            let id = format!("{prefix}-{alcohol}");
+            let row = lookup(&id).unwrap();
+            let consumed = -row
+                .stoichiometry
+                .iter()
+                .find(|term| term.species == species)
+                .unwrap()
+                .coefficient;
+            let order = row
+                .forward
+                .orders
+                .iter()
+                .find(|term| term.species == ACID_EQUIVALENTS)
+                .unwrap()
+                .order;
+            // 4 M sulfuric acid contributes 8 M formal acid equivalents.
+            let k =
+                row.forward.arrhenius.rate_constant(297.0) * 8.0_f64.powf(order) * consumed * 60.0;
+            assert!((k - measured).abs() < 0.0005, "{id} {k}");
+        }
+    }
+}

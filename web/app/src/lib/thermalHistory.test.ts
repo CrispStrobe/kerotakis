@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { Scene, ScriptResult } from "./host/EngineHost";
-import { recordThermal, thermalSummary, thermalTrace, type Frame } from "./thermalHistory";
+import { plotOptions, recordThermal, thermalSummary, thermalTrace, type Frame } from "./thermalHistory";
 
 const scene = (elapsed_s: number, celsius: number, label = "beaker") => ({
   scene: 1, vessels: [{ id: 0, label, elapsed_s, temperature_k: 273.15 + celsius }],
@@ -61,4 +61,21 @@ it("reports an intermediate hot excursion without assigning it the end time", ()
   const points = thermalTrace(recordThermal([], scene(0, 25), result, 1), 0, 1);
   expect(points[1]!.excursionsC).toEqual([77]);
   expect(thermalSummary(points)?.high.celsius).toBe(25);
+});
+
+it("reports only measured pH, liquid volume and surface losses for the sampled vessel", () => {
+  const end = scene(60, 25);
+  end.vessels[0]!.badges = [{key: "ph", value: 0, confidence: "computed"}];
+  end.vessels[0]!.liquid = {volume_l: .05} as NonNullable<Scene["vessels"][number]["liquid"]>;
+  const e = {event: "vapour_carried", path: "surface", species: "ethanol", vessel: 0, moles: .001};
+  const r = {event: "reacted", reaction: "r", equation: "A → B", vessel: 0, moles: .00012, seconds: 60};
+  const result = wait(end, [e, e, {...e, vessel: 1}, {...e, path: "boiling"}, {...e, moles: NaN}, r]);
+  const trace = thermalTrace(recordThermal([], scene(0, 26), result, 1), 0, 1);
+  expect(trace[0]).toMatchObject({ph: null, liquidMl: null, surfaceLoss: []});
+  expect(trace[1]).toMatchObject({ph: 0, liquidMl: 50, surfaceLoss: [{species: "ethanol", mol: .002}]});
+  const plots = plotOptions(trace, "Evaporated");
+  expect([...plots.values()][0]?.points).toEqual([[1, 2]]);
+  expect(plots.get("surface:ethanol")?.points).toEqual([[1, 2000 / 60]]);
+  result.steps.push(result.steps[0]!);
+  expect(recordThermal([], scene(0, 26), result, 2).at(-1)?.readings[0]?.surfaceLoss).toEqual([]);
 });

@@ -22,7 +22,7 @@ import { studyRange, type StudyVariable, type StudyRow } from "./labWork";
 import { buildTitrateLine, type TitrationSetup } from "./titration";
 import { isChartSpec, type ChartSpec } from "./chart";
 import { precipitations, type Precipitation } from "./reactionMicroscope";
-import { recordThermal, type Frame } from "./thermalHistory";
+import { validSampling, recordThermal, type Frame } from "./thermalHistory";
 import { clearedFoam, foamPulse } from "./foamPulse";
 import { equationsFromEvents } from "./benchEquation";
 import {
@@ -1286,6 +1286,23 @@ export class Session {
    * gesture. Returns whether the engine accepted it. */
   async submit(line: string, { clock = false } = {}): Promise<boolean> {
     return this.submitCommand(line, undefined, clock);
+  }
+
+  /** Each interval is a real bench command, with its own solver refresh,
+   * snapshot and undo. Never continue across a replacement bench or edit. */
+  async sampleWait(seconds: number, count: number, signal: AbortSignal, progress: (done: number) => void) {
+    if (!validSampling(seconds, count) || this.busy || this.position !== this.commandLog.length) return;
+    let scene = this.scene;
+    const start = this.position;
+    for (let i = 0; i < count; i++) {
+      if (signal.aborted || this.busy || !scene || this.scene !== scene ||
+          this.position !== start + i || this.commandLog.length !== this.position) return;
+      if (!await this.submit(`wait ${seconds}s`)) return;
+      scene = this.scene;
+      progress(i + 1);
+      // Let the browser paint the reading and dispatch a stop click.
+      if (i + 1 < count && !signal.aborted) await new Promise(resolve => setTimeout(resolve, 50));
+    }
   }
 
   private async submitCommand(line: string, onAccepted?: () => void, clock = false): Promise<boolean> {

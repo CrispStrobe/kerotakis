@@ -1,14 +1,32 @@
 import type { Scene, ScriptResult } from "./host/EngineHost";
 
-type Reading = { id: number; label: string; seconds: number; celsius: number };
+type Reading = { id: number; label: string; seconds: number; celsius: number; ph: number | null; liquidMl: number | null; surfaceLoss: { species: string; mol: number }[] };
 type Extent = { reaction: string; equation: string; mol: number; molPerSecond: number };
 export type Sample = Reading & { step: number; intervalSeconds: number | null; rates: Extent[]; excursionsC: number[] };
 export type Frame = { step: number; readings: Sample[] };
 
 function sceneReadings(scene?: Scene | null): Reading[] {
-  return (scene?.vessels ?? []).flatMap(({ id, label, elapsed_s, temperature_k }) =>
-    Number.isFinite(elapsed_s) && elapsed_s >= 0 && Number.isFinite(temperature_k) && temperature_k >= 0
-      ? [{ id, label, seconds: elapsed_s, celsius: temperature_k - 273.15 }] : []);
+  return (scene?.vessels ?? []).flatMap(({ id, label, elapsed_s, temperature_k, badges, liquid }) => {
+    if (!Number.isFinite(elapsed_s) || elapsed_s < 0 || !Number.isFinite(temperature_k) || temperature_k < 0) return [];
+    const ph = badges?.find(b => b.key === "ph")?.value;
+    const ml = (liquid?.volume_l ?? NaN) * 1000;
+    return [{ id, label, seconds: elapsed_s, celsius: temperature_k - 273.15,
+      ph: ph != null && Number.isFinite(ph) ? ph : null,
+      liquidMl: Number.isFinite(ml) && ml > 0 ? ml : null, surfaceLoss: [] }];
+  });
+}
+
+// Keep each evaporating species separate. Gas from reactions, boiling
+// and transfer to a receiver have different ledgers.
+function evaporation(events: unknown[], id: number) {
+  const sums = new Map<string, number>();
+  for (const event of events) {
+    const e = event as Record<string, unknown> | null;
+    if (e?.event !== "vapour_carried" || e.path !== "surface" || e.vessel !== id ||
+        typeof e.species !== "string" || typeof e.moles !== "number" || !Number.isFinite(e.moles) || e.moles <= 0) continue;
+    sums.set(e.species, (sums.get(e.species) ?? 0) + e.moles);
+  }
+  return Array.from(sums, ([species, mol]) => ({ species, mol })).filter(x => Number.isFinite(x.mol));
 }
 
 // A reacted event carries stoichiometric extent. Gas production can have
@@ -61,7 +79,8 @@ export function recordThermal(history: Frame[], before: Scene | null, result: Sc
         }
       }
     }
-    return { ...r, step, intervalSeconds, rates, excursionsC };
+    const surfaceLoss = wait && action && intervalSeconds ? evaporation(action.events, r.id) : [];
+    return { ...r, step, intervalSeconds, rates, excursionsC, surfaceLoss };
   });
   return [...old, { step, readings }];
 }
@@ -89,4 +108,29 @@ export function thermalSummary(samples: Sample[]) {
     if (sample.celsius < low.celsius) low = sample;
   }
   return { low, high, last: samples.at(-1)! };
+}
+
+export type SamplingRun = (seconds: number, count: number, signal: AbortSignal, progress: (done: number) => void) => Promise<void>;
+
+export function validSampling(seconds: number, count: number) {
+  return Number.isInteger(seconds) && seconds >= 1 && seconds <= 3600 &&
+    Number.isInteger(count) && count >= 2 && count <= 60;
+}
+
+export function plotOptions(samples: Sample[], evaporationLabel: string) {
+  const fields = new Map<string, { name: string; unit?: string; points: [number, number][] }>();
+  for (const sample of samples) {
+    for (const rate of sample.rates) {
+      const key = JSON.stringify([rate.reaction, rate.equation]);
+      if (!fields.has(key)) fields.set(key, { name: rate.equation, unit: "µmol/s", points: [] });
+      fields.get(key)!.points.push([sample.step, rate.molPerSecond * 1e6]);
+    }
+    if (!sample.intervalSeconds) continue;
+    for (const loss of sample.surfaceLoss) {
+      const key = "surface:" + loss.species;
+      if (!fields.has(key)) fields.set(key, { name: evaporationLabel + " · " + loss.species, unit: "µmol/s", points: [] });
+      fields.get(key)!.points.push([sample.step, loss.mol * 1e6 / sample.intervalSeconds]);
+    }
+  }
+  return fields;
 }

@@ -310,3 +310,30 @@ fn a_burst_is_certain_only_when_the_cooled_gas_still_exceeds_the_rating() {
     let room = v.sealed_pressure_at(298.15);
     assert!(room > kerotakis_core::senses::GLASS_BURST_PA, "{room}");
 }
+
+#[test]
+fn sealed_ethanol_can_finish_above_its_own_limit_below_the_candle_limit() {
+    let (bench, events) = run(&["add v1 ethanol 0.001mol", "seal v1 1L", "ignite v1"]);
+    assert!(ignited(&events));
+    assert!(!events
+        .iter()
+        .any(|e| matches!(e, Event::FlameStarved { .. })));
+    assert!(moles(&bench, "ethanol") < 1e-12);
+    // The adiabatic upper bound triggers the simulated pressure relief.
+    // Reconstruct the gas immediately before release from the vent events.
+    assert!(events.iter().any(|e| matches!(e, Event::Burst { .. })));
+    let vented = |key: &str| {
+        events
+            .iter()
+            .filter_map(|e| match e {
+                Event::GasEvolved { species, moles, .. } if species.0 == key => Some(moles.0),
+                _ => None,
+            })
+            .sum::<f64>()
+    };
+    assert!((0.002..0.0021).contains(&vented("CO2")));
+    assert!((vented("water") - 0.003).abs() < 1e-12);
+    let total = vented("O2") + vented("N2") + vented("water") + vented("CO2");
+    let oxygen = vented("O2") / total;
+    assert!((0.105..LIMITING_OXYGEN_FRACTION).contains(&oxygen));
+}
