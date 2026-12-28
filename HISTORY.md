@@ -25,6 +25,10 @@ from 700 to 664 °C over the flame.
 What it taught: over pure carbon dioxide the balances of carbon and oxygen are one equation twice, and
 the minimiser has no answer. A hundredth part of air is enough.
 
+**Calcium chloride is not melted twice** (`thermal.rs`). The registry has it melt at 782 °C, the thermal
+records at 775 °C: in between it was solid for one and liquid for the other, and the melting took its heat
+twice. Where the bench pays for a melting, its own melting point counts.
+
 **Chromium(VI) oxide turns green** (`salt_decomposition.rs`): Cr2O3 and oxygen from 250 °C, for 19.65 kJ/mol.
 
 **Phenol melts and freezes under water** (`aqueous/rebuild.rs`, `enthalpy.rs`). At its melting point the

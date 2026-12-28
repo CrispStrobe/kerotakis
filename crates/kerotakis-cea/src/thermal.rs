@@ -950,6 +950,27 @@ fn is_a_metal_iodide(key: &str) -> bool {
         })
 }
 
+/// Whether the records here already call this solid a liquid while the bench,
+/// which pays for its melting, still has it below its melting point. The two
+/// sources differ by a few kelvins (calcium chloride 1048 and 1055 K); melted
+/// here it would be melted twice.
+fn waits_for_the_bench_to_melt_it(key: &str, t: f64) -> bool {
+    /// Sources that agree better than this melt it at the same point.
+    const APART_K: f64 = 0.5;
+    let Some(melts) = species::lookup_key(key).and_then(|data| data.transitions?.melting_k) else {
+        return false;
+    };
+    kerotakis_core::phase_route::fusion_enthalpy(key).is_some()
+        && t <= melts + 1e-6
+        && feed_species(key, Phase::Liquid, t).is_some_and(|record| {
+            record_phase(record) == Phase::Liquid
+                && in_record(record, t)
+                && record
+                    .t_range()
+                    .is_some_and(|(low, _)| low < melts - APART_K)
+        })
+}
+
 fn charge(vessel: &Vessel) -> Option<Charge> {
     // Liquid water means this is a solution: the aqueous engine owns it.
     let has_liquid_water = vessel
@@ -989,7 +1010,11 @@ fn charge(vessel: &Vessel) -> Option<Charge> {
     let mut held_oxidisers = Vec::new();
     let fuel = kerotakis_core::combustion::holds_fuel(vessel);
     for p in &vessel.contents {
-        if !fuel && p.phase == Phase::Solid && is_a_metal_iodide(&p.species.0) {
+        if !fuel
+            && p.phase == Phase::Solid
+            && (is_a_metal_iodide(&p.species.0)
+                || waits_for_the_bench_to_melt_it(&p.species.0, vessel.temperature.0))
+        {
             return None;
         }
         let Some(cea) = cea_name_with_fuel(&p.species.0, fuel) else {
@@ -2425,6 +2450,18 @@ mod phase_feed_tests {
         liquid.temperature.0 -= 0.001;
         assert!(paid_plateau_liquid(&liquid, "Zn").is_none());
         assert!(ThermalEquilibrator.equilibrate(&mut liquid).is_err());
+    }
+
+    /// Between the two sources' melting points the bench, which pays for the
+    /// melting, decides; elsewhere the records do.
+    #[test]
+    fn a_solid_is_not_melted_twice() {
+        for (key, melts, apart) in [("CaCl2", 1055.0, 7.0), ("KI", 958.0, 4.0)] {
+            let at = |t| charge(&sample(key, t, Phase::Solid, 0.1)).is_some();
+            assert!(!at(melts - 0.5 * apart), "{key}");
+            assert!(!at(melts), "{key}");
+            assert_eq!(at(melts - 2.0 * apart), key == "CaCl2", "{key}");
+        }
     }
 
     #[test]
