@@ -34,6 +34,11 @@ follow the same course of temperature, and the solves they need anyway say how m
 dissolving warms. Water at 60 °C with iron powder in it lost 0.024 mol in an hour, where water
 alone lost 0.065; now both lose the same.
 
+**Densities that were measured part of the way are used that far** (`volumetrics.rs`). Propanoic,
+butanoic and lactic acid and acetonitrile were weighed in water up to 40, 62, 9 and 16 per cent.
+Forty per cent propanoic acid reads 1.02 g/mL as measured, not 0.99. From the last point on the
+saving of room fades evenly to none in the pure liquid, and the bench says that this is assumed.
+
 ## 2026-12-27
 
 **A little alcohol in much water is as volatile as measured** (`thin_solution.rs`). The group model

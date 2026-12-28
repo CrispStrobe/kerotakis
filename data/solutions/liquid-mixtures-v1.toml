@@ -335,10 +335,53 @@ density = [
 ]
 source = "ict-1928-3-112"
 
+# Evaluated from the printed d = dw + A p + B p^2 + C p^3 with A = -0.001175, B = -2.024e-05, C = 0
+# at 15 C, good to 0.001 and measured from 0 to 16 per cent only.
+[[mixture]]
+species = "acetonitrile"
+with = "water"
+percent = [0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 14.0, 16.0]
+density = [
+    { celsius = 15.0, g_per_ml = [0.99913, 0.99670, 0.99411, 0.99135, 0.98843, 0.98536, 0.98212, 0.97871, 0.97515] },
+]
+source = "ict-1928-3-112"
+
+# Evaluated from the printed d = dw + A p + B p^2 + C p^3 with A = 0.0009245, B = -9.9e-06, C = 3.61e-08
+# at 25 C, good to 0.0005 and measured from 0 to 40 per cent only.
+[[mixture]]
+species = "propanoic_acid"
+with = "water"
+percent = [0.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0]
+density = [
+    { celsius = 25.0, g_per_ml = [0.99707, 1.00145, 1.00536, 1.00883, 1.01189, 1.01456, 1.01687, 1.01885, 1.02052] },
+]
+source = "ict-1928-3-112"
+
+# Evaluated from the printed d = dw + A p + B p^2 + C p^3 with A = 0.0005135, B = -1.66e-05, C = 1.1e-07
+# at 25 C, good to 0.0005 and measured from 0 to 62 per cent only.
+[[mixture]]
+species = "butanoic_acid"
+with = "water"
+percent = [0.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0, 50.0, 55.0, 62.0]
+density = [
+    { celsius = 25.0, g_per_ml = [0.99707, 0.99924, 1.00066, 1.00141, 1.00158, 1.00125, 1.00050, 0.99942, 0.99809, 0.99659, 0.99500, 0.99340, 0.99131] },
+]
+source = "ict-1928-3-112"
+
+# Evaluated from the printed d = dw + A p + B p^2 + C p^3 with A = 0.00231, B = 1.86e-06, C = 0
+# at 25 C, good to 0.0003 and measured from 0 to 9 per cent only.
+[[mixture]]
+species = "lactic_acid"
+with = "water"
+percent = [0.0, 3.0, 6.0, 9.0]
+density = [
+    { celsius = 25.0, g_per_ml = [0.99707, 1.00402, 1.01100, 1.01801] },
+]
+source = "ict-1928-3-112"
+
 # ----------------------------------------------------------------------
 # Two liquids: heat given off on mixing, kJ a mole of mixture, against the
 # mole fraction of `species`. Negative: the mixture cools.
-
 
 [[mixing_heat]]
 species = "methanol"

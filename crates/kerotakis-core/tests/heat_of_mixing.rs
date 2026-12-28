@@ -242,3 +242,17 @@ fn a_measured_pair_and_two_layers_have_nothing_to_say() {
         assert!(told_of_mixing(&events).is_empty(), "{one} {other}");
     }
 }
+
+/// The room of acetonitrile in water was measured up to 16 per cent by weight.
+#[test]
+fn a_mixture_richer_than_any_measured_says_so() {
+    for (moles, said) in [
+        (0.12, "not-modeled.mixing-heat"),
+        (0.5, "not-modeled.mixing-heat-and-rich-volume"),
+    ] {
+        let mut bench = Bench::new();
+        add(&mut bench, "water", 2.0);
+        let events = add(&mut bench, "acetonitrile", moles);
+        assert_eq!(told_of_mixing(&events), [said], "{moles}");
+    }
+}

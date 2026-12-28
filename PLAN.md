@@ -3607,11 +3607,12 @@ listed for one experiment.
       butanoic acid warm or cool water as measured (`volumetrics.rs`,
       `dissolving_enthalpy_j_per_mol`). Dissolved acid is counted from endless
       dilution, and the neat liquid is priced with the heat of getting there.
-- [ ] **Mixed liquids, fourth part.** Propanoic, butanoic and lactic acid and
-      acetonitrile have densities in water only up to 16 to 62 per cent
-      (International Critical Tables III, p. 112). A row holds a whole range from
-      water to the pure liquid. Two laboratories differ on thin acetic acid (0.45
-      and 1.1 kJ/mol). Done: a row may cover a part, and says so beyond it.
+- [x] **Mixed liquids, fourth part** (2026-12-28). A row of densities may stop short of the pure
+      liquid, and says so beyond it: propanoic and butanoic acid, lactic acid and acetonitrile
+      in water, up to 40, 62, 9 and 16 per cent.
+- [ ] **Mixed liquids, fifth part.** Two laboratories differ on thin acetic acid (0.45 and
+      1.1 kJ/mol). Acetonitrile and dimethyl sulfoxide with water have no heat. Done when a third
+      measurement decides, and each of the two has one from an open source.
 - [ ] **The strong melts of hydrates.** Fourteen salts melt in their own water,
       thiosulfate at 48 C, the salt of heat packs at 58 C and, since 2026-12-26,
       magnesium chloride at 117 C among them (`own_water.rs`): how much is crystal follows from the solubility, the warmth from

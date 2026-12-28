@@ -91,6 +91,7 @@ const PART_OF_THE_LIQUID: f64 = 0.2;
 /// Of several such pairs in one liquid the weightiest is named.
 pub fn unmeasured_mixing(vessel: &Vessel) -> Vec<Phrase> {
     use crate::nonaqueous::{liquid_medium, LiquidMedium};
+    use crate::volumetrics::RoomTogether;
     let mut said = Vec::new();
     for liquids in layers(vessel) {
         let whole: f64 = liquids.iter().map(|(_, moles)| moles).sum();
@@ -112,9 +113,13 @@ pub fn unmeasured_mixing(vessel: &Vessel) -> Vec<Phrase> {
                 }
                 // Two organic liquids are taken to keep their room.
                 let with_water = *a == "water" || *b == "water";
-                let room = with_water && !crate::volumetrics::mixture_known(a, b);
+                let room = if with_water {
+                    crate::volumetrics::room_together((a, *n_a), (b, *n_b))
+                } else {
+                    RoomTogether::Measured
+                };
                 let heat = !verified_pair(a, b);
-                if !heat && !room {
+                if !heat && room == RoomTogether::Measured {
                     continue;
                 }
                 let weight = n_a * n_b / both;
@@ -131,14 +136,24 @@ pub fn unmeasured_mixing(vessel: &Vessel) -> Vec<Phrase> {
                 let (one, other) = if a < b { (a, b) } else { (b, a) };
                 let slots = vec![("one".into(), name(one)), ("other".into(), name(other))];
                 let phrase = match (heat, room) {
-                    (true, true) => Phrase::new(
+                    (true, RoomTogether::Unknown) => Phrase::new(
                         "not-modeled.mixing-heat-and-volume",
                         "what heat {one} and {other} give off or take up on mixing, and how much less room they take together, is not in this lab's tables: temperature and volume are worked out as if they did neither",
                         slots,
                     ),
-                    (true, false) => Phrase::new(
+                    (true, RoomTogether::Measured) => Phrase::new(
                         "not-modeled.mixing-heat",
                         "what heat {one} and {other} give off or take up on mixing is not in this lab's tables: the temperature is worked out as if it were none",
+                        slots,
+                    ),
+                    (true, RoomTogether::MeasuredThinner) => Phrase::new(
+                        "not-modeled.mixing-heat-and-rich-volume",
+                        "what heat {one} and {other} give off or take up on mixing is not in this lab's tables: the temperature is worked out as if it were none. How much less room they take together was measured in thinner mixtures only: from there the saving is taken to fade evenly to none in the pure liquid",
+                        slots,
+                    ),
+                    (false, RoomTogether::MeasuredThinner) => Phrase::new(
+                        "not-modeled.mixing-rich-volume",
+                        "how much less room {one} and {other} take together was measured in thinner mixtures only: from there the saving is taken to fade evenly to none in the pure liquid",
                         slots,
                     ),
                     _ => Phrase::new(
