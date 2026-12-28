@@ -94,3 +94,28 @@ fn magnesium_sulfate_falls_apart_at_one_temperature() {
         assert!((last - first).abs() < 0.5, "{salt}: {hot:.1?}");
     }
 }
+
+/// The last kilojoules take a strong solution far above its boiling point, and
+/// the engine was asked about liquid water at 287 °C. The boil comes first,
+/// the salt it leaves over comes out, and then the engine has an answer.
+#[test]
+fn soda_and_glauber_salt_boil_dry_without_a_failure() {
+    for salt in ["Na2SO4·10H2O", "Na2CO3·10H2O"] {
+        let (mut bench, mut stack) = (Bench::new(), stack());
+        for line in ["new beaker", &format!("add v1 {salt} 0.02mol")] {
+            let op = parse_op(line).unwrap().expect("an operation");
+            bench.step_with(op, &mut stack, &PermissiveScreen).unwrap();
+        }
+        for dose in 0..14 {
+            let op = parse_op("heat v1 1kJ").unwrap().expect("an operation");
+            let events = bench.step_with(op, &mut stack, &PermissiveScreen).unwrap();
+            assert!(
+                !events
+                    .iter()
+                    .any(|event| matches!(event, Event::SolverFailed { .. })),
+                "{salt}, dose {dose}: {events:#?}"
+            );
+        }
+        assert!(bench.vessels[0].temperature.to_celsius() > 300.0, "{salt}");
+    }
+}

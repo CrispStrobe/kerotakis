@@ -1669,6 +1669,23 @@ mod tests {
         assert!(crystallise(&mut dry).is_empty());
     }
 
+    /// What the last heat of a boil leaves: 47 mol/kg of charge, which no
+    /// water holds.
+    #[test]
+    fn the_curves_take_the_salt_out_of_a_solution_that_cannot_be() {
+        for (salt, ion, crystal) in [("Na2SO4", "SO4-2", "Na2SO4"), ("Na2CO3", "CO3-2", "Na2CO3")] {
+            let mut vessel = Vessel::new(crate::VesselId(0), "last drop");
+            vessel.temperature = Kelvin(379.0);
+            vessel.deposit(SpeciesId::new("water"), Moles(0.0035), Phase::Liquid);
+            vessel.deposit(SpeciesId::new("Na+"), Moles(0.003), Phase::Aqueous);
+            vessel.deposit(SpeciesId::new(ion), Moles(0.0015), Phase::Aqueous);
+            let out = crystallise_by_the_curves(&mut vessel);
+            assert_eq!(out.len(), 1, "{salt}: {out:?}");
+            assert_eq!(out[0].solid.0, crystal);
+            assert!(out[0].moles.0 > 0.0012, "{salt}: {out:?}");
+        }
+    }
+
     #[test]
     fn a_fully_dissolved_seed_cannot_set_the_saturation_limit() {
         let hot = solution(&[("Na+", 1.1), ("CH3COO-", 1.1)], 77.0);
