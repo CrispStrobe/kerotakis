@@ -577,12 +577,12 @@ pub fn render_vessel_in(v: &Vessel, register: Register, locale: Locale) -> Vec<S
     let name = locale
         .lookup(&format!("glassware.{family}"))
         .unwrap_or_else(|| crate::vessel::glassware_name(family));
-    let bore = crate::vessel::flask_dimensions(&v.label)
-        .map(|[mouth, _, _, ml, height]| {
+    let bore = crate::foam::flask_summary(&v.label)
+        .map(|[mouth, ml, height]| {
             if ml == 250.0 {
                 format!(" Ø {mouth} mm")
             } else {
-                format!(" Ø {mouth} mm · {ml} mL · {height} mm")
+                format!(" Ø {mouth} mm · {ml:.0} mL · {height} mm")
             }
         })
         .unwrap_or_default();

@@ -1811,11 +1811,11 @@
               {/each}
             </g>
           {/if}
-          {#each streams as { side, curve, poolWidth, poolTransform, poolPath, travelSeconds, standing, initialScale, previousWidth } (side)}
+          {#each streams as { side, curve, poolWidth, poolTransform, poolPath, bounded, travelSeconds, standing, initialScale, previousWidth } (side)}
             <g style={`--travel:${travelSeconds}s;--pool-start:${initialScale}`}>
               {#if poolWidth > 0}
                 <g transform={poolTransform}>
-                  <path class="foam-pool" d={poolPath} />
+                  <path class="foam-pool" class:bounded d={poolPath} />
                 </g>
               {/if}
               {#if standing}
@@ -4342,6 +4342,12 @@
     transform-origin: left bottom;
   }
   .flowing .foam-pool { animation: pool-spread .85s calc(var(--rim-time) + var(--travel)) ease-out both; }
+  /* Scaling a curved contact line would take it through the foot. */
+  .flowing .foam-pool.bounded { animation-name: pool-appear; }
+  @keyframes pool-appear {
+    from { opacity: var(--pool-start); }
+    to { opacity: 1; }
+  }
   .foam-overflow .foam-spill-edge,
   .foam-overflow .foam-spill-flow {
     fill: none;

@@ -1,5 +1,22 @@
 # Kerotakis — Development Plan
 
+## Measured vessels and drainage (2026-12-28)
+
+The `improve/measured-vessels` branch extends #1052. See the
+[profile and recording guide](docs/FOAM-READINGS.md#enter-a-measured-bottle).
+
+- [x] Carry measured bores, material and wall thickness through the editor,
+  simulation, paired views, saved commands and recording export.
+- [x] Use wall resistance and integrate the diffusion path through the
+  unfilled sections for moisture exchange during waits.
+- [x] Adjust wall contact and puddle spread as overflow ages. Test area
+  conservation and bench bounds on wide bottles.
+- [x] Estimate volume decay with held-out frames and pixel bounds.
+- [ ] Obtain independent repeated clips including a measured 500 mL PET
+  bottle. Reserve whole recordings before fitting any coefficients.
+- [ ] Resolve outstanding classroom misses with matched evidence. Keep
+  dose and observable probes separate from the original grade.
+
 ## Reliability and classroom evidence (2026-12-28)
 
 - Preserve the 145-case score. Use the [separate probes](docs/scientific-dashboard.md#investigate-a-classroom-miss)
@@ -22,7 +39,7 @@ See [Compare bottles](docs/FOAM-READINGS.md#compare-bottles) for sizes
 and limits. The geometry sweep covered 56,916 shapes per size, checking
 integrated capacity and the remaining fraction at full tilt. Browser
 component checks covered 360 and 1280 px widths and JSON export.
-Independent video calibration and the full release gate remain open.
+The geometry changes shipped in #1052. Independent video calibration remains open.
 
 1. [x] **GLASS-10 — Size the vessel.** Carry rim capacity and inside
    height through the script, saved bench and physical profile. Check

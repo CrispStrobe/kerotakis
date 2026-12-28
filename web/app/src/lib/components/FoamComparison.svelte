@@ -33,7 +33,7 @@
       <tbody>
         {#each rows as row (row.id)}
           <tr data-vessel={row.id}>
-            <th scope="row">v{row.id + 1}{#if row.capacity} · {row.capacity} mL{/if}</th>
+            <th scope="row">v{row.id + 1}{#if row.capacity} · {Math.round(row.capacity)} mL{/if}</th>
             <td>{row.mouth ? `≈ ${Math.round(row.mouth)} mm` : "—"}</td>
             <td>{reading(row.height)} cm</td>
             <td>{reading(row.outside)} mL</td>
