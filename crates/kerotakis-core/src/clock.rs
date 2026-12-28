@@ -1566,6 +1566,32 @@ pub(crate) fn adds_up(told: &mut Event, more: &Event) -> bool {
             },
         ) if vessel == there && species == same => moles.0 += by.0,
         (
+            Event::StateChanged {
+                vessel,
+                species,
+                from,
+                to,
+                at,
+                moles: Some(moles),
+                ..
+            },
+            Event::StateChanged {
+                vessel: there,
+                species: same,
+                from: out_of,
+                to: into,
+                at: point,
+                moles: Some(by),
+                ..
+            },
+        ) if vessel == there
+            && species == same
+            && (*from, *to) == (*out_of, *into)
+            && (at.0 - point.0).abs() < 1e-6 =>
+        {
+            moles.0 += by.0;
+        }
+        (
             Event::Neutralised { vessel, moles },
             Event::Neutralised {
                 vessel: there,

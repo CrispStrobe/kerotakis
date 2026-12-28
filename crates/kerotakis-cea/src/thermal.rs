@@ -60,9 +60,10 @@ pub const KINETIC_THRESHOLD_K: f64 = 500.0;
 ///
 /// **This is a chemical control volume and nothing else.** It sizes two
 /// things: how much oxygen a burn may draw on, and how much nitrogen is
-/// there to dilute the gas phase — the second is why a carbonate gives way
-/// below its one-bar decomposition temperature, since what the equilibrium
-/// answers to is CO₂'s partial pressure and not its amount.
+/// there to dilute the gas phase. In a vessel held at a temperature the second
+/// is why a carbonate gives way below its one-bar decomposition temperature:
+/// the air carries the CO₂ off. Over a flame a charge that takes nothing from
+/// the air stands under its own gas ([`Charge::under`]).
 ///
 /// It is **not** a thermal mass the vessel owns. It used to act as one in
 /// the adiabatic solve, which is how eight times the vessel's own moles of
@@ -839,6 +840,7 @@ fn pool_for(elements: &[String], withheld: &[BTreeMap<String, f64>]) -> Vec<&'st
 pub struct ThermalEquilibrator;
 
 /// What the vessel offers the solver, and what it holds back.
+#[derive(Clone)]
 struct Charge {
     /// Element budget including the atmospheric reservoir.
     budget: BTreeMap<String, f64>,
@@ -948,6 +950,27 @@ fn is_a_metal_iodide(key: &str) -> bool {
         })
 }
 
+/// Whether the records here already call this solid a liquid while the bench,
+/// which pays for its melting, still has it below its melting point. The two
+/// sources differ by a few kelvins (calcium chloride 1048 and 1055 K); melted
+/// here it would be melted twice.
+fn waits_for_the_bench_to_melt_it(key: &str, t: f64) -> bool {
+    /// Sources that agree better than this melt it at the same point.
+    const APART_K: f64 = 0.5;
+    let Some(melts) = species::lookup_key(key).and_then(|data| data.transitions?.melting_k) else {
+        return false;
+    };
+    kerotakis_core::phase_route::fusion_enthalpy(key).is_some()
+        && t <= melts + 1e-6
+        && feed_species(key, Phase::Liquid, t).is_some_and(|record| {
+            record_phase(record) == Phase::Liquid
+                && in_record(record, t)
+                && record
+                    .t_range()
+                    .is_some_and(|(low, _)| low < melts - APART_K)
+        })
+}
+
 fn charge(vessel: &Vessel) -> Option<Charge> {
     // Liquid water means this is a solution: the aqueous engine owns it.
     let has_liquid_water = vessel
@@ -987,7 +1010,11 @@ fn charge(vessel: &Vessel) -> Option<Charge> {
     let mut held_oxidisers = Vec::new();
     let fuel = kerotakis_core::combustion::holds_fuel(vessel);
     for p in &vessel.contents {
-        if !fuel && p.phase == Phase::Solid && is_a_metal_iodide(&p.species.0) {
+        if !fuel
+            && p.phase == Phase::Solid
+            && (is_a_metal_iodide(&p.species.0)
+                || waits_for_the_bench_to_melt_it(&p.species.0, vessel.temperature.0))
+        {
             return None;
         }
         let Some(cea) = cea_name_with_fuel(&p.species.0, fuel) else {
@@ -1445,6 +1472,49 @@ impl Equilibrator for ThermalEquilibrator {
                 false,
             )
         };
+        // Over a flame the gas a solid gives off pushes the air aside. It leaves
+        // in bulk once its own pressure is the room's, as steam does at the
+        // boil: chalk near 900 °C, not where its carbon dioxide would reach a
+        // hundredth of that in an air that keeps coming.
+        let mut charge = charge;
+        let mut h_before = h_before;
+        let mut eq = eq;
+        let mut under_own_gas = false;
+        if adiabatic
+            && !vessel.ignition
+            && !charge.used_feed_thermo
+            && !kerotakis_core::combustion::holds_fuel(vessel)
+        {
+            if let Some(own) = gas_the_air_has_no_part_in(&charge, &eq.composition) {
+                let still = charge.under(own);
+                let still_before = h_before - air_enthalpy(&charge, t) + air_enthalpy(&still, t);
+                let around = OpenAtmosphere {
+                    admitted: still.air.clone(),
+                    ..atmosphere.clone()
+                };
+                if let Ok(settled) = crate::gibbs::equilibrate_hp_open(
+                    &still.budget,
+                    &pool,
+                    still_before,
+                    1.0,
+                    Some(&around),
+                ) {
+                    // Below that temperature the solid keeps its gas.
+                    if !still
+                        .air
+                        .iter()
+                        .any(|(gas, held)| moles_in(&settled.composition, gas) > *held)
+                    {
+                        return Ok(Vec::new());
+                    }
+                    under_own_gas = true;
+                    charge = still;
+                    h_before = still_before;
+                    eq = settled;
+                    close_the_balance(&charge.budget, &charge.air, &mut eq.composition);
+                }
+            }
+        }
         let t_final = eq.temperature;
 
         // Put the products back at the ignition temperature and compare
@@ -1515,13 +1585,25 @@ impl Equilibrator for ThermalEquilibrator {
         {
             return Ok(Vec::new());
         }
-        let vented = exhaust_composition(&eq.composition, &pool).unwrap_or_else(|| {
-            // The re-solve did not converge. Say what the flame said rather
-            // than say nothing; the printed equation and these moles may
-            // then disagree, which is the old behaviour and is at least not
-            // a loss of matter.
-            eq.composition.clone()
-        });
+        let vented = if under_own_gas {
+            // The traces it splits into while hot are whole again when it
+            // leaves.
+            let gas = || eq.composition.iter().filter(|(name, _)| is_gas(name));
+            let mut whole: Vec<_> = gas()
+                .filter(|(name, _)| charge.air.contains_key(name))
+                .cloned()
+                .collect();
+            close_the_balance(&elements_in(gas()), &charge.air, &mut whole);
+            whole
+        } else {
+            exhaust_composition(&eq.composition, &pool).unwrap_or_else(|| {
+                // The re-solve did not converge. Say what the flame said rather
+                // than say nothing; the printed equation and these moles may
+                // then disagree, which is the old behaviour and is at least not
+                // a loss of matter.
+                eq.composition.clone()
+            })
+        };
         for (name, moles) in &vented {
             let Some(s) = db().get(name) else { continue };
             if !s.is_gas() {
@@ -1532,11 +1614,7 @@ impl Equilibrator for ThermalEquilibrator {
             // air species hid the oxygen a decomposition releases: copper
             // sulfate reported CuO + SO2 and an O atom per formula unit went
             // unreported (2026-12-01 sweep, D1).
-            let evolved = if AIR.iter().any(|(n, _)| n == name) {
-                moles - charge.air.get(name).copied().unwrap_or(0.0)
-            } else {
-                *moles
-            };
+            let evolved = moles - charge.air.get(name).copied().unwrap_or(0.0);
             if evolved < kerotakis_core::OBSERVABLE_MOLES {
                 continue;
             }
@@ -1736,6 +1814,130 @@ impl Equilibrator for ThermalEquilibrator {
             });
         }
         Ok(events)
+    }
+}
+
+fn moles_in(composition: &[(String, f64)], name: &str) -> f64 {
+    composition
+        .iter()
+        .find(|(held, _)| held == name)
+        .map_or(0.0, |(_, moles)| *moles)
+}
+
+fn is_gas(name: &str) -> bool {
+    db().get(name).is_some_and(|record| record.is_gas())
+}
+
+fn elements_in<'a>(composition: impl Iterator<Item = &'a (String, f64)>) -> BTreeMap<String, f64> {
+    let mut held = BTreeMap::new();
+    for (name, moles) in composition {
+        for (element, count) in db().get(name).into_iter().flat_map(|r| &r.composition) {
+            *held.entry(element.clone()).or_insert(0.0) += count * moles;
+        }
+    }
+    held
+}
+
+/// Give each gas the vessel stands under the moles its own element leaves for
+/// it: the minimiser closes its balances to a few parts in a billion of all
+/// the gas there is, and there is far more of it than the charge gave off.
+fn close_the_balance(
+    budget: &BTreeMap<String, f64>,
+    around: &BTreeMap<String, f64>,
+    composition: &mut [(String, f64)],
+) {
+    for gas in around.keys() {
+        let Some(record) = db().get(gas) else {
+            continue;
+        };
+        let own = record.composition.iter().find(|(element, _)| {
+            !around.keys().any(|other| {
+                other != gas
+                    && db()
+                        .get(other)
+                        .is_some_and(|r| r.composition.iter().any(|(held, _)| held == *element))
+            })
+        });
+        let Some((element, count)) = own else {
+            continue;
+        };
+        let elsewhere = elements_in(composition.iter().filter(|(name, _)| name != gas))
+            .get(element)
+            .copied()
+            .unwrap_or(0.0);
+        let whole = budget.get(element).copied().unwrap_or(0.0);
+        if let Some((_, moles)) = composition.iter_mut().find(|(name, _)| name == gas) {
+            *moles = (whole - elsewhere).max(0.0) / count;
+        }
+    }
+}
+
+/// The gas a charge gives off while it takes nothing from the air and gives
+/// it no oxygen, as shares of one mole. How far an oxide keeps its oxygen is
+/// a matter of the oxygen in the air, so those charges stay under it.
+fn gas_the_air_has_no_part_in(
+    charge: &Charge,
+    composition: &[(String, f64)],
+) -> Option<BTreeMap<String, f64>> {
+    /// The share that may go into traces, such as nitric oxide.
+    const TRACE: f64 = 1e-3;
+    if charge
+        .air
+        .iter()
+        .any(|(gas, moles)| (moles_in(composition, gas) - moles).abs() > moles * TRACE)
+    {
+        return None;
+    }
+    let given: Vec<(&String, f64)> = composition
+        .iter()
+        .filter(|(name, _)| !charge.air.contains_key(name) && is_gas(name))
+        .map(|(name, moles)| (name, *moles))
+        .collect();
+    let total: f64 = given.iter().map(|(_, moles)| moles).sum();
+    if total <= kerotakis_core::OBSERVABLE_MOLES {
+        return None;
+    }
+    let kept: Vec<_> = given
+        .into_iter()
+        .filter(|(_, moles)| *moles > total * TRACE)
+        .collect();
+    let total: f64 = kept.iter().map(|(_, moles)| moles).sum();
+    Some(
+        kept.into_iter()
+            .map(|(name, moles)| (name.clone(), moles / total))
+            .collect(),
+    )
+}
+
+impl Charge {
+    /// The same charge with as much of another gas over it as there was air.
+    ///
+    /// A breath of the air stays in it: over carbon dioxide alone the balances
+    /// of carbon and of oxygen would be the same equation twice.
+    fn under(&self, gas: BTreeMap<String, f64>) -> Charge {
+        const BREATH: f64 = 0.01;
+        let mut still = self.clone();
+        let room: f64 = self.air.values().sum();
+        let mut change = |name: &str, moles: f64| {
+            for (element, count) in db().get(name).into_iter().flat_map(|r| &r.composition) {
+                *still.budget.entry(element.clone()).or_insert(0.0) += count * moles;
+            }
+        };
+        let mut around: BTreeMap<String, f64> = gas
+            .into_iter()
+            .map(|(name, share)| (name, share * room * (1.0 - BREATH)))
+            .collect();
+        for (name, moles) in &self.air {
+            around.insert(name.clone(), moles * BREATH);
+        }
+        for (name, moles) in &self.air {
+            change(name, -moles);
+        }
+        for (name, moles) in &around {
+            change(name, *moles);
+        }
+        still.air = around;
+        still
     }
 }
 
@@ -2248,6 +2450,18 @@ mod phase_feed_tests {
         liquid.temperature.0 -= 0.001;
         assert!(paid_plateau_liquid(&liquid, "Zn").is_none());
         assert!(ThermalEquilibrator.equilibrate(&mut liquid).is_err());
+    }
+
+    /// Between the two sources' melting points the bench, which pays for the
+    /// melting, decides; elsewhere the records do.
+    #[test]
+    fn a_solid_is_not_melted_twice() {
+        for (key, melts, apart) in [("CaCl2", 1055.0, 7.0), ("KI", 958.0, 4.0)] {
+            let at = |t| charge(&sample(key, t, Phase::Solid, 0.1)).is_some();
+            assert!(!at(melts - 0.5 * apart), "{key}");
+            assert!(!at(melts), "{key}");
+            assert_eq!(at(melts - 2.0 * apart), key == "CaCl2", "{key}");
+        }
     }
 
     #[test]

@@ -116,6 +116,12 @@ const SOLID_GIBBS: &[(&str, f64)] = &[
     ("MnCl2·4H2O", -1423.6),
     ("MnCl2·2H2O", -942.1),
     ("MnCl2", -440.5),
+    ("KAl(SO4)2·12H2O", -5141.0),
+    ("KAl(SO4)2", -2240.0),
+    ("NH4Al(SO4)2·12H2O", -4937.20),
+    ("NH4Al(SO4)2", -2038.2),
+    ("NaCH3COO·3H2O", -1328.6),
+    ("NaOAc", -607.18),
 ];
 
 /// Gibbs energy at 298.15 K of drying a crystal to the next drier one, kJ/mol,
@@ -249,6 +255,7 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     aq("KIO3", -473.6),
     aq("NaHSO4", -1127.46),
     // Salts of the core registry that no vendored database prices.
+    row("NaOAc", Phase::Solid, -708.81, NBS),
     row("MgSO4", Phase::Solid, -1284.9, NBS),
     row("epsomite", Phase::Solid, -3388.71, NBS),
     row("CuSO4", Phase::Solid, -771.36, NBS),

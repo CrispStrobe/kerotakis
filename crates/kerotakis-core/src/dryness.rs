@@ -30,7 +30,8 @@
 //!    ([`leaves_with_the_water`]); one that is known to be involatile stays
 //!    in the dish as its own liquid. The same decision is taken for an acid
 //!    re-formed from its anion and free H⁺, on glass and on paper alike.
-//! 4. Everything else — a reciprocal system, an ion with no solid in the
+//! 4. Two sulfates that make an alum join to it ([`DOUBLE_SALTS`]).
+//! 5. Everything else — a reciprocal system, an ion with no solid in the
 //!    registry, the acid/base basis (H⁺, OH⁻ and base equivalents, which
 //!    are analytical coordinates and not free acid or hydroxide), a
 //!    dissolved liquid or gas — stays where it was and is named by the
@@ -829,6 +830,63 @@ fn spend_base_on_weak_acids(vessel: &mut Vessel, events: &mut Vec<Event>) {
     }
 }
 
+/// Double salts and the two single ones they are made of. Joining releases
+/// free energy, 58.7 and 59 kJ for two moles by the NBS tables, so the last
+/// drop of water leaves burnt alum and not a mixture of sulfates.
+const DOUBLE_SALTS: &[(&str, &str, &str, &str)] = &[
+    (
+        "KAl(SO4)2",
+        "K2SO4",
+        "Al2(SO4)3",
+        "K₂SO₄ + Al₂(SO₄)₃ → 2 KAl(SO₄)₂",
+    ),
+    (
+        "NH4Al(SO4)2",
+        "(NH4)2SO4",
+        "Al2(SO4)3",
+        "(NH₄)₂SO₄ + Al₂(SO₄)₃ → 2 NH₄Al(SO₄)₂",
+    ),
+];
+
+/// The solids that lay together in the last of the water join to a double
+/// salt, two formula units from one of each.
+fn join_double_salts(vessel: &mut Vessel, events: &mut Vec<Event>, booked: &mut Vec<&'static str>) {
+    for (double, first, second, equation) in DOUBLE_SALTS {
+        let solid = |vessel: &Vessel, key: &str| -> f64 {
+            let lots = vessel.contents.iter();
+            lots.filter(|p| p.phase == Phase::Solid && p.species.0 == key)
+                .map(|p| p.moles.0)
+                .sum()
+        };
+        let units = solid(vessel, first).min(solid(vessel, second));
+        if units <= 1e-9 {
+            continue;
+        }
+        for key in [first, second] {
+            vessel.withdraw_phase(&SpeciesId::new(key), Moles(units), Phase::Solid);
+        }
+        let made = SpeciesId::new(double);
+        vessel.deposit(made.clone(), Moles(2.0 * units), Phase::Solid);
+        events.push(Event::ReactionOccurred {
+            vessel: vessel.id,
+            equation: (*equation).to_string(),
+        });
+        events.push(Event::Precipitated {
+            vessel: vessel.id,
+            species: made,
+            moles: Moles(2.0 * units),
+            dry: true,
+        });
+        let name = |key: &str| species::lookup_key(key).map(|data| data.name);
+        booked.retain(|b| {
+            [first, second]
+                .iter()
+                .all(|key| name(key) != Some(*b) || solid(vessel, key) > TRACE)
+        });
+        booked.extend(name(double));
+    }
+}
+
 /// Salts that took up water as they dissolved give it back:
 /// 2 Na+ + 2 H3BO3 + 2 H2BO3- -> Na2B4O7 + 5 H2O.
 fn rejoin_salts_that_took_up_water(vessel: &mut Vessel, out: &mut DryResidue) -> Vec<&'static str> {
@@ -1089,6 +1147,7 @@ pub fn crystallise_to_dryness(vessel: &mut Vessel) -> DryResidue {
     vent_dissolved_gases(vessel, &mut out.events);
     neutralise_dry_acidity(vessel, &mut out.events, &mut booked);
     settle_molecular_liquids(vessel, &mut out.events);
+    join_double_salts(vessel, &mut out.events, &mut booked);
     // The rounding left over from a pairing is no ion in a dry dish.
     vessel
         .contents

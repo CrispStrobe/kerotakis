@@ -159,6 +159,17 @@ pub const ROWS: &[Row] = &[
         heat_j_per_mol: 167_963.0,
         source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: NH4HCO3 -849.4, NH3(g) -46.11, H2O(g) -241.818, CO2(g) -393.509. Onset: the registry's reviewed decomposition point.",
     },
+    // Hartshorn. Water dissolves it first; what then leaves is the solution's
+    // to say.
+    Row {
+        salt: "(NH4)2CO3",
+        residues: &[],
+        gases: &[("NH3", 2.0), ("water", 1.0), ("CO2", 1.0)],
+        onset: Onset::Cited(333.15),
+        catalyst: None,
+        heat_j_per_mol: 214_600.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: NH4+(aq) -132.51, CO3-2(aq) -677.14, NH3(g) -46.11, H2O(g) -241.818, CO2(g) -393.509. The tables have no value for the solid, and this bench charges nothing for dissolving it, so its ions stand for it and the heat of solution is left out of both. Onset: 60 C, the temperature by which hartshorn is commonly said to be gone, a classroom figure and no measured point.",
+    },
     Row {
         salt: "Na2C2O4",
         residues: &[("Na2CO3", 1.0)],
@@ -167,6 +178,60 @@ pub const ROWS: &[Row] = &[
         catalyst: None,
         heat_j_per_mol: 76_795.0,
         source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: Na2C2O4 -1318, Na2CO3 -1130.68, CO(g) -110.525. Onset: the registry's reviewed decomposition point.",
+    },
+    Row {
+        salt: "CaC2O4",
+        residues: &[("CaCO3", 1.0)],
+        gases: &[("CO", 1.0)],
+        onset: Onset::Registry,
+        catalyst: None,
+        heat_j_per_mol: 43_155.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: CaC2O4 -1360.6, CaCO3 -1206.92, CO(g) -110.525. Onset: the mean of seven laboratories in a round robin of the National Institute of Standards and Technology (2022), 728 K in nitrogen at 10 K/min; in air the carbon monoxide can burn.",
+    },
+    Row {
+        salt: "K2C2O4",
+        residues: &[("K2CO3", 1.0)],
+        gases: &[("CO", 1.0)],
+        onset: Onset::Registry,
+        catalyst: None,
+        heat_j_per_mol: 85_255.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: K2C2O4 -1346.8, K2CO3 -1151.02, CO(g) -110.525. Onset: the registry's decomposition point; the salt changes its crystal form on the way, and that heat is not shown.",
+    },
+    Row {
+        salt: "MnC2O4",
+        residues: &[("MnO", 1.0)],
+        gases: &[("CO", 1.0), ("CO2", 1.0)],
+        onset: Onset::Registry,
+        catalyst: None,
+        heat_j_per_mol: 139_546.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: MnC2O4 -1028.8, MnO -385.22, CO(g) -110.525, CO2(g) -393.509. Onset: the registry's decomposition point. In air the oxide takes up oxygen afterwards.",
+    },
+    Row {
+        salt: "Al2(SO4)3",
+        residues: &[("Al2O3", 1.0)],
+        gases: &[("SO2", 3.0), ("O2", 1.5)],
+        onset: Onset::Equilibrium { entropy_j: 864.0, floor_k: 298.15 },
+        catalyst: None,
+        heat_j_per_mol: 874_650.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: Al2(SO4)3 -3440.84, Al2O3 -1675.7, SO2(g) -296.83. Onset: where the gas reaches one bar, from the same tables' entropies.",
+    },
+    Row {
+        salt: "KAl(SO4)2",
+        residues: &[("K2SO4", 0.5), ("Al2O3", 0.5)],
+        gases: &[("SO2", 1.5), ("O2", 0.75)],
+        onset: Onset::Equilibrium { entropy_j: 434.8, floor_k: 298.15 },
+        catalyst: None,
+        heat_j_per_mol: 468_210.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: KAl(SO4)2 -2470.2, K2SO4 -1437.79, Al2O3 -1675.7, SO2(g) -296.83. Onset: where the gas reaches one bar, from the same tables' entropies; potassium sulfate keeps its own sulfur.",
+    },
+    Row {
+        salt: "NH4Al(SO4)2",
+        residues: &[("Al2O3", 0.5)],
+        gases: &[("NH3", 1.0), ("water", 0.5), ("SO2", 2.0), ("O2", 1.0)],
+        onset: Onset::Equilibrium { entropy_j: 797.6, floor_k: 298.15 },
+        catalyst: None,
+        heat_j_per_mol: 753_671.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: NH4Al(SO4)2 -2352.2, Al2O3 -1675.7, NH3(g) -46.11, H2O(g) -241.818, SO2(g) -296.83. Onset: where the gases reach one bar, from the same tables' entropies. In truth ammonia and sulfuric acid leave before the rest; this is the sum of the steps.",
     },
     Row {
         salt: "KClO4",
@@ -601,7 +666,9 @@ pub fn equation(row: &Row) -> String {
         };
         format!(
             "{lead}{}{}",
-            crate::ionic::subscript(key),
+            crate::ionic::subscript(
+                species::lookup_key(key).map_or(key, |data| data.formula.trim_end_matches("(aq)"))
+            ),
             if gas { "↑" } else { "" }
         )
     };
@@ -764,6 +831,30 @@ fn apply_with(vessel: &mut Vessel, events: &mut Vec<Event>, beside_fuel: bool) -
 /// missing one.
 const UNSOURCED_MARGIN_K: f64 = 1.0;
 
+/// Above this no organic salt is expected whole, K. Editorial, and the
+/// notice says only that: the most lasting oxalates and acetates of the
+/// alkali metals go between 400 and 570 °C.
+const NO_ORGANIC_SALT_K: f64 = 873.15;
+
+/// Whether a solid is an organic salt: a metal or ammonium with carbon that
+/// carries hydrogen, or with an oxalate, but no carbonate. Sugar and wax are
+/// fuels, and the flame has its own words for them.
+fn is_organic_salt(data: &species::SpeciesData) -> bool {
+    let Ok(formula) = crate::stoich::parse_formula(data.formula) else {
+        return false;
+    };
+    let atoms = |element: &str| formula.counts.get(element).copied().unwrap_or(0.0);
+    let of_molecules = ["C", "H", "O", "N", "S", "P", "F", "Cl", "Br", "I"];
+    let salt = data.formula.contains("NH4")
+        || formula
+            .counts
+            .keys()
+            .any(|element| !of_molecules.contains(&element.as_str()));
+    salt && !data.formula.contains("CO3")
+        && atoms("C") >= 1.0
+        && (atoms("H") > 0.0 || data.formula.contains("C2O4"))
+}
+
 /// Solids with a decomposition point that the thermal engine takes apart on
 /// its own, out of formation enthalpies and entropies. `kerotakis-cea` holds
 /// this list against its data.
@@ -819,6 +910,30 @@ pub fn unsourced_decompositions(vessel: &Vessel) -> Vec<Event> {
             continue;
         }
         let Some(k) = data.transitions.as_ref().and_then(|t| t.decomposition_k) else {
+            if now >= NO_ORGANIC_SALT_K && portion.phase == Phase::Solid && is_organic_salt(data) {
+                seen.push(key);
+                events.push(Event::not_modeled(
+                    vessel.id,
+                    crate::ops::NotModelledCause::NoReviewedDatum,
+                    crate::phrase::Phrase::new(
+                        "not-modeled.organic-salt-at-red-heat",
+                        "{name} heated above {limit} °C: no organic salt stays whole at that heat, and this bench has no reviewed decomposition for this one, so the solid shown is not a prediction that it survives",
+                        vec![
+                            (
+                                "name".to_string(),
+                                crate::phrase::Slot::term("species", species::english_name(key)),
+                            ),
+                            (
+                                "limit".to_string(),
+                                crate::phrase::Slot::number(format!(
+                                    "{:.0}",
+                                    NO_ORGANIC_SALT_K - 273.15
+                                )),
+                            ),
+                        ],
+                    ),
+                ));
+            }
             continue;
         };
         if now < k + UNSOURCED_MARGIN_K {
@@ -940,6 +1055,10 @@ mod tests {
     fn equations_read_as_written() {
         assert_eq!(equation(&ROWS[0]), "2 CuSO₄ →Δ 2 CuO + 2 SO₂↑ + O₂↑");
         assert_eq!(equation(&ROWS[1]), "2 KClO₃ →Δ 2 KCl + 3 O₂↑");
+        assert_eq!(
+            equation(row_for("(NH4)2CO3").unwrap()),
+            "(NH₄)₂CO₃ →Δ 2 NH₃↑ + H₂O↑ + CO₂↑"
+        );
     }
 
     fn hot(key: &str, moles: f64, t: f64) -> Vessel {

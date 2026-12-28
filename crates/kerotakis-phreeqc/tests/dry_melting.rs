@@ -191,3 +191,73 @@ fn dry_baking_soda_gives_steam_and_gas_alike() {
             .any(|event| matches!(event, Event::SolverFailed { .. })));
     }
 }
+
+/// Steam under a lid is water again when it is cold, in one dose or in many:
+/// a dose that landed below 0 °C used to leave it steam at -99 °C.
+#[test]
+fn steam_gives_its_heat_back_however_the_cooling_is_dealt_out() {
+    let end = |doses: &[&str]| {
+        let mut flask = Crucible::with("water");
+        for line in ["add v1 water 0.03mol", "seal v1 10L", "heat v1 6kJ"] {
+            flask.step(line);
+        }
+        for dose in doses {
+            flask.step(&format!("cool v1 {dose}"));
+        }
+        (flask.celsius(), flask.holds("water", Phase::Gas))
+    };
+    let (t, steam) = end(&["5kJ"]);
+    assert!((20.0..45.0).contains(&t), "{t}");
+    assert!(steam < 0.025, "{steam}");
+    for doses in [&["2kJ", "3kJ"][..], &["1kJ"; 5][..]] {
+        let (again, left) = end(doses);
+        assert!((again - t).abs() < 0.5, "{doses:?}: {again} against {t}");
+        assert!((left - steam).abs() < 1e-3, "{doses:?}: {left} and {steam}");
+    }
+}
+
+/// The three steps every thermobalance is checked with: water, carbon
+/// monoxide and carbon dioxide leave calcium oxalate one after the other.
+#[test]
+fn calcium_oxalate_loses_its_gases_in_three_steps() {
+    let mut crucible = Crucible::with("CaC2O4·H2O");
+    let (mut monoxide_at, mut lime_at) = (None, None);
+    let mut dry_at = None;
+    for _ in 0..60 {
+        crucible.step("heat v1 1kJ");
+        let t = crucible.celsius();
+        let holds = |key: &str| crucible.holds(key, Phase::Solid);
+        if holds("CaC2O4") > 1e-6 {
+            dry_at.get_or_insert(t);
+        }
+        if holds("CaCO3") > 1e-6 {
+            monoxide_at.get_or_insert(t);
+        }
+        if holds("CaO") > 1e-6 {
+            lime_at.get_or_insert(t);
+        }
+    }
+    let at = |t: Option<f64>| t.expect("the step was reached");
+    assert!((at(dry_at) - 219.0).abs() < 20.0, "{dry_at:?}");
+    assert!((at(monoxide_at) - 455.0).abs() < 20.0, "{monoxide_at:?}");
+    assert!((at(lime_at) - 885.0).abs() < 20.0, "{lime_at:?}");
+    assert!((crucible.holds("CaO", Phase::Solid) - 0.02).abs() < 1e-6);
+}
+
+/// Alum melts in its own water, boils it off and leaves burnt alum, one salt
+/// and not the two sulfates it is made of; at red heat alumina.
+#[test]
+fn alum_dries_to_burnt_alum() {
+    let mut crucible = Crucible::with("KAl(SO4)2·12H2O");
+    while crucible.celsius() < 300.0 {
+        crucible.step("heat v1 2kJ");
+    }
+    assert!((crucible.holds("KAl(SO4)2", Phase::Solid) - 0.02).abs() < 1e-5);
+    for parts in ["K2SO4", "Al2(SO4)3"] {
+        assert!(crucible.holds(parts, Phase::Solid) < 1e-5, "{parts}");
+    }
+    for _ in 0..12 {
+        crucible.step("heat v1 5kJ");
+    }
+    assert!((crucible.holds("Al2O3", Phase::Solid) - 0.01).abs() < 1e-5);
+}

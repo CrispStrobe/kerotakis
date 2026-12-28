@@ -480,3 +480,45 @@ fn long_exposure_accounts_for_the_rooms_water_across_a_refusal() {
         assert_eq!(format!("{bench:?}"), format!("{expected:?}"));
     }
 }
+
+/// Washing phosphate under a little water, warmed in one dose or in nine:
+/// the crystals dissolve over the same heat and end at the same temperature.
+/// `run` fails if a solver gives up on the way, as it did at 30 and 34 C.
+#[test]
+fn phosphate_crystals_warm_the_same_in_one_dose_or_nine() {
+    let start = "new beaker\nadd v1 Na2HPO4·12H2O 0.03mol\nadd v1 water 5mL\n";
+    let (whole, one, _) = run(&format!("{start}heat v1 4500J"));
+    let (parts, nine, _) = run(&format!("{start}{}", "heat v1 500J\n".repeat(9)));
+    near(*nine.last().unwrap(), *one.last().unwrap(), 0.1, "C");
+    for bench in [&whole, &parts] {
+        near(solid(bench, "Na2HPO4·12H2O"), 0.0, 1e-6, "crystals left");
+    }
+}
+
+/// A thin solution chilled hard makes ice at its freezing point and stays
+/// there, in one dose as in six. In one it went to -47 °C without any ice:
+/// the chemistry was asked down there, and dissolved 40 mol/kg of air.
+#[test]
+fn a_hard_chill_makes_ice_and_no_supercooled_brine() {
+    let held = |bench: &Bench, phase: Phase| -> f64 {
+        let water = |p: &&Portion| p.species.0 == "water" && p.phase == phase;
+        let contents = bench.vessels[0].contents.iter();
+        contents.filter(water).map(|p| p.moles.0).sum()
+    };
+    for (salt, celsius) in [
+        // Ice and salt together, worked out from the solubility at 0 C.
+        ("KIO3 8g", -0.72),
+        ("KClO3 8g", -0.87),
+        ("Na3PO4·12H2O 5g", -0.43),
+    ] {
+        let start = format!("new beaker\nadd v1 water 100g\nadd v1 {salt}\n");
+        let (whole, one, _) = run(&format!("{start}cool v1 30kJ"));
+        let (parts, six, _) = run(&format!("{start}{}", "cool v1 5kJ\n".repeat(6)));
+        near(*one.last().unwrap(), celsius, 0.2, salt);
+        near(*six.last().unwrap(), *one.last().unwrap(), 0.05, salt);
+        for bench in [&whole, &parts] {
+            let (ice, liquid) = (held(bench, Phase::Solid), held(bench, Phase::Liquid));
+            assert!(ice > 2.0 && liquid > 1.0, "{salt}: {ice} mol of ice");
+        }
+    }
+}
