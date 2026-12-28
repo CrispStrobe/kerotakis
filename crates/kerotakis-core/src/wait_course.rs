@@ -64,7 +64,7 @@ impl ReleasedHeat {
     }
 }
 
-/// A step that takes time, for what happens at the metals in it.
+/// A step that takes time, for what happens at the solids in it.
 pub(crate) struct Timed {
     pub(crate) seconds: f64,
     pub(crate) tip_speed_m_s: f64,
@@ -142,6 +142,11 @@ impl Course {
         };
         let plain = self.ended_k + (self.began_k - self.ended_k) * to_go;
         (plain + warmed).min(BOILS_K.max(plain))
+    }
+
+    /// The mean of where the clocks began and ended, K.
+    pub(crate) fn halfway(&self) -> f64 {
+        0.5 * (self.began_k + self.ended_k)
     }
 
     /// The longest step over which one temperature will do, while the reaction

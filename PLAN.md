@@ -3696,12 +3696,9 @@ listed for one experiment.
       `wait_course.rs`). The rate follows the start, the room, the surface that dries and the
       reaction's own heat; one wait and two differ by 0.03 % instead of 0.2 % of what is etched, which
       is evaporation that is not even over the wait.
-- [ ] **Lumps of minerals dissolve at the temperature a wait ends at** (`mineral_rate::advance`).
-      The room has had the whole wait when they are asked, so marble in hot acid is counted
-      too cold. `wait_course.rs` has the temperatures in between. Beside it: where a slow
-      reaction ran in the clock, its stretch for drying is noted from the temperature it ended at
-      (`AmbientClock`, `room_heat_booked`), so a hot vessel with such a reaction dries too
-      little. Done when a hot wait equals the sum of its halves for both.
+- [x] **Lumps of minerals dissolve at the temperature of the moment** (2026-12-28,
+      `mineral_rate::advance`), and a hot vessel with a slow reaction in it dries from where it
+      began (`AmbientClock`). Both used the temperature the wait ended at.
 
 ## Open decisions
 

@@ -2055,9 +2055,25 @@ impl Clock for AmbientClock {
         }
         let seconds = match ctx.room_heat_booked.get() {
             Some(booked) if vessel.temperature.0 == booked.left_at_k => {
-                // Drawn to where the reaction and the room had it.
-                let held = Some((conductance, booked.left_at_k));
-                airing(vessel, booked.seconds.min(seconds), held);
+                // From where it began to where the reaction and the room had it;
+                // over a boil or a melt only the end is known.
+                let end = booked.left_at_k;
+                let lasted = booked.seconds.min(seconds);
+                let evened = -(-conductance * lasted / ambient_thermal_mass(vessel)).exp_m1();
+                let (from_k, towards) = match booked.began_k {
+                    // Hardly any time for the glass: the reaction did it all.
+                    Some(began) if evened < 0.01 => (0.5 * (began + end), 0.5 * (began + end)),
+                    // What the glass draws it to so that it ends there.
+                    Some(began) => (began, began + (end - began) / evened),
+                    None => (end, end),
+                };
+                if lasted > 0.0 {
+                    vessel.airings.push(crate::drying::Airing {
+                        seconds: lasted,
+                        from_k,
+                        room: Some((conductance, towards)),
+                    });
+                }
                 seconds - booked.seconds
             }
             _ => seconds,

@@ -170,6 +170,16 @@ fn two_half_waits_equal_one_wait() {
     assert!((halves / whole - 1.0).abs() < 0.03, "{whole} {halves}");
 }
 
+/// Nor is it in a hot vessel, which the room cools by and by.
+#[test]
+fn a_hot_wait_equals_its_halves() {
+    let hot = "add v1 water 100mL\nadd v1 CH3COOH 0.05mol\nheat v1 15kJ";
+    let whole = chips(hot, "wait 20min");
+    let halves = chips(hot, "wait 10min\nwait 10min");
+    println!("{whole} {halves}");
+    assert!((halves / whole - 1.0).abs() < 0.03, "{whole} {halves}");
+}
+
 /// Powder keeps dissolving within the step that wets it.
 #[test]
 fn powder_is_unchanged() {

@@ -1781,8 +1781,8 @@ pub struct Vessel {
     /// duration. Never persisted; cleared after the solve.
     #[serde(skip)]
     pub metal_reach: Vec<(&'static str, &'static str, f64)>,
-    /// Share of the heat of those attacks that the room leaves in the vessel, with
-    /// the oxidant (mol) it was found for (`wait_course`). Never persisted;
+    /// Share of the heat of those attacks, or of lumps dissolving, that the room
+    /// leaves in the vessel, with the amount (mol) it was found for (`wait_course`). Never persisted;
     /// cleared after the solve.
     #[serde(skip)]
     pub metal_heat_kept: Option<(f64, f64)>,

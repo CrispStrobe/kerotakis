@@ -2115,7 +2115,6 @@ pub fn attacks_metal(key: &str) -> bool {
 /// metals it attacks (`Vessel::metal_reach`).
 pub(crate) fn expose_metals(vessel: &mut Vessel, step: &crate::wait_course::Timed) {
     vessel.metal_reach.clear();
-    vessel.metal_heat_kept = None;
     let attacks: Vec<(&Couple, &Couple)> = ROUTES
         .iter()
         .filter(|route| is_metal(pair(route).1))

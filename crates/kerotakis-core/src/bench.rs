@@ -1747,7 +1747,17 @@ impl Bench {
                     trial.solution = None;
                 }
             };
-            match crate::mineral_rate::advance(vessel, seconds, tip_speed, &mut settle) {
+            let mut step = Timed {
+                seconds,
+                tip_speed_m_s: tip_speed,
+                began_k: began
+                    .iter()
+                    .find(|(id, _)| *id == vessel.id)
+                    .map_or(vessel.temperature.0, |(_, k)| *k),
+                heat: ReleasedHeat::default(),
+            };
+            vessel.metal_heat_kept = None;
+            match crate::mineral_rate::advance(vessel, &step, &mut settle) {
                 Ok(dissolved) => {
                     for solid in dissolved {
                         if solid.moles < crate::OBSERVABLE_MOLES {
@@ -1780,15 +1790,6 @@ impl Bench {
                 crate::potential_redox::expose_metals(vessel, step);
                 crate::displacement::expose_metals(vessel, step);
                 crate::amphoteric::expose_metals(vessel, step);
-            };
-            let mut step = Timed {
-                seconds,
-                tip_speed_m_s: tip_speed,
-                began_k: began
-                    .iter()
-                    .find(|(id, _)| *id == vessel.id)
-                    .map_or(vessel.temperature.0, |(_, k)| *k),
-                heat: ReleasedHeat::default(),
             };
             expose(vessel, &step);
             if let Some(heat) = Self::heat_of_attack(vessel, solver) {

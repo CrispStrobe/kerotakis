@@ -28,6 +28,12 @@ What it taught: the plan named only the warming inside a wait. The test that was
 allowance showed two larger faults beside it: a hot vessel was taken to start at the temperature
 it ended at, and displaced metal and lye kept all their heat however long the wait.
 
+**Marble in hot acid, and hot water that dries beside a slow reaction, start hot too**
+(`mineral_rate`, `clock.rs`). Looking for the same fault elsewhere found it twice. Lumps now
+follow the same course of temperature, and the solves they need anyway say how much the
+dissolving warms. Water at 60 °C with iron powder in it lost 0.024 mol in an hour, where water
+alone lost 0.065; now both lose the same.
+
 ## 2026-12-27
 
 **A little alcohol in much water is as volatile as measured** (`thin_solution.rs`). The group model
