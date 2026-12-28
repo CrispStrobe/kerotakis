@@ -491,7 +491,9 @@ exact match to the input that the native solver ran.
   having seen them (`bulk_solubility.rs`).
 - The acceptance corpus runs on a local binary:
   `python3 tools/acceptance_corpus.py local --binary B --out DIR`. 128 of its
-  145 cases held on 2026-12-24, 129 a day later. Its expectations are unchanged; some that fail give less heat
+  145 cases held on 2026-12-24, 129 a day later, 131 on 2026-12-27 and 130 since
+  chalk waits for the pressure of the room: 20 kJ warm the crucible of n30 to
+  885 °C and pay for 45% of its limestone. Its expectations are unchanged; some that fail give less heat
   than a real crucible needs, and others mark open gaps.
 
 ## Simulated foam, gas and flame on the bench (2026-12-23)

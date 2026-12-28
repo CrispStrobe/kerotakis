@@ -8077,7 +8077,7 @@
     {
       "id": "chalk-in-the-kiln",
       "progress": "advanced",
-      "equation": "CaCO₃(s) → CaO(s) + CO₂↑   ·   8 kJ takes 10 g of chalk past 1000 °C and it gives way",
+      "equation": "CaCO₃(s) → CaO(s) + CO₂↑   ·   15 kJ takes 10 g of chalk to 885 °C, where it gives way",
       "summary": null,
       "concepts": [
         "computed-decomposition-temperature"
@@ -8124,7 +8124,7 @@
         "gibbs-minimisation"
       ],
       "setup": {
-        "script": "add v1 CaCO3 10g\nmeasure v1 balance\nheat v1 8kJ\nmeasure v1 balance\n"
+        "script": "add v1 CaCO3 10g\nmeasure v1 balance\nheat v1 15kJ\nmeasure v1 balance\n"
       },
       "expect": {
         "events": [
@@ -8134,8 +8134,8 @@
         ],
         "absent": [],
         "predict": {
-          "question": "Same 10 g of chalk, but eight times the heat — past 1000 °C. The crucible gets lighter. Where is the temperature at which chalk decomposes written down in this program?",
-          "question_de": "Dieselben 10 g Kreide, aber die achtfache Wärmemenge — über 1000 °C hinaus. Der Tiegel wird leichter. Wo steht die Temperatur, bei der sich Kreide zersetzt, in diesem Programm geschrieben?",
+          "question": "Same 10 g of chalk, but fifteen times the heat — up to 885 °C. The crucible gets lighter. Where is the temperature at which chalk decomposes written down in this program?",
+          "question_de": "Dieselben 10 g Kreide, aber die fünfzehnfache Wärmemenge — bis auf 885 °C. Der Tiegel wird leichter. Wo steht die Temperatur, bei der sich Kreide zersetzt, in diesem Programm geschrieben?",
           "options": [
             "In a table of decomposition temperatures the engine looks up",
             "Nowhere — it is computed, from the point where the CO₂ pressure over the carbonate reaches the pressure in the room",
@@ -8147,17 +8147,17 @@
             "Sie ist fest als 900 °C einprogrammiert"
           ],
           "answer": 1,
-          "misconception": "A simulator is assumed to be a lookup table with animation on top, so any number it produces is assumed to have been typed in by someone. This one was not: the same solve that says 134 °C changes nothing says 1000 °C changes everything, and neither answer was written down in advance. That is the difference between a model and a recording.",
-          "misconception_de": "Ein Simulator wird als Nachschlagetabelle mit Animation obendrauf angenommen, sodass jede Zahl, die er liefert, vermutlich von jemandem eingetippt wurde. Diese wurde es nicht: Dieselbe Lösung, die sagt, 134 °C ändere nichts, sagt, 1000 °C ändere alles, und keine der beiden Antworten wurde im Voraus aufgeschrieben. Das ist der Unterschied zwischen einem Modell und einer Aufzeichnung.",
+          "misconception": "A simulator is assumed to be a lookup table with animation on top, so any number it produces is assumed to have been typed in by someone. This one was not: the same solve that says 134 °C changes nothing says 885 °C changes everything, and neither answer was written down in advance. That is the difference between a model and a recording.",
+          "misconception_de": "Ein Simulator wird als Nachschlagetabelle mit Animation obendrauf angenommen, sodass jede Zahl, die er liefert, vermutlich von jemandem eingetippt wurde. Diese wurde es nicht: Dieselbe Lösung, die sagt, 134 °C ändere nichts, sagt, 885 °C ändere alles, und keine der beiden Antworten wurde im Voraus aufgeschrieben. Das ist der Unterschied zwischen einem Modell und einer Aufzeichnung.",
           "diagnosis": [
             {
               "option": 0,
               "reveals": "Simulation as recording: numbers come from tables someone typed, so somewhere in this program a decomposition-temperatures table is being consulted.",
               "reveals_de": "Simulation als Aufzeichnung: Zahlen stammen aus Tabellen, die jemand eingetippt hat, also wird irgendwo in diesem Programm eine Tabelle mit Zersetzungstemperaturen konsultiert.",
-              "next": "`explain` the vessel: the provenance names NASA thermodynamic polynomials and a Gibbs minimisation — no decomposition table exists to consult. The same solve that refused at 134 °C calcines at 1000 °C, having looked nothing up in between.",
-              "next_de": "`explain` das Gefäß: Die Herkunftsangabe nennt NASA-Thermodynamikpolynome und eine Gibbs-Minimierung — es existiert keine Zersetzungstabelle zum Nachschlagen. Dieselbe Lösung, die bei 134 °C verweigerte, brennt bei 1000 °C, ohne dazwischen irgendetwas nachgeschlagen zu haben.",
+              "next": "`explain` the vessel: the provenance names NASA thermodynamic polynomials and a Gibbs minimisation — no decomposition table exists to consult. The same solve that refused at 134 °C calcines at 885 °C, having looked nothing up in between.",
+              "next_de": "`explain` das Gefäß: Die Herkunftsangabe nennt NASA-Thermodynamikpolynome und eine Gibbs-Minimierung — es existiert keine Zersetzungstabelle zum Nachschlagen. Dieselbe Lösung, die bei 134 °C verweigerte, brennt bei 885 °C, ohne dazwischen irgendetwas nachgeschlagen zu haben.",
               "source": null,
-              "next_fr": "`explain` le récipient : la provenance nomme des polynômes thermodynamiques NASA et une minimisation de Gibbs — aucune table de décomposition n'existe à consulter. La même résolution qui refusait à 134 °C calcine à 1000 °C, sans avoir rien consulté entre les deux.",
+              "next_fr": "`explain` le récipient : la provenance nomme des polynômes thermodynamiques NASA et une minimisation de Gibbs — aucune table de décomposition n'existe à consulter. La même résolution qui refusait à 134 °C calcine à 885 °C, sans avoir rien consulté entre les deux.",
               "reveals_fr": "La simulation vue comme un enregistrement : les nombres viendraient de tables que quelqu'un a tapées, donc quelque part dans ce programme, une table de températures de décomposition serait consultée."
             },
             {
@@ -8171,13 +8171,13 @@
               "reveals_fr": "La forme plus aiguë de la même idée : une constante précise, codée en dur — quelqu'un aurait écrit 900 dans le code source, comme l'impriment les manuels."
             }
           ],
-          "misconception_fr": "On suppose qu'un simulateur est une table de correspondance avec de l'animation par-dessus, si bien que tout chiffre qu'il produit serait censé avoir été tapé par quelqu'un. Ce n'est pas le cas ici : la même résolution qui dit que 134 °C ne change rien dit que 1000 °C change tout, et aucune des deux réponses n'a été écrite à l'avance. C'est la différence entre un modèle et un enregistrement.",
+          "misconception_fr": "On suppose qu'un simulateur est une table de correspondance avec de l'animation par-dessus, si bien que tout chiffre qu'il produit serait censé avoir été tapé par quelqu'un. Ce n'est pas le cas ici : la même résolution qui dit que 134 °C ne change rien dit que 885 °C change tout, et aucune des deux réponses n'a été écrite à l'avance. C'est la différence entre un modèle et un enregistrement.",
           "options_fr": [
             "Dans une table de températures de décomposition que le moteur consulte",
             "Nulle part — elle est calculée, à partir du point où la pression de CO₂ au-dessus du carbonate atteint la pression de la pièce",
             "Elle est codée en dur à 900 °C"
           ],
-          "question_fr": "Les mêmes 10 g de craie, mais huit fois plus de chaleur — au-delà de 1000 °C. Le creuset s'allège. Où, dans ce programme, est écrite la température à laquelle la craie se décompose ?"
+          "question_fr": "Les mêmes 10 g de craie, mais quinze fois plus de chaleur — jusqu'à 885 °C. Le creuset s'allège. Où, dans ce programme, est écrite la température à laquelle la craie se décompose ?"
         },
         "ph": null,
         "temperature_c": null
@@ -8186,9 +8186,9 @@
         "lv1": "Now the chalk really does change. It glows, then goes dull, and what is left is a different white powder that weighs much less — and if you drop water on it, it hisses and gets hot. This is how lime for mortar has been made for four thousand years, and the only thing you needed was a hot enough fire.",
         "lv1_de": "Jetzt verändert sich die Kreide tatsächlich. Sie glüht, wird dann matt, und was übrig bleibt, ist ein anderes weißes Pulver, das viel weniger wiegt — und tropfst du Wasser darauf, zischt es und wird heiß. So wird seit viertausend Jahren Mörtelkalk hergestellt, und das Einzige, was du dafür brauchtest, war ein ausreichend heißes Feuer.",
         "lv1_fr": "Maintenant la craie change vraiment. Elle rougeoie, puis devient mate, et ce qui reste est une poudre blanche différente, bien plus légère — et si tu y verses de l'eau, elle siffle et chauffe. C'est ainsi que la chaux pour le mortier est fabriquée depuis quatre mille ans, et la seule chose dont tu avais besoin était un feu assez chaud.",
-        "lv2": "8 kJ into 0.0999 mol of chalk at 81.9 J·mol⁻¹·K⁻¹ carries it to about 1000 °C, past the decomposition point — and the decomposition then costs more than the dose had left, so the crucible settles back below it with the reaction part done. CaCO₃ → CaO + CO₂: the carbon dioxide escapes and the balance falls from 10.00 g towards the mass of the quicklime alone. Every mole of chalk that decomposes gives up 44.009 g of gas and keeps 56.077 g of oxide — a loss of 44%.",
-        "lv2_de": "8 kJ bringen 0,0999 mol Kreide auf etwa 1000 °C, über den Zersetzungspunkt hinaus. CaCO₃ → CaO + CO₂: Das Kohlenstoffdioxid entweicht, und die Waage fällt von 10,00 g auf die Masse des reinen Branntkalks. Jedes Mol Kreide, das sich zersetzt, gibt 44,009 g Gas ab und behält 56,077 g Oxid — ein Verlust von 44 %.",
-        "lv2_fr": "8 kJ appliqués à 0,0999 mol de craie à 81,9 J·mol⁻¹·K⁻¹ la portent à environ 1000 °C, au-delà du point de décomposition — et la décomposition coûte alors plus que ce que la dose avait laissé, si bien que le creuset redescend en dessous, la réaction étant partiellement accomplie. CaCO₃ → CaO + CO₂ : le dioxyde de carbone s'échappe, et la balance chute de 10,00 g vers la masse de la seule chaux vive. Chaque mole de craie qui se décompose cède 44,009 g de gaz et conserve 56,077 g d'oxyde — une perte de 44 %.",
+        "lv2": "Of the 15 kJ, 9.7 warm 0.0999 mol of chalk to 885 °C, where the pressure of its carbon dioxide reaches that of the room. There the thermometer stands still, as in boiling water: each mole that decomposes takes 166 kJ, and the 5.3 kJ left over pay for 0.032 mol, a third of the chalk. CaCO₃ → CaO + CO₂: the carbon dioxide escapes and the balance falls from 10.00 g to 8.60 g, on its way to the 5.60 g of the quicklime alone. Every mole of chalk that decomposes gives up 44.009 g of gas and keeps 56.077 g of oxide — a loss of 44%.",
+        "lv2_de": "Von den 15 kJ erwärmen 9,7 die 0,0999 mol Kreide auf 885 °C, wo der Druck ihres Kohlenstoffdioxids den des Raumes erreicht. Dort bleibt das Thermometer stehen wie in kochendem Wasser: Jedes Mol, das sich zersetzt, braucht 166 kJ, und die übrigen 5,3 kJ reichen für 0,032 mol, ein Drittel der Kreide. CaCO₃ → CaO + CO₂: Das Kohlenstoffdioxid entweicht, und die Waage fällt von 10,00 g auf 8,60 g, auf dem Weg zu den 5,60 g des reinen Branntkalks. Jedes Mol Kreide, das sich zersetzt, gibt 44,009 g Gas ab und behält 56,077 g Oxid — ein Verlust von 44 %.",
+        "lv2_fr": "Sur les 15 kJ, 9,7 chauffent les 0,0999 mol de craie jusqu'à 885 °C, où la pression de son dioxyde de carbone atteint celle de la pièce. Là, le thermomètre ne bouge plus, comme dans l'eau bouillante : chaque mole qui se décompose prend 166 kJ, et les 5,3 kJ restants suffisent pour 0,032 mol, un tiers de la craie. CaCO₃ → CaO + CO₂ : le dioxyde de carbone s'échappe, et la balance chute de 10,00 g à 8,60 g, en route vers les 5,60 g de la seule chaux vive. Chaque mole de craie qui se décompose cède 44,009 g de gaz et conserve 56,077 g d'oxyde — une perte de 44 %.",
         "lv3": "The threshold is not tabulated. The minimiser is handed the element budget of the vessel plus its share of the atmosphere and asked for the composition with the lowest Gibbs energy at the temperature the enthalpy balance settles at; calcite wins below the crossing and lime-plus-gas above it. Element balance is a hard constraint here rather than an aspiration: the solver refuses to return a composition whose atoms do not add up to the ones that went in, to within a part in a billion, and it will report a failure to converge rather than a composition that creates matter. That check is the reason this entry can quote amounts at all — an earlier version of the minimiser tested convergence on the size of its own correction step instead of on the residual, and quietly returned twice the carbon dioxide it started with.",
         "lv3_de": "Die Schwelle ist nicht tabelliert. Dem Minimierer werden das Elementbudget des Gefäßes sowie sein Anteil an der Atmosphäre übergeben, und er wird nach der Zusammensetzung mit der niedrigsten Gibbs-Energie bei der Temperatur gefragt, auf die sich die Enthalpiebilanz einpendelt; unterhalb des Übergangs gewinnt Calcit, oberhalb Kalk-plus-Gas. Die Elementbilanz ist hier eine harte Randbedingung und kein Anspruch: Der Löser verweigert die Rückgabe einer Zusammensetzung, deren Atome nicht bis auf ein Milliardstel mit den eingesetzten übereinstimmen, und meldet lieber ein Nicht-Konvergieren als eine Zusammensetzung, die Materie erschafft. Diese Kontrolle ist der Grund, warum dieser Eintrag überhaupt Mengen nennen kann — eine frühere Version des Minimierers prüfte die Konvergenz anhand der Größe ihres eigenen Korrekturschritts statt anhand des Residuums und lieferte still und leise die doppelte Menge des Kohlenstoffdioxids, mit dem sie begonnen hatte.",
         "lv3_fr": "Le seuil n'est pas tabulé. Le minimiseur reçoit le budget élémentaire du récipient ainsi que sa part de l'atmosphère, et on lui demande la composition d'énergie de Gibbs la plus basse à la température où se stabilise le bilan enthalpique ; la calcite l'emporte en dessous du croisement, et la chaux plus le gaz au-dessus. Le bilan élémentaire est ici une contrainte dure, non une aspiration : le solveur refuse de renvoyer une composition dont les atomes ne correspondent pas, à une partie sur un milliard près, à ceux qui sont entrés, et il préfère signaler un échec de convergence plutôt qu'une composition qui créerait de la matière. Ce contrôle est la raison pour laquelle cette entrée peut citer des quantités : une version antérieure du minimiseur testait la convergence sur la taille de son propre pas de correction plutôt que sur le résidu, et renvoyait silencieusement le double du dioxyde de carbone avec lequel elle avait commencé."
