@@ -22,6 +22,7 @@ import { studyRange, type StudyVariable, type StudyRow } from "./labWork";
 import { buildTitrateLine, type TitrationSetup } from "./titration";
 import { isChartSpec, type ChartSpec } from "./chart";
 import { precipitations, type Precipitation } from "./reactionMicroscope";
+import { recordThermal, type Frame } from "./thermalHistory";
 import { clearedFoam, foamPulse } from "./foamPulse";
 import { equationsFromEvents } from "./benchEquation";
 import {
@@ -672,6 +673,7 @@ export class Session {
   } | null>(null);
   private inspectorRequest = 0;
   private precipitationEngine: string | null = null;
+  thermalHistory = $state.raw<Frame[]>([]);
   private precipitationHistory = $state<Record<number, Precipitation[]>>({});
 
   private recordPrecipitationReplay(log: string[], steps: ScriptResult["steps"]): void {
@@ -1059,6 +1061,7 @@ export class Session {
           this.recordPrecipitationReplay(prefix, replay.steps);
         }
       }
+      this.thermalHistory = [];
       this.commandLog = migratedLog;
       this.saveMigrationBlocked = false;
       this.position = position;
@@ -1078,6 +1081,7 @@ export class Session {
         try { await this.host.reset(); } catch { /* keep the original save */ }
         this.snapshots.clear();
         this.precipitationHistory = {};
+        this.thermalHistory = [];
         this.commandLog = [];
         this.position = 0;
         this.feed.push({
@@ -1229,6 +1233,7 @@ export class Session {
     try {
       if (this.quest) await this.stopQuest();
       await this.host.reset();
+      this.thermalHistory = [];
       this.commandLog = [];
       this.position = 0;
       this.snapshots.clear();
@@ -1545,6 +1550,7 @@ export class Session {
       if (canonical !== trimmed) this.feed[echo] = { kind: "command", text: canonical };
       this.commandLog.push(canonical);
       this.position = this.commandLog.length;
+      this.thermalHistory = recordThermal(this.thermalHistory, beforeScene, result, this.position);
       // Replay follows the same operation as the open result card. Do not
       // carry unrelated vessel effects or revive a pulse after manual waits.
       for (const item of previous) {
@@ -1662,6 +1668,7 @@ export class Session {
       this.scene = active.scene;
       this.selected = active.scene.vessels[0]?.id ?? 0;
       this.register = active.register;
+      this.thermalHistory = [];
       this.commandLog = log;
       this.position = position;
       this.snapshots.clear();
