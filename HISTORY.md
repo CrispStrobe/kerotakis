@@ -17,6 +17,20 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-28
 
+**Metal nitrates end as their oxides** (`nitrate_decomposition.rs`). The nitrates of magnesium,
+calcium, strontium, barium, zinc, nickel and cobalt had no temperature at which they fall apart, so
+a crucible held them unchanged at any heat. They have one now, with its heat, from a review of the
+National Bureau of Standards (Stern 1972); cobalt leaves its black Co3O4.
+What it taught: the residue of a boil was solved at the temperature all the heat would have
+given it, for a moment 4000 K, and there zinc oxide came out as metal. The ceiling now holds first.
+
+**The nitrates of nickel and cobalt melt through their crystal with three waters**
+(`own_water.rs`, `solubility.rs`). A melt in its own water knew the first crystal and the dry
+salt. It now knows every crystal in between, and where water is short two neighbours share it. The
+curve of cobalt nitrate comes from the International Critical Tables up to 91 °C.
+What it taught: 90 g of barium hydroxide in 100 mL of water used to rest at 78 °C with 990 g/kg
+dissolved, where 841 is the most it holds. A test had been worked out for that wrong state.
+
 **What happens at a metal follows the temperature inside a wait** (`wait_course.rs`). A strip in
 acid, copper in iron(III) chloride and foil in lye now go at the temperature of each moment: from
 where the step began, as the room and the open surface cool it and the reaction warms it. The heat
@@ -122,6 +136,16 @@ boiling point printed beside it.
 **Nine liquids have measured vapour pressures** (`vapour-pressure-v1.toml`). Checking the above
 against partial pressures of 1928 showed ethanol 5 % and 1-propanol 13 % too low as pure liquids: each
 had a line through one point of a safety sheet, printed to two digits, and the boiling point.
+
+**Heating makes nothing colder** (`solve/phase.rs`, `own_water.rs`, `gas_boundary.rs`). A sweep over
+the 115 salts of the solubility table found 50 that a burner cooled: caustic potash from 218 C to
+-7 C, ammonium carbonate from 25 C to -104 C. What it taught: every part kept its own books in
+order and the step as a whole did not. Steam took all the heat before the crystals asked for
+theirs. The residue of a boil was looked at one step too late. Bubbles left at the temperature the
+dose alone would have made. And a search for "the" temperature of a given heat found, where there
+are two, whichever the halving hit. The dry salt of calcium chloride used to crystallise where the
+crystals with two waters do; it, four waters and one are on the shelf now, with the steam pressures
+measured over them.
 
 **Cobalt and nickel sulfate stop at one water** (`reagents-v1.tsv`). A review by the U.S. Bureau of
 Mines has the heats that the NBS tables lack. What it taught: a printed table can contradict itself.

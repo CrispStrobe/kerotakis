@@ -1388,7 +1388,7 @@ source = "ict-1929-131"
 page = "131"
 infinite_kcal = -113.03
 waters = [6.0]
-kcal = [-111.45]
+kcal = [-111.35]
 
 [[heat]]
 # Only the melt of the crystal, 69.8 kJ/mol above it at its melting point: 172.8

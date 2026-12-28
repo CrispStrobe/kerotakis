@@ -360,27 +360,31 @@ account, no analytics, no identifiers, no network.
 
 ## Continuous delivery
 
-Four workflows, and the split between them is deliberate: `ci.yml` gates
-every push, the other three only run on a `v*` tag or an explicit dispatch,
-because they produce artifacts that cost something to get wrong.
+A version tag starts the release and App Store workflows. The release
+workflow calls Android once. Manual dispatch builds artifacts for inspection,
+even if the selected ref is a tag. Only pushing a release tag creates a
+draft or uploads builds to App Store Connect.
 
 | Workflow | Trigger | Produces |
 |---|---|---|
-| `ci.yml` | every push and PR | the gate, and the Pages deploy of the PWA |
-| `release.yml` | `v*` tag, or dispatch | `.dmg` / `.deb` / `.AppImage` / `.msi`, attached to a **draft** release |
-| `appstore.yml` | `v*` tag, or dispatch | signed `.pkg` and `.ipa`, uploaded to App Store Connect |
-| `android.yml` | `v*` tag, or dispatch | `.apk`, plus a `.aab` when a keystore is configured |
+| `ci.yml` | main push or PR | Required checks and the Pages deployment on main |
+| `release.yml` | `v*` tag push or dispatch | Desktop builds. A tag push also collects Android and creates the draft |
+| `appstore.yml` | `v*` tag push or dispatch | Signed `.pkg` and `.ipa`. Tag pushes upload them to Apple |
+| `android.yml` | Called by Release or dispatched manually | APK and, when signed, AAB. Release requires signing |
 
-**The build logic is not in the workflows.** `appstore.yml` calls
-`tools/build-macos-appstore.sh` and `tools/build-ios-appstore.sh` — the
-same commands that run on a laptop — so a CI failure can be reproduced
-without GitHub. The YAML's job is secrets, triggers, and artifacts.
+The Android job verifies both signatures against the configured release
+certificate and checks the APK version. `tools/stage_release.py` checks the
+tag against the app version and requires the exact package list before
+writing `SHA256SUMS`. Download the draft and run `sha256sum --check SHA256SUMS`
+(or `shasum -a 256 -c SHA256SUMS`) before publishing. The seven downloads
+are the universal DMG, AppImage, Debian package, Windows EXE and MSI,
+and signed Android APK and AAB. App Store packages stay in the Apple run.
 
-**Every dispatch defaults to not shipping.** `release.yml` and
-`appstore.yml` build, sign and verify but do not publish or upload unless
-the ref is a tag; `android.yml` builds unsigned unless a keystore exists.
-An upload cannot be undone and a build number cannot be reused, so the safe
-thing has to be the default thing.
+The Apple jobs use `tools/build-macos-appstore.sh` and
+`tools/build-ios-appstore.sh`. After each upload, the job summary points
+to the separate TestFlight and listing workflow. Confirm that Apple shows
+VALID before assigning testers. A failed upload needs a status check
+before retrying because Apple can consume the build number.
 
 That default paid for itself on the first tag that ever ran `appstore.yml`
 (2026-09-06 — every build before it was uploaded from a laptop). The dry
@@ -465,3 +469,16 @@ Submitting for **full App Store review** is a product decision, not a build
 step, and full review additionally wants screenshots (iPhone 6.9" and iPad
 13"; the Simulator can produce real ones, no device needed). External
 TestFlight needs neither.
+
+## Check a published release
+
+Run `python3 tools/release_dashboard.py v1.0.2 --out /tmp/kerotakis-delivery`
+with Python 3.11 or newer and an authenticated GitHub CLI. Use the tag under
+review and a fresh output directory. The read-only check writes an offline
+`index.html` and `report.json`. A failed or unknown check returns a nonzero exit
+status. Pages can follow a newer main while Vercel stays on the release.
+
+The report compares GitHub’s package digests with the published checksum file.
+Verify downloads locally with `shasum -a 256 -c SHA256SUMS`. The two Apple rows
+check the actual upload steps in the tag run. Confirm processing separately in
+App Store Connect before selecting builds for distribution.

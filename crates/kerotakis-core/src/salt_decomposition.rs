@@ -106,6 +106,16 @@ pub const ROWS: &[Row] = &[
         heat_j_per_mol: -45_410.0,
         source: "Overall products: Stern, J. Phys. Chem. Ref. Data 3 (1974) 481, p. 482 'Chlorates': ClO3- = Cl- + 3/2 O2 (with the disproportionation 4 ClO3- = 3 ClO4- + Cl- alongside, whose perchlorate at higher temperature again gives the chloride and oxygen), and p. 495-496 (KClO3, KClO4): 'since KCl and O2 are formed irreversibly'. Enthalpy from Stern's Table 2.80 formation enthalpies, KClO3 -391.27 and KCl -436.68 kJ/mol (ref. 11b, NBS TN 270), so KClO3 = KCl + 3/2 O2 is -45.41 kJ (exothermic). Onsets: M. A. Martins, L. Fernandes, S. C. Mojumdar, 'Catalysed thermal decomposition of KClO3 and carbon gasification', J. Therm. Anal. Calorim. 119 (2015) 831-835, doi:10.1007/s10973-014-3907-z (abstract): MnO2 lowers the decomposition temperature of KClO3 from 480 to 350 °C; HSDB (PubChem CID 6426889) 'decomposes on heating above 400 °C' agrees with the uncatalysed figure being above 400 °C",
     },
+    // Dry powder only. The aqueous route owns a suspended precipitate.
+    Row {
+        salt: "Cu(OH)2",
+        residues: &[("CuO", 1.0)],
+        gases: &[("water", 1.0)],
+        onset: Onset::Cited(430.15),
+        catalyst: None,
+        heat_j_per_mol: 47_697.6,
+        source: "Endoh, Doi and Kato (1973), doi:10.1246/nikkashi.1973.2283, process (a) at 1 atm: Cu(OH)2 to CuO and water at 157 °C, 11.4 kcal/mol (4184 J/kcal). The reported transition is used as a single threshold. No rate or particle size dependence is inferred.",
+    },
     // Corpus n31 (2026-12-04): basic copper carbonate did nothing in a
     // crucible because it had no row. Same claim shape as the rows above.
     Row {
@@ -858,6 +868,37 @@ mod tests {
             }
         }
         total
+    }
+
+    #[test]
+    fn dry_copper_hydroxide_pays_for_one_steam_per_oxide() {
+        let below = hot("Cu(OH)2", 0.01, 429.0);
+        assert!(!fires(&below));
+        let mut wet = hot("Cu(OH)2", 0.01, 500.0);
+        wet.deposit(SpeciesId::new("water"), Moles(1.0), Phase::Liquid);
+        assert!(!fires(&wet));
+        for start in [433.0, 550.0] {
+            let mut v = hot("Cu(OH)2", 0.01, start);
+            let mut events = Vec::new();
+            assert!(apply(&mut v, &mut events));
+            let oxide = v.moles_of(&SpeciesId::new("CuO")).0;
+            assert!(oxide > 0.0 && v.temperature.0 < start);
+            if start == 433.0 {
+                assert!(oxide < 0.01);
+            } else {
+                assert!((oxide - 0.01).abs() < 1e-12);
+            }
+            let steam: f64 = events
+                .iter()
+                .filter_map(Event::left_as_gas)
+                .filter(|(_, key, _)| key.0 == "water")
+                .map(|(_, _, amount)| amount.0)
+                .sum();
+            assert!((steam - oxide).abs() < 1e-12);
+            for (el, initial) in [("Cu", 0.01), ("H", 0.02), ("O", 0.02)] {
+                assert!((element_total(&v, &events, el) - initial).abs() < 1e-12);
+            }
+        }
     }
 
     #[test]

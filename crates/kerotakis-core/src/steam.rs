@@ -354,6 +354,16 @@ impl Solution {
         (!solution.leaving.is_empty()).then_some(solution)
     }
 
+    /// Whether an acid leaves with the steam whose vapour was measured over
+    /// its solutions.
+    pub fn gives_off_a_measured_acid(&self) -> bool {
+        self.leaving.iter().any(|&(f, i)| {
+            self.families[f][i]
+                .vapour
+                .is_some_and(|vapour| !matches!(vapour, Vapour::Gas(_)))
+        })
+    }
+
     /// Moles that leave beside a mole of water vapour, all together, from the
     /// liquid at `k` with the water's vapour at `water` atm over it.
     pub fn beside_vapour(&mut self, k: f64, water: f64) -> f64 {

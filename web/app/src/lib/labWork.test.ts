@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_BENCH_LAYOUT } from "./benchLayout";
-import { emptyLabWork, readLabWork, reportMarkdown, studyOverlay, savedStudyComparison, studyChart, studyCsv, type LabWork } from "./labWork";
+import { emptyLabWork, hasLabWork, reflectionPrompt, readLabWork, reportMarkdown, studyOverlay, savedStudyComparison, studyChart, studyCsv, type LabWork } from "./labWork";
 import { exportPortableLab, readPortableLab } from "./portableLab";
 import type { Session } from "./session.svelte";
 
@@ -64,4 +64,37 @@ it("overlays three distinct, compatible samples without inventing endpoints", ()
   expect(studyOverlay(studies, ["A", "B", "A"])).toBeNull();
   expect(studyOverlay([first, studies[1]!, first], labels)).toBeNull();
   expect(studyOverlay([first, studies[1]!, { ...studies[2]!, variable: "molarity" }], labels)).toBeNull();
+});
+
+describe("prediction and evidence", () => {
+  it("preserves comparisons without requiring them in older reports", () => {
+    const work = emptyLabWork();
+    work.report.comparison = "A smaller dose reached the target.";
+    expect(hasLabWork(work)).toBe(true);
+    const saved = readPortableLab(exportPortableLab(session, EMPTY_BENCH_LAYOUT, work)).labWork!;
+    expect(reportMarkdown(saved)).toContain(work.report.comparison);
+    expect(readLabWork(workSample()).report.comparison).toBeUndefined();
+    expect(() => readLabWork({ ...work, report: { ...work.report, comparison: 42 } })).toThrow();
+  });
+
+  it("distinguishes missing endpoints from targets outside the dose range", () => {
+    const work = workSample();
+    work.report.observations = [];
+    expect(reflectionPrompt(work)).toContain("Compare a trial");
+    const row = work.studies[0]!.rows[0]!;
+    row.endpointMl = null;
+    row.reached = null;
+    expect(reflectionPrompt(work)).toContain("missing");
+    row.reached = false;
+    expect(reflectionPrompt(work)).toContain("last dose");
+    work.report.studyId = null;
+    work.report.observations = [{ command: "inspect v1", position: 1, observation: "  " }];
+    expect(reflectionPrompt(work)).toContain("Pin a step");
+    work.report.observations[0]!.observation = "Clear";
+    expect(reflectionPrompt(work)).toContain("supports or challenges");
+    work.report.comparison = "The change was smaller.";
+    expect(reflectionPrompt(work)).toContain("assumption");
+    work.report.prediction = " ";
+    expect(reflectionPrompt(work)).toContain("expect to observe");
+  });
 });

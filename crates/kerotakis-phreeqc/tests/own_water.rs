@@ -412,3 +412,71 @@ fn glaubers_salt_that_sets_as_it_stands_says_so_once() {
         assert!(coldest > 31.0, "{heat}: {coldest}");
     }
 }
+
+/// The room supplies the water. A refused operation partway through must
+/// leave the uptake, elapsed time and the record of earlier steps intact.
+#[test]
+fn long_exposure_accounts_for_the_rooms_water_across_a_refusal() {
+    let (mut bench, mut stack) = (Bench::new(), stack());
+    let op = |line: &str| parse_op(line).unwrap().unwrap();
+    bench
+        .step_with(op("add v1 MgCl2 0.05mol"), &mut stack, &PermissiveScreen)
+        .unwrap();
+    let mut uptake = 0.0;
+    for day in 1..=4 {
+        let events = bench
+            .step_with(op("wait 24h"), &mut stack, &PermissiveScreen)
+            .unwrap();
+        for event in events {
+            match event {
+                Event::GasAbsorbed { species, moles, .. } if species.0 == "water" => {
+                    uptake += moles.0;
+                }
+                Event::SolverFailed { .. } => panic!("{event:?}"),
+                other => {
+                    if let Some((_, species, moles)) = other.left_as_gas() {
+                        if species.0 == "water" {
+                            uptake -= moles.0;
+                        }
+                    }
+                }
+            }
+        }
+        let vessel = &bench.vessels[0];
+        let ledger = ConservedLedger::from_vessel(vessel);
+        near(
+            vessel.elapsed_seconds,
+            f64::from(day) * 86400.0,
+            1e-8,
+            "clock",
+        );
+        near(ledger.elements["Mg"], 0.05, 1e-10, "Mg");
+        near(ledger.elements["Cl"], 0.10, 1e-10, "Cl");
+        assert!(uptake > 0.0);
+        near(ledger.elements["H"], 2.0 * uptake, 1e-10, "H");
+        near(ledger.elements["O"], uptake, 1e-10, "O");
+        near(ledger.charge, 0.0, 1e-10, "charge");
+        let before = format!("{bench:?}");
+        let refused = Operator::Add {
+            vessel: VesselId(0),
+            species: SpeciesId::new("water"),
+            moles: Moles(f64::INFINITY),
+            at: None,
+        };
+        // The numeric API returns an error. The explicit solver API
+        // records a diagnostic and leaves everything else unchanged.
+        assert!(bench.step(refused.clone()).is_err());
+        assert_eq!(format!("{bench:?}"), before);
+        let mut expected = bench.clone();
+        let reply = bench
+            .step_with(refused.clone(), &mut stack, &PermissiveScreen)
+            .unwrap();
+        assert!(matches!(reply.as_slice(), [Event::NotYetModeled { .. }]));
+        expected.log.push(kerotakis_core::ops::LogEntry {
+            step: expected.log.len(),
+            operator: refused,
+            events: reply,
+        });
+        assert_eq!(format!("{bench:?}"), format!("{expected:?}"));
+    }
+}

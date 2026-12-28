@@ -130,6 +130,8 @@ mod freezing_round_trip;
 mod hard_water;
 #[path = "headspace.rs"]
 mod headspace;
+#[path = "heating_never_cools.rs"]
+mod heating_never_cools;
 #[path = "hot_waits.rs"]
 mod hot_waits;
 #[path = "hydrate_conservation.rs"]
@@ -211,6 +213,8 @@ mod native_delta_h;
 mod native_reservoir_endpoint;
 #[path = "ni_al_hydroxide.rs"]
 mod ni_al_hydroxide;
+#[path = "nitrates_to_oxides.rs"]
+mod nitrates_to_oxides;
 #[path = "nitrous_acid_buffer.rs"]
 mod nitrous_acid_buffer;
 #[path = "no_basic.rs"]
@@ -411,6 +415,7 @@ fn all_integration_test_files_are_wired() {
         "gas_phase_coverage",
         "hard_water",
         "headspace",
+        "heating_never_cools",
         "hot_waits",
         "hydrate_conservation",
         "hydrogen_sulfide_uptake",
@@ -456,6 +461,7 @@ fn all_integration_test_files_are_wired() {
         "native_delta_h",
         "native_reservoir_endpoint",
         "ni_al_hydroxide",
+        "nitrates_to_oxides",
         "nitrous_acid_buffer",
         "no_basic",
         "official_examples_completion",

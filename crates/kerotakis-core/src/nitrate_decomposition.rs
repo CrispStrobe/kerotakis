@@ -61,6 +61,9 @@ pub enum Residue {
     Nitrite,
     /// The metal oxide at the cation's own charge (`M2O`, `MO`, `M2O3`).
     Oxide,
+    /// The mixed oxide of the metal at charge two and three, `M3O4`: some of
+    /// the metal takes up oxygen that the nitrate would otherwise give off.
+    MixedOxide,
     /// The metal itself.
     Metal,
 }
@@ -99,6 +102,14 @@ pub const CLASSES: &[ClassRow] = &[
         no2_per_nitrate: 1.0,
         o2_per_nitrate: 0.5,
         source: "Stern 1972, p. 766-767: silver oxide is unstable above 400 K, so the decomposition of AgNO3 is 2 AgNO3 = 2 Ag + 2 NO2 + O2",
+    },
+    ClassRow {
+        name: "cobalt",
+        cations: &["Co"],
+        residue: Residue::MixedOxide,
+        no2_per_nitrate: 1.0,
+        o2_per_nitrate: 1.0 / 6.0,
+        source: "Stern 1972, p. 757: 'Co(NO3)2 decomposes to Co3O4 in a single step without formation of an intermediate', so 3 Co(NO3)2 = Co3O4 + 6 NO2 + O2",
     },
     ClassRow {
         name: "lithium, group 2, transition and post-transition metals",
@@ -162,6 +173,48 @@ pub const ONSETS: &[OnsetRow] = &[
         onset: Onset::Registry,
         heat_j_per_mol: 300_938.0,
         source: "Onset: the registry's reviewed decomposition point (539 K; Stern 1972, p. 758-759, the lower end of the measured first-step equilibrium range). Enthalpy from Stern's ΔHf° tables: Pb(NO3)2 -451.9, PbO (yellow) -217.32 (p. 758, ref. NBS TN 270) and NO2(g) +33.179 kJ/mol (7.93 kcal, p. 748, JANAF), so Pb(NO3)2 = PbO + 2 NO2 + 1/2 O2 is +300.938 kJ",
+    },
+    OnsetRow {
+        nitrate: "Mg(NO3)2",
+        onset: Onset::Cited(600.0),
+        heat_j_per_mol: 255_140.0,
+        source: "Stern 1972, p. 761: 'stable in the solid state up to approximately 600 K' (the pressures calculated there would let it go sooner). Enthalpy: same page, Mg(NO3)2 = MgO + 2 NO2 + 1/2 O2, ΔH°298.15 = 255.14 kJ",
+    },
+    OnsetRow {
+        nitrate: "Ca(NO3)2",
+        onset: Onset::Cited(833.0),
+        heat_j_per_mol: 369_490.0,
+        source: "Stern 1972, p. 756: the liquid is clear at 828 K and small bubbles form at 833 K. Enthalpy: same page, Ca(NO3)2 = CaO + 2 NO2 + 1/2 O2, ΔH°298.15 = 369.49 kJ",
+    },
+    OnsetRow {
+        nitrate: "Sr(NO3)2",
+        onset: Onset::Cited(913.0),
+        heat_j_per_mol: 452_578.0,
+        source: "Stern 1972, p. 769: 'above 640° Sr(NO3)2 decomposes' (913 K); bubbles were seen from 888 to 945 K. Enthalpy from the ΔHf° table there, Sr(NO3)2 -978.22 and SrO -592.0, and NO2(g) +33.179 kJ/mol (p. 748), so Sr(NO3)2 = SrO + 2 NO2 + 1/2 O2 is +452.578 kJ",
+    },
+    OnsetRow {
+        nitrate: "Ba(NO3)2",
+        onset: Onset::Cited(798.0),
+        heat_j_per_mol: 504_720.0,
+        source: "Stern 1972, p. 753: 'Decomposition has been observed as low as 525°C, but is still slow at 550°' (798 K). Enthalpy: p. 754, Ba(NO3)2 = BaO + 2 NO2 + 1/2 O2, ΔH°298.15 = 504.72 kJ",
+    },
+    OnsetRow {
+        nitrate: "Zn(NO3)2",
+        onset: Onset::Cited(513.0),
+        heat_j_per_mol: 201_778.0,
+        source: "Stern 1972, p. 770: 'decomposes only slightly even at 513 K. Above this temperature decomposition becomes increasingly rapid', 2 Zn(NO3)2 = 2 ZnO + 4 NO2 + O2. Enthalpy from formation enthalpies: Zn(NO3)2 -483.7 and ZnO -348.28 (NBS/Wagman 1982, Table 33:Zn) and NO2(g) +33.179 kJ/mol (Stern p. 748), +201.778 kJ",
+    },
+    OnsetRow {
+        nitrate: "Ni(NO3)2",
+        onset: Onset::Cited(533.0),
+        heat_j_per_mol: 241_758.0,
+        source: "Stern 1972, p. 762: 'the initial decomposition, near 260 °C', gives the nitrite, which itself is stable to 260 °C at most, so the oxide is booked. Enthalpy from the ΔHf° table there, Ni(NO3)2 -415.1 and NiO -239.7, and NO2(g) +33.179 kJ/mol (p. 748), +241.758 kJ",
+    },
+    OnsetRow {
+        nitrate: "Co(NO3)2",
+        onset: Onset::Cited(543.0),
+        heat_j_per_mol: 189_858.0,
+        source: "Stern 1972, p. 757: decomposition begins at 100-105 °C and is fastest at 270 °C (543 K) by two papers, about 100° lower by the curve in one of them. The bench has no rates, so the salt goes where it goes fastest. Enthalpy from the ΔHf° table there, Co(NO3)2 -420.5 and Co3O4 -891, and NO2(g) +33.179 kJ/mol (p. 748), +189.858 kJ",
     },
 ];
 
@@ -234,6 +287,7 @@ pub fn decomposition(nitrate: &str) -> Option<Decomposition> {
             }
             (format!("{metal}NO2"), metal_count)
         }
+        Residue::MixedOxide => (format!("{metal}3O4"), metal_count / 3.0),
         Residue::Metal => (metal.clone(), metal_count),
         Residue::Oxide => {
             let (key, atoms) = oxide_key(&metal, charge)?;
@@ -534,6 +588,8 @@ mod tests {
         let cu = decomposition("Cu(NO3)2").unwrap();
         assert_eq!((cu.residue.as_str(), cu.residue_per_mol), ("CuO", 1.0));
         assert_eq!(equation(&cu), "2 Cu(NO₃)₂ →Δ 2 CuO + 4 NO₂↑ + O₂↑");
+        let co = decomposition("Co(NO3)2").unwrap();
+        assert_eq!(equation(&co), "3 Co(NO₃)₂ →Δ Co₃O₄ + 6 NO₂↑ + O₂↑");
         let ag = decomposition("AgNO3").unwrap();
         assert_eq!(equation(&ag), "2 AgNO₃ →Δ 2 Ag + 2 NO₂↑ + O₂↑");
         assert_eq!(ag.onset_k, 513.0);

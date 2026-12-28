@@ -3371,6 +3371,140 @@
    "database_phases": []
   },
   {
+   "key": "CaCl2·4H2O",
+   "name": "calcium chloride tetrahydrate",
+   "name_de": "Calciumchlorid-Tetrahydrat",
+   "name_fr": "chlorure de calcium tétrahydraté",
+   "formula": "CaCl2·4H2O",
+   "phase": "solid",
+   "molar_mass": 183.038,
+   "density": 1.826,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -2009.6,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "brick red",
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "secondary_quoted",
+     "source": "handbook-of-mineralogy"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   },
+   "database_phases": []
+  },
+  {
+   "key": "CaCl2·2H2O",
+   "name": "calcium chloride dihydrate",
+   "name_de": "Calciumchlorid-Dihydrat",
+   "name_fr": "chlorure de calcium dihydraté",
+   "formula": "CaCl2·2H2O",
+   "phase": "solid",
+   "molar_mass": 147.008,
+   "density": 1.838,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -1402.9,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "brick red",
+   "appearance": "colourless to white crystals",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "estimated",
+     "source": "crc-97",
+     "method": "unit cell, Crystallography Open Database entry 1001835 (Leclaire and Borel 1977), 531.3 cubic angstrom, four formula units"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   },
+   "database_phases": []
+  },
+  {
+   "key": "CaCl2·H2O",
+   "name": "calcium chloride monohydrate",
+   "name_de": "Calciumchlorid-Monohydrat",
+   "name_fr": "chlorure de calcium monohydraté",
+   "formula": "CaCl2·H2O",
+   "phase": "solid",
+   "molar_mass": 128.993,
+   "density": 2.32,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -1109.2,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "brick red",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "estimated",
+     "source": "crc-97",
+     "method": "unit cell, Eberbach et al. (2025), doi:10.1021/acs.cgd.4c00628, Fig. 5c and Table S2, 185 cubic angstrom, two formula units"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   },
+   "database_phases": []
+  },
+  {
    "key": "Ca(NO3)2·4H2O",
    "name": "calcium nitrate tetrahydrate",
    "name_de": "Calciumnitrat-Tetrahydrat",
@@ -4206,6 +4340,96 @@
    ]
   },
   {
+   "key": "Ba(OH)2·3H2O",
+   "name": "barium hydroxide trihydrate",
+   "name_de": "Bariumhydroxid-Trihydrat",
+   "name_fr": "hydroxyde de baryum trihydraté",
+   "formula": "Ba(OH)2·3H2O",
+   "phase": "solid",
+   "molar_mass": 225.389,
+   "density": 2.89,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -1849.3,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "apple green",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "estimated",
+     "source": "crc-97",
+     "method": "molar volume on the line between barium hydroxide and its octahydrate"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   },
+   "database_phases": []
+  },
+  {
+   "key": "Ba(OH)2·H2O",
+   "name": "barium hydroxide monohydrate",
+   "name_de": "Bariumhydroxid-Monohydrat",
+   "name_fr": "hydroxyde de baryum monohydraté",
+   "formula": "Ba(OH)2·H2O",
+   "phase": "solid",
+   "molar_mass": 189.359,
+   "density": 3.68,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -1248.5,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": "apple green",
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "estimated",
+     "source": "crc-97",
+     "method": "molar volume on the line between barium hydroxide and its octahydrate"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    },
+    "flame_colour": {
+     "tier": "secondary_quoted",
+     "source": "vogel-flame"
+    }
+   },
+   "database_phases": []
+  },
+  {
    "key": "Sr(OH)2",
    "name": "strontium hydroxide",
    "name_de": "Strontiumhydroxid",
@@ -4696,6 +4920,47 @@
    "database_phases": [
     "Zn(NO3)2:6H2O"
    ]
+  },
+  {
+   "key": "Zn(NO3)2",
+   "name": "zinc nitrate",
+   "name_de": "Zinknitrat",
+   "name_fr": "nitrate de zinc",
+   "formula": "Zn(NO3)2",
+   "phase": "solid",
+   "molar_mass": 189.388,
+   "density": 3.15,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -483.7,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "white",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "estimated",
+     "source": "crc-97",
+     "method": "molar volume halfway between the nitrates of nickel and cobalt, from their unit cells"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    }
+   },
+   "database_phases": []
   },
   {
    "key": "Zn(CH3COO)2·2H2O",
@@ -6183,6 +6448,137 @@
    "database_phases": []
   },
   {
+   "key": "Ni(NO3)2·3H2O",
+   "name": "nickel(II) nitrate trihydrate",
+   "name_de": "Nickel(II)-nitrat-Trihydrat",
+   "name_fr": "nitrate de nickel(II) trihydraté",
+   "formula": "Ni(NO3)2·3H2O",
+   "phase": "solid",
+   "molar_mass": 236.746,
+   "density": 2.34,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -1326.3,
+   "melting_k": 368.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "green",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "estimated",
+     "source": "crc-97",
+     "method": "molar volume on the line between the unit cells of the crystals with two and six waters"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   },
+   "database_phases": []
+  },
+  {
+   "key": "Ni(NO3)2",
+   "name": "nickel(II) nitrate",
+   "name_de": "Nickel(II)-nitrat",
+   "name_fr": "nitrate de nickel(II)",
+   "formula": "Ni(NO3)2",
+   "phase": "solid",
+   "molar_mass": 182.701,
+   "density": 3.11,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -415.1,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "pale green",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "estimated",
+     "source": "crc-97",
+     "method": "unit cell, Crystallography Open Database entry 1542186 (Weigel, Imelik and Laffitte 1962), 390.6 cubic angstrom, four formula units"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    }
+   },
+   "database_phases": []
+  },
+  {
+   "key": "Co(NO3)2·3H2O",
+   "name": "cobalt(II) nitrate trihydrate",
+   "name_de": "Cobalt(II)-nitrat-Trihydrat",
+   "name_fr": "nitrate de cobalt(II) trihydraté",
+   "formula": "Co(NO3)2·3H2O",
+   "phase": "solid",
+   "molar_mass": 236.986,
+   "density": 2.25,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -1325.9,
+   "melting_k": 364.0,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "pink",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "estimated",
+     "source": "crc-97",
+     "method": "molar volume on the line between the unit cells of the crystals with two and six waters"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    },
+    "transitions": {
+     "tier": "secondary_quoted",
+     "source": "crc-97"
+    }
+   },
+   "database_phases": []
+  },
+  {
    "key": "NiO",
    "name": "nickel(II) oxide",
    "name_de": "Nickel(II)-oxid",
@@ -6540,6 +6936,47 @@
    "database_phases": [
     "CoO"
    ]
+  },
+  {
+   "key": "Co3O4",
+   "name": "cobalt(II,III) oxide",
+   "name_de": "Cobalt(II,III)-oxid",
+   "name_fr": "oxyde de cobalt(II,III)",
+   "formula": "Co3O4",
+   "phase": "solid",
+   "molar_mass": 240.795,
+   "density": 6.06,
+   "heat_capacity": 0.0,
+   "formation_enthalpy_kj": -891.0,
+   "melting_k": null,
+   "boiling_k": null,
+   "decomposition_k": null,
+   "flame_colour": null,
+   "appearance": "black",
+   "solubility_g_per_100g_20c": null,
+   "medium": null,
+   "tiers": {
+    "molar_mass": {
+     "tier": "primary",
+     "source": "iupac-ciaaw-2021",
+     "method": "computed from formula"
+    },
+    "density": {
+     "tier": "estimated",
+     "source": "crc-97",
+     "method": "unit cell, Crystallography Open Database entry 9005887 (Liu and Prewitt 1990), 527.9 cubic angstrom, eight formula units"
+    },
+    "heat_capacity": {
+     "tier": "estimated",
+     "source": "kopp-1865",
+     "method": "Kopp's rule from the formula, at runtime"
+    },
+    "formation_enthalpy": {
+     "tier": "primary",
+     "source": "nbs-1982"
+    }
+   },
+   "database_phases": []
   },
   {
    "key": "MnSO4",

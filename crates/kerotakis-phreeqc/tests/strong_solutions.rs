@@ -227,6 +227,10 @@ fn salts_with_a_measured_curve_come_back_out() {
         if row.crystal != row.dissolves {
             kept += moles(&bench, &row.dissolves, Phase::Solid);
         }
+        // Short of water, some of it stays a drier crystal.
+        for (_, drier) in &row.then {
+            kept += moles(&bench, drier, Phase::Solid);
+        }
         // An acid sulfate drops some of the neutral one beside itself.
         if row.dissolves == "KHSO4" {
             kept += 2.0 * moles(&bench, "K2SO4", Phase::Solid);
@@ -293,13 +297,22 @@ fn crystals_warm_a_cold_solution_to_their_melting_point() {
         celsius(&bench)
     );
     let crystals = moles(&bench, "Ba(OH)2·8H2O", Phase::Solid);
+    let drier = moles(&bench, "Ba(OH)2·3H2O", Phase::Solid);
     let dissolved = moles(&bench, "Ba+2", Phase::Aqueous);
     // Corrected 2026-12-25 (was more than 0.3 mol, at 83 kJ/mol): cooling the
     // melt to 78 °C takes 8.4 of the 30 kJ, and at 95 kJ/mol the rest sets 0.227.
+    // Corrected 2026-12-28: that left 990 g in a kilogram of water, which holds
+    // 841 at 78 °C. The rest lies there as the crystal with three waters. By the
+    // heats of formation (NBS 1982) that one takes 64 of the 95 kJ less to
+    // dissolve, 31, so that 0.197 · 95 + 0.103 · 31 make up the 21.6 kJ.
     assert!(
-        (0.21..0.24).contains(&crystals) && dissolved > 0.03,
-        "{crystals} {dissolved}"
+        (0.18..0.21).contains(&crystals) && (0.09..0.12).contains(&drier),
+        "{crystals} {drier}"
     );
+    assert!((crystals * 95.0 + drier * 31.0 - 21.6).abs() < 1.0);
+    let kilograms = moles(&bench, "water", Phase::Liquid) * 0.018015;
+    let held = dissolved * 171.34 / kilograms;
+    assert!((held - 841.0).abs() < 25.0, "{held} g/kg");
     let base = moles(&bench, "base_equivalents", Phase::Aqueous);
     assert!((base - 2.0 * dissolved).abs() < 1e-3, "{base}");
 }

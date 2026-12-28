@@ -24,6 +24,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
 import subprocess
@@ -182,6 +183,68 @@ def _moles(vessel: dict | None, names: list[str], phase: str) -> float:
     return total
 
 
+def dissolved_amounts(vessel: dict, names: list[str]) -> list[dict]:
+    """Inventory carriers can include complex-bound material. Show the
+    independently reported solution species alongside them, without changing
+    any frozen expectation. Omitted trace species are unknown."""
+    solution = vessel.get("solution")
+    if not isinstance(solution, dict) or not isinstance(solution.get("species"), list):
+        solution = {}
+    solvent = solution.get("solvent_kg")
+    amounts = []
+    for name in names:
+        total = _moles(vessel, [name], "aqueous")
+        readings = [r.get("molality") for r in solution.get("species", [])
+                    if isinstance(r, dict) and r.get("name") == name]
+        amount = None
+        if (len(readings) == 1 and type(solvent) in (float, int) and solvent > 0
+                and type(readings[0]) in (float, int) and readings[0] >= 0):
+            value = solvent * readings[0]
+            if math.isfinite(value):
+                amount = value
+        amounts.append({"species": name, "inventory_mol": total, "solution_mol": amount})
+    return amounts
+
+
+def g_free_ion(body, x):
+    reading, = dissolved_amounts(_vessel_at(body, x) or {}, [x["ion"]])
+    mol = reading["solution_mol"]
+    if mol is None:
+        return False, f"{x['ion']} free amount unreported"
+    return (0 <= mol <= x["max_mol"],
+            f"{x['ion']} free {mol:.5g} mol, inventory {reading['inventory_mol']:.5g} mol")
+
+
+def g_copper_cell(body, x):
+    """Check internal Nernst consistency, not experimental accuracy.
+
+    Cu(s) has unit activity. Each half-cell can have a different temperature.
+    The model holds the standard potential fixed for this pair.
+    """
+    cells = [(i, e) for i, row in enumerate(body["observations"], 1)
+             for e in row["events"] if e.get("event") == "cell_voltage"]
+    if len(cells) != 1:
+        return False, "expected one cell measurement"
+    at, event = cells[0]
+    terms = []
+    for side in ("anode", "cathode"):
+        vessel = _vessel_at(body, {"at_command": at, "vessel": event[side] + 1})
+        if not vessel:
+            return False, f"missing {side}"
+        ions = [r for r in vessel["solution"]["species"] if r["name"] == "Cu+2"]
+        if len(ions) != 1:
+            return False, f"missing or ambiguous {side} copper activity"
+        t, a = vessel["temperature"], ions[0]["activity"]
+        if any(type(n) not in (float, int) or not math.isfinite(n) or n <= 0 for n in (t, a)):
+            return False, f"invalid {side} temperature or activity"
+        terms.append(8.314462618 * t * math.log(a) / (2 * 96485.33212))
+    want = terms[1] - terms[0]
+    actual = event["volts"]
+    ok = (event["anode"] != event["cathode"] and event["standard_volts"] == 0
+          and want > 0 and abs(actual - want) <= x["tol"])
+    return ok, f"observed {actual:.7g} V, from reported Cu+2 activities {want:.7g} V"
+
+
 def g_species(body, x):
     v = _vessel_at(body, x)
     if v is None or "contents" not in v:
@@ -257,6 +320,7 @@ GRADERS = {
     "temperature": g_temperature, "ph": g_ph, "species": g_species, "gas": g_gas,
     "colour": g_colour, "voltage": g_voltage, "titration_volume_ml": g_titration,
     "flame_colour": g_flame, "event": g_event,
+    "free_ion": g_free_ion, "copper_cell": g_copper_cell,
 }
 
 
@@ -293,15 +357,24 @@ def grade_one(exp: dict, raw: dict | None) -> dict:
         return {"id": exp["id"], "status": "refused", "detail": "solver failed", "checks": []}
     checks = []
     for x in exp["expect"]:
+        amounts = []
         try:
             if not 1 <= x.get("at_command", 1) <= len(rows):
                 raise ValueError("observation index out of range")
             ok, got = GRADERS[x["type"]](body, x)
+            if x["type"] == "species" and x.get("phase") == "aqueous":
+                vessel = _vessel_at(body, x)
+                if vessel and "contents" in vessel:
+                    amounts = dissolved_amounts(vessel, x["species"])
         except (AttributeError, KeyError, IndexError, TypeError, ValueError) as err:
             ok, got = False, f"grader error: {err!r}"
         checks.append({"type": x["type"], "ok": bool(ok), "got": got})
+        if amounts:
+            checks[-1]["dissolved"] = amounts
     status = "pass" if checks and all(c["ok"] for c in checks) else "fail"
-    return {"id": exp["id"], "status": status, "checks": checks}
+    boundaries = sorted({str(event.get("cause") or "unspecified") for event in _events(body)
+                         if event.get("event") == "not_yet_modeled"})
+    return {"id": exp["id"], "status": status, "checks": checks, "model_limits": boundaries}
 
 
 def _digest(record: dict) -> str:
