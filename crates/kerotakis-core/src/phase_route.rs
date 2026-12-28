@@ -1601,12 +1601,21 @@ fn condensation_partner(gas_key: &str) -> Option<(&'static str, f64)> {
         .copied()
 }
 
+/// Whether a bath holds the vessel at its temperature. It pays for whatever
+/// melts or boils and takes what freezing gives back.
+fn in_a_bath(vessel: &Vessel) -> bool {
+    matches!(
+        vessel.thermal_mode,
+        crate::vessel::ThermalMode::Thermostatted(_)
+    )
+}
+
 /// Heat with nothing left to absorb it warms the vessel.
 fn spend_pool(vessel: &mut Vessel, pool: &mut f64, events: &mut Vec<Event>) {
     if *pool <= 0.0 {
         return;
     }
-    if vessel.heat_capacity() <= 0.0 {
+    if vessel.heat_capacity() <= 0.0 || in_a_bath(vessel) {
         *pool = 0.0;
         return;
     }
@@ -1633,7 +1642,7 @@ fn spend_pool(vessel: &mut Vessel, pool: &mut f64, events: &mut Vec<Event>) {
 /// `budget` is the heat available to the transition, in joules, measured
 /// from the transition temperature; `None` means no enthalpy is claimed
 /// for this substance and the route stays athermal, exactly as it was
-/// before this tranche.
+/// before this tranche, or that a bath pays.
 struct Ledger {
     moles: f64,
     budget: Option<f64>,
@@ -1678,7 +1687,7 @@ fn ledger(
     threshold: f64,
     forward: bool,
 ) -> Ledger {
-    let Some(latent) = latent else {
+    let Some(latent) = latent.filter(|_| !in_a_bath(vessel)) else {
         return Ledger {
             moles: inventory,
             budget: None,
@@ -1876,7 +1885,11 @@ impl PhaseRouteEquilibrator {
             }
             let inventory = moles_in_phase(vessel, &species, Phase::Liquid);
             let budget = vessel.energy_between(now, melting).max(0.0);
-            let n = (budget / latent).min(inventory);
+            let n = if in_a_bath(vessel) {
+                inventory
+            } else {
+                (budget / latent).min(inventory)
+            };
             if n <= TRACE {
                 continue;
             }
@@ -1920,7 +1933,11 @@ impl PhaseRouteEquilibrator {
             }
             let inventory = moles_in_phase(vessel, &gas, Phase::Gas);
             let budget = vessel.energy_between(now, boiling).max(0.0);
-            let n = (budget / latent).min(inventory);
+            let n = if in_a_bath(vessel) {
+                inventory
+            } else {
+                (budget / latent).min(inventory)
+            };
             if n <= TRACE {
                 continue;
             }

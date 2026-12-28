@@ -17,6 +17,15 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-28
 
+**The boil comes before the question** (`solve/phase.rs`). The last kilojoules took a strong solution of
+soda or Glauber salt to 287 °C, and the aqueous engine was asked about liquid water there. Where it has
+no answer the boil is now paid first, the measured curves take out what the rest cannot hold, and
+the engine is asked about that.
+
+**A bath pays for melting** (`phase_route.rs`). Phenol that melted in a bath at 60 °C cooled the vessel in
+it to 50 °C.
+What it taught: this too was hidden while phenol had no heat of melting.
+
 **Dry baking soda no longer cools over the flame** (`curated.rs`). It went from 80 to 51 °C, with two
 solver errors in every step: the water of the reaction lay as a film of micromoles on the powder. It
 now leaves with the carbon dioxide and is paid for as steam.

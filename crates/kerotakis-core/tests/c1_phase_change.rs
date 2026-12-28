@@ -501,6 +501,26 @@ fn a_liquid_with_no_sourced_boil_is_refused_not_kept_silently() {
     );
 }
 
+/// A bath at 60 °C pays for the melting. The melt had cooled the vessel in it
+/// to 50 °C, and gone on from there.
+#[test]
+fn a_bath_melts_and_freezes_without_a_change_of_temperature() {
+    for (celsius, from, to) in [
+        (60.0, Phase::Solid, Phase::Liquid),
+        (30.0, Phase::Liquid, Phase::Solid),
+    ] {
+        let at = Kelvin(celsius + 273.15);
+        let mut vessel = Vessel::new(VesselId(0), "tube in a bath");
+        vessel.deposit(SpeciesId::new("phenol"), Moles(0.4), from);
+        vessel.temperature = at;
+        vessel.thermal_mode = ThermalMode::Thermostatted(at);
+        PhaseRouteEquilibrator.equilibrate(&mut vessel).unwrap();
+        assert_eq!(vessel.temperature, at);
+        assert_eq!(vessel.contents.len(), 1, "{:?}", vessel.contents);
+        assert_eq!(vessel.contents[0].phase, to);
+    }
+}
+
 #[test]
 fn a_solid_with_no_sourced_fusion_still_says_so() {
     // Lithium sulfate (1132 K) keeps its refusal: no row was invented.
