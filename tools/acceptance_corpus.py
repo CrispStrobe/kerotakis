@@ -184,27 +184,157 @@ def _moles(vessel: dict | None, names: list[str], phase: str) -> float:
     return total
 
 
+def _finite(value):
+    return type(value) in (float, int) and -sys.float_info.max <= value <= sys.float_info.max
+
+
+def _solution_row(solution, name):
+    rows = solution.get("species")
+    if not isinstance(rows, list):
+        return {}
+    matches = [r for r in rows if isinstance(r, dict) and r.get("name") == name]
+    return matches[0] if len(matches) == 1 else {}
+
+
 def dissolved_amounts(vessel: dict, names: list[str]) -> list[dict]:
-    """Inventory carriers can include complex-bound material. Show the
-    independently reported solution species alongside them, without changing
-    any frozen expectation. Omitted trace species are unknown."""
+    """Report each quantity independently. A missing trace is not zero."""
     solution = vessel.get("solution")
-    if not isinstance(solution, dict) or not isinstance(solution.get("species"), list):
+    if not isinstance(solution, dict):
         solution = {}
     solvent = solution.get("solvent_kg")
     amounts = []
     for name in names:
-        total = _moles(vessel, [name], "aqueous")
-        readings = [r.get("molality") for r in solution.get("species", [])
-                    if isinstance(r, dict) and r.get("name") == name]
-        amount = None
-        if (len(readings) == 1 and type(solvent) in (float, int) and solvent > 0
-                and type(readings[0]) in (float, int) and readings[0] >= 0):
-            value = solvent * readings[0]
-            if math.isfinite(value):
+        row = _solution_row(solution, name)
+        molality, activity = row.get("molality"), row.get("activity")
+        amount = coefficient = None
+        if not _finite(molality) or molality < 0:
+            molality = None
+        if not _finite(activity) or activity < 0:
+            activity = None
+        if molality is not None and _finite(solvent) and solvent > 0:
+            value = float(solvent) * molality
+            if _finite(value):
                 amount = value
-        amounts.append({"species": name, "inventory_mol": total, "solution_mol": amount})
+        # The solvent uses a different standard state.
+        if name != "H2O" and molality and activity is not None:
+            ratio = activity / molality
+            if _finite(ratio):
+                coefficient = ratio
+        amounts.append({"species": name, "inventory_mol": _moles(vessel, [name], "aqueous"),
+                        "solution_mol": amount, "molality": molality, "activity": activity,
+                        "activity_coefficient": coefficient})
     return amounts
+
+
+def reaction_extents(rows):
+    """Keep parallel reaction clocks separate, including multiple substeps."""
+    result = []
+    for step, row in enumerate(rows, 1):
+        for event in row["events"]:
+            if event.get("event") != "reacted":
+                continue
+            mol, seconds = event.get("moles"), event.get("seconds")
+            vessel, reaction = event.get("vessel"), event.get("reaction")
+            if (type(vessel) is not int or vessel < 0 or not isinstance(reaction, str)
+                    or not reaction or not _finite(mol) or mol < 0):
+                continue
+            seconds = seconds if _finite(seconds) and seconds > 0 else None
+            rate = mol / seconds if seconds else None
+            result.append({"command": step, "vessel": vessel + 1, "reaction": reaction,
+                           "extent_mol": mol, "seconds": seconds,
+                           "extent_mol_s": rate if _finite(rate) else None})
+    return result
+
+
+def g_solution_balance(body, x):
+    """Compare two explicit descriptions of the same dissolved component.
+
+    Count its multiplicity in each carrier and solution species. The solver
+    reports a rounded subset, so the corpus must specify a relative tolerance.
+    """
+    vessel = _vessel_at(body, x)
+    if not vessel or not isinstance(vessel.get("contents"), list):
+        return False, "missing inventory"
+    carriers, species, tol = x["carriers"], x["components"], x["relative_tol"]
+    if (not _finite(tol) or not 0 <= tol < 1
+            or any(not isinstance(group, dict) or not group or
+                   any(type(n) is not int or n <= 0 for n in group.values())
+                   for group in (carriers, species))):
+        return False, "invalid component definition"
+    inventory = 0.0
+    for name, count in carriers.items():
+        values = [c["moles"] for c in vessel["contents"]
+                  if c["species"] == name and c["phase"] == "aqueous"]
+        if not values or any(not _finite(m) or m < 0 for m in values):
+            return False, f"{name} missing or invalid carrier"
+        inventory += sum(values) * count
+    readings = dissolved_amounts(vessel, list(species))
+    if any(r["solution_mol"] is None for r in readings):
+        return False, "missing or ambiguous solution component"
+    reported = sum(r["solution_mol"] * species[r["species"]] for r in readings)
+    if inventory <= 0 or not _finite(inventory) or not _finite(reported):
+        return False, "invalid component totals"
+    error = (reported - inventory) / inventory
+    major = max(readings, key=lambda r: r["solution_mol"] * species[r["species"]])
+    return (abs(error) <= tol,
+            f"inventory {inventory:.6g} mol, reported {reported:.6g} mol, "
+            f"difference {error:.4%}, largest species {major['species']} {major['solution_mol']:.6g} mol")
+
+
+def g_reaction_balance(body, x):
+    """Check a single closed inventory or net gas release over one command.
+
+    Coefficients are signed moles of the named species per mole of reaction
+    extent. Use an explicit pathway list, never infer stoichiometry from text.
+    """
+    step = x["at_command"]
+    vid = x.get("vessel", 1) - 1
+    weights = x["coefficients"]
+    tol = x["tol_mol"]
+    if (type(step) is not int or not 2 <= step <= len(body["observations"])
+            or type(vid) is not int or vid < 0 or not weights
+            or not _finite(tol) or tol < 0 or not isinstance(weights, dict)
+            or any(not _finite(w) or w == 0 for w in weights.values())):
+        return False, "invalid balance definition"
+    before, after = body["observations"][step - 2:step]
+    snapshots = []
+    for row in (before, after):
+        matches = [v for v in row["bench"]["vessels"] if v["id"] == vid]
+        if len(matches) != 1 or not isinstance(matches[0].get("contents"), list):
+            return False, "missing or ambiguous vessel snapshot"
+        snapshots.append(matches[0])
+    name, phase = x["species"], x["phase"]
+    amounts = []
+    for v in snapshots:
+        values = [c["moles"] for c in v["contents"] if c["species"] == name and c["phase"] == phase]
+        if any(not _finite(m) or m < 0 for m in values):
+            return False, "invalid inventory"
+        amounts.append(sum(values))
+    observed = amounts[1] - amounts[0]
+    terms = {}
+    for e in after["events"]:
+        if e.get("vessel") != vid:
+            continue
+        kind = e.get("event")
+        if kind == "reacted" and e.get("reaction") in weights:
+            reaction = e["reaction"]
+            mol = e.get("moles")
+            if not _finite(mol) or mol < 0:
+                return False, "invalid reaction extent"
+            terms[reaction] = terms.get(reaction, 0.0) + mol * weights[reaction]
+        if phase == "gas" and e.get("species") == name and kind in ("gas_evolved", "gas_absorbed"):
+            mol = e.get("moles")
+            if not _finite(mol) or mol < 0:
+                return False, "invalid gas transfer"
+            observed += mol if kind == "gas_evolved" else -mol
+    if terms.keys() != weights.keys() or not all(terms.values()):
+        return False, "missing or inactive reaction pathway"
+    predicted = sum(terms.values())
+    residual = observed - predicted
+    detail = ", ".join(f"{key} {value:.6g}" for key, value in terms.items())
+    return (_finite(residual) and abs(residual) <= tol,
+            f"{name} {phase} net {observed:.6g} mol, predicted {predicted:.6g} mol "
+            f"({detail}), residual {residual:.3g} mol")
 
 
 def g_free_ion(body, x):
@@ -217,11 +347,19 @@ def g_free_ion(body, x):
 
 
 def g_copper_cell(body, x):
-    """Check internal Nernst consistency, not experimental accuracy.
+    return g_activity_cell(body, {**x, "ion": "Cu+2", "electrons": 2})
 
-    Cu(s) has unit activity. Each half-cell can have a different temperature.
+
+def g_activity_cell(body, x):
+    """Check internal Nernst consistency for a metal-ion concentration cell.
+
+    The pure metal has unit activity. Each half-cell can have a different temperature.
     The model holds the standard potential fixed for this pair.
     """
+    ion, electrons = x["ion"], x["electrons"]
+    if (type(electrons) is not int or electrons <= 0 or not isinstance(ion, str) or not ion
+            or not _finite(x["tol"]) or x["tol"] < 0):
+        return False, "invalid concentration cell definition"
     cells = [(i, e) for i, row in enumerate(body["observations"], 1)
              for e in row["events"] if e.get("event") == "cell_voltage"]
     if len(cells) != 1:
@@ -232,18 +370,18 @@ def g_copper_cell(body, x):
         vessel = _vessel_at(body, {"at_command": at, "vessel": event[side] + 1})
         if not vessel:
             return False, f"missing {side}"
-        ions = [r for r in vessel["solution"]["species"] if r["name"] == "Cu+2"]
-        if len(ions) != 1:
-            return False, f"missing or ambiguous {side} copper activity"
-        t, a = vessel["temperature"], ions[0]["activity"]
-        if any(type(n) not in (float, int) or not math.isfinite(n) or n <= 0 for n in (t, a)):
+        solution = vessel.get("solution")
+        if not isinstance(solution, dict):
+            return False, f"missing {side} solution"
+        t, a = vessel.get("temperature"), _solution_row(solution, ion).get("activity")
+        if any(not _finite(n) or n <= 0 for n in (t, a)):
             return False, f"invalid {side} temperature or activity"
-        terms.append(8.314462618 * t * math.log(a) / (2 * 96485.33212))
+        terms.append(8.314462618 * t * math.log(a) / (electrons * 96485.33212))
     want = terms[1] - terms[0]
     actual = event["volts"]
     ok = (event["anode"] != event["cathode"] and event["standard_volts"] == 0
-          and want > 0 and abs(actual - want) <= x["tol"])
-    return ok, f"observed {actual:.7g} V, from reported Cu+2 activities {want:.7g} V"
+          and _finite(actual) and _finite(want) and want > 0 and abs(actual - want) <= x["tol"])
+    return ok, f"observed {actual:.7g} V, from reported {ion} activities {want:.7g} V"
 
 
 def g_species(body, x):
@@ -321,6 +459,8 @@ GRADERS = {
     "temperature": g_temperature, "ph": g_ph, "species": g_species, "gas": g_gas,
     "colour": g_colour, "voltage": g_voltage, "titration_volume_ml": g_titration,
     "flame_colour": g_flame, "event": g_event,
+    "solution_balance": g_solution_balance,
+    "activity_cell": g_activity_cell, "reaction_balance": g_reaction_balance,
     "free_ion": g_free_ion, "copper_cell": g_copper_cell,
 }
 
@@ -429,11 +569,12 @@ def grade_one(exp: dict, raw: dict | None) -> dict:
             if not 1 <= x.get("at_command", 1) <= len(rows):
                 raise ValueError("observation index out of range")
             ok, got = GRADERS[x["type"]](body, x)
-            if x["type"] == "species" and x.get("phase") == "aqueous":
+            if (x["type"] == "species" and x.get("phase") == "aqueous") or x["type"] == "solution_balance":
                 vessel = _vessel_at(body, x)
                 if vessel and "contents" in vessel:
-                    amounts = dissolved_amounts(vessel, x["species"])
-        except (AttributeError, KeyError, IndexError, TypeError, ValueError) as err:
+                    names = list(x["components"]) if x["type"] == "solution_balance" else x["species"]
+                    amounts = dissolved_amounts(vessel, names)
+        except (AttributeError, KeyError, IndexError, TypeError, ValueError, OverflowError) as err:
             ok, got = False, f"grader error: {err!r}"
         checks.append({"type": x["type"], "ok": bool(ok), "got": got})
         if amounts:
@@ -442,6 +583,7 @@ def grade_one(exp: dict, raw: dict | None) -> dict:
     boundaries = sorted({str(event.get("cause") or "unspecified") for event in _events(body)
                          if event.get("event") == "not_yet_modeled"})
     return {"id": exp["id"], "status": status, "checks": checks, "model_limits": boundaries,
+            "reaction_extents": reaction_extents(rows),
             "sampled_temperatures": sampled_temperatures(rows), "energy_budget": energy_budget(rows)}
 
 
@@ -535,7 +677,7 @@ def wall_probes(corpus: dict, only: set[str] | None = None) -> dict:
             "parent_sha256": _digest(corpus), "experiments": probes}
 
 
-def grade_dir(corpus: dict, out: Path) -> dict:
+def grade_dir(corpus: dict, out: Path, *, diagnostics: dict | None = None) -> dict:
     manifest = out / "local-run.json"
     h = out / "health.json"
     if manifest.exists() and h.exists():
@@ -547,11 +689,24 @@ def grade_dir(corpus: dict, out: Path) -> dict:
             or not re.fullmatch("[0-9a-f]{64}", str(source.get("binary_sha256")))
             or source.get("corpus_sha256") != _digest(corpus)):
         raise ValueError("local run manifest does not match the corpus")
+    # Apply independent checks to the exact same bytes without substituting
+    # their forecasts or source identity for those of the original run.
+    by_parent = defaultdict(list)
+    if diagnostics is not None:
+        scripts = {e["id"]: e["script"] for e in corpus["experiments"]}
+        for probe in _selection(diagnostics, None):
+            if probe["origin"] not in scripts or probe["script"] != scripts[probe["origin"]]:
+                raise ValueError(f"{probe['id']} needs a separate replay for its changed script")
+            by_parent[probe["origin"]].append(probe)
+        diagnostic_hash = _digest(diagnostics)
     results = []
     for exp in _selection(corpus, None):
         f = out / f"{exp['id']}.raw.json"
         raw = _read_result(f, exp["id"], source) if f.exists() else None
         r = grade_one(exp, raw)
+        if raw is not None and exp["id"] in by_parent:
+            r["diagnostic_sha256"] = diagnostic_hash
+            r["diagnostics"] = [grade_one(probe, raw) for probe in by_parent[exp["id"]]]
         r["category"] = exp["category"]
         r["title"] = exp["title"]
         results.append(r)
@@ -718,8 +873,6 @@ def main(argv=None) -> int:
         probes = wall_probes(corpus, set(a.only.split(",")) if a.only else None)
         _write_once(Path(a.out), probes)
         return 0
-    if a.cmd == "local":
-        verbs = verbs | {"wall"}
     if a.cmd == "lint":
         if a.scripts:
             problems = [f"{s}: {x}" for s in a.scripts

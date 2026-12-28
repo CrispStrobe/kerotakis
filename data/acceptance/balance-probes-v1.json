@@ -1,0 +1,202 @@
+{
+  "schema": "kerotakis-acceptance-corpus/v1",
+  "description": "Internal consistency diagnostics on unchanged classroom scripts. Exclude from physical acceptance totals.",
+  "experiments": [
+    {
+      "id": "c01_balance",
+      "origin": "c01",
+      "category": "internal-balance",
+      "title": "Copper(II) with excess ammonia turns deep blue",
+      "script": "add v1 water 50mL\nadd v1 CuSO4 0.001mol\nadd v1 NH3 0.01mol\nlook v1\ninspect v1\n",
+      "expect": [
+        {
+          "type": "solution_balance",
+          "carriers": {
+            "Cu+2": 1
+          },
+          "components": {
+            "Cu+2": 1,
+            "CuOH+": 1,
+            "Cu(OH)2": 1,
+            "Cu(OH)3-": 1,
+            "CuNH3+2": 1,
+            "Cu(NH3)2+2": 1,
+            "Cu(NH3)3+2": 1,
+            "Cu(NH3)4+2": 1,
+            "Cu(NH3)5+2": 1
+          },
+          "relative_tol": 0.001,
+          "source": "Component conservation. Allow 0.1% for the rounded and truncated solution report."
+        }
+      ]
+    },
+    {
+      "id": "e04_balance",
+      "origin": "e04",
+      "category": "internal-balance",
+      "title": "Lead hydroxide redissolves in excess NaOH",
+      "script": "add v1 water 50mL\nadd v1 Pb(NO3)2 0.001mol\nadd v1 NaOH 0.01mol\nlook v1\ninspect v1\n",
+      "expect": [
+        {
+          "type": "solution_balance",
+          "carriers": {
+            "Pb+2": 1
+          },
+          "components": {
+            "Pb+2": 1,
+            "PbOH+": 1,
+            "Pb(OH)2": 1,
+            "Pb(OH)3-": 1,
+            "Pb(OH)4-2": 1
+          },
+          "relative_tol": 0.001,
+          "source": "Component conservation. Allow 0.1% for the rounded and truncated solution report."
+        }
+      ]
+    },
+    {
+      "id": "n26_balance",
+      "origin": "n26",
+      "category": "internal-balance",
+      "title": "Zinc hydroxide redissolves in excess NaOH",
+      "script": "add v1 water 50mL\nadd v1 ZnSO4 0.001mol\nadd v1 NaOH 0.008mol\nlook v1\ninspect v1\n",
+      "expect": [
+        {
+          "type": "solution_balance",
+          "carriers": {
+            "Zn+2": 1
+          },
+          "components": {
+            "Zn+2": 1,
+            "Zn(OH)2": 1,
+            "Zn(OH)3-": 1,
+            "Zn(OH)4-2": 1
+          },
+          "relative_tol": 0.001,
+          "source": "Component conservation. Allow 0.1% for the rounded and truncated solution report."
+        }
+      ]
+    },
+    {
+      "id": "n05_balance",
+      "origin": "n05",
+      "category": "internal-balance",
+      "title": "0.1 M sodium carbonate pH",
+      "script": "add v1 water 100mL\nadd v1 Na2CO3 0.01mol\nmeasure v1 ph\n",
+      "expect": [
+        {
+          "type": "solution_balance",
+          "carriers": {
+            "CO2(aq)": 1,
+            "HCO3-": 1,
+            "CO3-2": 1
+          },
+          "components": {
+            "CO2": 1,
+            "HCO3-": 1,
+            "CO3-2": 1,
+            "NaHCO3": 1
+          },
+          "relative_tol": 0.001,
+          "source": "Component conservation. Allow 0.1% for the rounded and truncated solution report."
+        }
+      ]
+    },
+    {
+      "id": "e09_balance",
+      "origin": "e09",
+      "category": "internal-balance",
+      "title": "Zinc in sulfuric acid gives hydrogen",
+      "script": "add v1 water 50mL\nadd v1 H2SO4 0.01mol\nadd v1 Zn 0.005mol\nwait 10min\ntest v1 pop\ninspect v1\n",
+      "expect": [
+        {
+          "type": "reaction_balance",
+          "at_command": 4,
+          "species": "Zn",
+          "phase": "solid",
+          "coefficients": {
+            "zinc-acid-dissolution": -1,
+            "zinc-corrosion": -2
+          },
+          "tol_mol": 1e-10,
+          "source": "Stoichiometry of the named reaction equations in crates/kerotakis-core/src/kinetics.rs. Absolute arithmetic tolerance 0.1 nmol."
+        },
+        {
+          "type": "reaction_balance",
+          "at_command": 4,
+          "species": "H2",
+          "phase": "gas",
+          "coefficients": {
+            "zinc-acid-dissolution": 1
+          },
+          "tol_mol": 1e-10,
+          "source": "Stoichiometry of the named reaction equations in crates/kerotakis-core/src/kinetics.rs. Absolute arithmetic tolerance 0.1 nmol."
+        }
+      ]
+    },
+    {
+      "id": "d17_balance",
+      "origin": "d17",
+      "category": "internal-balance",
+      "title": "Aluminium in hydrochloric acid",
+      "script": "add v1 water 50mL\nadd v1 HCl 0.03mol\nadd v1 Al 0.005mol\nwait 10min\ntest v1 pop\ninspect v1\n",
+      "expect": [
+        {
+          "type": "reaction_balance",
+          "at_command": 4,
+          "species": "Al",
+          "phase": "solid",
+          "coefficients": {
+            "aluminium-acid-dissolution": -2
+          },
+          "tol_mol": 1e-10,
+          "source": "Stoichiometry of the named reaction equations in crates/kerotakis-core/src/kinetics.rs. Absolute arithmetic tolerance 0.1 nmol."
+        },
+        {
+          "type": "reaction_balance",
+          "at_command": 4,
+          "species": "H2",
+          "phase": "gas",
+          "coefficients": {
+            "aluminium-acid-dissolution": 3
+          },
+          "tol_mol": 1e-10,
+          "source": "Stoichiometry of the named reaction equations in crates/kerotakis-core/src/kinetics.rs. Absolute arithmetic tolerance 0.1 nmol."
+        }
+      ]
+    },
+    {
+      "id": "c04_balance",
+      "origin": "c04",
+      "category": "internal-balance",
+      "title": "Acidified dichromate oxidises ethanol (breathalyser)",
+      "script": "add v1 water 50mL\nadd v1 H2SO4 0.01mol\nadd v1 K2Cr2O7 0.001mol\nadd v1 ethanol 0.003mol\nheat v1 5kJ\nwait 10min\nlook v1\ninspect v1\n",
+      "expect": [
+        {
+          "type": "reaction_balance",
+          "at_command": 6,
+          "species": "Cr+3",
+          "phase": "aqueous",
+          "coefficients": {
+            "hydrogen-chromate-ethanol": 2,
+            "dichromate-ethanol": 2
+          },
+          "tol_mol": 1e-10,
+          "source": "Stoichiometry of the named reaction equations in crates/kerotakis-core/src/kinetics.rs. Absolute arithmetic tolerance 0.1 nmol."
+        },
+        {
+          "type": "reaction_balance",
+          "at_command": 6,
+          "species": "acetaldehyde",
+          "phase": "aqueous",
+          "coefficients": {
+            "hydrogen-chromate-ethanol": 3,
+            "dichromate-ethanol": 3
+          },
+          "tol_mol": 1e-10,
+          "source": "Stoichiometry of the named reaction equations in crates/kerotakis-core/src/kinetics.rs. Absolute arithmetic tolerance 0.1 nmol."
+        }
+      ]
+    }
+  ]
+}

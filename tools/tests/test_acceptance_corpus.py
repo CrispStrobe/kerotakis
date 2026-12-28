@@ -234,6 +234,86 @@ class FollowupTests(unittest.TestCase):
         self.assertFalse(ac.g_copper_cell(body, check)[0])
 
 
+class BalanceTests(unittest.TestCase):
+    def test_followups_keep_the_parent_script_and_use_supported_commands(self):
+        corpus = json.loads(ac.CORPUS.with_name("balance-probes-v1.json").read_text(encoding="utf-8"))
+        self.assertEqual(ac.lint_corpus(corpus, ac.api_verbs()), [])
+        parents = {e["id"]: e for e in json.loads(ac.CORPUS.read_text(encoding="utf-8"))["experiments"]}
+        self.assertEqual(len(corpus["experiments"]), 7)
+        for e in corpus["experiments"]:
+            self.assertNotIn(e["id"], parents)
+            self.assertEqual(e["script"], parents[e["origin"]]["script"])
+
+    def test_regrading_preserves_failure_and_refuses_a_different_script(self):
+        exp = dict(id="x", category="lab", title="test", script="look v1",
+                   expect=[dict(type="event", event="absent")])
+        probe = dict(exp, id="probe", origin="x", expect=[dict(type="event", event="observed")])
+        corpus, diagnostics = dict(experiments=[exp]), dict(experiments=[probe])
+        with tempfile.TemporaryDirectory() as d:
+            raw = GradeTests().body()
+            ac._write_once(Path(d) / "x.raw.json", raw)
+            report = ac.grade_dir(corpus, Path(d), diagnostics=diagnostics)
+            self.assertEqual((report["passed"], report["run"]), (0, 1))
+            self.assertEqual(report["results"][0]["diagnostics"][0]["status"], "pass")
+            self.assertEqual(report["results"][0]["diagnostic_sha256"], ac._digest(diagnostics))
+            probe["script"] = "look v2"
+            with self.assertRaises(ValueError):
+                ac.grade_dir(corpus, Path(d), diagnostics=diagnostics)
+
+    def test_multinuclear_component_and_independent_activity(self):
+        rows = [dict(name="M", molality=0.02, activity=0.005), dict(name="M2L", molality=0.04)]
+        v = dict(id=0, contents=[dict(species="M", moles=0.01, phase="aqueous")],
+                 solution=dict(solvent_kg=0.1, species=rows))
+        body = dict(observations=[dict(bench=dict(vessels=[v]), events=[])])
+        x = dict(carriers={"M": 1}, components={"M": 1, "M2L": 2}, relative_tol=1e-6)
+        self.assertTrue(ac.g_solution_balance(body, x)[0])
+        m, complexed = ac.dissolved_amounts(v, ["M", "M2L"])
+        self.assertEqual(m["activity_coefficient"], 0.25)
+        self.assertIsNone(complexed["activity"])
+        self.assertFalse(ac.g_solution_balance(body, dict(x, components={"M": 1}))[0])
+        for bad in [rows[:1], rows + rows, [rows[0], dict(name="M2L", molality=float("nan"))]]:
+            v["solution"]["species"] = bad
+            self.assertFalse(ac.g_solution_balance(body, x)[0])
+
+    def test_gas_balance_uses_net_transfer_and_only_one_step_and_vessel(self):
+        def row(mol, events):
+            gas = dict(species="G", phase="gas", moles=mol)
+            return dict(bench=dict(vessels=[dict(id=0, contents=[gas])]), events=events)
+
+        a = dict(event="reacted", reaction="A", moles=0.1, seconds=10, vessel=0)
+        b = dict(a, reaction="B", seconds=0)
+        vent = dict(event="gas_evolved", species="G", moles=0.3, vessel=0)
+        events = [a, a, b, dict(a, vessel=1), vent, dict(vent, event="gas_absorbed", moles=0.1),
+                  dict(vent, event="gas_produced")]
+        body = dict(observations=[row(0.1, [vent]), row(0.2, events)])
+        x = dict(at_command=2, species="G", phase="gas", coefficients={"A": 2, "B": -1}, tol_mol=1e-12)
+        self.assertTrue(ac.g_reaction_balance(body, x)[0])
+        extents = ac.reaction_extents(body["observations"])
+        self.assertEqual(extents[0]["extent_mol_s"], 0.01)
+        self.assertIsNone(extents[2]["extent_mol_s"])
+        self.assertFalse(ac.g_reaction_balance(body, dict(x, coefficients={"A": 2}))[0])
+        self.assertFalse(ac.g_reaction_balance(body, dict(x, coefficients={"A": 1.5, "C": 1}))[0])
+        self.assertFalse(ac.g_reaction_balance(body, dict(x, at_command=1))[0])
+        vent["moles"] = 0.31
+        self.assertFalse(ac.g_reaction_balance(body, x)[0])
+        vent["moles"] = 0.3
+        body["observations"][0]["bench"]["vessels"].clear()
+        self.assertFalse(ac.g_reaction_balance(body, x)[0])
+
+    def test_monovalent_cell_rejects_bad_electron_count_or_ambiguous_activity(self):
+        rows = [dict(name="Ag+", activity=0.1)]
+        vessels = [dict(id=0, temperature=298.15, solution=dict(species=rows)),
+                   dict(id=1, temperature=298.15, solution=dict(species=[dict(name="Ag+", activity=1)]))]
+        event = dict(event="cell_voltage", standard_volts=0, volts=0.05915935, anode=0, cathode=1)
+        body = dict(observations=[dict(bench=dict(vessels=vessels), events=[event])])
+        x = dict(ion="Ag+", electrons=1, tol=1e-7)
+        self.assertTrue(ac.g_activity_cell(body, x)[0])
+        for count in [0, True, 2]:
+            self.assertFalse(ac.g_activity_cell(body, dict(x, electrons=count))[0])
+        rows.extend(rows)
+        self.assertFalse(ac.g_activity_cell(body, x)[0])
+
+
 class WallProbeTests(unittest.TestCase):
     def test_sensitivity_keeps_original_observation_and_source(self):
         exp = {"id": "test", "title": "two", "script": "add v1 water 10mL\n# line\nnew tube\nadd v2 water 5mL",
