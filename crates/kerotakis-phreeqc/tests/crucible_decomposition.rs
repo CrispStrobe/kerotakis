@@ -69,7 +69,8 @@ fn small_charges_decompose_to_their_cited_products() {
 fn the_porcelain_pays_for_the_decomposition_too() {
     for (species, joules, product, kj_per_mol) in [
         ("Mg(OH)2", 10.0, "MgO", 81.0),
-        ("CaCO3", 20.0, "CaO", 178.0),
+        // The crucible is at 885 °C before the chalk gives way (18.5 kJ).
+        ("CaCO3", 22.0, "CaO", 178.0),
     ] {
         let v = run(&[
             "new crucible",
@@ -84,6 +85,49 @@ fn the_porcelain_pays_for_the_decomposition_too() {
             held < joules && held > 0.95 * joules,
             "{species}: {held} kJ of {joules}"
         );
+    }
+}
+
+/// Over a flame a solid gives off its gas once the gas reaches the pressure of
+/// the room, and then at one temperature until it is through: chalk near
+/// 900 °C, slaked lime near 510 °C. The air of the room used to thin the gas,
+/// so chalk went at 660 °C and magnesium carbonate at 217 °C.
+#[test]
+fn a_solid_gives_off_its_gas_at_the_pressure_of_the_room() {
+    for (species, low, high, kj_per_mol) in [
+        ("CaCO3", 880.0, 900.0, 166.0),
+        ("Ca(OH)2", 505.0, 520.0, 98.0),
+        ("Mg(OH)2", 260.0, 280.0, 77.0),
+    ] {
+        let mut lines = vec![
+            "new crucible".to_string(),
+            format!("add v2 {species} 0.1mol"),
+        ];
+        let mut resting = Vec::new();
+        let at = |lines: &[String]| run(&lines.iter().map(String::as_str).collect::<Vec<_>>());
+        for _ in 0..16 {
+            lines.push("heat v2 3kJ".to_string());
+            let v = at(&lines);
+            let t = v.temperature.0 - 273.15;
+            let left = solid(&v, species);
+            assert!(
+                t < high || left < 1e-6,
+                "{species}: {t} °C with {left} mol left"
+            );
+            if t > low && left > 1e-3 {
+                resting.push((t, left));
+            }
+        }
+        assert!(resting.len() > 1, "{species} never rested: {resting:?}");
+        for pair in resting.windows(2) {
+            assert!(
+                (pair[0].0 - pair[1].0).abs() < 0.1,
+                "{species}: {resting:?}"
+            );
+            // Each dose drives off what it pays for.
+            let paid = 3.0 / (pair[0].1 - pair[1].1);
+            assert!((paid / kj_per_mol - 1.0).abs() < 0.03, "{species}: {paid}");
+        }
     }
 }
 

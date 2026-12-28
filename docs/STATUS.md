@@ -212,6 +212,19 @@ covers the 1.0.1 app and the work from #882 and #883.
   crystals. How fast that goes is not known here.
 - Magnesium sulfate falls apart at 1077 °C and stays there while it does.
 - Dry baking soda stands at 80 °C while it gives off steam and carbon dioxide.
+- Over a flame a solid gives off its gas at the pressure of the room and at one temperature:
+  chalk 885 °C, slaked lime 517 °C, magnesium carbonate 304 °C, magnesium hydroxide 276 °C.
+  These are equilibrium temperatures; real magnesium carbonate is slower and wants more.
+  In a vessel held at a temperature the air still carries the gas off, so it goes earlier.
+- Ammonium chloride sublimes at 337.8 °C for 176 kJ/mol and hartshorn leaves for 215 kJ/mol; both
+  used to go for nothing. The heat of hartshorn leaves out its heat of solution, which is unknown.
+- Hydrates of oxalates, acetates, the alums and iron(III) phosphate dry to salts of their own.
+  Calcium oxalate loses water, CO and CO₂ at 219, 455 and 885 °C; potassium and manganese(II)
+  oxalate and the aluminium sulfates come apart as well. Dry ammonium oxalate, zinc, copper and
+  lead acetate have no reviewed products, which the bench says. The densities of most of these
+  salts are estimates or cell volumes. Values:
+  [constants](constants-checked-20261223.md#dry-forms-of-hydrates-2026-12-28).
+- A large cooling dose is taken in full while something condenses, sets or freezes.
 - Chromium(VI) oxide leaves green chromium(III) oxide and oxygen from 250 °C.
 - Phenol under water melts at 40.9 °C over as much heat as that takes, and freezes there
   again. What freezes no longer warms past its melting point on the way.
@@ -495,7 +508,9 @@ exact match to the input that the native solver ran.
   having seen them (`bulk_solubility.rs`).
 - The acceptance corpus runs on a local binary:
   `python3 tools/acceptance_corpus.py local --binary B --out DIR`. 128 of its
-  145 cases held on 2026-12-24, 129 a day later. Its expectations are unchanged; some that fail give less heat
+  145 cases held on 2026-12-24, 129 a day later, 131 on 2026-12-27 and 130 since
+  chalk waits for the pressure of the room: 20 kJ warm the crucible of n30 to
+  885 °C and pay for 45% of its limestone. Its expectations are unchanged; some that fail give less heat
   than a real crucible needs, and others mark open gaps.
 
 ## Simulated foam, gas and flame on the bench (2026-12-23)

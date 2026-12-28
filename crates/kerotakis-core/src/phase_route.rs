@@ -130,7 +130,7 @@ pub fn hydrate_pairs() -> Vec<HydratePair> {
         };
         let Some(partner) = crate::species::registry()
             .iter()
-            .find(|c| c.formula == anhydrous_formula && same_salt(species, c))
+            .find(|c| is_dry_form(species, anhydrous_formula, c))
         else {
             continue;
         };
@@ -142,6 +142,25 @@ pub fn hydrate_pairs() -> Vec<HydratePair> {
         });
     }
     pairs
+}
+
+/// Whether `candidate` is what a hydrate of `formula` leaves when its water is
+/// gone. An organic salt may write its formula the other way round (CH3COONa
+/// for the crystal NaCH3COO·3H2O), so there the name and the atoms decide.
+fn is_dry_form(
+    hydrate: &crate::species::SpeciesData,
+    formula: &str,
+    candidate: &crate::species::SpeciesData,
+) -> bool {
+    let atoms = |formula: &str| crate::stoich::parse_formula(formula).ok().map(|f| f.counts);
+    if candidate.formula == formula {
+        return same_salt(hydrate, candidate);
+    }
+    hydrate
+        .name
+        .strip_prefix(candidate.name)
+        .is_some_and(|rest| rest.ends_with("hydrate"))
+        && atoms(formula).is_some_and(|counts| Some(counts) == atoms(candidate.formula))
 }
 
 /// Whether a hydrate and a salt of the matching formula are the same
@@ -467,9 +486,9 @@ pub fn hydrating_salts() -> &'static [Vec<CrystalForm>] {
             let Some((formula, waters)) = split_hydrate(species.formula) else {
                 continue;
             };
-            let Some(anhydrous) = shelf().find(|c| {
-                c.formula == formula && c.standard_phase == Phase::Solid && same_salt(species, c)
-            }) else {
+            let Some(anhydrous) = shelf()
+                .find(|c| c.standard_phase == Phase::Solid && is_dry_form(species, formula, c))
+            else {
                 continue;
             };
             if [species.key, anhydrous.key]
@@ -857,6 +876,10 @@ pub struct LatentHeat {
 
 /// Enthalpies of sublimation, keyed by the solid that leaves.
 pub const SUBLIMATION_ENTHALPIES: &[LatentHeat] = &[LatentHeat {
+    species: "NH4Cl",
+    kj_per_mol: 176.0,
+    provenance: "NH4Cl(cr) = NH3(g) + HCl(g), which is what its vapour is: formation enthalpies in kJ/mol from the NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), NH4Cl -314.43, NH3 -46.11, HCl -92.307, at 298.15 K. It is not corrected to the 611 K at which the salt sublimes; there it is smaller by a few per cent",
+}, LatentHeat {
     species: "dry_ice",
     // 25.23 kJ/mol.
     kj_per_mol: 25.23,

@@ -272,7 +272,8 @@ fn hartshorn_dissolves_in_hot_water_before_it_comes_apart() {
         "{kept} + {ammonia}"
     );
 
-    let (bench, _) = run("add v1 (NH4)2CO3 5g\nheat v1 2kJ");
+    // At 215 kJ/mol; it used to go for nothing, after 2 kJ.
+    let (bench, _) = run("add v1 (NH4)2CO3 5g\nheat v1 13kJ");
     assert!(moles(&bench, "(NH4)2CO3", Phase::Solid) < 1e-9);
 }
 

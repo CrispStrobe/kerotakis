@@ -1067,7 +1067,7 @@ computed_by = "Kerotakis L2g Gibbs minimiser"
 id = "chalk-in-the-kiln"
 progress = "advanced"
 spine = ["der-energiebegriff"]
-equation = "CaCO₃(s) → CaO(s) + CO₂↑   ·   8 kJ takes 10 g of chalk past 1000 °C and it gives way"
+equation = "CaCO₃(s) → CaO(s) + CO₂↑   ·   15 kJ takes 10 g of chalk to 885 °C, where it gives way"
 concepts = ["computed-decomposition-temperature"]
 requires = ["decomposition-threshold"]
 calculations = ["temperature-rise", "enthalpy-change", "mass-from-moles"]
@@ -1090,7 +1090,7 @@ source = "Department for Education, National curriculum in England: science prog
 script = """
 add v1 CaCO3 10g
 measure v1 balance
-heat v1 8kJ
+heat v1 15kJ
 measure v1 balance
 """
 
@@ -1098,19 +1098,19 @@ measure v1 balance
 events = ["gas_evolved:CO2", "precipitated:CaO", "consumed:CaCO3"]
 
 [reaction.expect.predict]
-question = "Same 10 g of chalk, but eight times the heat — past 1000 °C. The crucible gets lighter. Where is the temperature at which chalk decomposes written down in this program?"
+question = "Same 10 g of chalk, but fifteen times the heat — up to 885 °C. The crucible gets lighter. Where is the temperature at which chalk decomposes written down in this program?"
 options = [
   "In a table of decomposition temperatures the engine looks up",
   "Nowhere — it is computed, from the point where the CO₂ pressure over the carbonate reaches the pressure in the room",
   "It is hard-coded as 900 °C",
 ]
 answer = 1
-misconception = "A simulator is assumed to be a lookup table with animation on top, so any number it produces is assumed to have been typed in by someone. This one was not: the same solve that says 134 °C changes nothing says 1000 °C changes everything, and neither answer was written down in advance. That is the difference between a model and a recording."
+misconception = "A simulator is assumed to be a lookup table with animation on top, so any number it produces is assumed to have been typed in by someone. This one was not: the same solve that says 134 °C changes nothing says 885 °C changes everything, and neither answer was written down in advance. That is the difference between a model and a recording."
 
 [[reaction.expect.predict.diagnosis]]
 option = 0
 reveals = "Simulation as recording: numbers come from tables someone typed, so somewhere in this program a decomposition-temperatures table is being consulted."
-next = "`explain` the vessel: the provenance names NASA thermodynamic polynomials and a Gibbs minimisation — no decomposition table exists to consult. The same solve that refused at 134 °C calcines at 1000 °C, having looked nothing up in between."
+next = "`explain` the vessel: the provenance names NASA thermodynamic polynomials and a Gibbs minimisation — no decomposition table exists to consult. The same solve that refused at 134 °C calcines at 885 °C, having looked nothing up in between."
 
 [[reaction.expect.predict.diagnosis]]
 option = 2
@@ -1119,7 +1119,7 @@ next = "Ask what the threshold depends on and a hard-coded number falls apart: i
 
 [reaction.registers]
 lv1 = "Now the chalk really does change. It glows, then goes dull, and what is left is a different white powder that weighs much less — and if you drop water on it, it hisses and gets hot. This is how lime for mortar has been made for four thousand years, and the only thing you needed was a hot enough fire."
-lv2 = "8 kJ into 0.0999 mol of chalk at 81.9 J·mol⁻¹·K⁻¹ carries it to about 1000 °C, past the decomposition point — and the decomposition then costs more than the dose had left, so the crucible settles back below it with the reaction part done. CaCO₃ → CaO + CO₂: the carbon dioxide escapes and the balance falls from 10.00 g towards the mass of the quicklime alone. Every mole of chalk that decomposes gives up 44.009 g of gas and keeps 56.077 g of oxide — a loss of 44%."
+lv2 = "Of the 15 kJ, 9.7 warm 0.0999 mol of chalk to 885 °C, where the pressure of its carbon dioxide reaches that of the room. There the thermometer stands still, as in boiling water: each mole that decomposes takes 166 kJ, and the 5.3 kJ left over pay for 0.032 mol, a third of the chalk. CaCO₃ → CaO + CO₂: the carbon dioxide escapes and the balance falls from 10.00 g to 8.60 g, on its way to the 5.60 g of the quicklime alone. Every mole of chalk that decomposes gives up 44.009 g of gas and keeps 56.077 g of oxide — a loss of 44%."
 lv3 = "The threshold is not tabulated. The minimiser is handed the element budget of the vessel plus its share of the atmosphere and asked for the composition with the lowest Gibbs energy at the temperature the enthalpy balance settles at; calcite wins below the crossing and lime-plus-gas above it. Element balance is a hard constraint here rather than an aspiration: the solver refuses to return a composition whose atoms do not add up to the ones that went in, to within a part in a billion, and it will report a failure to converge rather than a composition that creates matter. That check is the reason this entry can quote amounts at all — an earlier version of the minimiser tested convergence on the size of its own correction step instead of on the residual, and quietly returned twice the carbon dioxide it started with."
 
 [reaction.provenance]

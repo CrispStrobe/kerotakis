@@ -17,6 +17,49 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-28
 
+**Chalk needs 900 °C** (`thermal.rs`). In an open crucible chalk went at 660 °C and magnesium carbonate at
+217 °C: every heating step mixed fresh air into the gas, eight moles for each mole of solid, and the solid
+answers to the pressure of its gas in that. A charge that takes nothing from the air now stands under what
+it gives off, at the pressure of the room, and gives it off at one temperature. Dolomite no longer cools
+from 700 to 664 °C over the flame.
+What it taught: over pure carbon dioxide the balances of carbon and oxygen are one equation twice, and
+the minimiser has no answer. A hundredth part of air is enough.
+
+**Cooling takes the whole dose** (`bench/cool.rs`). A dose larger than the warmth of the contents down to
+absolute zero was cut off there, though what condenses gives up far more: steam three times as much. The
+rest is asked again now, as heating has long done against the flame. A portion goes halfway to absolute
+zero at most as long as the contents give heat back, or the nitrogen of the flask would turn liquid too.
+And steam under a lid stayed steam when one dose took it below 0 °C, where the vapour pressure curve ends.
+
+**Sal ammoniac and hartshorn pay for leaving** (`phase_route.rs`, `salt_decomposition.rs`). Ammonium chloride
+sublimed and ammonium carbonate came apart for nothing: a kilojoule carried off 2.7 g of the one, two all
+of the other, and the empty dish stood at 275 °C. They cost 176 and 215 kJ/mol now.
+
+**Hydrates find their dry salts** (`phase_route.rs`, `reagents-v1.tsv`). Eleven crystals kept their water at
+any heat because the registry lacked what they leave, or, for sodium acetate, spelled it CH3COONa. The last
+drops then "boiled" at 1499 °C. Ten dry salts were read from the NBS tables, and calcium oxalate now runs the
+curve every thermobalance is checked with: water at 219 °C, carbon monoxide at 455 °C, carbon dioxide at
+885 °C. Alum boiled dry leaves burnt alum instead of two sulfates (`dryness.rs`), which gives alumina at
+804 °C. An organic salt without a reviewed decomposition is named above 600 °C; it used to stay without a word.
+
+**Washing phosphate no longer stops the solver** (`aqueous.rs`, `solubility.rs`). Na2HPO4·12H2O warmed in
+small doses failed at 30 and 34 °C with "did not converge". Two reasons. The search went on taking plain
+steps past temperatures it had already ruled out, down to -0.5 °C, and each step corrected the limit of the
+crystals for a temperature the vessel never sees. It halves what is left now. And a solution counted as at
+rest up to 0.2 % past its limit and beyond that let all of the excess out at once, so the heat jumped and no
+temperature fitted. The share begins at nothing now. Taken salt by salt that made two nitrates that drink
+each other's water lose half a kilojoule; it is taken once, for all of them together.
+
+**Cooling in passes kept only the last route** (`bench/cool.rs`), so steam that condensed by the cited phase
+route was filed as calculated (`th-097` of the curiosity corpus). The baseline is unchanged.
+
+**The kiln lesson gave too little heat.** It claimed 8 kJ take 10 g of chalk past 1000 °C. Warming alone costs
+9.7 kJ up to 885 °C. It gives 15 now, and a third of the chalk goes.
+
+**Calcium chloride is not melted twice** (`thermal.rs`). The registry has it melt at 782 °C, the thermal
+records at 775 °C: in between it was solid for one and liquid for the other, and the melting took its heat
+twice. Where the bench pays for a melting, its own melting point counts.
+
 **Chromium(VI) oxide turns green** (`salt_decomposition.rs`): Cr2O3 and oxygen from 250 °C, for 19.65 kJ/mol.
 
 **Phenol melts and freezes under water** (`aqueous/rebuild.rs`, `enthalpy.rs`). At its melting point the

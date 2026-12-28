@@ -34,6 +34,19 @@ const SETTLED: f64 = 1e-3;
 /// Wider than a settled solution can be off, or the next look at it would
 /// start correcting the last one's remainder, without end.
 const AT_REST: f64 = 2.0 * SETTLED;
+/// How much of `excess` moves when up to `band` of it counts as at rest.
+///
+/// All of it from twice the band on, and in between a share that begins at
+/// nothing. With a jump there the heat of the crystals jumps too, and a
+/// vessel can be left without a temperature at which its heat adds up.
+fn past_rest(excess: f64, band: f64) -> f64 {
+    if excess <= band {
+        0.0
+    } else {
+        excess * (excess / band - 1.0).min(1.0)
+    }
+}
+
 /// Rounds of correction before what there is has to do.
 const ROUNDS: usize = 10;
 
@@ -832,9 +845,7 @@ pub fn undissolvable_moles(vessel: &Vessel, solid: &str) -> Option<f64> {
             };
         }
     }
-    if room < AT_REST * row.dissolved_moles(vessel) {
-        return Some(there);
-    }
+    room = past_rest(room, AT_REST * row.dissolved_moles(vessel));
     Some((there - room).max(0.0))
 }
 
@@ -1217,8 +1228,13 @@ fn crystallise_by(vessel: &mut Vessel, rows: &[&'static Row]) -> Vec<Crystals> {
     for row in rows {
         become_what_lies_here(vessel, row, &mut out);
     }
+    let mut loose: Vec<Crystals> = Vec::new();
+    // A solution only just past the band lets out a share of it all. Taken
+    // here and not salt by salt below: crystals that drink water push the
+    // other salts, and a share each would end anywhere in the band.
+    let mut as_it_was: Option<(Vessel, f64)> = None;
     let mut partly_out: Vec<&str> = Vec::new();
-    for _ in 0..rows.len() {
+    for round in 0..rows.len() {
         let worst = rows
             .iter()
             .copied()
@@ -1238,9 +1254,13 @@ fn crystallise_by(vessel: &mut Vessel, rows: &[&'static Row]) -> Vec<Crystals> {
                     .then(|| (row, excess.min(dissolved), dissolved, crystal))
             })
             .max_by(|a, b| (a.1 / a.2).total_cmp(&(b.1 / b.2)));
-        let Some((row, excess, _, crystal)) = worst else {
+        let Some((row, excess, dissolved, crystal)) = worst else {
             break;
         };
+        if round == 0 {
+            let share = past_rest(excess, TRACE.max(AT_REST * dissolved)) / excess;
+            as_it_was = (share < 1.0).then(|| (vessel.clone(), share));
+        }
         if row.share_out(vessel.temperature.0) < 1.0 {
             partly_out.push(&row.dissolves);
         }
@@ -1248,7 +1268,7 @@ fn crystallise_by(vessel: &mut Vessel, rows: &[&'static Row]) -> Vec<Crystals> {
         let water = 0.999 * water_g(vessel) / WATER_MOLAR_MASS_G_PER_MOL;
         let along = crystal_water(crystal);
         if excess * along <= water {
-            come_out(vessel, row, crystal, excess, &mut out);
+            come_out(vessel, row, crystal, excess, &mut loose);
             continue;
         }
         // The crystals drink the solution dry, all but a last drop. The water
@@ -1272,22 +1292,54 @@ fn crystallise_by(vessel: &mut Vessel, rows: &[&'static Row]) -> Vec<Crystals> {
         }
         match shared {
             Some((of_the_wet, drier)) => {
-                come_out(vessel, row, wet, of_the_wet, &mut out);
-                come_out(vessel, row, drier, salt - of_the_wet, &mut out);
-                share_the_water(vessel, row, its.unwrap_or(0), &mut out);
+                come_out(vessel, row, wet, of_the_wet, &mut loose);
+                come_out(vessel, row, drier, salt - of_the_wet, &mut loose);
+                share_the_water(vessel, row, its.unwrap_or(0), &mut loose);
             }
             // The shelf has nothing drier.
             None => {
-                come_out(vessel, row, wet, water / waters, &mut out);
+                come_out(vessel, row, wet, water / waters, &mut loose);
                 break;
             }
         }
+    }
+    // Crystals that turned into others are taken as they are.
+    let only_out = loose.iter().all(|all| all.moles.0 > 0.0);
+    if let Some((before, share)) = as_it_was.filter(|_| only_out) {
+        *vessel = before;
+        for all in std::mem::take(&mut loose) {
+            if let Some(row) = rows.iter().find(|row| row.is_a_form(&all.solid.0)) {
+                let moles = all.moles.0 * share;
+                come_out(vessel, row, &all.solid.0, moles, &mut loose);
+            }
+        }
+    }
+    for some in loose {
+        book(&mut out, some.solid, some.moles.0);
     }
     out
 }
 
 #[cfg(test)]
 mod tests {
+    /// At rest within the band, all of it well past it, and no jump between.
+    #[test]
+    fn what_moves_past_the_resting_band_begins_at_nothing() {
+        let band = 2e-3;
+        assert_eq!(past_rest(band, band), 0.0);
+        assert!(past_rest(1.001 * band, band) < 0.002 * band);
+        assert_eq!(past_rest(2.0 * band, band), 2.0 * band);
+        assert_eq!(past_rest(1.0, band), 1.0);
+        // The first crystal in pure water: nothing is dissolved yet.
+        assert_eq!(past_rest(1.0, 0.0), 1.0);
+        // What is left over rests.
+        for tenth in 11..20 {
+            let excess = 0.1 * f64::from(tenth) * band;
+            let left = excess - past_rest(excess, band);
+            assert!((0.0..=band).contains(&left), "{left}");
+        }
+    }
+
     /// Only where the registry has the half; sulfate has none.
     #[test]
     fn water_splits_dichromate_and_nothing_else_of_the_table() {
