@@ -863,9 +863,9 @@ fn join_double_salts(vessel: &mut Vessel, events: &mut Vec<Event>, booked: &mut 
             continue;
         }
         for key in [first, second] {
-            vessel.withdraw_phase(&SpeciesId::new(*key), Moles(units), Phase::Solid);
+            vessel.withdraw_phase(&SpeciesId::new(key), Moles(units), Phase::Solid);
         }
-        let made = SpeciesId::new(*double);
+        let made = SpeciesId::new(double);
         vessel.deposit(made.clone(), Moles(2.0 * units), Phase::Solid);
         events.push(Event::ReactionOccurred {
             vessel: vessel.id,

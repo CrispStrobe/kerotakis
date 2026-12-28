@@ -10,6 +10,13 @@ experiments. They cannot be combined or used to infer current qualification.
 The [December integration record](#the-101-app-and-the-open-branches-taken-in-2026-12-24)
 covers the 1.0.1 app and the work from #882 and #883.
 
+- [Concentrated solutions](scientific-dashboard.md#concentrated-solutions-near-boiling)
+  can use a longer bounded iteration budget to meet the same convergence
+  criteria after the macOS sodium sulfide failure.
+- [Vessel heat capacity](scientific-dashboard.md#vessel-heat-capacity) can be
+  set on an empty vessel in the inspector or by script. Cooling now reports
+  sensible energy after phase changes. Original scripts keep their former
+  thermal assumptions.
 - [Phase inventories and rate coverage](scientific-dashboard.md#phase-inventories-and-rate-coverage)
   correct d22 and n42 under the original criteria. The model now reports
   where it extrapolates rates. Physical calibration remains open.

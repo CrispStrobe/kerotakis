@@ -1062,6 +1062,7 @@ pub fn render_event(event: &Event, register: Register) -> String {
 pub fn render_event_in(event: &Event, register: Register, locale: Locale) -> String {
     match event {
         Event::VesselCreated { .. }
+        | Event::WallCalibrated { .. }
         | Event::VesselRemoved { .. }
         | Event::SpillCreated { .. }
         | Event::ContainerBroken { .. }

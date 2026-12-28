@@ -1174,7 +1174,10 @@ pub fn ambient_conductance_w_per_k(label: &str) -> f64 {
 /// room melts a beaker of ice on exactly the arithmetic a burner melts it
 /// on, and there is no second table anywhere that could disagree.
 ///
-/// The glass wall stands in ONLY for a vessel with nothing in it. The
+/// The following fallback applies to uncalibrated vessels. A calibrated
+/// wall already contributes to the integral, even in an empty vessel.
+///
+/// The nominal estimate for the glass wall stands in ONLY for a vessel with nothing in it. The
 /// wall is a real thermal mass — a 250 mL beaker holds as much heat as
 /// 20 g of water — but the bench's heat ledger does not carry it, and
 /// adding it to `Vessel::heat_capacity` would change the answer to every

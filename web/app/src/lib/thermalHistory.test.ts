@@ -79,3 +79,19 @@ it("reports only measured pH, liquid volume and surface losses for the sampled v
   result.steps.push(result.steps[0]!);
   expect(recordThermal([], scene(0, 26), result, 2).at(-1)?.readings[0]?.surfaceLoss).toEqual([]);
 });
+
+it("reports cooling and wall storage only for a single identified dose", () => {
+  const start = scene(0, 25), end = scene(0, 0);
+  end.vessels[0]!.calibrated_wall_j_per_k = 40;
+  const event = { event: "energy_transferred", vessel: 0, heating: false, delivered_j: 10000, sensible_j: 5600 };
+  const read = (events: unknown[]) => recordThermal([], start,
+    { scene: end, steps: [{ operator: { op: "cool" }, events, rendered: [] }] }, 1)[1]!.readings[0]!.dose;
+  expect(read([event, { ...event, vessel: 1 }])).toEqual({
+    heating: false, delivered: 10000, sensible: 5600, other: 4400, wall: 1000,
+  });
+  expect(read([event, event])).toBeUndefined();
+  expect(read([{ ...event, sensible_j: undefined }])).toBeUndefined();
+  expect(read([{ ...event, sensible_j: NaN }])).toBeUndefined();
+  delete end.vessels[0]!.calibrated_wall_j_per_k;
+  expect(read([event])?.wall).toBeUndefined();
+});

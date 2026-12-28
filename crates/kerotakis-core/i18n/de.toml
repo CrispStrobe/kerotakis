@@ -884,6 +884,8 @@ calcium = "Calcium"
 "removed.lv3" = "{vessel}: −{moles} mol {name}"
 "vessel-created.lv1" = "Ein frisches Becherglas erscheint auf dem Labortisch: {vessel}."
 "vessel-created.lv2" = "{vessel}: neues Gefäß"
+"wall-calibrated.lv1" = "Die Wärmekapazität der Wand von {vessel} beträgt {capacity} J/K."
+"energy-transferred.cooling-split" = "{vessel} gab {delivered} kJ der angeforderten {requested} kJ ab. Auf die Temperaturänderung des Endbestands entfallen {sensible} kJ, auf andere Vorgänge {chemistry} kJ."
 "vessel-removed.lv1" = "Das leere Gefäß {vessel} kommt zurück in den Schrank."
 "vessel-removed.lv2" = "{vessel}: leeres Gefäß entfernt"
 "discarded.lv1" = "Du entleerst {vessel} in den Abfallbehälter. Das Gefäß bleibt stehen, leer und noch warm."
@@ -2304,6 +2306,7 @@ Ag-ethyl_acetate = "Silber ist edel gegenüber allem, was Essigsäureethylester 
 
 [script-verb]
 new = "neu, neues"
+wall = "wand"
 remove = "entfernen, wegräumen, wegraeumen"
 # `entsorgen` used to sit on `remove`, which could not take a full
 # vessel — the German word for disposal pointed at the verb that

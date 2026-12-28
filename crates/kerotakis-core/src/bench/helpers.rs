@@ -90,6 +90,7 @@ pub(super) fn op_touches(op: &Operator) -> Vec<VesselId> {
         | Operator::AddSolution { vessel, .. }
         | Operator::AddMaterial { vessel, .. }
         | Operator::Heat { vessel, .. }
+        | Operator::CalibrateWall { vessel, .. }
         | Operator::Cool { vessel, .. }
         | Operator::Stir { vessel, .. }
         | Operator::Seal { vessel, .. }

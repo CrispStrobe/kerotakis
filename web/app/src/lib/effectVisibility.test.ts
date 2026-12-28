@@ -95,6 +95,7 @@ const REPORTED_NOT_DRAWN: Readonly<Record<string, string>> = {
   reaction_occurred: "the REAKTION rail (GUI-125) — the equation is the picture",
   sealed_cell: "the cell rig is a BenchEffect operation",
   shelf_stocked: "bench bookkeeping, not chemistry",
+  wall_calibrated: "The inspector reports J/K and subsequent heat budgets show the wall contribution.",
   solution_characterized: "provenance: which solver answered, not what happened",
   solution_routed: "provenance, and switchable at that (GUI-127)",
   solution_added: "a summary of the two `added` events that follow it, which are drawn",

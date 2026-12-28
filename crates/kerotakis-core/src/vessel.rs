@@ -265,6 +265,12 @@ pub const VESSEL_KINDS: &[(&str, f64)] = &[
 /// wall that is a small fraction of its contents and is not counted yet.
 pub const CRUCIBLE_WALL_HEAT_CAPACITY_J_PER_K: f64 = 25.0 * 0.85;
 
+/// Reject negative or overflowing capacities, including in imported logs.
+/// The wall integral must remain finite across the entire thermal domain.
+pub(crate) fn valid_wall_capacity(c: f64) -> bool {
+    c >= 0.0 && (c * 1.0e6).is_finite()
+}
+
 /// The heat capacity of the vessel itself that warms and cools with its
 /// contents, J/K: the crucible's porcelain, zero for other kinds. Counted
 /// only while the vessel holds something, so an empty crucible carries no
@@ -1612,6 +1618,10 @@ pub struct Vessel {
     /// state-function anchor for incremental heat-of-mixing.
     #[serde(default)]
     pub excess_enthalpy_j: f64,
+    /// Effective thermal capacity of the empty apparatus, J/K. A calibration
+    /// replaces the nominal wall and stays with the vessel during transfers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) calibrated_wall_j_per_k: Option<f64>,
     /// What dissolved ions add to the heat capacity of the water they are
     /// in, J/K, as last settled together with `excess_enthalpy_j`. It is held
     /// here and not read off the contents, because a solution that changes
@@ -2107,6 +2117,7 @@ impl Vessel {
             elapsed_seconds: 0.0,
             nuclides: Default::default(),
             excess_enthalpy_j: 0.0,
+            calibrated_wall_j_per_k: None,
             solution_heat_capacity_j_per_k: 0.0,
             retained_brine: None,
             id,
@@ -2507,9 +2518,15 @@ impl Vessel {
         });
     }
 
-    /// The vessel's own wall heat capacity while it holds anything, J/K.
+    /// A calibrated wall stores energy even before the first addition.
+    /// Legacy vessels keep the original contents-only convention.
     pub fn wall_heat_capacity(&self) -> f64 {
-        if self.contents.is_empty() && self.unresolved_materials.is_empty() {
+        if let Some(c) = self
+            .calibrated_wall_j_per_k
+            .filter(|c| valid_wall_capacity(*c))
+        {
+            c
+        } else if self.contents.is_empty() && self.unresolved_materials.is_empty() {
             0.0
         } else {
             wall_heat_capacity(&self.label)

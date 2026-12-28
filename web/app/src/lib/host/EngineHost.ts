@@ -44,6 +44,8 @@ export interface SceneStockBottle {
 }
 
 export interface SceneVessel {
+  calibrated_wall_j_per_k?: number;
+  can_calibrate_wall?: boolean;
   id: number;
   label: string;
   liquid: SceneLiquid | null;

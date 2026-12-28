@@ -207,6 +207,7 @@ pub const NOT_CABINET: &[&str] = &[
     "seal",
     "wait",
     "cool",
+    "wall", // Thermal calibration belongs to the vessel already on the bench.
     "ignite",
     "measure",
     "smell",

@@ -59,6 +59,10 @@ pub struct SceneStockBottle {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SceneVessel {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub calibrated_wall_j_per_k: Option<f64>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub can_calibrate_wall: bool,
     pub id: VesselId,
     /// "beaker" — the drawable kind, from the vessel's label.
     pub label: String,
@@ -1537,6 +1541,8 @@ pub fn scene_vessel(v: &Vessel) -> SceneVessel {
     let words = say(&clauses, &notes, Locale::EN);
 
     SceneVessel {
+        calibrated_wall_j_per_k: v.calibrated_wall_j_per_k,
+        can_calibrate_wall: v.is_empty(),
         id: v.id,
         label: v.label.clone(),
         liquid,

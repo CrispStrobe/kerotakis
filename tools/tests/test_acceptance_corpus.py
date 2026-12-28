@@ -234,5 +234,45 @@ class FollowupTests(unittest.TestCase):
         self.assertFalse(ac.g_copper_cell(body, check)[0])
 
 
+class WallProbeTests(unittest.TestCase):
+    def test_sensitivity_keeps_original_observation_and_source(self):
+        exp = {"id": "test", "title": "two", "script": "add v1 water 10mL\n# line\nnew tube\nadd v2 water 5mL",
+               "expect": [{"at_command": 1, "source": "a"}, {"at_command": 3, "source": "b"}]}
+        parent = {"experiments": [exp]}
+        digest = ac._digest(parent)
+        probes = ac.wall_probes(parent)
+        self.assertEqual(ac._digest(parent), digest)
+        self.assertEqual(probes["parent_sha256"], digest)
+        child = probes["experiments"][0]
+        self.assertEqual(child["id"], "test_wall")
+        self.assertEqual(child["expect"], [{"at_command": 2, "source": "a"}, {"at_command": 5, "source": "b"}])
+        self.assertEqual(ac.commands(child["script"])[3], "wall v2 auto")
+        with self.assertRaises(ValueError):
+            ac.wall_probes(probes)
+
+
+    def test_energy_budget_uses_final_inventory_sign_and_keeps_wall_inside_sensible(self):
+        def row(t, events):
+            return {"bench": {"vessels": [{"id": 0, "temperature": t, "calibrated_wall_j_per_k": 20}]},
+                    "events": events}
+
+        dose = {"event": "energy_transferred", "vessel": 0, "delivered_j": 5000,
+                "sensible_j": 3100, "heating": False}
+        rows = [row(300, []), row(290, [dose, dict(dose, vessel=1)])]
+        self.assertEqual(ac.energy_budget(rows), [{"command": 2, "vessel": 1, "heating": False,
+                         "delivered_j": 5000, "sensible_j": 3100, "other_j": 1900,
+                         "wall_j": 200, "capacity_j_per_k": 20}])
+        self.assertNotIn("wall_j", ac.energy_budget(rows[1:])[0])
+        self.assertEqual(ac.energy_budget([row(300, [dose, dose])]), [])
+        self.assertEqual(ac.energy_budget([row(300, [dict(dose, sensible_j=None)])]), [])
+
+    def test_probe_refuses_missing_calibration(self):
+        exp = {"id": "test", "script": "wall v1 auto", "expect": [{"type": "temperature", "min": 0}]}
+        body = {"execution_status": "completed", "exit_status": 0, "observations": [
+                {"bench": {"vessels": [{"id": 0, "temperature": 300}]}, "events": []}]}
+        report = ac.grade_one(exp, {"status": 200, "body": json.dumps(body)})
+        self.assertEqual(report["status"], "refused")
+
+
 if __name__ == "__main__":
     unittest.main()

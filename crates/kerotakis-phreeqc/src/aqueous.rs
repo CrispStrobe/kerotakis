@@ -122,7 +122,26 @@ const PASSES_BEFORE_ENGINE_AGREEMENT: usize = 5;
 /// leaves lets more of it dissolve, and each pass moves a fixed share of the
 /// last. As long as the gas of a pass is well below that of the one before,
 /// the series ends, and it may go on to this many passes.
-const MAX_SHRINKING_AQUEOUS_PASSES: usize = 40;
+/// Use the same hard bound for repeatability retries in concentrated solutions.
+const MAX_EXTENDED_AQUEOUS_PASSES: usize = 40;
+
+/// Extra work only. On the concentrated side of 1 mol/kg, native reentry
+/// near a boiling point can alternate among neighbouring pH readings
+/// (observed spread 7e-5, heat changes of a few mJ). Reserve the longer
+/// budget for small, nonzero pH steps and small changes in the heat quote.
+/// A pair must still pass every original closure and inventory check.
+fn near_repeatability(before: &Vessel, after: &Vessel, heat_delta_j: f64) -> bool {
+    let (Some(a), Some(b)) = (&before.solution, &after.solution) else {
+        return false;
+    };
+    let change = (a.ph - b.ph).abs();
+    a.ionic_strength >= 1.0
+        && b.ionic_strength >= 1.0
+        && change > 0.0
+        && change <= 1e-4
+        && heat_delta_j.abs() <= 0.01
+}
+
 /// The largest share of the last pass's gas that still counts as shrinking.
 const SHRINKING_GAS_SHARE: f64 = 0.7;
 
@@ -1184,9 +1203,7 @@ impl PhreeqcEquilibrator {
             if calls >= MAX_CANONICAL_AQUEOUS_PASSES {
                 return Err(canonical_closure_error(
                     AqueousReason::PassCap,
-                    format!(
-                        "physical aqueous/gas answer did not close within {MAX_CANONICAL_AQUEOUS_PASSES} passes"
-                    ),
+                    format!("physical aqueous/gas answer did not close within {calls} passes"),
                 ));
             }
             // A route change invalidates the entire hypothetical answer,
@@ -1395,9 +1412,11 @@ impl PhreeqcEquilibrator {
             let mut previous_pass = first;
             let mut gas_of_pass = f64::INFINITY;
             let mut shrinking = false;
+            let mut retry = false;
             while calls < MAX_CANONICAL_AQUEOUS_PASSES
-                || (shrinking && calls < MAX_SHRINKING_AQUEOUS_PASSES)
+                || ((shrinking || retry) && calls < MAX_EXTENDED_AQUEOUS_PASSES)
             {
+                retry = false;
                 let mut private_snapshot = heat_origin.clone();
                 for (species, signed) in &own_gas_out {
                     private_snapshot.note_gas_out(species, *signed);
@@ -1635,14 +1654,18 @@ impl PhreeqcEquilibrator {
                     *vessel = trial;
                     return Ok((events, pass.heat_quote_j, true, clock_applied));
                 }
+                retry = calls >= MAX_CANONICAL_AQUEOUS_PASSES
+                    && near_repeatability(
+                        &previous_state,
+                        &trial,
+                        pass.heat_quote_j - previous_pass.heat_quote_j,
+                    );
                 previous_state = trial.clone();
                 previous_pass = pass;
             }
             return Err(canonical_closure_error(
                 AqueousReason::PassCap,
-                format!(
-                    "physical aqueous/gas answer did not close within {MAX_CANONICAL_AQUEOUS_PASSES} passes"
-                ),
+                format!("physical aqueous/gas answer did not close within {calls} passes"),
             ));
         }
     }

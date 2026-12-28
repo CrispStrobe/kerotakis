@@ -1,5 +1,17 @@
 # Kerotakis — Development Plan
 
+## Vessel heat capacity (2026-12-28)
+
+- [x] Include an optional constant wall heat capacity in the vessel energy
+  integral from first contact through emptying. Keep legacy scripts stable.
+- [x] Report both heating and cooling on final contents. Show the wall
+  contribution in the inspector and in [replay evidence](docs/scientific-dashboard.md#vessel-heat-capacity).
+- [x] Bound retries for concentrated aqueous solutions near boiling and
+  exercise both convergence and rollback.
+- [x] Generate separate wall comparisons without moving observation points.
+- [ ] Measure effective capacity separately from ambient conductance. Verify
+  with other fill volumes before changing defaults or revising forecasts.
+
 ## Phase inventories and rate coverage (2026-12-28)
 
 - [x] Separate dissolved chlorine from gas in measurements and pressure.
