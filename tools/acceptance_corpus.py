@@ -324,6 +324,27 @@ GRADERS = {
 }
 
 
+def sampled_temperatures(rows):
+    """Report snapshots separately from scoring. A step may omit untouched vessels."""
+    by_vessel = {}
+    for step, row in enumerate(rows, start=1):
+        for v in row["bench"]["vessels"]:
+            if not isinstance(v, dict):
+                continue
+            index, kelvin = v.get("id"), v.get("temperature")
+            if (type(index) is not int or index < 0 or type(kelvin) not in (int, float)
+                    or not 0 <= kelvin < math.inf):
+                continue
+            sample = {"command": step, "celsius": kelvin - 273.15}
+            values = by_vessel.setdefault(index, {"vessel": index + 1, "min": sample, "max": sample})
+            if sample["celsius"] < values["min"]["celsius"]:
+                values["min"] = sample
+            if sample["celsius"] > values["max"]["celsius"]:
+                values["max"] = sample
+            values["last"] = sample
+    return list(by_vessel.values())
+
+
 def grade_one(exp: dict, raw: dict | None) -> dict:
     """Grade one experiment. It passes only if the run completed (exit 0) and
     every expectation holds."""
@@ -374,7 +395,8 @@ def grade_one(exp: dict, raw: dict | None) -> dict:
     status = "pass" if checks and all(c["ok"] for c in checks) else "fail"
     boundaries = sorted({str(event.get("cause") or "unspecified") for event in _events(body)
                          if event.get("event") == "not_yet_modeled"})
-    return {"id": exp["id"], "status": status, "checks": checks, "model_limits": boundaries}
+    return {"id": exp["id"], "status": status, "checks": checks, "model_limits": boundaries,
+            "sampled_temperatures": sampled_temperatures(rows)}
 
 
 def _digest(record: dict) -> str:

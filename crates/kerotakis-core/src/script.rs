@@ -226,7 +226,7 @@ pub(crate) fn is_canonical_word(word: &str) -> bool {
         || HEAT_SOURCE_WORDS.contains(&lower)
         || GRAMMAR_WORDS.contains(&lower)
         || VESSEL_KINDS.iter().any(|(kind, _)| *kind == lower)
-        || crate::vessel::flask_dimensions(lower).is_some()
+        || crate::foam::flask_summary(lower).is_some()
         || is_canonical_verb(lower)
         || species::registry()
             .iter()

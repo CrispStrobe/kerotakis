@@ -1,5 +1,7 @@
 <script lang="ts">
   import type { ParticleCensus } from "../host/EngineHost";
+  import type { Frame } from "../thermalHistory";
+  import ThermalHistory from "./ThermalHistory.svelte";
   import ParticleView from "./ParticleView.svelte";
   import InstrumentTray from "./InstrumentTray.svelte";
   import ToolIcon from "./ToolIcon.svelte";
@@ -21,6 +23,8 @@
     reaction,
     position = 0,
     total = 0,
+    thermalHistory = [],
+    onsample,
     onjump,
     onparticles,
     onclose,
@@ -37,6 +41,8 @@
     reaction?: (Precipitation & { position: number }) | null;
     position?: number;
     total?: number;
+    thermalHistory?: Frame[];
+    onsample?: import("../thermalHistory").SamplingRun;
     onjump?: (position: number) => void;
     onparticles: () => void;
     onclose: () => void;
@@ -103,6 +109,9 @@
       <InstrumentTray {vessel} {busy} onmeasure={onaction} />
     </section>
   {/if}
+  {#key vessel}
+    <ThermalHistory history={thermalHistory} {vessel} {position} {onjump} {busy} {onsample} atEnd={position === total} />
+  {/key}
   <details class="inspector-disclosure" bind:open={particlesOpen}
     ontoggle={(event) => { if (event.currentTarget.open && !particles && !particleLines && !busy) onparticles(); }}>
     <summary>{t("particles")}</summary>

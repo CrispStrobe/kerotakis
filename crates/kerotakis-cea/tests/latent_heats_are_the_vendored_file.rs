@@ -123,6 +123,32 @@ fn cea_still_agrees_with_the_metals_and_salts_to_within_its_fit_residuals() {
     }
 }
 
+/// The halides read from Bureau of Mines Bulletin 674, against the difference
+/// of the two records. A misread digit would show.
+#[test]
+fn cea_agrees_with_the_heats_of_melting_of_the_halides() {
+    let db = nasa9::db();
+    for (key, crystal, liquid) in [
+        ("KI", "KI(cr)", "KI(L)"),
+        ("NaI", "NaI(cr)", "NaI(L)"),
+        ("LiBr", "LiBr(cr)", "LiBr(L)"),
+        ("LiF", "LiF(cr)", "LiF(L)"),
+        ("CuI", "CuI(c)", "CuI(L)"),
+        ("CaF2", "CaF2(b)", "CaF2(L)"),
+        ("PbI2", "PbI2(cr)", "PbI2(L)"),
+    ] {
+        let solid = db.get(crystal).expect(crystal);
+        let melt = db.get(liquid).expect(liquid);
+        let (melting_k, _) = melt.t_range().expect(liquid);
+        let derived = melt.h(melting_k).unwrap() - solid.h(melting_k).unwrap();
+        let shipped = kerotakis_core::phase_route::fusion_enthalpy(key).expect(key);
+        assert!(
+            (derived - shipped).abs() < 0.015 * shipped,
+            "{key}: {derived:.0} against {shipped:.0} J/mol"
+        );
+    }
+}
+
 /// No row may claim `thermo.inp` as its source any more.
 ///
 /// The nine that did for one day now cite Bureau of Mines Bulletin 672 and

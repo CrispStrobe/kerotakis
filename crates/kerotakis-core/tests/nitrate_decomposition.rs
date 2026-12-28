@@ -122,8 +122,16 @@ fn decomposes(nitrate: &str, n: f64) -> (Bench, Vec<Event>) {
     let mut bench = Bench::new();
     let mut s = stack();
     add(&mut bench, &mut s, nitrate, n);
-    let dose = full_dose(&bench, nitrate, n);
-    let events = heat(&mut bench, &mut s, dose);
+    // In portions, and no more of them once the nitrate is gone: a nitrite
+    // left behind falls apart too, not far above.
+    let portion = full_dose(&bench, nitrate, n) / 40.0;
+    let mut events = Vec::new();
+    for _ in 0..40 {
+        if moles(&bench, nitrate) < 1e-12 {
+            break;
+        }
+        events.extend(heat(&mut bench, &mut s, portion));
+    }
     (bench, events)
 }
 
@@ -146,6 +154,31 @@ fn sodium_nitrate_gives_nitrite_and_oxygen_and_no_sodium() {
     assert!(events.iter().any(|e| matches!(e,
         Event::ReactionOccurred { equation, .. } if equation == "2 NaNO₃ →Δ 2 NaNO₂ + O₂↑")));
     assert_conserved(&bench, &events, "NaNO3", n);
+}
+
+/// Stern (1972), pp. 763 and 767: 2 MNO2 = M2O + N2 + 3/2 O2. The bench kept
+/// both nitrites as melts at 1500 C.
+#[test]
+fn a_nitrite_leaves_its_oxide_and_no_oxides_of_nitrogen() {
+    for (nitrite, oxide, celsius) in [("NaNO2", "Na2O", 750.0), ("KNO2", "K2O", 800.0)] {
+        let n = 0.01;
+        let mut bench = Bench::new();
+        let mut s = stack();
+        add(&mut bench, &mut s, nitrite, n);
+        let mut events = heat(&mut bench, &mut s, 1500.0);
+        // Some of it has gone, and what is left holds the temperature.
+        let at = bench.vessel(V).unwrap().temperature.to_celsius();
+        let left = moles(&bench, nitrite);
+        assert!(left > 0.0 && left < n, "{nitrite}: {left}");
+        assert!((at - celsius).abs() < 1.0, "{nitrite}: {at}");
+        events.extend(heat(&mut bench, &mut s, 3000.0));
+        assert!(moles(&bench, nitrite) < 1e-12, "{nitrite}");
+        assert!((moles(&bench, oxide) - n / 2.0).abs() < 1e-12, "{oxide}");
+        assert!((evolved(&events, "N2") - n / 2.0).abs() < 1e-12);
+        assert!((evolved(&events, "O2") - 0.75 * n).abs() < 1e-12);
+        assert_eq!(evolved(&events, "NO2") + evolved(&events, "NO"), 0.0);
+        assert_conserved(&bench, &events, nitrite, n);
+    }
 }
 
 #[test]

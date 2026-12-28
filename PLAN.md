@@ -1,5 +1,54 @@
 # Kerotakis — Development Plan
 
+## Phase inventories and rate coverage (2026-12-28)
+
+- [x] Separate dissolved chlorine from gas in measurements and pressure.
+- [x] Share fuel-specific oxygen limits between ignition and sustained
+  burning. Keep vapour out of the condensed fuel budget.
+- [x] Distinguish missing kinetics from extrapolation. Check both chromium
+  carriers and compare the aluminium forecast with independent evidence.
+- [ ] Obtain matched time series for c04, d17 and e09 before revising rates.
+  Track the other open cases in the [replay](docs/scientific-dashboard.md#phase-inventories-and-rate-coverage).
+
+## Sampled waits (2026-12-28)
+
+- [x] Make interval sampling explicit and interruptible. Record pH,
+  volume, evaporation and mean reaction rates alongside temperature.
+- [x] Compare six schedules with unchanged total time in four classroom
+  cases. See the [272 simulated samples](docs/scientific-dashboard.md#interval-sampling).
+- [ ] Obtain matched rate data before changing rate laws. In particular,
+  distinguish liquid ethanol consumed from ethanol lost at the surface.
+
+## Classroom timing (2026-12-28)
+
+- [x] Show temperatures by command in the inspector, including immediate
+  jumps, elapsed time and mean reaction rates over individual waits.
+- [x] Evaluate kinetic rates along the passive surface heat exchange path
+  for open aqueous vessels, including warm solutions and mixed volatiles.
+- [x] Compare one wait with ten equal waits in c04, d17, e09 and e18.
+  See the [timing controls](docs/scientific-dashboard.md#wait-consistency).
+- [ ] Separate the effect of updating dissolved activities and volatile
+  inventories from the effect of heat transfer during a long wait.
+- [ ] Obtain independent temperature and conversion traces with matching
+  concentrations, exposed area and elapsed time before fitting rates.
+
+## Measured vessels and drainage (2026-12-28)
+
+The `improve/measured-vessels` branch extends #1052. See the
+[profile and recording guide](docs/FOAM-READINGS.md#enter-a-measured-bottle).
+
+- [x] Carry measured bores, material and wall thickness through the editor,
+  simulation, paired views, saved commands and recording export.
+- [x] Use wall resistance and integrate the diffusion path through the
+  unfilled sections for moisture exchange during waits.
+- [x] Adjust wall contact and puddle spread as overflow ages. Test area
+  conservation and bench bounds on wide bottles.
+- [x] Estimate volume decay with held-out frames and pixel bounds.
+- [ ] Obtain independent repeated clips including a measured 500 mL PET
+  bottle. Reserve whole recordings before fitting any coefficients.
+- [ ] Resolve outstanding classroom misses with matched evidence. Keep
+  dose and observable probes separate from the original grade.
+
 ## Reliability and classroom evidence (2026-12-28)
 
 - Preserve the 145-case score. Use the [separate probes](docs/scientific-dashboard.md#investigate-a-classroom-miss)
@@ -22,7 +71,7 @@ See [Compare bottles](docs/FOAM-READINGS.md#compare-bottles) for sizes
 and limits. The geometry sweep covered 56,916 shapes per size, checking
 integrated capacity and the remaining fraction at full tilt. Browser
 component checks covered 360 and 1280 px widths and JSON export.
-Independent video calibration and the full release gate remain open.
+The geometry changes shipped in #1052. Independent video calibration remains open.
 
 1. [x] **GLASS-10 — Size the vessel.** Carry rim capacity and inside
    height through the script, saved bench and physical profile. Check
@@ -3692,10 +3741,16 @@ listed for one experiment.
         Done: each is on the shelf, with a density.
       - [x] **Seven nitrates fall apart to their oxides** (2026-12-28, Stern 1972): magnesium,
         calcium, strontium, barium, zinc, nickel, cobalt.
-      - [ ] The hydrated nitrates of copper, iron, aluminium, chromium and bismuth stay as they are
-        up to 1500 C. They lose acid before they are dry. Done: a source for the steps,
-        and the basic salt or oxide it names is what lies in the crucible.
-      - [ ] Sodium and potassium nitrite stay at 1500 C. Done: a source for where they fall apart.
+      - [x] **Iron(III), aluminium and chromium(III) nitrate leave nitric acid and their oxides**
+        (2026-12-28, `acid_nitrates.rs`), from the crystal and from the solution.
+      - [ ] Of the acid of these melts some leaves below 150 C (of iron nitrate a sixth by 125 C).
+        Done: a measured pressure of the acid over the melt, and it goes by that.
+      - [x] **Copper nitrate goes through its basic nitrate to the oxide** (2026-12-28), at 170 and
+        215 C. The dry salt no longer comes out of water.
+      - [ ] Bismuth nitrate with crystal water stays as it is up to 1500 C. It loses acid before it
+        is dry. Done: a source for the steps, and the basic salts it names lie in the crucible.
+      - [x] **Sodium and potassium nitrite leave their oxides** (2026-12-28), with nitrogen and
+        oxygen, from 750 and 800 C.
       - [x] **Dry crystals give their water off in steps** (2026-12-27). Of the drier crystals
         on the shelf a hydrate becomes the one over which its steam reaches one atmosphere at
         the lowest temperature. Copper sulfate got its crystals with three waters and with one.
@@ -3727,10 +3782,11 @@ listed for one experiment.
         2 kJ, 50 had a step that ended below its beginning, by up to 225 K. The boil, the
         crystals, the residue and the gases that bubbles carry now share the heat of one step
         (`heating_never_cools.rs`).
-      - [ ] What is left of that: 15 of 117 still go back, 10 of them by less than 10 K. Copper
-        nitrate goes back 16 K, and potassium bicarbonate 23 K, which falls apart at 100 C once
-        it is dry. Magnesium sulfate falls apart above 880 C and goes back
-        60 K, dry or with its water. And the crystals of four salts dry a few degrees below the
+      - [x] **Boiling points of mixed solutions lean on the ions that were measured** (2026-12-28).
+        Potassium bicarbonate boiled down no longer fails to solve, and goes back 7 K, not 23.
+      - [x] **Magnesium sulfate falls apart at one temperature** (2026-12-28), 1077 C, below its
+        melting point. It went back 60 K.
+      - [ ] What is left of that: 12 of 117 still go back, all by 11 K or less. And the crystals of four salts dry a few degrees below the
         boiling point of their own solution, which cannot be. Done: a hydrate that lies in its
         boiling solution does not dry below that temperature.
       - [x] **Calcium chloride with four, two and one water** (2026-12-27), and its solubility to
@@ -3740,6 +3796,12 @@ listed for one experiment.
       - [ ] Above its last reading the curve of a salt whose hydrates are gone runs level. That
         is a rule and no measurement. Done: readings above 91 C for cobalt nitrate stand beside
         it.
+      - [x] **31 more solids melt** (2026-12-28): 25 salts, two oxides and four organic solids got
+        a printed heat of melting (`salt-melts-v1.toml`, `dry_melting.rs`).
+      - [ ] Another 65 have a melting point and no heat to pay for it. Among those of a school:
+        salicylic acid, glucose, camphor, palmitic acid, boron oxide, potassium hydrogen sulfate,
+        lithium sulfate, barium hydroxide. Done for each with a printed heat; where two sources
+        disagree, with a third.
       - Rochelle salt, for want of a heat of melting. Chrome alum, aluminium and copper
         nitrate, sodium sulfide, lead acetate and the hydroxide of strontium stay crystals at any heat. Done for
         each when it has a solubility up to its melting point and that heat.

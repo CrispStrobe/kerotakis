@@ -49,6 +49,7 @@ fn small_charges_decompose_to_their_cited_products() {
     for (species, amount, product) in [
         ("NaHCO3", "0.02mol", "Na2CO3"),
         ("Pb(NO3)2", "0.005mol", "PbO"),
+        ("CrO3", "0.02mol", "Cr2O3"),
     ] {
         let v = run(&[
             "new crucible",

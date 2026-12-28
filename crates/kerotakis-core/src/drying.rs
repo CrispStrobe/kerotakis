@@ -111,6 +111,7 @@ fn turning_over(rayleigh: f64, height: f64, width: f64) -> f64 {
 #[derive(Debug, Clone, Copy)]
 struct Mouth {
     width: f64,
+    diffusion_m: f64,
     below: f64,
 }
 
@@ -125,11 +126,17 @@ fn mouth_at(vessel: &Vessel, area: f64) -> impl Fn(f64) -> Mouth {
         let filled = (liters + come).max(0.0);
         if let Some(profile) = &custom {
             let (width, below) = profile.opening(filled);
-            Mouth { width, below }
+            Mouth {
+                width,
+                below,
+                diffusion_m: profile.air_path_m(below),
+            }
         } else {
+            let below = (glass.height_m - filled / 1000.0 / area).max(0.0);
             Mouth {
                 width: glass.diameter_m,
-                below: (glass.height_m - filled / 1000.0 / area).max(0.0),
+                below,
+                diffusion_m: below,
             }
         }
     }
@@ -148,7 +155,7 @@ impl Mouth {
         let above = std::f64::consts::PI * radius / 4.0 / moved.max(1.0);
         let rayleigh = GRAVITY * lift.max(0.0) * self.below.powi(3) / viscosity.powi(2) * PRANDTL;
         let column = if self.below > 0.0 {
-            self.below / turning_over(rayleigh, self.below, self.width)
+            self.diffusion_m / turning_over(rayleigh, self.below, self.width)
         } else {
             0.0
         };
@@ -514,54 +521,77 @@ fn latent_j(key: &str, t: f64) -> f64 {
     }
 }
 
-/// First-order estimate for rates evaluated before the surface actually
-/// dries. Linearise the water flux at the start of a near-ambient wait.
-/// This only shifts the temperature used by a rate law. `dry_after_step`
-/// still owns the entire change in mass and temperature.
-#[derive(Clone, Copy, Default)]
-pub(crate) struct SurfaceCooling {
-    drop_k: f64,
+/// A segment of the passive temperature path. The local heat balance
+/// relaxes exponentially, even over long waits. A straight line between
+/// endpoints would underestimate the initial cooling.
+struct Stretch {
+    start_s: f64,
+    from_k: f64,
+    gap_k: f64,
     per_second: f64,
 }
 
+/// Difference between passive cooling with and without surface exchange.
+/// Rates see this difference on top of the ODE's own room and reaction
+/// heat. Only dry_after_step commits vapour, latent heat and events.
+#[derive(Default)]
+pub(crate) struct SurfaceCooling {
+    path: Vec<Stretch>,
+    from_k: f64,
+    room_per_second: f64,
+    duration_s: f64,
+}
+
 impl SurfaceCooling {
-    pub(crate) fn predict(vessel: &Vessel, conductance: f64) -> Self {
+    pub(crate) fn predict(vessel: &Vessel, conductance: f64, seconds: f64) -> Self {
         let t = vessel.temperature.0;
-        let room = crate::clock::ROOM_TEMPERATURE.0;
         if conductance <= 0.0
             || !matches!(vessel.thermal_mode, crate::vessel::ThermalMode::Adiabatic)
             || !matches!(vessel.headspace, crate::vessel::Headspace::Open)
-            || (t - room).abs() > STRAIGHT_K
+            || !(273.15..373.15).contains(&t)
+            || !vessel
+                .contents
+                .iter()
+                .any(|p| p.species.0 == "water" && p.phase == Phase::Liquid && p.moles.0 > 0.0)
         {
             return Self::default();
         }
-        let liquids = crate::co_boiling::volatiles(vessel);
-        let Some(water) = liquids.iter().position(|l| l.key == "water") else {
-            return Self::default();
-        };
-        let area = crate::clock::free_surface_area_m2(&vessel.label);
         let capacity = vessel.heat_capacity();
-        if capacity <= 0.0
-            || crate::material::floating_oil_l(vessel) / 1000.0 / area >= OIL_COVERS_M
-        {
+        if capacity <= 0.0 {
             return Self::default();
         }
-        let mouth = mouth_at(vessel, area)(0.0);
-        let activity = crate::solve::vessel_water_activity(vessel);
-        let power = |t| {
-            flow(&liquids, t, room, activity, mouth).leaving[water]
-                * crate::solve::water_vaporisation_j(t, false)
+        let airing = Airing {
+            seconds,
+            from_k: t,
+            room: Some((conductance, crate::clock::ROOM_TEMPERATURE.0)),
         };
-        let taken = power(t);
-        let pull = conductance + ((taken - power(t - 0.5)) / 0.5).max(0.0);
+        let mut path = Vec::new();
+        dry_with_path(
+            &mut vessel.clone(),
+            &airing,
+            0.0,
+            &mut Vec::new(),
+            Some(&mut path),
+        );
         Self {
-            drop_k: taken / pull,
-            per_second: pull / capacity,
+            path,
+            from_k: t,
+            room_per_second: conductance / capacity,
+            duration_s: seconds,
         }
     }
 
-    pub(crate) fn at(self, seconds: f64) -> f64 {
-        -self.drop_k * (-seconds * self.per_second).exp_m1()
+    pub(crate) fn at(&self, seconds: f64) -> f64 {
+        if self.path.is_empty() || seconds <= 0.0 {
+            return 0.0;
+        }
+        let time = seconds.min(self.duration_s);
+        let index = self.path.partition_point(|part| part.start_s <= time);
+        let part = &self.path[index.saturating_sub(1)];
+        let room = crate::clock::ROOM_TEMPERATURE.0;
+        let plain = room + (self.from_k - room) * (-self.room_per_second * time).exp();
+        let change = part.gap_k * -(-part.per_second * (time - part.start_s)).exp_m1();
+        plain - (part.from_k + change)
     }
 }
 
@@ -765,6 +795,16 @@ fn crystals_in_air(vessel: &mut Vessel, airing: &Airing, area: f64, events: &mut
 /// `colder` than noted. Leaves the vessel at the temperature it ends at, and
 /// returns by how much that is colder than it would be had nothing dried.
 fn dry(vessel: &mut Vessel, airing: &Airing, colder: f64, events: &mut Vec<Event>) -> f64 {
+    dry_with_path(vessel, airing, colder, events, None)
+}
+
+fn dry_with_path(
+    vessel: &mut Vessel,
+    airing: &Airing,
+    colder: f64,
+    events: &mut Vec<Event>,
+    mut path: Option<&mut Vec<Stretch>>,
+) -> f64 {
     let Airing {
         seconds,
         from_k,
@@ -783,6 +823,10 @@ fn dry(vessel: &mut Vessel, airing: &Airing, colder: f64, events: &mut Vec<Event
     }
     let mut of_crystals = None;
     if liquids.is_empty() {
+        // Nothing here cools by drying: the path is the room's alone.
+        if path.is_some() {
+            return colder;
+        }
         of_crystals = Strength::of_crystals(vessel, TRACE);
         if of_crystals.is_none() {
             crystals_in_air(vessel, airing, area, events);
@@ -922,6 +966,14 @@ fn dry(vessel: &mut Vessel, airing: &Airing, colder: f64, events: &mut Vec<Event
             if gap.abs() > STRAIGHT_K {
                 dt = dt.min(-(-STRAIGHT_K / gap.abs()).ln_1p() * capacity / pull);
             }
+            if let Some(series) = &mut path {
+                series.push(Stretch {
+                    start_s: seconds - left,
+                    from_k: t,
+                    gap_k: gap,
+                    per_second: pull / capacity,
+                });
+            }
             let x = pull * dt / capacity;
             to = t + gap * -(-x).exp_m1();
             let mean = t + gap * (1.0 + (-x).exp_m1() / x);
@@ -945,7 +997,18 @@ fn dry(vessel: &mut Vessel, airing: &Airing, colder: f64, events: &mut Vec<Event
     if let Some((conductance, towards)) = room.filter(|_| left > 0.0) {
         let glass = crate::clock::wall_heat_capacity_j_per_k(&vessel.label);
         let capacity = if capacity > 1e-6 { capacity } else { glass };
+        if let Some(series) = &mut path {
+            series.push(Stretch {
+                start_s: seconds - left,
+                from_k: t,
+                gap_k: towards - t,
+                per_second: conductance / capacity,
+            });
+        }
         t = towards + (t - towards) * (-conductance * left / capacity).exp();
+    }
+    if path.is_some() {
+        return plain - t;
     }
     for (liquid, was) in liquids.iter().zip(&began) {
         let gone = was - liquid.moles;
@@ -1025,14 +1088,54 @@ mod tests {
         let mut vessel = beaker(&[("water", 12.0, Phase::Liquid)]);
         let g = crate::clock::ambient_conductance_w_per_k(&vessel.label);
         let before = vessel.clone();
-        let cooling = SurfaceCooling::predict(&vessel, g);
+        let cooling = SurfaceCooling::predict(&vessel, g, 120.0);
         assert!(cooling.at(120.0) > 0.0);
         assert_eq!(vessel.temperature, before.temperature);
         assert!(dried(&mut vessel, 120.0) > 0.0);
         let actual = before.temperature.0 - vessel.temperature.0;
         assert!((actual - cooling.at(120.0)).abs() < 1e-4);
         vessel.thermal_mode = crate::vessel::ThermalMode::Thermostatted(vessel.temperature);
-        assert_eq!(SurfaceCooling::predict(&vessel, g).at(120.0), 0.0);
+        assert_eq!(SurfaceCooling::predict(&vessel, g, 120.0).at(120.0), 0.0);
+    }
+
+    #[test]
+    fn rates_follow_the_drying_path_through_hot_and_cold_waits() {
+        for c in [5.0, 52.0] {
+            let mut v = beaker(&[
+                ("water", 2.77, Phase::Liquid),
+                ("ethanol", 0.003, Phase::Liquid),
+            ]);
+            v.temperature = Kelvin(273.15 + c);
+            let before = serde_json::to_string(&v).unwrap();
+            let g = crate::clock::ambient_conductance_w_per_k(&v.label);
+            let forecast = SurfaceCooling::predict(&v, g, 600.0);
+            assert_eq!(forecast.at(0.0), 0.0);
+            assert_eq!(serde_json::to_string(&v).unwrap(), before);
+            for seconds in [60.0, 300.0, 600.0] {
+                let mut sample = v.clone();
+                let a = airing(&sample, seconds);
+                let actual = dry(&mut sample, &a, 0.0, &mut Vec::new());
+                let expected = forecast.at(seconds);
+                assert!(
+                    (actual - expected).abs() < 0.015,
+                    "{c} {seconds} {expected} {actual}"
+                );
+            }
+            // The cold sample warms towards the dew point. Condensation
+            // and evaporation can nearly cancel over the full ten minutes.
+            let mut final_sample = v.clone();
+            let final_drop = dry(&mut final_sample, &airing(&v, 600.0), 0.0, &mut Vec::new());
+            assert!((forecast.at(600.0) - final_drop).abs() < 1e-10);
+            if c < 25.0 {
+                assert!(forecast.at(60.0) < 0.0, "{}", forecast.at(60.0));
+            } else {
+                assert!(forecast.at(600.0) > 0.02);
+            }
+            v.headspace = crate::vessel::Headspace::Sealed {
+                volume: crate::units::Liters(1.0),
+            };
+            assert_eq!(SurfaceCooling::predict(&v, g, 600.0).at(600.0), 0.0);
+        }
     }
 
     /// Water in air at 25 °C has 0.25 cm²/s, ethanol 0.12 and acetone 0.11.
@@ -1058,7 +1161,11 @@ mod tests {
             let ra = GRAVITY * -lift * width * width * width / nu.powi(2) * PRANDTL;
             assert!((2e4..6e5).contains(&ra), "{ra}");
             let measured = width / (0.764 * (nu / d).cbrt() * ra.powf(0.205));
-            let mouth = Mouth { width, below: 0.0 };
+            let mouth = Mouth {
+                width,
+                below: 0.0,
+                diffusion_m: 0.0,
+            };
             let ours = mouth.still_air_m(d, t, lift);
             assert!(
                 (0.55..1.2).contains(&(ours / measured)),
@@ -1279,6 +1386,30 @@ mod tests {
         };
         assert!(dried(&mut lye(1.5), 3600.0) < 0.0);
         assert!(dried(&mut lye(20.0), 3600.0) > 0.0);
+    }
+
+    #[test]
+    fn taper_changes_resistance_in_both_directions() {
+        let label = "flask_p_pet_3_0x60_120x60_150x20_180x20";
+        let glass = crate::foam::custom_flask(label).unwrap();
+        // 30 mm neck + 30/3 mm shoulder + 90/9 mm body.
+        assert!((glass.air_path_m(0.150) - 0.050).abs() < 1e-12);
+        assert!((glass.air_path_m(0.045) - 0.0375).abs() < 1e-12);
+        assert!((glass.air_path_m(0.010) - 0.010).abs() < 1e-12);
+        assert_eq!(glass.air_path_m(0.0), 0.0);
+        let mut vessel = beaker(&[("water", 5.0, Phase::Liquid)]);
+        vessel.label = label.into();
+        let area = crate::clock::free_surface_area_m2(label);
+        let litres = vessel.liquid_volume().0;
+        let opening = mouth_at(&vessel, area);
+        let full = opening(0.0);
+        assert!(opening(-0.5 * litres).diffusion_m > full.diffusion_m);
+        assert!(full.diffusion_m < full.below);
+        for (celsius, direction) in [(5.0, -1.0), (35.0, 1.0)] {
+            let mut sample = vessel.clone();
+            sample.temperature = Kelvin(celsius + 273.15);
+            assert!(dried(&mut sample, 60.0) * direction > 0.0);
+        }
     }
 
     #[test]

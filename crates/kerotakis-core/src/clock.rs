@@ -429,6 +429,10 @@ impl Clock for CuratedKineticsClock {
         let oxygen_before = vessel.moles_of(&oxygen).0;
         let mut oxygen_drawn = 0.0;
         let mut oxygen_change = 0.0;
+        // Preserve the starting conditions. The solve can consume the acid
+        // and warm the vessel before its reaction events are emitted.
+        let initial_k = vessel.temperature.0;
+        let mut chromium_notice = false;
         let (advanced, room_heat) =
             crate::kinetics::advance_with_context_thermally_coupled_excluding(
                 vessel,
@@ -502,10 +506,39 @@ impl Clock for CuratedKineticsClock {
                     reason,
                 ));
             }
+            // Both chromium(VI) carriers use the same measured law.
+            // Report its applicability once even if each extent is below
+            // the narration threshold but visible in the material ledger.
+            if !chromium_notice
+                && reaction
+                    .source_ids
+                    .contains(&"kerotakis:kinetics:chromium-on-alcohols")
+            {
+                chromium_notice = true;
+                events.push(Event::not_modeled(
+                    vessel.id,
+                    crate::ops::NotModelledCause::ModelBoundary,
+                    Phrase::bare(
+                        "not-modeled.chromium-alcohol-rate",
+                        "The alcohol oxidation rate was measured with excess alcohol in 2–4 mol/L sulfuric acid at 15–31 °C. The cubic acid dependence is an extrapolation in dilute acid. Further aldehyde oxidation is omitted.",
+                    ),
+                ));
+            }
+            if reaction.id == "aluminium-acid-dissolution"
+                && !(303.15..=313.15).contains(&initial_k)
+            {
+                events.push(Event::not_modeled(
+                    vessel.id,
+                    crate::ops::NotModelledCause::ModelBoundary,
+                    Phrase::bare(
+                        "not-modeled.aluminium-acid-rate",
+                        "The initial temperature is outside the 30–40 °C range of the aluminium rate measurements in 2–5 mol/L hydrochloric acid. The model omits the delay caused by the oxide film.",
+                    ),
+                ));
+            }
             // The proton activity alone cannot establish that the anion
             // and exposed zinc area match the weight-loss experiment.
-            if observable
-                && reaction.id == "zinc-acid-dissolution"
+            if reaction.id == "zinc-acid-dissolution"
                 && vessel.contents.iter().any(|p| {
                     p.phase == crate::species::Phase::Aqueous
                         && matches!(p.species.0.as_str(), "SO4-2" | "HSO4-" | "H2SO4")
@@ -1055,7 +1088,7 @@ pub const ATMOSPHERIC_CO2_ATM: f64 = 3.9083e-4;
 /// flask it inherits the same mean-diameter approximation already taken
 /// for heat. Adjustable flasks instead specify the actual bore.
 pub fn free_surface_area_m2(label: &str) -> f64 {
-    if let Some([mouth, ..]) = crate::vessel::flask_dimensions(label) {
+    if let Some([mouth, ..]) = crate::foam::flask_summary(label) {
         return std::f64::consts::PI * (mouth / 2000.0).powi(2);
     }
     let g = glassware_thermal(label);
@@ -1106,6 +1139,9 @@ const OIL_PERMEABILITY_M2_PER_S: f64 = 2.3e-10 * 1.69e-3 / 2.79e-4;
 
 /// What the empty vessel itself can hold, J/K.
 pub fn wall_heat_capacity_j_per_k(label: &str) -> f64 {
+    if let Some(profile) = crate::foam::profile(label) {
+        return profile.capacity_j_k();
+    }
     // Estimate a constant glass mass per wall area from the stock flask.
     let scale = if crate::vessel::flask_dimensions(label).is_some() {
         exchange_area_m2(label) / exchange_area_m2("flask")
@@ -1121,6 +1157,9 @@ pub fn wall_heat_capacity_j_per_k(label: &str) -> f64 {
 /// beaker 45 K above the room sheds about 7.8 W and a block of dry ice
 /// 103.5 K below it takes about 17.9 W.
 pub fn ambient_conductance_w_per_k(label: &str) -> f64 {
+    if let Some(profile) = crate::foam::profile(label) {
+        return profile.conductance(NATURAL_CONVECTION_H_W_PER_M2K);
+    }
     NATURAL_CONVECTION_H_W_PER_M2K * exchange_area_m2(label)
 }
 
@@ -1204,7 +1243,10 @@ fn crosses_transition(vessel: &Vessel, from: f64, room: f64, count_steam: bool) 
     } else {
         (room, from)
     };
-    let within = |k: f64| k >= lo && k <= hi;
+    // A vessel that rests on a transition stands on it to within rounding, and
+    // is not past it.
+    const ON_IT_K: f64 = 1e-6;
+    let within = |k: f64| k >= lo - ON_IT_K && k <= hi + ON_IT_K;
     if crate::own_water::changes_between(vessel, from, room)
         || crate::phase_route::takes_water_back_between(vessel, from, room)
     {

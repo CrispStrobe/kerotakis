@@ -180,6 +180,22 @@ pub fn equilibrate_tp(
         return Err(CeaError::NoSpecies);
     }
 
+    // Two elements that no species here holds apart, as potassium and bromine
+    // in the salt alone, have one balance between them: the second says the
+    // same as the first, and with both the first linear solve is singular.
+    let bound = |x: &str, y: &str| -> bool {
+        let held = |of: &BTreeMap<String, f64>, el: &str| of.get(el).copied().unwrap_or(0.0);
+        let (bx, by) = (held(budget, x), held(budget, y));
+        let mut shares = pool
+            .iter()
+            .map(|s| (held(&s.composition, x) / bx, held(&s.composition, y) / by));
+        shares.all(|(x, y)| (x - y).abs() <= 1e-9 * x.max(y))
+    };
+    let elements: Vec<String> = (0..elements.len())
+        .filter(|&j| !elements[..j].iter().any(|el| bound(el, &elements[j])))
+        .map(|j| elements[j].clone())
+        .collect();
+
     // Standard-state chemical potentials, μ°/RT.
     let mut mu0 = Vec::with_capacity(pool.len());
     for s in &pool {

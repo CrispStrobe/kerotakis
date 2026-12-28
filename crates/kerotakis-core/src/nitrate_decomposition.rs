@@ -416,6 +416,7 @@ fn outcome(vessel: &Vessel, d: &Decomposition, moles: f64) -> Outcome {
 fn with_roast<T>(d: &Decomposition, use_it: impl FnOnce(&Roast) -> T) -> T {
     use_it(&Roast {
         salt: d.nitrate,
+        beside: &[],
         residues: &[(d.residue.as_str(), d.residue_per_mol)],
         gases: &[("NO2", d.no2_per_mol), ("O2", d.o2_per_mol)],
         onset_k: d.onset_k,

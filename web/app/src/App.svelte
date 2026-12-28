@@ -2154,6 +2154,8 @@
           {@const detail = session.inspector}
           <Inspector
             vessel={session.inspector.vessel}
+            thermalHistory={session.thermalHistory}
+            onsample={(...args) => session.sampleWait(...args)}
             lines={session.inspector.lines}
             particles={session.inspector.particles}
             particleLines={session.inspector.particleLines}

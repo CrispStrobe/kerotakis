@@ -342,7 +342,20 @@ pub(crate) fn bubbled_through(
                 // goes through it.
                 let liquid = crate::species::lookup(species)
                     .is_some_and(|data| data.standard_phase == Phase::Liquid);
-                if liquid {
+                // Nor is that of phenol, which melted before it boiled.
+                let boiled = events.iter().any(|event| {
+                    matches!(
+                        event,
+                        Event::StateChanged {
+                            vessel: id,
+                            species: of,
+                            from: Phase::Liquid,
+                            to: Phase::Gas,
+                            ..
+                        } if *id == vessel && of == species
+                    )
+                });
+                if liquid || boiled {
                     continue;
                 }
                 let acid = |key: &str| crate::acid_vapour::acids().iter().any(|a| a.acid == key);

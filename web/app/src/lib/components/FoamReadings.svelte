@@ -1,5 +1,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
+  import { decayEstimate } from "../foamDecay";
+  import { parseProfile } from "../vesselProfile";
   import { knownGlass } from "../glassware";
   import { formatLocale, t } from "../i18n.svelte";
   import { recordFoam, tracePath, type FoamTrace } from "../foamTrace";
@@ -21,6 +23,8 @@
   let csv = $state("");
   let useVideo = $state(false);
   let clip = $state.raw<VideoRecording | null>(null);
+  let drainage = $state(false);
+  const decay = $derived(useVideo && drainage && clip ? decayEstimate(clip) : null);
   let outside = $state(false);
   $effect(() => {
     const next = recordFoam(untrack(() => traces), vessels, position);
@@ -33,6 +37,7 @@
     log = commands.slice(0, position);
     csv = "";
     useVideo = false;
+    drainage = false;
     clip = null;
     outside = false;
     dialog.showModal();
@@ -71,8 +76,9 @@
     if (!active || !glass) return;
     const file = {
       format: "kerotakis-foam-1", calibrated: false,
-      glassware: { capacityMl: glass.capacity_ml, insideCm: glass.heightCm, mouthMm: glass.mouthMm },
+      glassware: { profile: parseProfile(active.label), capacityMl: glass.capacity_ml, insideCm: glass.heightCm, mouthMm: glass.mouthMm },
       units: { seconds: "s", heightCm: "cm", outsideMl: "mL" },
+      decayEstimate: decay,
       commands: log, model: active, observation: observation ?? null, comparison: report,
     };
     const blob = new Blob([JSON.stringify(file, null, 2) + "\n"], { type: "application/json" });
@@ -138,8 +144,21 @@
         <button type="button" class="video-mode" aria-pressed={useVideo} onclick={() => useVideo = true}>{t("Local video")}</button>
       </div>
       <div hidden={!useVideo}>
-        <FoamVideo vessel={active.label} insideCm={glass.heightCm} start={plot.first} onrecord={value => clip = value} />
+        <FoamVideo vessel={active.label} insideCm={glass.heightCm} start={plot.first} onrecord={value => { clip = value; drainage = false; }} />
       </div>
+      {#if useVideo && clip}
+        <label><input type="checkbox" bind:checked={drainage} />
+          {t("All marks are after gas production stopped, with no further additions.")}
+        </label>
+        {#if decay}
+          <p>{t("Estimated foam volume half-life")} · {number(decay.halfLifeSeconds)} s</p>
+          <p>{t("Fit frames")} · {decay.training.length} · {t("Held-out frames")} · {decay.holdout.length}
+            · {t("Root mean square error")} · {number(decay.rmseMl)} mL</p>
+          <small>{t("Same clip only. This estimate does not change the simulation.")}</small>
+        {:else if drainage}
+          <p role="status">{t("Mark at least six clear, declining levels below the rim. Set visible overflow to No for every frame.")}</p>
+        {/if}
+      {/if}
       {#if !useVideo}
         <p>{t("Paste CSV in vessel time. Use decimal points. Leave unknown overflow blank.")}</p>
         <textarea aria-label={t("Recorded readings")} maxlength="100000" rows="6" spellcheck="false" bind:value={csv}

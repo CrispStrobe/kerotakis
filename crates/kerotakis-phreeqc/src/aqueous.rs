@@ -3008,6 +3008,24 @@ fn strong_by_table(particles: f64) -> Phrase {
     )
 }
 
+/// What is said of a melt that will give off nitric acid.
+fn acid_melt(particles: f64, onset_k: f64) -> Phrase {
+    Phrase::new(
+        "not-modeled.melt-that-loses-acid",
+        "what is in this melt: it holds {particles} mol of dissolved particles per kilogram of water, more than the model's equations answer for. The pH, the activities and how much of its acid leaves before {temperature} °C are not reported",
+        vec![
+            (
+                "particles".to_string(),
+                Slot::number(format!("{particles:.0}")),
+            ),
+            (
+                "temperature".to_string(),
+                Slot::number(format!("{:.0}", Kelvin(onset_k).to_celsius())),
+            ),
+        ],
+    )
+}
+
 /// Oxides of the metals whose hydroxides are bases take up water as solids.
 /// With much water the equations carry this as a solution does it. With hardly
 /// more than the oxide binds there is none, and the powder slakes dry: one
@@ -3918,6 +3936,18 @@ impl Equilibrator for PhreeqcEquilibrator {
                 vessel.activity_range_refusal = None;
             }
             return Ok(events);
+        }
+        // Nor is what such a crystal becomes when it loses water and acid.
+        if let Some((particles, onset)) =
+            kerotakis_core::acid_nitrates::beyond_the_databases(vessel)
+        {
+            let reason = acid_melt(particles, onset);
+            let said = vessel.activity_range_refusal.replace(reason.clone());
+            vessel.solution = None;
+            let anew = said.is_none_or(|said| said.shape() != reason.shape());
+            let boundary = kerotakis_core::ops::NotModelledCause::ModelBoundary;
+            let event = anew.then(|| Event::not_modeled(vessel.id, boundary, reason));
+            return Ok(event.into_iter().collect());
         }
         // Ice and the crystals of cold brines are not in the databases.
         if kerotakis_core::cold_brine::owns(vessel) {

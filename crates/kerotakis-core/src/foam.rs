@@ -7,6 +7,8 @@
 //! claim.
 
 mod geometry;
+mod profile;
+pub(crate) use profile::{flask_summary, profile};
 
 pub(crate) use geometry::{custom_flask, project};
 

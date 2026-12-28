@@ -6,6 +6,8 @@
 
 #[path = "acid_from_sulfite.rs"]
 mod acid_from_sulfite;
+#[path = "acid_nitrates.rs"]
+mod acid_nitrates;
 #[path = "acid_on_pieces.rs"]
 mod acid_on_pieces;
 #[path = "acid_permanganate_endpoint.rs"]
@@ -96,6 +98,8 @@ mod displacement_rate;
 mod dissolving_has_an_end;
 #[path = "drain.rs"]
 mod drain;
+#[path = "dry_melting.rs"]
+mod dry_melting;
 #[path = "electrolyse_solution.rs"]
 mod electrolyse_solution;
 #[path = "engine_call_budget.rs"]
@@ -349,6 +353,7 @@ fn all_integration_test_files_are_wired() {
     let wired: std::collections::BTreeSet<&str> = [
         "acid_base",
         "acid_from_sulfite",
+        "acid_nitrates",
         "acid_on_pieces",
         "acid_permanganate_cache_only",
         "acid_permanganate_endpoint",
@@ -398,6 +403,7 @@ fn all_integration_test_files_are_wired() {
         "dissolution_enthalpy_coverage",
         "dissolving_has_an_end",
         "drain",
+        "dry_melting",
         "electrolyse_solution",
         "engine_call_budget",
         "enthalpy_basis",

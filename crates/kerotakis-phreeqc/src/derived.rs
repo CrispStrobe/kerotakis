@@ -1851,19 +1851,31 @@ fn extract_hexacyanoferrate(
     Some(Some(result))
 }
 
-/// What a substance that a database phase stands for is beside its solution:
-/// aniline is a liquid at any time, phenol is one above 41 C.
+/// Where a solid that a database phase stands for melts beside its solution, K.
+fn melts_beside_its_solution(key: &str) -> Option<f64> {
+    let data = species::lookup_key(key).filter(|data| data.standard_phase != Phase::Liquid)?;
+    (kerotakis_core::precision::is_bulk(key) && kerotakis_core::solubility::held_by_the_engine(key))
+        .then_some(data.transitions?.melting_k)
+        .flatten()
+}
+
+/// Whether a liquid portion of this lies beside the solution rather than in it.
+pub fn is_liquid_beside_its_solution(key: &str) -> bool {
+    species::lookup_key(key).is_some_and(|data| data.standard_phase == Phase::Liquid)
+        || melts_beside_its_solution(key).is_some()
+}
+
+/// The heat of melting of such a solid, kJ/mol: what its melt holds more.
+pub(crate) fn melt_holds_kj(key: &str) -> Option<f64> {
+    melts_beside_its_solution(key)?;
+    Some(kerotakis_core::phase_route::fusion_enthalpy(key)? / 1000.0)
+}
+
+/// What a substance that a database phase stands for is as it comes out of its
+/// solution: aniline is a liquid at any time, phenol is one above 41 C.
 pub fn undissolved_phase(key: &str, kelvin: f64) -> Phase {
-    let Some(data) = species::lookup_key(key) else {
-        return Phase::Solid;
-    };
-    let molten = kerotakis_core::precision::is_bulk(key)
-        && kerotakis_core::solubility::held_by_the_engine(key)
-        && data
-            .transitions
-            .and_then(|t| t.melting_k)
-            .is_some_and(|melts| kelvin > melts);
-    if data.standard_phase == Phase::Liquid || molten {
+    let liquid = species::lookup_key(key).is_some_and(|d| d.standard_phase == Phase::Liquid);
+    if liquid || melts_beside_its_solution(key).is_some_and(|melts| kelvin > melts) {
         Phase::Liquid
     } else {
         Phase::Solid
@@ -2881,6 +2893,15 @@ fn contribution_from_counts(
                         - fit * sig.get(el).copied().unwrap_or(0.0)
                 };
                 if left("O") > 0.5 * left("H") + 1e-9 {
+                    continue;
+                }
+            }
+            // Nor is a basic nitrate an ammine: beside its nitrate,
+            // Cu2(OH)3NO3 has one oxygen for each hydrogen.
+            if *group_formula == "NH3" {
+                let of = |el: &str| counts.get(el).copied().unwrap_or(0.0);
+                let beside_nitrate = of("O") - 3.0 * of("N");
+                if beside_nitrate > 0.0 && (beside_nitrate - of("H")).abs() < 1e-9 {
                     continue;
                 }
             }

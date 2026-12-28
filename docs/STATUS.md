@@ -10,6 +10,26 @@ experiments. They cannot be combined or used to infer current qualification.
 The [December integration record](#the-101-app-and-the-open-branches-taken-in-2026-12-24)
 covers the 1.0.1 app and the work from #882 and #883.
 
+- [Phase inventories and rate coverage](scientific-dashboard.md#phase-inventories-and-rate-coverage)
+  correct d22 and n42 under the original criteria. The model now reports
+  where it extrapolates rates. Physical calibration remains open.
+- [Interval sampling](scientific-dashboard.md#interval-sampling) advances
+  the whole bench through undoable waits. In the four controls, switching
+  from ten to thirty intervals changed yields by less than 0.02% and the
+  e18 temperature by less than 0.00005 °C. All four original misses remain.
+- The inspector now tracks temperature by command and reports mean rates
+  during individual waits. The [timing controls](scientific-dashboard.md#wait-consistency)
+  compare long and split waits with the same initial conditions. Open aqueous
+  vessels now use the drying model to estimate the temperature for kinetics
+  even when the liquid starts more than two degrees from room temperature.
+- [Bottle profiles](FOAM-READINGS.md#enter-a-measured-bottle) use measured
+  internal diameters, a uniform PET or glass wall and a tapered diffusion
+  path. A six-second synthetic decay marked on nine frames gave 5.99 s.
+  Independent video validation remains open. The estimate changes no
+  simulation coefficients.
+- The [classroom replay](scientific-dashboard.md#classroom-replay-on-2026-12-28)
+  on #1059 reproduced 129 of 145. Seven of eight separate probes passed.
+  The dashboard links the results and shows sampled temperatures by command.
 - The 1.0.3 candidate sets macOS and iOS build 13. It combines wet-salt
   heating, staged hydrates, moisture uptake and the liquid and glassware
   changes since 1.0.2. The [delivery check](../PACKAGING.md#check-a-published-release)
@@ -159,11 +179,34 @@ covers the 1.0.1 app and the work from #882 and #883.
 - Nickel and cobalt nitrate go to their crystals with three waters at 54.5 and
   55 °C (2026-12-28). A melt in its own water now knows every crystal of its salt.
 - Heated further, the nitrates of magnesium, calcium, strontium, barium, zinc,
-  nickel and cobalt leave their oxides. Copper, iron, aluminium, chromium and
-  bismuth nitrate with crystal water do not fall apart yet.
-- 15 of now 117 salts still go back. Potassium bicarbonate (23 K) and magnesium
-  sulfate (60 K, near 900 °C) take up heat as they fall apart. Copper nitrate
-  goes back by 16 K, and the others by less than 10.
+  nickel and cobalt leave their oxides.
+- Iron(III), aluminium and chromium(III) nitrate melt, boil down and give off
+  nitric acid at 150 °C, from the crystal as from a solution, and leave their
+  oxides. The basic salts on the way are not shown, nor the acid that leaves
+  earlier. Bismuth nitrate with crystal water does not fall apart yet.
+- Copper nitrate melts, boils down, leaves its green basic nitrate at 170 °C, and
+  that turns to black oxide under brown fumes at 215 °C. The dry salt, which water
+  never gives, does not come of it any more. The basic nitrate is on the shelf and
+  dissolves in acid.
+- Ice no longer lies in a hot solution that is too strong for the freezing model.
+- Sodium and potassium nitrite leave their oxides, with nitrogen and oxygen, from 750 and
+  800 °C. Nitrate and nitrite standing side by side below that is not shown.
+- A mixed solution boils like the ions in it that were measured, once these hold a
+  third of the charge or more. Potassium bicarbonate boiled down stays solved.
+- Heated dry, 31 more solids melt and freeze with their measured heat: silver nitrate and
+  the silver halides, zinc and iron(III) chloride, the iodides of potassium, sodium
+  and lead, sodium sulfate, ammonium nitrate, benzoic acid, phenol, menthol,
+  2-naphthol and others. 65 with a known melting point still wait for that heat.
+- Lead iodide melts at 412 °C; air drives violet iodine out of the melt, not out of the
+  crystals. How fast that goes is not known here.
+- Magnesium sulfate falls apart at 1077 °C and stays there while it does.
+- Dry baking soda stands at 80 °C while it gives off steam and carbon dioxide.
+- Chromium(VI) oxide leaves green chromium(III) oxide and oxygen from 250 °C.
+- Phenol under water melts at 40.9 °C over as much heat as that takes, and freezes there
+  again. What freezes no longer warms past its melting point on the way.
+- Soda and Glauber salt boil dry without a solver failure. What melts or boils in a bath
+  leaves the vessel at the temperature of the bath.
+- 12 of now 117 salts still go back, all by 11 K or less.
   Four of these dry a little below the boiling point of their own solution.
 
 ## More hydrates dry (2026-12-26)

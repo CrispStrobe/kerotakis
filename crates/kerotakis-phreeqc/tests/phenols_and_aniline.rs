@@ -308,3 +308,55 @@ fn extracting_agrees_with_the_layers() {
         "{remaining} against {left}"
     );
 }
+
+/// Forty grams of phenol under 100 g of water melt at 40.9 °C, in as much heat
+/// as they take, and freeze there again. The solver took everything for
+/// crystal at the melting point itself, gave the heat back and never settled.
+#[test]
+fn phenol_melts_and_freezes_under_water() {
+    let mut bench = made(&[("phenol", 0.425)], false);
+    let mut solvers = SolverStack::new(kerotakis_stack::standard_solvers(vec![Box::new(
+        PhreeqcEquilibrator::new().expect("engine"),
+    )]));
+    let mut dose = |joules: f64| -> (f64, f64, f64) {
+        let vessel = VesselId(0);
+        let step = if joules > 0.0 {
+            Operator::Heat {
+                vessel,
+                energy: Joules(joules),
+                source: None,
+            }
+        } else {
+            Operator::Cool {
+                vessel,
+                energy: Joules(-joules),
+            }
+        };
+        let events = bench
+            .step_with(step, &mut solvers, &PermissiveScreen)
+            .expect("step");
+        assert!(
+            !events
+                .iter()
+                .any(|event| matches!(event, Event::SolverFailed { .. })),
+            "{events:#?}"
+        );
+        (
+            bench.vessels[0].temperature.to_celsius(),
+            moles(&bench, "phenol", Phase::Solid),
+            moles(&bench, "phenol", Phase::Liquid),
+        )
+    };
+    let at_rest = |(celsius, solid, melt): (f64, f64, f64)| {
+        solid > 1e-6 && melt > 1e-6 && (celsius - 40.85).abs() < 0.15
+    };
+    let warm: Vec<_> = (0..25).map(|_| dose(1000.0)).collect();
+    // 0.32 mol lie undissolved, and take 11.4 kJ/mol.
+    let plateau = warm.iter().filter(|now| at_rest(**now)).count();
+    assert!((3..=4).contains(&plateau), "{warm:?}");
+    assert!(warm.last().unwrap().1 < 1e-9, "{warm:?}");
+    let cold: Vec<_> = (0..20).map(|_| dose(-1000.0)).collect();
+    let plateau = cold.iter().filter(|now| at_rest(**now)).count();
+    assert!((2..=4).contains(&plateau), "{cold:?}");
+    assert!(cold.last().unwrap().2 < 1e-9, "{cold:?}");
+}

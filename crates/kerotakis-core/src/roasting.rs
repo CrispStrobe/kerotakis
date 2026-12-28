@@ -17,6 +17,8 @@ use crate::SpeciesId;
 #[derive(Clone, Copy, Debug)]
 pub struct Roast<'a> {
     pub salt: &'a str,
+    /// What else changes, by moles: less than none is taken away.
+    pub beside: &'a [(&'a str, Phase, f64)],
     pub residues: &'a [(&'a str, f64)],
     pub gases: &'a [(&'a str, f64)],
     pub onset_k: f64,
@@ -33,16 +35,24 @@ pub struct Outcome {
 
 const REFERENCE_K: f64 = 298.15;
 
-/// Take `moles` of the salt out, as solid first and then as melt, and leave its
+/// Take `moles` of the salt out, as solid, as melt and as ions, and leave its
 /// residues. Returns what was really there.
 pub fn swap(vessel: &mut Vessel, roast: &Roast, moles: f64) -> f64 {
     let mut left = moles;
-    for phase in [Phase::Solid, Phase::Liquid] {
+    for phase in [Phase::Solid, Phase::Liquid, Phase::Aqueous] {
         left -= vessel
             .withdraw_phase(&SpeciesId::new(roast.salt), Moles(left), phase)
             .0;
     }
     let taken = moles - left;
+    for (key, phase, n) in roast.beside {
+        let (key, by) = (SpeciesId::new(key), Moles(taken * n.abs()));
+        if *n < 0.0 {
+            vessel.withdraw_phase(&key, by, *phase);
+        } else if *n > 0.0 {
+            vessel.deposit(key, by, *phase);
+        }
+    }
     for (key, n) in roast.residues {
         vessel.deposit(SpeciesId::new(key), Moles(taken * n), Phase::Solid);
     }
@@ -184,6 +194,7 @@ mod tests {
                     &vessel,
                     &Roast {
                         salt: row.salt,
+                        beside: &[],
                         residues: row.residues,
                         gases: row.gases,
                         onset_k: onset,
@@ -203,6 +214,7 @@ mod tests {
                     &vessel,
                     &Roast {
                         salt: d.nitrate,
+                        beside: &[],
                         residues: &residues,
                         gases: &gases,
                         onset_k: d.onset_k,

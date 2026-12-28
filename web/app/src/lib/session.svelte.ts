@@ -22,6 +22,7 @@ import { studyRange, type StudyVariable, type StudyRow } from "./labWork";
 import { buildTitrateLine, type TitrationSetup } from "./titration";
 import { isChartSpec, type ChartSpec } from "./chart";
 import { precipitations, type Precipitation } from "./reactionMicroscope";
+import { validSampling, recordThermal, type Frame } from "./thermalHistory";
 import { clearedFoam, foamPulse } from "./foamPulse";
 import { equationsFromEvents } from "./benchEquation";
 import {
@@ -672,6 +673,7 @@ export class Session {
   } | null>(null);
   private inspectorRequest = 0;
   private precipitationEngine: string | null = null;
+  thermalHistory = $state.raw<Frame[]>([]);
   private precipitationHistory = $state<Record<number, Precipitation[]>>({});
 
   private recordPrecipitationReplay(log: string[], steps: ScriptResult["steps"]): void {
@@ -1059,6 +1061,7 @@ export class Session {
           this.recordPrecipitationReplay(prefix, replay.steps);
         }
       }
+      this.thermalHistory = [];
       this.commandLog = migratedLog;
       this.saveMigrationBlocked = false;
       this.position = position;
@@ -1078,6 +1081,7 @@ export class Session {
         try { await this.host.reset(); } catch { /* keep the original save */ }
         this.snapshots.clear();
         this.precipitationHistory = {};
+        this.thermalHistory = [];
         this.commandLog = [];
         this.position = 0;
         this.feed.push({
@@ -1229,6 +1233,7 @@ export class Session {
     try {
       if (this.quest) await this.stopQuest();
       await this.host.reset();
+      this.thermalHistory = [];
       this.commandLog = [];
       this.position = 0;
       this.snapshots.clear();
@@ -1281,6 +1286,23 @@ export class Session {
    * gesture. Returns whether the engine accepted it. */
   async submit(line: string, { clock = false } = {}): Promise<boolean> {
     return this.submitCommand(line, undefined, clock);
+  }
+
+  /** Each interval is a real bench command, with its own solver refresh,
+   * snapshot and undo. Never continue across a replacement bench or edit. */
+  async sampleWait(seconds: number, count: number, signal: AbortSignal, progress: (done: number) => void) {
+    if (!validSampling(seconds, count) || this.busy || this.position !== this.commandLog.length) return;
+    let scene = this.scene;
+    const start = this.position;
+    for (let i = 0; i < count; i++) {
+      if (signal.aborted || this.busy || !scene || this.scene !== scene ||
+          this.position !== start + i || this.commandLog.length !== this.position) return;
+      if (!await this.submit(`wait ${seconds}s`)) return;
+      scene = this.scene;
+      progress(i + 1);
+      // Let the browser paint the reading and dispatch a stop click.
+      if (i + 1 < count && !signal.aborted) await new Promise(resolve => setTimeout(resolve, 50));
+    }
   }
 
   private async submitCommand(line: string, onAccepted?: () => void, clock = false): Promise<boolean> {
@@ -1545,6 +1567,7 @@ export class Session {
       if (canonical !== trimmed) this.feed[echo] = { kind: "command", text: canonical };
       this.commandLog.push(canonical);
       this.position = this.commandLog.length;
+      this.thermalHistory = recordThermal(this.thermalHistory, beforeScene, result, this.position);
       // Replay follows the same operation as the open result card. Do not
       // carry unrelated vessel effects or revive a pulse after manual waits.
       for (const item of previous) {
@@ -1662,6 +1685,7 @@ export class Session {
       this.scene = active.scene;
       this.selected = active.scene.vessels[0]?.id ?? 0;
       this.register = active.register;
+      this.thermalHistory = [];
       this.commandLog = log;
       this.position = position;
       this.snapshots.clear();

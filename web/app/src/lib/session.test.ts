@@ -3270,3 +3270,78 @@ describe("clearing the bench clears the whole bench", () => {
     expect(s.lastDiscard).toBe(null);
   });
 });
+
+it("records accepted thermal samples across automatic waits and discards a replaced future", async () => {
+  const host = new FakeHost();
+  const session = new Session(host, new FakeStorage());
+  const reading = (seconds: number, celsius: number) => ({
+    scene: 1, vessels: [{ id: 0, label: "beaker", elapsed_s: seconds, temperature_k: 273.15 + celsius }],
+  }) as Scene;
+  session.scene = reading(0, 25);
+  let current = reading(0, 40);
+  host.scene = async () => current;
+  host.runScript = async (line) => {
+    if (line === "bad") throw new Error("refusal");
+    return { steps: [{ operator: { op: line.split(" ")[0] }, events: [], rendered: [] }], scene: current };
+  };
+  expect(await session.submit("heat v1 1kJ")).toBe(true);
+  current = reading(1, 38);
+  expect(await session.submit("wait 1s", {clock: true})).toBe(true);
+  expect(await session.submit("bad")).toBe(false);
+  expect(session.thermalHistory.map(f => f.readings[0]!.celsius)).toEqual([25, 40, 38]);
+  current = reading(0, 40);
+  await session.jumpTo(1);
+  current = reading(10, 32);
+  await session.submit("wait 10s");
+  expect(session.thermalHistory.map(f => f.readings[0]!.celsius)).toEqual([25, 40, 32]);
+  await session.clear();
+  expect(session.thermalHistory).toEqual([]);
+});
+
+describe("interval sampling", () => {
+  function bench(refuseAt = -1) {
+    const host = new FakeHost();
+    const session = new Session(host, new FakeStorage());
+    const reading = (s: number) => ({
+      scene: 1, vessels: [{id: 0, label: "beaker", elapsed_s: s, temperature_k: 300}],
+    }) as Scene;
+    session.scene = reading(0);
+    let elapsed = 0;
+    host.runScript = async line => {
+      if (elapsed === refuseAt) throw new Error("refusal");
+      elapsed += Number(line.slice(5, -1));
+      return { steps: [{operator: {op: "wait"}, events: [], rendered: []}], scene: reading(elapsed) };
+    };
+    return session;
+  }
+  it("uses ordinary undoable commands and stops before overwriting a future", async () => {
+    const s = bench(), signal = new AbortController().signal;
+    const steps: number[] = [];
+    await s.sampleWait(60, 3, signal, n => steps.push(n));
+    expect(steps).toEqual([1, 2, 3]);
+    expect(s.commandLog).toEqual(Array(3).fill("wait 60s"));
+    expect(s.thermalHistory.map(f => f.readings[0]!.seconds)).toEqual([0, 60, 120, 180]);
+    await s.jumpTo(2);
+    await s.sampleWait(30, 2, signal, vi.fn());
+    expect(s.position).toBe(2);
+    expect(s.commandLog).toHaveLength(3);
+  });
+  it("keeps only accepted intervals after cancellation, interruption or refusal", async () => {
+    for (const reason of ["cancel", "edit", "refusal"]) {
+      const s = bench(reason === "refusal" ? 5 : -1);
+      const controller = new AbortController();
+      await s.sampleWait(5, 3, controller.signal, () => {
+        if (reason === "cancel") controller.abort();
+        if (reason === "edit") s.scene = null;
+      });
+      expect(s.commandLog).toEqual(["wait 5s"]);
+    }
+  });
+  it("rejects fractional, empty and unbounded runs", async () => {
+    const s = bench();
+    for (const [seconds, count] of [[0, 5], [Infinity, 2], [1.5, 3], [3601, 2], [60, 61], [2, 1], [1, NaN]] as const) {
+      await s.sampleWait(seconds, count, new AbortController().signal, vi.fn());
+    }
+    expect(s.position).toBe(0);
+  });
+});

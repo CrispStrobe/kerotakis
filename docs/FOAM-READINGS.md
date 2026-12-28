@@ -36,6 +36,56 @@ retain their shape, but heat and gas exchange can differ on replay.
 The JSON export identifies the geometry in `glassware` and keeps
 `calibrated` false. Geometry checks alone cannot validate foam kinetics.
 
+## Enter a measured bottle
+
+Choose **Use a bottle profile** for either design. Enter the height above
+the inside floor and the inside diameter at that height, both in whole
+millimetres. Include the bottom, each change of slope and the open rim.
+For example, the illustrative outline in the editor is
+
+```text
+0 55
+5 62
+145 62
+170 22
+200 22
+```
+
+With a 0.3 mm PET wall this becomes
+`flask_p_pet_3_0x55_5x62_145x62_170x22_200x22`. Thickness is stored in
+tenths of a millimetre. Use 2–12 increasing heights from zero, a rim at
+100–300 mm and bores of 12–100 mm no wider than 94/119 of total height.
+The supported thickness is 0.1–3 mm. Each section is a circular frustum.
+Its volume in mL is π times the rise in mm times (d₁² + d₁d₂ + d₂²)
+divided by 12,000. The sum must be 150–1500 mL. Check this value against
+rim capacity. The app preserves the entered bore even if the bottle's
+nominal volume differs. Ribs, handles and a recessed floor are approximate.
+
+For these profiles only, the empty shell uses estimated mass from area,
+uniform thickness and density. The model uses representative values from
+[NETZSCH PET](https://analyzing-testing.netzsch.com/de/polymere-netzsch-com/engineering-thermoplastics/pet-Polyethylenterephthalat/)
+and [SCHOTT BOROFLOAT](https://www.schott.com/en-us/products/borofloat/technical-details).
+
+| Material | Density kg/m³ | Specific heat J/(kg K) | Conductivity W/(m K) |
+| --- | ---: | ---: | ---: |
+| PET | 1370 | 1100 | 0.24 |
+| Borosilicate | 2230 | 830 | 1.2 |
+
+Wall conduction acts in series with natural convection. The filled
+vessel's energy ledger still counts the contents alone. PET bypasses the
+thin-glass shock flag. Deformation and material-specific impact strength
+are outside this model. The illustrated wall stroke stays legible at all
+thicknesses. For all custom flasks, diffusion above the liquid integrates
+the mouth area divided by the local area along the air column. This gives
+more resistance per millimetre in a tight neck than in a wide body.
+Buoyancy still uses physical depth. The same geometry applies to
+evaporation, condensation and the cooling estimate used during waits.
+
+As exterior foam ages, the animation reduces adhesion and spreads more
+of the remaining film across the bench. These visual parameters are
+illustrative. The puddle shows projected area and cannot be read as a
+cumulative overflow volume.
+
 ## Align the clocks
 
 Use a recording with a known scale, inside profile, dose, temperature and
@@ -127,6 +177,23 @@ in model minus observed order. It always says `calibrated: false`.
 - The time from peak to half height uses the first descending half-height
   crossing, interpolated between observations. It measures the visible head.
   A tapered vessel can give a different half time for volume.
+
+## Estimate volume decay
+
+In **Local video**, mark at least six frames in time order during a single
+period after gas production has stopped. Confirm that there were no
+further additions. Mark overflow **No** only when both surfaces are
+visible and the foam is contained. The estimate excludes clips with a
+rim-censored surface, unknown overflow or unresolved depth.
+
+The app integrates between the two marks using the actual profile.
+It fits log volume against time on the first two thirds of the marks,
+rounded down, and predicts the rest. A one-pixel displacement of each
+interface must still allow a decline across the training interval.
+An increase outside that tolerance in the training data blocks the fit.
+The export gives the mark bounds, predictions and root mean square error
+in mL. This is a within-clip diagnostic. A different recording is needed
+to test generalisation. The simulation parameters stay unchanged.
 
 ## Evidence still needed
 
