@@ -1016,3 +1016,34 @@ MgSO4 → MgO + SO2 + ½ O2 takes 386.4 kJ/mol ([NBS tables 1982](https://srd.ni
 ## Dry baking soda (2026-12-28)
 
 2 NaHCO3 → Na2CO3 + H2O + CO2 takes 91.60 kJ when the water stays liquid and 135.61 kJ when it leaves as steam ([NBS tables 1982](https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf)). The bench lets it leave when the powder is dry. At 80 °C water has a vapour pressure of 0.47 atm, so gas made half of steam and half of carbon dioxide is all but dry; the tenth that could stay liquid is neglected.
+
+## Dry forms of hydrates (2026-12-28)
+
+Read on the page images of the NBS tables (1982), formation enthalpies at 298.15 K in kJ/mol; PDF page in
+brackets: K2C2O4 -1346.8 [348], (NH4)2C2O4 -1123.0 [114], CaC2O4 -1360.6 [280], MnC2O4 -1028.8 [201],
+Zn(CH3CO2)2 -1078.6 [150], Cu(CH3COO)2 -893.3 [166], Pb(CH3CO2)2 -963.83 [129], FePO4 -1297.5 [188],
+NaCH3CO2 -708.81 with a Gibbs energy of -607.18 [323], its trihydrate -1328.6 (Gibbs) [324].
+
+| Salt | ΔfH° | ΔfG° | S°, J/(mol K) | Cp, J/(mol K) | PDF page |
+|---|---:|---:|---:|---:|---:|
+| KAl(SO4)2 | -2470.2 | -2240.0 | 204.6 | 192.97 | 352 |
+| KAl(SO4)2·12H2O | -6061.8 | -5141.0 | 687.4 | 651.03 | 352 |
+| NH4Al(SO4)2 | -2352.2 | -2038.2 | 216.3 | 226.44 | 137 |
+| NH4Al(SO4)2·12H2O | -5942.37 | -4937.20 | | | 138 |
+| Al2(SO4)3 | -3440.84 | -3099.94 | 239.3 | 259.41 | 137 |
+
+Potassium alum with three waters stands in the same table and is not in the registry yet.
+
+What follows from them, against observation:
+
+| Step | Worked out, °C | Seen |
+|---|---:|---|
+| MnC2O4·2H2O dries | 120 | about 120 °C, kinetic study, search excerpt |
+| Zn(CH3COO)2·2H2O dries | 100 | 100 °C, Wikipedia |
+| CaC2O4·H2O dries | 219 | onset 132 °C in dry nitrogen, which carries the steam off |
+
+Calcium oxalate gives up carbon monoxide from 728 K, the mean of seven laboratories (706 to 754 K) in
+nitrogen at 10 K/min: [round robin of NIST](https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=935144),
+Table 9. For potassium oxalate (500 °C) and manganese(II) oxalate (215 °C) the temperatures are quotations of
+Wikipedia, which names the papers; those were not read. Wikipedia's page on potassium oxalate carries a notice
+that parts may be machine-written, so its value is weak; three search excerpts put the change at 500 to 582 °C.

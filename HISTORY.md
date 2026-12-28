@@ -35,6 +35,16 @@ And steam under a lid stayed steam when one dose took it below 0 °C, where the 
 sublimed and ammonium carbonate came apart for nothing: a kilojoule carried off 2.7 g of the one, two all
 of the other, and the empty dish stood at 275 °C. They cost 176 and 215 kJ/mol now.
 
+**Hydrates find their dry salts** (`phase_route.rs`, `reagents-v1.tsv`). Eleven crystals kept their water at
+any heat because the registry lacked what they leave, or, for sodium acetate, spelled it CH3COONa. The last
+drops then "boiled" at 1499 °C. Ten dry salts were read from the NBS tables, and calcium oxalate now runs the
+curve every thermobalance is checked with: water at 219 °C, carbon monoxide at 455 °C, carbon dioxide at
+885 °C. Alum boiled dry leaves burnt alum instead of two sulfates (`dryness.rs`), which gives alumina at
+804 °C. An organic salt without a reviewed decomposition is named above 600 °C; it used to stay without a word.
+
+**The kiln lesson gave too little heat.** It claimed 8 kJ take 10 g of chalk past 1000 °C. Warming alone costs
+9.7 kJ up to 885 °C. It gives 15 now, and a third of the chalk goes.
+
 **Calcium chloride is not melted twice** (`thermal.rs`). The registry has it melt at 782 °C, the thermal
 records at 775 °C: in between it was solid for one and liquid for the other, and the melting took its heat
 twice. Where the bench pays for a melting, its own melting point counts.

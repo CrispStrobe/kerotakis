@@ -1084,3 +1084,28 @@ fn a_bunsen_flame_takes_copper_sulfate_on_to_copper_oxide_with_its_oxygen() {
     assert!((gas("SO2") - cuo).abs() < 1e-12, "S: {events:#?}");
     assert!((gas("O2") - cuo / 2.0).abs() < 1e-12, "O: {events:#?}");
 }
+
+/// A hydrate finds the salt it leaves, also where the registry writes that
+/// salt's formula the other way round (CH3COONa for NaCH3COO·3H2O).
+#[test]
+fn crystals_of_organic_salts_dry_to_the_salt_itself() {
+    for (hydrate, dry) in [
+        ("NaCH3COO·3H2O", "NaOAc"),
+        ("K2C2O4·H2O", "K2C2O4"),
+        ("(NH4)2C2O4·H2O", "(NH4)2C2O4"),
+        ("CaC2O4·H2O", "CaC2O4"),
+        ("MnC2O4·2H2O", "MnC2O4"),
+        ("Zn(CH3COO)2·2H2O", "Zn(CH3COO)2"),
+        ("Cu(CH3COO)2·H2O", "Cu(CH3COO)2"),
+        ("Pb(CH3COO)2·3H2O", "Pb(CH3COO)2"),
+        ("KAl(SO4)2·12H2O", "KAl(SO4)2"),
+        ("NH4Al(SO4)2·12H2O", "NH4Al(SO4)2"),
+        ("FePO4·2H2O", "FePO4"),
+    ] {
+        let forms = kerotakis_core::phase_route::hydrating_salts()
+            .iter()
+            .find(|forms| forms.iter().any(|form| form.key == hydrate))
+            .unwrap_or_else(|| panic!("{hydrate} has no dry form"));
+        assert_eq!(forms[0].key, dry, "{hydrate}");
+    }
+}

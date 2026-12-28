@@ -3793,6 +3793,12 @@ listed for one experiment.
         260 C. The crystal with two waters dries at 172 C.
       - [x] **Barium hydroxide with three and one water** (2026-12-27). It goes from eight to three
         at 78 C. Their densities, and when they dry, are estimates.
+      - [x] Hydrates without a dry form in the registry kept their water at any heat. Done for ten
+        salts (2026-12-28). Open: potassium alum with three waters, zinc acetate with one, the
+        products of heated acetates and of ammonium oxalate, and the iron and zinc oxalates, whose
+        dry salts have no enthalpy in the NBS tables.
+      - [ ] Limestone rests half burnt at 885 °C when the dose is spent, though the hot crucible in
+        open air would go on giving off gas while it cools. That needs a rate.
       - [ ] Above its last reading the curve of a salt whose hydrates are gone runs level. That
         is a rule and no measurement. Done: readings above 91 C for cobalt nitrate stand beside
         it.

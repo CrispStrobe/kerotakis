@@ -60,12 +60,15 @@ KH2PO4	potassium dihydrogen phosphate	Kaliumdihydrogenphosphat	dihydrogénophosp
 K2HPO4	dipotassium hydrogen phosphate	Dikaliumhydrogenphosphat	hydrogénophosphate de dipotassium	K2HPO4	s	2.44	S						lilac	white	160	
 K3PO4	potassium phosphate	Kaliumphosphat	phosphate de potassium	K3PO4	s	2.56	S		-1950.2@nbs-1982	1653			lilac	white	193.2@ict-4-1928	
 KHP	potassium hydrogen phthalate	Kaliumhydrogenphthalat	hydrogénophtalate de potassium	KC8H5O4	s	1.64	S						lilac	white	8.0	
+K2C2O4	potassium oxalate	Kaliumoxalat	oxalate de potassium	K2C2O4	s	2.405	E:unit cell, Crystallography Open Database entry 4313233 (2003), 229.57 cubic angstrom, two formula units		-1346.8@nbs-1982	@wikipedia-dry-salts		773	lilac	white		
 K2C2O4·H2O	potassium oxalate monohydrate	Kaliumoxalat-Monohydrat	oxalate de potassium monohydraté	K2C2O4·H2O	s	2.13	S		-1644.7@nbs-1982				lilac	white		
 K2MnO4	potassium manganate	Kaliummanganat	manganate de potassium	K2MnO4	s	2.77	E:isostructural molar volume of K2CrO4 (2.73 g/mL, CRC) scaled by molar mass					463	lilac	dark green-black crystals		
 K2S2O8	potassium persulfate	Kaliumperoxodisulfat	persulfate de potassium	K2S2O8	s	2.48	S	213.09@nbs-1982	-1916.1@nbs-1982			373	lilac	white	5.2	
 K2S2O7	potassium pyrosulfate	Kaliumdisulfat	pyrosulfate de potassium	K2S2O7	s	2.28	P		-1986.6@nbs-1982	598		873	lilac	white		
 Na2S2O7	sodium pyrosulfate	Natriumdisulfat	pyrosulfate de sodium	Na2S2O7	s	2.658	P		-1925.1@nbs-1982	674		733	bright yellow	white		
-KAl(SO4)2·12H2O	potassium alum	Kaliumalaun	alun de potassium	KAl(SO4)2·12H2O	s	1.725	S			366			lilac	colourless to white crystals	5.9@seidell-1919	AlumK
+KAl(SO4)2	burnt alum	gebrannter Alaun	alun calciné	KAl(SO4)2	s	2.77	E:unit cell, Crystallography Open Database entry 9017839 (steklite 2012, a tenth of its aluminium replaced by iron), 154.76 cubic angstrom, one formula unit	192.97@nbs-1982	-2470.2@nbs-1982				lilac	white	5.9@seidell-1919	
+KAl(SO4)2·12H2O	potassium alum	Kaliumalaun	alun de potassium	KAl(SO4)2·12H2O	s	1.725	S	651.03@nbs-1982	-6061.8@nbs-1982	366			lilac	colourless to white crystals	5.9@seidell-1919	AlumK
+NH4Al(SO4)2	ammonium aluminium sulfate	Ammoniumaluminiumsulfat	sulfate d'ammonium et d'aluminium	NH4Al(SO4)2	s	2.426	E:molar volume of potassium aluminium sulfate plus half the difference of the sulfates	226.44@nbs-1982	-2352.2@nbs-1982					white		
 NH4Al(SO4)2·12H2O	ammonium alum	Ammoniumalaun	alun d'ammonium	NH4Al(SO4)2·12H2O	s	1.64	S	683.2@nbs-1982	-5942.37@nbs-1982	367				colourless to white crystals			33.2@nbs-1982
 KCr(SO4)2·12H2O	chrome alum	Chromalaun	alun de chrome	KCr(SO4)2·12H2O	s	1.83	S			362			lilac	dark purple crystals	12.51@seidell-1919		41.1@nbs-1982
 KNaC4H4O6·4H2O	potassium sodium tartrate (Rochelle salt)	Kaliumnatriumtartrat (Seignettesalz)	tartrate double de sodium et potassium (sel de Seignette)	KNaC4H4O6·4H2O	s	1.79	S			348			lilac	colourless to white crystals			51.64@ict-5-1929
@@ -73,6 +76,7 @@ NH4Br	ammonium bromide	Ammoniumbromid	bromure d'ammonium	NH4Br	s	2.43	S	96.0	-27
 NH4HCO3	ammonium hydrogen carbonate	Ammoniumhydrogencarbonat	hydrogénocarbonate d'ammonium	NH4HCO3	s	1.58	S		-849.4			315		white	21.0@seidell-1919	Teschemacherite
 NH4H2PO4	ammonium dihydrogen phosphate	Ammoniumdihydrogenphosphat	dihydrogénophosphate d'ammonium	NH4H2PO4	s	1.8	S	142.3	-1445.07	463				white	40.4	
 (NH4)2HPO4	diammonium hydrogen phosphate	Diammoniumhydrogenphosphat	hydrogénophosphate de diammonium	(NH4)2HPO4	s	1.62	S		-1566.91@nbs-1982			428		white	69	
+(NH4)2C2O4	ammonium oxalate	Ammoniumoxalat	oxalate d'ammonium	(NH4)2C2O4	s	1.617	E:molar volume of the monohydrate less 18 mL per water		-1123.0@nbs-1982					white	4.4	
 (NH4)2C2O4·H2O	ammonium oxalate monohydrate	Ammoniumoxalat-Monohydrat	oxalate d'ammonium monohydraté	(NH4)2C2O4·H2O	s	1.5	S		-1425.5@nbs-1982					white	4.4	
 (NH4)2Fe(SO4)2·6H2O	ammonium iron(II) sulfate hexahydrate (Mohr's salt)	Ammoniumeisen(II)-sulfat-Hexahydrat (Mohrsches Salz)	sulfate de fer(II) et d'ammonium hexahydraté (sel de Mohr)	(NH4)2Fe(SO4)2·6H2O	s	1.86	S							pale green	26.9		41@ict-5-1929-salts
 NH4Fe(SO4)2·12H2O	ammonium iron(III) sulfate dodecahydrate	Ammoniumeisen(III)-sulfat-Dodecahydrat	sulfate de fer(III) et d'ammonium dodécahydraté	NH4Fe(SO4)2·12H2O	s	1.71	S							pale violet	44.15@seidell-1919		69@ict-5-1929-salts
@@ -89,6 +93,7 @@ CaCl2·4H2O	calcium chloride tetrahydrate	Calciumchlorid-Tetrahydrat	chlorure de
 CaCl2·2H2O	calcium chloride dihydrate	Calciumchlorid-Dihydrat	chlorure de calcium dihydraté	CaCl2·2H2O	s	1.838	E:unit cell, Crystallography Open Database entry 1001835 (Leclaire and Borel 1977), 531.3 cubic angstrom, four formula units		-1402.9@nbs-1982				brick red	colourless to white crystals			
 CaCl2·H2O	calcium chloride monohydrate	Calciumchlorid-Monohydrat	chlorure de calcium monohydraté	CaCl2·H2O	s	2.32	E:unit cell, Eberbach et al. (2025), doi:10.1021/acs.cgd.4c00628, Fig. 5c and Table S2, 185 cubic angstrom, two formula units		-1109.2@nbs-1982				brick red	white			
 Ca(NO3)2·4H2O	calcium nitrate tetrahydrate	Calciumnitrat-Tetrahydrat	nitrate de calcium tétrahydraté	Ca(NO3)2·4H2O	s	1.82	S		-2132.33@nbs-1982	316			brick red	colourless to white crystals	129.3@seidell-1919	
+CaC2O4	calcium oxalate	Calciumoxalat	oxalate de calcium	CaC2O4	s	2.516	E:molar volume of the monohydrate less 18 mL per water		-1360.6@nbs-1982	@nist-round-robin-2022		728	brick red	white	0.00067	
 CaC2O4·H2O	calcium oxalate monohydrate	Calciumoxalat-Monohydrat	oxalate de calcium monohydraté	CaC2O4·H2O	s	2.12	S		-1674.86@nbs-1982				brick red	white	0.00067	Whewellite
 CaSO3	calcium sulfite	Calciumsulfit	sulfite de calcium	CaSO3	s	2.5	S						brick red	white	0.0043	Calcium_sulfite_anhydrous
 CaSO4	calcium sulfate (anhydrite)	Calciumsulfat (Anhydrit)	sulfate de calcium (anhydrite)	CaSO4	s	2.96	S	99.66	-1434.11	1733			brick red	white	0.205	Anhydrite
@@ -119,6 +124,7 @@ ZnSO4·6H2O	zinc sulfate hexahydrate	Zinksulfat-Hexahydrat	sulfate de zinc hexah
 ZnSO4·H2O	zinc sulfate monohydrate	Zinksulfat-Monohydrat	sulfate de zinc monohydraté	ZnSO4·H2O	s	3.195	M		-1304.49@nbs-1982					colourless to white crystals		ZnSO4:1H2O, ZnSO4:H2O	
 Zn(NO3)2·6H2O	zinc nitrate hexahydrate	Zinknitrat-Hexahydrat	nitrate de zinc hexahydraté	Zn(NO3)2·6H2O	s	2.07	S		-2306.64@nbs-1982	309				colourless to white crystals	115.1@seidell-1919	Zn(NO3)2:6H2O
 Zn(NO3)2	zinc nitrate	Zinknitrat	nitrate de zinc	Zn(NO3)2	s	3.15	E:molar volume halfway between the nitrates of nickel and cobalt, from their unit cells		-483.7@nbs-1982					white			
+Zn(CH3COO)2	zinc acetate	Zinkacetat	acétate de zinc	Zn(CH3COO)2	s	1.841	E:unit cell, Crystallography Open Database entry 2211299 (2006), 662.1 cubic angstrom, four formula units		-1078.6@nbs-1982	@wikipedia-dry-salts		510		white	34.7@seidell-1919	
 Zn(CH3COO)2·2H2O	zinc acetate dihydrate	Zinkacetat-Dihydrat	acétate de zinc dihydraté	Zn(CH3COO)2·2H2O	s	1.735	S		-1672.3@nbs-1982					white	34.7@seidell-1919	
 CuCl	copper(I) chloride	Kupfer(I)-chlorid	chlorure de cuivre(I)	CuCl	s	4.14	S	48.5	-137.2	696			blue-green	white		Nantokite
 CuCl2·2H2O	copper(II) chloride dihydrate	Kupfer(II)-chlorid-Dihydrat	chlorure de cuivre(II) dihydraté	CuCl2·2H2O	s	2.51	S		-821.3@nbs-1982				blue-green	blue-green	75.6@seidell-1919	
@@ -126,6 +132,7 @@ CuSO4·3H2O	copper(II) sulfate trihydrate	Kupfer(II)-sulfat-Trihydrat	sulfate de
 CuSO4·H2O	copper(II) sulfate monohydrate	Kupfer(II)-sulfat-Monohydrat	sulfate de cuivre(II) monohydraté	CuSO4·H2O	s	3.30	D	134.0	-1085.83@nbs-1982					very pale blue		
 Cu(NO3)2·3H2O	copper(II) nitrate trihydrate	Kupfer(II)-nitrat-Trihydrat	nitrate de cuivre(II) trihydraté	Cu(NO3)2·3H2O	s	2.32	S		-1217.1@nbs-1982	387			blue-green	deep blue crystals	127.4@seidell-1919	
 Cu2(OH)3NO3	basic copper(II) nitrate	basisches Kupfer(II)-nitrat	nitrate basique de cuivre(II)	Cu2(OH)3NO3	s	3.38	E:unit cell, Crystallography Open Database entry 9008310 (Effenberger 1983), 235.68 cubic angstrom, two formula units		-860.4@phreeqc-basic-copper-nitrate					blue-green		Cu2(OH)3NO3	
+Cu(CH3COO)2	copper(II) acetate	Kupfer(II)-acetat	acétate de cuivre(II)	Cu(CH3COO)2	s	2.059	E:molar volume of the monohydrate less 18 mL per water		-893.3@nbs-1982				blue-green	dark green powder		
 Cu(CH3COO)2·H2O	copper(II) acetate monohydrate	Kupfer(II)-acetat-Monohydrat	acétate de cuivre(II) monohydraté	Cu(CH3COO)2·H2O	s	1.88	S		-1189.1@nbs-1982				blue-green	dark blue powder		
 CuI	copper(I) iodide	Kupfer(I)-iodid	iodure de cuivre(I)	CuI	s	5.67	S	54.06	-67.8	879			blue-green	white		CuI
 FeCl2	iron(II) chloride	Eisen(II)-chlorid	chlorure de fer(II)	FeCl2	s	3.16	S	76.65	-341.79	950				pale green	68.5	
@@ -134,6 +141,7 @@ FeCl2·2H2O	iron(II) chloride dihydrate	Eisen(II)-chlorid-Dihydrat	chlorure de f
 FeC2O4·2H2O	iron(II) oxalate dihydrate	Eisen(II)-oxalat-Dihydrat	oxalate de fer(II) dihydraté	FeC2O4·2H2O	s	2.28	W		-1482.4@nbs-1982					yellow		Humboldtine
 CuC2O4	copper(II) oxalate	Kupfer(II)-oxalat	oxalate de cuivre(II)	CuC2O4	s	4.0	E:molar volume of manganese(II) oxalate dihydrate less 18 mL per water							pale blue		Copper_oxalate
 ZnC2O4·2H2O	zinc oxalate dihydrate	Zinkoxalat-Dihydrat	oxalate de zinc dihydraté	ZnC2O4·2H2O	s	2.6	E:molar volume of manganese(II) oxalate dihydrate		-1564.8@nbs-1982					white		Zinc_oxalate
+MnC2O4	manganese(II) oxalate	Mangan(II)-oxalat	oxalate de manganèse(II)	MnC2O4	s	2.511	E:unit cell, Crystallography Open Database entry 1561170 (J. Solid State Chem. 2018), 378.19 cubic angstrom, four formula units		-1028.8@nbs-1982	@wikipedia-dry-salts		488		white		
 MnC2O4·2H2O	manganese(II) oxalate dihydrate	Mangan(II)-oxalat-Dihydrat	oxalate de manganèse(II) dihydraté	MnC2O4·2H2O	s	2.43	W		-1628.4@nbs-1982					pale pink		Manganese_oxalate
 PbC2O4	lead(II) oxalate	Blei(II)-oxalat	oxalate de plomb(II)	PbC2O4	s	5.28	W		-851.4@nbs-1982					white		Lead_oxalate
 Ag2C2O4	silver oxalate	Silberoxalat	oxalate d'argent	Ag2C2O4	s	5.03	W		-673.2@nbs-1982					white		Silver_oxalate
@@ -181,6 +189,7 @@ CrCl3·6H2O	chromium(III) chloride hexahydrate	Chrom(III)-chlorid-Hexahydrat	chl
 Cr(NO3)3·9H2O	chromium(III) nitrate nonahydrate	Chrom(III)-nitrat-Nonahydrat	nitrate de chrome(III) nonahydraté	Cr(NO3)3·9H2O	s	1.8	S			333				dark purple crystals		
 Pb(OH)2	lead(II) hydroxide	Blei(II)-hydroxid	hydroxyde de plomb(II)	Pb(OH)2	s	7.41	W					418		white		Pb(OH)2
 PbCl2	lead(II) chloride	Blei(II)-chlorid	chlorure de plomb(II)	PbCl2	s	5.85	S		-359.41	774				white	0.99	Cotunnite
+Pb(CH3COO)2	lead(II) acetate	Blei(II)-acetat	acétate de plomb(II)	Pb(CH3COO)2	s	3.25	W		-963.83@nbs-1982	553@wikipedia-dry-salts				white	55.04@seidell-1919	
 Pb(CH3COO)2·3H2O	lead(II) acetate trihydrate	Blei(II)-acetat-Trihydrat	acétate de plomb(II) trihydraté	Pb(CH3COO)2·3H2O	s	2.55	S		-1851.5@nbs-1982	348				white	55.04@seidell-1919	
 Ag2SO4	silver sulfate	Silbersulfat	sulfate d'argent	Ag2SO4	s	5.45	S	131.38	-715.88	933				white	0.83	declined: displacement (core::displacement) reads only dissolved Ag+, so silver held as solid Ag2SO4 would drop out of the activity series order; pose after displacement can redissolve a sparingly soluble oxidant salt
 SnCl2	tin(II) chloride	Zinn(II)-chlorid	chlorure d'étain(II)	SnCl2	s	3.95	S		-325.1	520				white		SnCl2
@@ -262,6 +271,7 @@ Cu3(PO4)2·3H2O	copper(II) phosphate trihydrate	Kupfer(II)-phosphat-Trihydrat	ph
 CuBr	copper(I) bromide	Kupfer(I)-bromid	bromure de cuivre(I)	CuBr	s	4.98	W		-104.6@nbs-1982					white		CuBr
 FeCO3	iron(II) carbonate	Eisen(II)-carbonat	carbonate de fer(II)	FeCO3	s	3.9	W		-740.57@nbs-1982					white		FeCO3(fresh),Siderite(d)(3),Siderite
 Fe3(PO4)2·8H2O	iron(II) phosphate octahydrate	Eisen(II)-phosphat-Octahydrat	phosphate de fer(II) octahydraté	Fe3(PO4)2·8H2O	s	2.68	W							pale blue		Vivianite
+FePO4	iron(III) phosphate	Eisen(III)-phosphat	phosphate de fer(III)	FePO4	s	3.056	E:unit cell, Crystallography Open Database entry 1518115 (1986), 245.86 cubic angstrom, three formula units		-1297.5@nbs-1982					yellowish white		
 FePO4·2H2O	iron(III) phosphate dihydrate	Eisen(III)-phosphat-Dihydrat	phosphate de fer(III) dihydraté	FePO4·2H2O	s	2.87	W		-1888.2@nbs-1982					yellowish white		Strengite
 MnS	manganese(II) sulfide	Mangan(II)-sulfid	sulfure de manganèse(II)	MnS	s	3.99	W		-213.8@nbs-1982					pink		MnS(pnk),MnS(grn),MnS(Green)
 NiCO3	nickel(II) carbonate	Nickel(II)-carbonat	carbonate de nickel(II)	NiCO3	s	4.39	W							light green		NiCO3

@@ -207,6 +207,12 @@ covers the 1.0.1 app and the work from #882 and #883.
   In a vessel held at a temperature the air still carries the gas off, so it goes earlier.
 - Ammonium chloride sublimes at 337.8 °C for 176 kJ/mol and hartshorn leaves for 215 kJ/mol; both
   used to go for nothing. The heat of hartshorn leaves out its heat of solution, which is unknown.
+- Hydrates of oxalates, acetates, the alums and iron(III) phosphate dry to salts of their own.
+  Calcium oxalate loses water, CO and CO₂ at 219, 455 and 885 °C; potassium and manganese(II)
+  oxalate and the aluminium sulfates come apart as well. Dry ammonium oxalate, zinc, copper and
+  lead acetate have no reviewed products, which the bench says. The densities of most of these
+  salts are estimates or cell volumes. Values:
+  [constants](constants-checked-20261223.md#dry-forms-of-hydrates-2026-12-28).
 - A large cooling dose is taken in full while something condenses, sets or freezes.
 - Chromium(VI) oxide leaves green chromium(III) oxide and oxygen from 250 °C.
 - Phenol under water melts at 40.9 °C over as much heat as that takes, and freezes there
