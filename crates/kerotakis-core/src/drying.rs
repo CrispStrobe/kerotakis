@@ -18,8 +18,14 @@
 //! where its own vapour is no more than the room's; what the water that is left
 //! cannot hold crystallises on the way ([`crate::solubility`]).
 //!
-//! Not modelled: draughts; taking water up from the room (a drying agent, a
-//! beaker colder than the dew point); a layer that floats on another liquid,
+//! The same two layers bring water in where the vapour in the vessel is thinner
+//! than the room's: into a strong solution, onto a salt whose saturated solution
+//! is that dry (it counts as one from the first drop on), into a beaker colder
+//! than the dew point. The salt is taken to cover the bottom.
+//!
+//! Not modelled: draughts; water that a dry salt takes only into its crystals,
+//! without a solution as dry as the room (blue vitriol), or by a reaction
+//! (quicklime); a dry salt under an organic liquid; a layer that floats on another liquid,
 //! which counts as leaving the one below it open; gases dissolved in the
 //! water, which the film clocks own; and what dries while the contents still
 //! have a melting, freezing or boiling point between them and the room's
@@ -148,8 +154,9 @@ impl Mouth {
     }
 }
 
-/// Moles a second of each liquid through the mouth, and what acid beside the
-/// water would see: moles a second of water, were the room dry.
+/// Moles a second of each liquid out through the mouth, less than nothing where
+/// water comes in from the room, and what acid beside the water would see: moles
+/// a second of water, were the room dry.
 struct Flow {
     leaving: Vec<f64>,
     water_into_dry_air: f64,
@@ -157,10 +164,15 @@ struct Flow {
     water_atm: f64,
 }
 
+/// Pressure of the water's vapour in the room, atm.
+fn room_water_atm(room_k: f64) -> f64 {
+    ROOM_HUMIDITY * crate::solve::water_saturation_kpa(room_k).unwrap_or(0.0)
+        / crate::dryness::ATMOSPHERE_KPA
+}
+
 fn flow(liquids: &[Volatile], t: f64, room_k: f64, activity: f64, mouth: Mouth) -> Flow {
     let vapours = crate::gas_boundary::vapours_atm(liquids, t, activity);
-    let room_water = ROOM_HUMIDITY * crate::solve::water_saturation_kpa(room_k).unwrap_or(0.0)
-        / crate::dryness::ATMOSPHERE_KPA;
+    let room_water = room_water_atm(room_k);
     // Near the boil the vapour drives itself out; at it, boiling owns it.
     let sum = vapours.iter().sum::<f64>();
     let fill = if sum > 0.97 { 0.97 / sum } else { 1.0 };
@@ -193,14 +205,82 @@ fn flow(liquids: &[Volatile], t: f64, room_k: f64, activity: f64, mouth: Mouth) 
         if liquid.key == "water" {
             out.water_into_dry_air = through * over;
             out.water_atm = over;
-            over = (over - room_water).max(0.0);
+            over -= room_water;
         }
         out.leaving.push(through * over);
     }
     out
 }
 
-/// The water's activity as a solution dries.
+/// What is in a vessel, taken apart into ions and water: the salts and hydrates
+/// that lie there as crystals with those that are dissolved. With any amount of
+/// water, what that cannot hold comes out again, so a dry salt reads as its own
+/// saturated solution.
+struct Melted {
+    vessel: Vessel,
+    /// Its water, that of the crystals included, mol.
+    water: f64,
+    /// Less than this is read as this much, mol: the last drop between crystals.
+    drop: f64,
+}
+
+/// Share of a dry salt's moles that a first drop of water has.
+const FIRST_DROP: f64 = 0.01;
+
+/// Share of a salt that lies there as a crystal in any case.
+const SEED: f64 = 1e-6;
+
+impl Melted {
+    fn of(vessel: &Vessel) -> Self {
+        let mut apart = Vessel::new(vessel.id, &vessel.label);
+        let (mut water, mut salt) = (0.0, 0.0);
+        for portion in &vessel.contents {
+            let moles = portion.moles.0;
+            let key = portion.species.0.as_str();
+            if portion.phase == Phase::Liquid && key == "water" {
+                water += moles;
+            } else if portion.phase == Phase::Aqueous {
+                apart.deposit(portion.species.clone(), portion.moles, Phase::Aqueous);
+            } else if portion.phase == Phase::Solid {
+                let Some(ions) = species::lookup_key(key)
+                    .and_then(|data| crate::electrolyte::ions_of(data.formula.split('·').next()?))
+                else {
+                    continue;
+                };
+                for (ion, count) in crate::electrolyte::counted(ions) {
+                    apart.deposit(SpeciesId::new(ion), Moles(moles * count), Phase::Aqueous);
+                }
+                water += moles * crate::solubility::crystal_water(key);
+                salt += moles;
+                // Its crystals are there to grow on.
+                let crystal = crate::solubility::rows_for_melts()
+                    .find(|row| row.is_a_form(key))
+                    .map_or(key, |row| &row.crystal);
+                apart.deposit(SpeciesId::new(crystal), Moles(SEED * moles), Phase::Solid);
+            }
+        }
+        Self {
+            vessel: apart,
+            water,
+            drop: FIRST_DROP * salt,
+        }
+    }
+
+    /// ln of the water's activity with `more` moles of water in it at `t`, or
+    /// nothing where no measurement tells.
+    fn read(&self, more: f64, t: f64) -> Option<f64> {
+        let mut vessel = self.vessel.clone();
+        let water = (self.water + more).max(self.drop);
+        vessel.deposit(SpeciesId::new("water"), Moles(water), Phase::Liquid);
+        vessel.temperature = Kelvin(t);
+        crate::solubility::crystallise_by_the_curves(&mut vessel);
+        let solutes = crate::electrolyte::Solutes::of(&vessel)?;
+        let reading = solutes.activity_at(solutes.water(), t)?;
+        Some(reading.ln_water_activity)
+    }
+}
+
+/// The water's activity as a solution dries or takes up water.
 struct Strength {
     start: f64,
     read_at_start: f64,
@@ -210,6 +290,8 @@ struct Strength {
     solution: Option<Vessel>,
     /// The last reading: water left, mol, and the activity there.
     last: (f64, f64),
+    /// The crystals and the solution as one, once water comes in.
+    melted: Option<Melted>,
 }
 
 impl Strength {
@@ -227,6 +309,7 @@ impl Strength {
             water,
             solution: (particles > 0.0).then(|| vessel.clone()),
             last: (water, start),
+            melted: None,
         };
         out.read_at_start = out.read(water, vessel.temperature.0);
         out
@@ -246,19 +329,79 @@ impl Strength {
         vessel.temperature = Kelvin(t);
         crate::solubility::crystallise_by_the_curves(&mut vessel);
         crate::electrolyte::Solutes::of(&vessel)
-            .and_then(|solutes| solutes.boiling_activity(solutes.water()))
+            .and_then(|solutes| solutes.activity_at(solutes.water(), t))
             .map_or_else(
                 || -(self.particles / water.max(1e-12)).ln_1p(),
                 |reading| reading.ln_water_activity,
             )
     }
 
+    /// A dry salt that lies open: nothing where the room is too dry for it.
+    fn of_crystals(vessel: &Vessel, seed: f64) -> Option<Self> {
+        let melted = Melted::of(vessel);
+        if melted.drop <= 0.0 {
+            return None;
+        }
+        let room_k = crate::clock::ROOM_TEMPERATURE.0;
+        let start = melted.read(0.0, room_k)?.exp();
+        (start < ROOM_HUMIDITY).then(|| Self {
+            start,
+            read_at_start: start.ln(),
+            particles: 0.0,
+            water: seed,
+            solution: Some(vessel.clone()),
+            last: (seed, start),
+            melted: Some(melted),
+        })
+    }
+
+    /// The activity with `more` moles than there were as it began.
+    fn with_more(&mut self, more: f64, t: f64) -> f64 {
+        if self.melted.is_none() {
+            let vessel = self.solution.as_ref().expect("asked for with a solution");
+            let melted = Melted::of(vessel);
+            self.read_at_start = melted.read(0.0, vessel.temperature.0).unwrap_or(0.0);
+            self.melted = Some(melted);
+        }
+        let melted = self.melted.as_ref().expect("just made");
+        let water = self.water + more;
+        let all = melted.water.max(melted.drop);
+        if (water - self.last.0).abs() > 0.005 * (all + more) || self.last.0 <= self.water {
+            // Without a measurement, by Raoult's law.
+            let ln = melted.read(more, t).map_or_else(
+                || -(self.particles / water.max(1e-12)).ln_1p(),
+                |now| self.start.max(1e-6).ln() + now - self.read_at_start,
+            );
+            self.last = (water, ln.exp().clamp(0.0, 1.0));
+        }
+        self.last.1
+    }
+
+    /// The activity with that much water, which it need not come to.
+    fn look_ahead(&mut self, water: f64, t: f64) -> f64 {
+        let last = self.last;
+        let activity = self.at(water, t);
+        self.last = last;
+        activity
+    }
+
+    /// Moles of water that a solution or a wet salt has to share out.
+    fn whole_water(&self, water: f64) -> f64 {
+        self.melted.as_ref().map_or(water, |melted| {
+            (melted.water + water - self.water).max(melted.drop)
+        })
+    }
+
     fn at(&mut self, water: f64, t: f64) -> f64 {
         if self.solution.is_none() || water <= 0.0 {
             return self.start;
         }
-        // A fiftieth of the water changes the activity by less than counts.
-        if water < 0.98 * self.last.0 {
+        if water > self.water {
+            return self.with_more(water - self.water, t);
+        }
+        // A fiftieth of the water changes the activity by less than counts. Where
+        // some comes back the solution is near its rest, and there it does.
+        if water < 0.98 * self.last.0 || water > 1.002 * self.last.0 {
             let ln = self.start.ln() + self.read(water, t) - self.read_at_start;
             self.last = (water, ln.exp().clamp(0.0, 1.0));
         }
@@ -269,6 +412,9 @@ impl Strength {
 /// Share of a liquid that may go in one step of the clock before its strength is
 /// read again.
 const TURNOVER: f64 = 0.05;
+
+/// The shortest step of a stretch is this part of it.
+const FINEST: f64 = 960.0;
 
 /// Colder by this much, a solution has other equilibria.
 const SETTLES_AGAIN_K: f64 = 0.01;
@@ -427,7 +573,7 @@ pub(crate) fn dry_after_step(
                 .any(|a| a.acid == species.0)
         });
     let cooled = (settled - vessel.temperature.0).abs() >= SETTLES_AGAIN_K;
-    if acid || cooled || was - vessel.moles_of(&water).0 > 1e-3 * was {
+    if acid || cooled || (was - vessel.moles_of(&water).0).abs() > 1e-3 * was {
         Dried::Stronger
     } else {
         Dried::Hardly
@@ -438,19 +584,36 @@ pub(crate) fn dry_after_step(
 fn tell_once(events: &mut Vec<Event>, told: usize) {
     let mut once: Vec<Event> = Vec::new();
     for event in events.drain(told..) {
-        if let Event::VapourCarried { species, moles, .. } = &event {
-            let same = once.iter_mut().find_map(|e| match e {
+        let same = once.iter_mut().find_map(|e| match (e, &event) {
+            (
                 Event::VapourCarried {
-                    species: s,
-                    moles: total,
+                    species,
+                    moles: all,
                     ..
-                } if s == species => Some(total),
-                _ => None,
-            });
-            if let Some(total) = same {
-                total.0 += moles.0;
-                continue;
-            }
+                },
+                Event::VapourCarried {
+                    species: more,
+                    moles,
+                    ..
+                },
+            )
+            | (
+                Event::GasAbsorbed {
+                    species,
+                    moles: all,
+                    ..
+                },
+                Event::GasAbsorbed {
+                    species: more,
+                    moles,
+                    ..
+                },
+            ) if species == more => Some((all, moles.0)),
+            _ => None,
+        });
+        if let Some((all, moles)) = same {
+            all.0 += moles;
+            continue;
         }
         once.push(event);
     }
@@ -477,12 +640,21 @@ fn dry(vessel: &mut Vessel, airing: &Airing, colder: f64, events: &mut Vec<Event
     if crate::material::floating_oil_l(vessel) / 1000.0 / area >= OIL_COVERS_M {
         liquids.retain(|liquid| liquid.key != "water");
     }
+    let mut of_crystals = None;
     if liquids.is_empty() {
-        return colder;
+        of_crystals = Strength::of_crystals(vessel, TRACE);
+        if of_crystals.is_none() {
+            return colder;
+        }
+        liquids.push(Volatile {
+            key: "water",
+            moles: TRACE,
+        });
     }
     let began: Vec<f64> = liquids.iter().map(|l| l.moles).collect();
     let water = liquids.iter().position(|l| l.key == "water");
-    let mut strength = Strength::of(vessel, water.map_or(0.0, |at| began[at]));
+    let mut strength =
+        of_crystals.unwrap_or_else(|| Strength::of(vessel, water.map_or(0.0, |at| began[at])));
     let weight = |liquids: &[Volatile]| -> f64 {
         liquids
             .iter()
@@ -527,10 +699,32 @@ fn dry(vessel: &mut Vessel, airing: &Airing, colder: f64, events: &mut Vec<Event
             let turnover = liquids
                 .iter()
                 .zip(&now.leaving)
-                .filter(|(l, rate)| **rate > 0.0 && l.moles > 0.0)
-                .map(|(l, rate)| TURNOVER * l.moles / rate)
+                .filter(|(l, rate)| **rate != 0.0 && l.moles > 0.0)
+                .map(|(l, rate)| {
+                    let shared = if l.key == "water" {
+                        strength.whole_water(l.moles)
+                    } else {
+                        l.moles
+                    };
+                    TURNOVER * shared / rate.abs()
+                })
                 .fold(f64::INFINITY, f64::min);
-            dt = dt.min(turnover.max(seconds / 960.0));
+            dt = dt.min(turnover.max(seconds / FINEST));
+        }
+        // Nor may it run past the strength at which water neither leaves nor
+        // comes.
+        if let Some(at) = water.filter(|_| strength.solution.is_some()) {
+            let there = liquids[at].moles;
+            let turns = |dt: f64, strength: &mut Strength| {
+                let then = there - now.leaving[at] * dt;
+                let activity = strength.look_ahead(then, t);
+                then > 0.0
+                    && flow(&liquids, t, room_k, activity, mouth).leaving[at] * now.leaving[at]
+                        < 0.0
+            };
+            while dt > seconds / FINEST && turns(dt, &mut strength) {
+                dt *= 0.5;
+            }
         }
         let mut to = t;
         let mut rates = now;
@@ -573,10 +767,19 @@ fn dry(vessel: &mut Vessel, airing: &Airing, colder: f64, events: &mut Vec<Event
     }
     for (liquid, was) in liquids.iter().zip(&began) {
         let gone = was - liquid.moles;
+        let species = SpeciesId::new(liquid.key);
+        if gone < -TRACE {
+            vessel.deposit(species.clone(), Moles(-gone), Phase::Liquid);
+            events.push(Event::GasAbsorbed {
+                vessel: vessel.id,
+                species,
+                moles: Moles(-gone),
+            });
+            continue;
+        }
         if gone <= TRACE {
             continue;
         }
-        let species = SpeciesId::new(liquid.key);
         let moles = vessel.withdraw_phase(&species, Moles(gone), Phase::Liquid);
         events.push(Event::VapourCarried {
             vessel: vessel.id,
@@ -822,5 +1025,104 @@ mod tests {
             let left = vessel.moles_of(&SpeciesId::new(key)).0;
             assert!(told > 0.0 && (was - left - told).abs() < 1e-12, "{key}");
         }
+    }
+
+    /// Per cent of humidity over the saturated solutions at 25 °C: L. Greenspan,
+    /// J. Res. Natl. Bur. Stand. 81A (1977) 89, table 2. The bench has none of
+    /// them: it has solubilities, boiling points, heats of dilution and pressures
+    /// over weaker solutions. Calcium chloride is not in that table.
+    #[test]
+    fn saturated_salts_hold_the_air_as_dry_as_measured() {
+        for (key, measured, within) in [
+            ("KOH", 8.23, 2.0),
+            ("LiBr", 6.37, 2.0),
+            ("LiCl", 11.30, 4.0),
+            ("MgCl2", 32.78, 7.5),
+            ("NaI", 38.17, 7.0),
+            ("K2CO3", 43.16, 2.0),
+            ("Mg(NO3)2", 52.89, 6.5),
+            ("KI", 68.86, 2.0),
+            ("SrCl2", 70.85, 6.0),
+            ("NaNO3", 74.25, 2.5),
+            ("NaCl", 75.29, 1.0),
+            ("NH4Cl", 78.57, 1.0),
+            ("(NH4)2SO4", 80.99, 3.0),
+            ("KCl", 84.34, 1.0),
+            ("KNO3", 93.58, 2.0),
+        ] {
+            let ln = Melted::of(&beaker(&[(key, 0.1, Phase::Solid)]))
+                .read(0.0, 298.15)
+                .unwrap();
+            let over = 100.0 * ln.exp();
+            assert!((over - measured).abs() < within, "{key}: {over}");
+        }
+    }
+
+    #[test]
+    fn what_is_drier_than_the_room_draws_water_from_it() {
+        for (key, moles, wet) in [
+            ("NaOH", 0.1, true),
+            ("CaCl2", 0.09, true),
+            ("K2CO3", 0.04, true),
+            ("NaCl", 0.17, false),
+            ("KNO3", 0.1, false),
+            ("CaCO3", 0.1, false),
+        ] {
+            let mut vessel = beaker(&[(key, moles, Phase::Solid)]);
+            let taken = -dried(&mut vessel, 86400.0);
+            assert!(vessel.moles_of(&SpeciesId::new("water")).0 >= 0.0);
+            // Some tenths of a gram a day, as much as a beaker of water loses.
+            let expected = if wet { 0.002..0.08 } else { 0.0..1e-12 };
+            assert!(expected.contains(&taken), "{key}: {taken}");
+        }
+    }
+
+    #[test]
+    fn it_stops_where_its_vapour_is_the_rooms() {
+        let mut vessel = beaker(&[("NaOH", 0.02, Phase::Solid)]);
+        let taken = -dried(&mut vessel, 200.0 * 86400.0);
+        let more = Melted::of(&beaker(&[("NaOH", 0.02, Phase::Solid)]));
+        let over = more.read(taken, 298.15).unwrap().exp();
+        assert!((over - ROOM_HUMIDITY).abs() < 0.01, "{over}");
+    }
+
+    #[test]
+    fn a_strong_solution_draws_water_and_a_weak_one_loses_it() {
+        let lye = |water: f64| {
+            beaker(&[
+                ("water", water, Phase::Liquid),
+                ("Na+", 0.5, Phase::Aqueous),
+                ("OH-", 0.5, Phase::Aqueous),
+            ])
+        };
+        assert!(dried(&mut lye(1.5), 3600.0) < 0.0);
+        assert!(dried(&mut lye(20.0), 3600.0) > 0.0);
+    }
+
+    #[test]
+    fn water_condenses_into_a_beaker_colder_than_the_dew_point() {
+        let loses = |celsius: f64| {
+            let mut vessel = beaker(&[("water", 5.0, Phase::Liquid)]);
+            vessel.temperature = Kelvin(celsius + 273.15);
+            let airing = Airing {
+                seconds: 60.0,
+                from_k: vessel.temperature.0,
+                room: None,
+            };
+            let before = vessel.moles_of(&SpeciesId::new("water")).0;
+            dry(&mut vessel, &airing, 0.0, &mut Vec::new());
+            before - vessel.moles_of(&SpeciesId::new("water")).0
+        };
+        // At 25 °C and half humidity it lies at 13.9 °C.
+        assert!(loses(12.0) < 0.0 && loses(16.0) > 0.0);
+    }
+
+    #[test]
+    fn a_lid_keeps_the_rooms_water_out() {
+        let mut vessel = beaker(&[("CaCl2", 0.09, Phase::Solid)]);
+        vessel.headspace = crate::vessel::Headspace::Sealed {
+            volume: crate::units::Liters(0.2),
+        };
+        assert_eq!(dried(&mut vessel, 86400.0), 0.0);
     }
 }

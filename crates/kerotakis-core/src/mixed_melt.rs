@@ -760,7 +760,12 @@ pub(crate) fn settle(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
     };
     let melt = &settling.melt;
     let mut settled = if matches!(vessel.thermal_mode, ThermalMode::Adiabatic) {
-        let heat = settling.enthalpy_j(vessel);
+        let stays = melt.vessel_with(vessel, &settling.at(from.0), from.0);
+        let heat = crate::own_water::after_the_room(
+            vessel,
+            settling.enthalpy_j(vessel),
+            settling.enthalpy_j(&stays),
+        );
         let over = |crystals: &Vec<f64>, kelvin: f64| {
             settling.enthalpy_j(&melt.vessel_with(vessel, crystals, kelvin)) - heat
         };

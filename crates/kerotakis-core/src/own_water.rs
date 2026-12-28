@@ -91,6 +91,13 @@ impl Melt {
                 solubility::rows_for_melts()
                     .filter(|row| solubility::crystal_water(&row.crystal) > 0.0)
                     .find(|row| dissolved(row, vessel) > TRACE)
+            })
+            // The dry salt with the first water on it.
+            .or_else(|| {
+                let wet = moles(vessel, "water", Phase::Liquid) > TRACE;
+                solubility::rows_for_melts()
+                    .filter(|row| wet && solubility::crystal_water(&row.crystal) > 0.0)
+                    .find(|row| moles(vessel, &row.dissolves, Phase::Solid) > TRACE)
             })?;
         if !heat_is_known(row) {
             return None;
@@ -219,8 +226,8 @@ impl Melt {
             && shift("water", Phase::Liquid, -more_crystal * waters);
         for (ion, count) in &row.ions {
             // Under the name it goes by here.
-            let base = is_ion(BASE_EQUIVALENTS, ion)
-                && moles(start, BASE_EQUIVALENTS, Phase::Aqueous) > TRACE;
+            let base =
+                is_ion(BASE_EQUIVALENTS, ion) && moles(start, "OH-", Phase::Aqueous) <= TRACE;
             let key = if base { BASE_EQUIVALENTS } else { ion };
             possible &= shift(key, Phase::Aqueous, -(more_crystal + more_dry) * count);
         }
@@ -392,6 +399,14 @@ pub fn heat_held(key: &str, water: f64, kelvins: &[f64]) -> Option<Vec<f64>> {
     kelvins.iter().map(held).collect()
 }
 
+/// The heat, J, that a vessel of `heat` ends a step with. `stays` is what it
+/// would hold at rest at the temperature it has: during a wait the room takes, or
+/// gives, its share of what lies between the two.
+pub(crate) fn after_the_room(vessel: &Vessel, heat: f64, stays: f64) -> f64 {
+    let kept = vessel.step_start.as_ref().map_or(1.0, |s| s.heat_kept);
+    stays + kept * (heat - stays)
+}
+
 /// Bring a salt and the little water it has to the state that belongs to
 /// their heat: melt what is too warm to stay a crystal, let crystallise what
 /// is too cold to stay dissolved. Whether anything changed.
@@ -407,12 +422,14 @@ pub fn settle(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
         return false;
     }
     let bath = !matches!(vessel.thermal_mode, ThermalMode::Adiabatic);
+    let stays_put = || melt.enthalpy_j(&melt.vessel_at(vessel, from.0)?);
     let settled = if bath {
         melt.vessel_at(vessel, from.0)
     } else {
-        let Some(heat) = melt.enthalpy_j(vessel) else {
+        let (Some(heat), Some(stays)) = (melt.enthalpy_j(vessel), stays_put()) else {
             return false;
         };
+        let heat = after_the_room(vessel, heat, stays);
         let over = |kelvin: f64| -> Option<f64> {
             let there = melt.vessel_at(vessel, kelvin)?;
             Some(melt.enthalpy_j(&there)? - heat)

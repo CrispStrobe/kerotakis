@@ -39,6 +39,25 @@ butanoic and lactic acid and acetonitrile were weighed in water up to 40, 62, 9 
 Forty per cent propanoic acid reads 1.02 g/mL as measured, not 0.99. From the last point on the
 saving of room fades evenly to none in the pure liquid, and the bench says that this is assumed.
 
+**What is drier than the room draws water from its air** (`drying.rs`). The air in a vessel's mouth
+let water out and never in. Now it goes the way the pressures say: into strong solutions, into a
+beaker colder than the dew point, and onto dry salts, each of which counts as its own saturated
+solution. No list of drying agents is kept. In a room of 50 % calcium chloride, magnesium chloride, soda
+lye and potash flow away, and table salt and saltpetre stay dry.
+
+**The vapour over a strong solution is that of its temperature** (`electrolyte.rs`,
+`activity_at`). It was read off boiling points and taken for the same in the cold. The heat of
+dilution, which the bench had, takes it to any temperature, and for 15 salts the vapour was also measured between
+22 and 40 °C (International Critical Tables III). Humidities over saturated solutions (Greenspan, NBS 1977), which are
+only a check, came from 43 to 28 % for calcium chloride (about 29), from 57 to 45 for potash (43.2)
+and from 18 to 8 for lithium bromide (6.4).
+What it taught: salts with little heat of dilution had been right all along, and those with much were
+all wrong the same way. That pointed to the one missing relation.
+
+**A melt of a hydrate gives its heat to the room during a wait, and a dry salt with its first drop of
+water makes crystals** (`own_water.rs`, `mixed_melt.rs`). Calcium chloride left standing went to 130 °C over three
+days; two drops of water on dry magnesium chloride ended in a solver that found no answer.
+
 ## 2026-12-27
 
 **A little alcohol in much water is as volatile as measured** (`thin_solution.rs`). The group model

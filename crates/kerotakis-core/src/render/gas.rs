@@ -52,6 +52,28 @@ pub(super) fn render(event: &Event, register: Register, locale: Locale) -> Strin
                 }
             }
         }
+        // Water comes out of the room's air, and no bubbles bring it.
+        Event::GasAbsorbed {
+            vessel,
+            species: sid,
+            moles,
+        } if sid.0 == "water" => match register.level() {
+            1 => locale.fill(
+                "event.water-from-the-air.lv1",
+                "{vessel} draws water out of the air and gets wet.",
+                &[("vessel", &vessel.to_string())],
+            ),
+            2 => locale.fill(
+                "event.water-from-the-air.lv2",
+                "{vessel}: {moles} water taken up from the air of the room",
+                &[("vessel", &vessel.to_string()), ("moles", &moles_amount(locale, moles.0))],
+            ),
+            _ => locale.fill(
+                "event.water-from-the-air.lv3",
+                "{vessel}: {moles} mol H₂O taken up from the room's air (50 % relative humidity)",
+                &[("vessel", &vessel.to_string()), ("moles", &locale.number(format!("{:.6}", moles.0)))],
+            ),
+        },
         Event::GasAbsorbed {
             vessel,
             species: sid,

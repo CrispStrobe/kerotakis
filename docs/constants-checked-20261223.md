@@ -824,3 +824,30 @@ Which of the two is right for the last three is not settled; the tables of 1928 
 **The rule for the rest** (dodecane, hexadecane, cyclohexene, pentyl and isoamyl acetate and the like): at the boiling point T, 91.4 + 20 ln(T/350 K) J/(mol K), and the same fall. Fitted to 23 curves of liquids without hydroxyl groups; each judged at 20 and 30 °C by a fit without it: 6 % off in the mean, 16 at most. Trouton's rule: 16 and 60.
 
 **Against mixtures.** The eleven mixtures with water of Lecat (above) had no part in this. They came from 1.1 to 0.8 K off in the mean, from 2.6 to 2.2 at worst. Water itself, from its boiling point and heat alone, has 3.18 kPa at 25 °C; 3.17 is measured.
+
+## Vapour over cool salt solutions (`cool_vapour` in `data/solutions/electrolyte-solutions-v1.toml`, 2026-12-28)
+
+Read off the page images of International Critical Tables III (1928), pp. 294-299: per cent of the water's vapour pressure taken away by a mole of salt in a kilogram of water, 15 salts, at 22 to 40 °C. Ammonium nitrate at 40 °C was left out: its two values do not fit those at 60 to 100 °C on the same page.
+
+Checked with humidities over saturated solutions at 25 °C (Greenspan, J. Res. Natl. Bur. Stand. 81A (1977) 89, table 2), which are in no table of the bench:
+
+| salt | NBS | boiling points as they are | with the heat of dilution | with cool measurements too |
+| --- | --- | --- | --- | --- |
+| potassium hydroxide | 8.2 | 17.2 | 10.5 | 9.2 |
+| lithium bromide | 6.4 | 18.0 | 8.7 | 8.0 |
+| lithium chloride | 11.3 | 25.9 | 15.2 | 15.0 |
+| magnesium chloride | 32.8 | 45.1 | 38.3 | 40.0 |
+| sodium iodide | 38.2 | 44.0 | 44.8 | none |
+| potassium carbonate | 43.2 | 56.9 | 56.9 (heat known for thin solutions only) | 45.0 |
+| magnesium nitrate | 52.9 | 63.8 | 58.9 | none |
+| cobalt chloride | 64.9 | 74.5 | 74.5 (no heat) | none |
+| potassium iodide | 68.9 | 68.0 | 71.1 | 70.0 |
+| strontium chloride | 70.9 | 78.5 | 78.5 (thin solutions only) | 76.4 |
+| sodium nitrate | 74.3 | 72.9 | 76.3 | none |
+| sodium chloride | 75.3 | 77.0 | 77.4 | 75.6 |
+| ammonium chloride | 78.6 | 78.8 | 78.7 | none |
+| ammonium sulfate | 81.0 | 83.1 | 83.8 | none |
+| potassium chloride | 84.3 | 84.3 | 84.4 | none |
+| potassium nitrate | 93.6 | 91.9 | 91.9 | none |
+
+Magnesium chloride was measured in the cold up to 3.7 mol/kg only and is saturated at 5.8; there the two sources pull apart, and the value further from NBS was kept because the rule is one for all.
