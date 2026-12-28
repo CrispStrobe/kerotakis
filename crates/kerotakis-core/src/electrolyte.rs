@@ -48,6 +48,9 @@ const EXTENSION: f64 = 2.0;
 /// Points read off a printed equation for a heat capacity.
 const EQUATION_STEPS: usize = 10;
 
+/// Share of its concentration to either side over which a heat's slope is taken.
+const SLOPE_STEP: f64 = 0.15;
+
 const WATER_G: f64 = crate::constants::WATER_MOLAR_MASS_G_PER_MOL;
 
 #[derive(Debug, Deserialize)]
@@ -55,6 +58,7 @@ struct DataFile {
     source: Vec<Source>,
     boiling: Vec<BoilingRow>,
     vapour: Vec<VapourRow>,
+    cool_vapour: Vec<CoolVapourRow>,
     heat: Vec<HeatRow>,
     molecule_boiling: Vec<MoleculeRow>,
     heat_capacity: Vec<HeatCapacityRow>,
@@ -98,6 +102,20 @@ struct VapourRow {
     source: String,
     molality: Vec<f64>,
     lowering_mmhg: Vec<f64>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CoolVapourRow {
+    formula: String,
+    cation: String,
+    anion: String,
+    source: String,
+    #[allow(dead_code)]
+    page: String,
+    celsius: f64,
+    molality: Vec<f64>,
+    lowering_percent_per_molal: Vec<f64>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -235,6 +253,8 @@ struct Tables {
     sources: Vec<Source>,
     /// −ln a(water) per equivalent, near the normal boiling point.
     lowering: Vec<Pair>,
+    /// The same near room temperature, with that temperature, K.
+    cool: Vec<(f64, Pair)>,
     /// Relative apparent enthalpy, J per equivalent.
     heat: Vec<Pair>,
     /// What an equivalent adds to the heat capacity of its water, J/K.
@@ -351,6 +371,30 @@ fn tables() -> &'static Tables {
                 points,
             });
         }
+        let cool = file
+            .cool_vapour
+            .iter()
+            .map(|row| {
+                let per_formula = equivalents_per_formula(&row.cation, &row.anion);
+                let points = row
+                    .molality
+                    .iter()
+                    .zip(&row.lowering_percent_per_molal)
+                    .map(|(m, percent)| {
+                        let e = m * per_formula;
+                        (e, -(-m * percent / 100.0).ln_1p() / e)
+                    })
+                    .collect();
+                let pair = Pair {
+                    formula: row.formula.clone(),
+                    cation: row.cation.clone(),
+                    anion: row.anion.clone(),
+                    source: row.source.clone(),
+                    points,
+                };
+                (row.celsius + 273.15, pair)
+            })
+            .collect();
         let heat = file
             .heat
             .iter()
@@ -458,6 +502,7 @@ fn tables() -> &'static Tables {
         Tables {
             sources: file.source,
             lowering,
+            cool,
             heat,
             capacity,
             volume,
@@ -569,6 +614,51 @@ fn pair_enthalpy(pair: &Pair, e: f64) -> f64 {
     read(&pair.points, e, f64::sqrt)
 }
 
+/// The water's share of the heat of a solution of this pair, J per mole of water:
+/// what a mole of it gives off on joining so much solution that the strength
+/// stays, with the sign turned. Past the last measurement it is held.
+fn water_enthalpy(pair: &Pair, e: f64) -> f64 {
+    let e = e.min(pair.points[pair.points.len() - 1].0 / (1.0 + SLOPE_STEP));
+    let step = SLOPE_STEP * e;
+    let slope = (pair_enthalpy(pair, e + step) - pair_enthalpy(pair, e - step)) / (2.0 * step);
+    -e * e * slope * WATER_MOLAR_MASS_KG_PER_MOL
+}
+
+/// A lowering of the water's activity (its logarithm, turned positive) read at the
+/// boiling point, taken to `t_k` by the Gibbs-Helmholtz relation, with the
+/// water's share of the heat of dilution in J/mol.
+fn lowering_taken_to(t_k: f64, hot: f64, water_j: f64) -> f64 {
+    let boils = 1.0 / (1.0 / WATER_BOILING_K - hot * GAS_CONSTANT / WATER_H_VAP);
+    hot - water_j / GAS_CONSTANT * (1.0 / t_k - 1.0 / boils)
+}
+
+/// What a pair of `e` equivalents in the kilogram takes from the logarithm of the
+/// water's activity at `t_k`. The heat of dilution, where it is known, takes the
+/// value at the boiling point there. Where the vapour was also measured near room
+/// temperature, that decides: what it says beyond the first fades towards the
+/// boil and towards pure water, and stays the same past the strongest measured.
+fn pair_lowering_at(boiling: &Pair, e: f64, t_k: f64) -> f64 {
+    let heat = find(&tables().heat, &boiling.cation, &boiling.anion);
+    let by_heat = |e: f64, t_k: f64| {
+        let hot = lowering_at(&boiling.points, e).0;
+        lowering_taken_to(t_k, hot, heat.map_or(0.0, |pair| water_enthalpy(pair, e)))
+    };
+    let there = by_heat(e, t_k);
+    let cool = tables()
+        .cool
+        .iter()
+        .find(|(_, pair)| pair.cation == boiling.cation && pair.anion == boiling.anion);
+    let Some((cool_k, pair)) = cool else {
+        return there;
+    };
+    let (first, last) = (pair.points[0].0, pair.points[pair.points.len() - 1].0);
+    let at = e.clamp(first, last);
+    let more = lowering_at(&pair.points, at).0 - by_heat(at, *cool_k);
+    let share = (e / first).min(1.0);
+    let way = (1.0 / t_k - 1.0 / WATER_BOILING_K) / (1.0 / cool_k - 1.0 / WATER_BOILING_K);
+    there + more * share * way.clamp(0.0, 1.0)
+}
+
 /// Whether the heat of diluting this pair of ions was measured. Whatever the
 /// two do to each other in a strong solution is then part of it.
 pub fn heat_was_measured(cation: &str, anion: &str) -> bool {
@@ -609,6 +699,12 @@ pub fn ions_of(formula: &str) -> Option<(&'static str, &'static str)> {
         .map(|pair| (pair.cation.as_str(), pair.anion.as_str()))
 }
 
+/// The two ions of a salt with the number of each in a formula unit.
+pub(crate) fn counted(ions: (&'static str, &'static str)) -> [(&'static str, f64); 2] {
+    let per_formula = equivalents_per_formula(ions.0, ions.1);
+    [ions.0, ions.1].map(|ion| (ion, per_formula / charge_of(ion).abs()))
+}
+
 /// Two ions with their number, the strongest solution, and the source.
 type WeighedSalt = ([(&'static str, f64); 2], f64, &'static str);
 
@@ -621,10 +717,9 @@ pub(crate) fn weighed_salt(formula: &str) -> Option<WeighedSalt> {
         .iter()
         .find(|pair| pair.formula == formula)?;
     let per_formula = equivalents_per_formula(&pair.cation, &pair.anion);
-    let count = |ion: &'static str| (ion, per_formula / charge_of(ion).abs());
     let strongest = pair.points[pair.points.len() - 1].0 / per_formula;
     Some((
-        [count(&pair.cation), count(&pair.anion)],
+        counted((&pair.cation, &pair.anion)),
         strongest,
         &pair.source,
     ))
@@ -880,6 +975,27 @@ impl Solutes {
         })
     }
 
+    /// The water's activity at `t_k`, pair by pair from the boiling point to there
+    /// ([`pair_lowering_at`]).
+    pub fn activity_at(&self, water: f64, t_k: f64) -> Option<Reading> {
+        let mut reading = self.boiling_activity(water)?;
+        let e = self.equivalents_per_kg(water);
+        if !(e > 0.0 && t_k > 0.0) {
+            return Some(reading);
+        }
+        let (mut covered, mut change) = (0.0, 0.0);
+        for (cation, anion, share) in self.pairs() {
+            let Some(pair) = find(&tables().lowering, cation, anion) else {
+                continue;
+            };
+            covered += share;
+            change += share * (pair_lowering_at(pair, e, t_k) - lowering_at(&pair.points, e).0);
+        }
+        // Water over a solution never presses more than over itself.
+        reading.ln_water_activity = (reading.ln_water_activity - change / covered).min(0.0);
+        Some(reading)
+    }
+
     /// What the ions add to the heat capacity of the water they are in, J/K.
     /// Little and often less than nothing: around an ion water is held fast.
     /// Zero for pairs without a row.
@@ -967,12 +1083,7 @@ pub fn alkali_ph_rise(cation: &str, from: f64, to: f64, t_k: f64) -> Option<f64>
     // −ln a(water) at `t_k`.
     let lowering = |e: f64| {
         let hot = lowering_at(&boiling.points, e).0;
-        let boils = 1.0 / (1.0 / WATER_BOILING_K - hot * GAS_CONSTANT / WATER_H_VAP);
-        let step = 0.15 * e;
-        let slope = (pair_enthalpy(heat, e + step) - pair_enthalpy(heat, e - step)) / (2.0 * step);
-        // The water's share of the heat, J per mole of it.
-        let water = -e * e * slope * WATER_MOLAR_MASS_KG_PER_MOL;
-        hot - water / GAS_CONSTANT * (1.0 / t_k - 1.0 / boils)
+        lowering_taken_to(t_k, hot, water_enthalpy(heat, e))
     };
     let osmotic = |e: f64| lowering(e) / (2.0 * e * WATER_MOLAR_MASS_KG_PER_MOL);
     const STEPS: usize = 400;
@@ -1018,7 +1129,13 @@ mod tests {
                 .map(|a| a.source.as_str()),
         );
         let t = tables();
-        let rows = t.lowering.iter().chain(&t.heat).chain(&t.capacity);
+        let cool = t.cool.iter().map(|(_, pair)| pair);
+        let rows = t
+            .lowering
+            .iter()
+            .chain(cool)
+            .chain(&t.heat)
+            .chain(&t.capacity);
         for pair in rows.chain(&t.volume) {
             assert!(known.contains(&pair.source.as_str()), "{}", pair.formula);
             assert!(charge_of(&pair.cation) > 0.0 && charge_of(&pair.anion) < 0.0);
