@@ -2044,6 +2044,8 @@ impl Bench {
         };
 
         let mut delivered = first;
+        // What boiled dry is no hotter than the flame when the solvers look at it.
+        delivered -= self.hold_at_source_ceiling(id, ceiling, delivered, events);
         self.settle_what_boiled_dry(id, solver, events, 0);
         delivered -= self.hold_at_source_ceiling(id, ceiling, delivered, events);
         let mut passes = 1u32;
@@ -2112,6 +2114,7 @@ impl Bench {
                     }
                 }
             }
+            delivered -= self.hold_at_source_ceiling(id, ceiling, delivered, events);
             self.settle_what_boiled_dry(id, solver, events, said);
             delivered -= self.hold_at_source_ceiling(id, ceiling, delivered, events);
             if let Ok(vessel) = self.vessel_mut(id) {

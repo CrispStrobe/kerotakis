@@ -118,6 +118,7 @@ ZnSO4·7H2O	zinc sulfate heptahydrate	Zinksulfat-Heptahydrat	sulfate de zinc hep
 ZnSO4·6H2O	zinc sulfate hexahydrate	Zinksulfat-Hexahydrat	sulfate de zinc hexahydraté	ZnSO4·6H2O	s	2.03	M	357.69	-2777.46@nbs-1982					colourless to white crystals		Bianchite	
 ZnSO4·H2O	zinc sulfate monohydrate	Zinksulfat-Monohydrat	sulfate de zinc monohydraté	ZnSO4·H2O	s	3.195	M		-1304.49@nbs-1982					colourless to white crystals		ZnSO4:1H2O, ZnSO4:H2O	
 Zn(NO3)2·6H2O	zinc nitrate hexahydrate	Zinknitrat-Hexahydrat	nitrate de zinc hexahydraté	Zn(NO3)2·6H2O	s	2.07	S		-2306.64@nbs-1982	309				colourless to white crystals	115.1@seidell-1919	Zn(NO3)2:6H2O
+Zn(NO3)2	zinc nitrate	Zinknitrat	nitrate de zinc	Zn(NO3)2	s	3.15	E:molar volume halfway between the nitrates of nickel and cobalt, from their unit cells		-483.7@nbs-1982					white			
 Zn(CH3COO)2·2H2O	zinc acetate dihydrate	Zinkacetat-Dihydrat	acétate de zinc dihydraté	Zn(CH3COO)2·2H2O	s	1.735	S		-1672.3@nbs-1982					white	34.7@seidell-1919	
 CuCl	copper(I) chloride	Kupfer(I)-chlorid	chlorure de cuivre(I)	CuCl	s	4.14	S	48.5	-137.2	696			blue-green	white		Nantokite
 CuCl2·2H2O	copper(II) chloride dihydrate	Kupfer(II)-chlorid-Dihydrat	chlorure de cuivre(II) dihydraté	CuCl2·2H2O	s	2.51	S		-821.3@nbs-1982				blue-green	blue-green	75.6@seidell-1919	
@@ -152,6 +153,9 @@ NiCl2·6H2O	nickel(II) chloride hexahydrate	Nickel(II)-chlorid-Hexahydrat	chloru
 NiCl2·4H2O	nickel(II) chloride tetrahydrate	Nickel(II)-chlorid-Tetrahydrat	chlorure de nickel(II) tétrahydraté	NiCl2·4H2O	s	2.24	E:unit cell, SpringerMaterials sd_1003829 (Waizumi 1992)		-1516.7@nbs-1982					green		
 NiCl2·2H2O	nickel(II) chloride dihydrate	Nickel(II)-chlorid-Dihydrat	chlorure de nickel(II) dihydraté	NiCl2·2H2O	s	2.60	E:unit cell, 6.97 by 6.90 by 8.818 angstrom, beta 91.50 degrees, four formula units		-922.2@nbs-1982					yellow-green		
 Ni(NO3)2·6H2O	nickel(II) nitrate hexahydrate	Nickel(II)-nitrat-Hexahydrat	nitrate de nickel(II) hexahydraté	Ni(NO3)2·6H2O	s	2.05	S		-2211.7@nbs-1982	329				green	94.5@seidell-1919	
+Ni(NO3)2·3H2O	nickel(II) nitrate trihydrate	Nickel(II)-nitrat-Trihydrat	nitrate de nickel(II) trihydraté	Ni(NO3)2·3H2O	s	2.34	E:molar volume on the line between the unit cells of the crystals with two and six waters		-1326.3@nbs-1982	368				green			
+Ni(NO3)2	nickel(II) nitrate	Nickel(II)-nitrat	nitrate de nickel(II)	Ni(NO3)2	s	3.11	E:unit cell, Crystallography Open Database entry 1542186 (Weigel, Imelik and Laffitte 1962), 390.6 cubic angstrom, four formula units		-415.1@nbs-1982					pale green			
+Co(NO3)2·3H2O	cobalt(II) nitrate trihydrate	Cobalt(II)-nitrat-Trihydrat	nitrate de cobalt(II) trihydraté	Co(NO3)2·3H2O	s	2.25	E:molar volume on the line between the unit cells of the crystals with two and six waters		-1325.9@nbs-1982	364				pink			
 NiO	nickel(II) oxide	Nickel(II)-oxid	oxyde de nickel(II)	NiO	s	6.67	S	44.3	-239.7	2228				green		Bunsenite
 CoSO4	cobalt(II) sulfate	Cobalt(II)-sulfat	sulfate de cobalt(II)	CoSO4	s	3.71	S		-888.3			1008		red	38.3	CoSO4
 CoSO4·7H2O	cobalt(II) sulfate heptahydrate	Cobalt(II)-sulfat-Heptahydrat	sulfate de cobalt(II) heptahydraté	CoSO4·7H2O	s	2.03	S		-2979.93@nbs-1982	314				pink	36.21@seidell-1919	
@@ -160,6 +164,7 @@ CoSO4·H2O	cobalt(II) sulfate monohydrate	Cobalt(II)-sulfat-Monohydrat	sulfate d
 CoCl2·6H2O	cobalt(II) chloride hexahydrate	Cobalt(II)-chlorid-Hexahydrat	chlorure de cobalt(II) hexahydraté	CoCl2·6H2O	s	1.92	S		-2115.4@nbs-1982	359				red crystals	50.4@seidell-1919	CoCl2:6H2O
 CoCl2·2H2O	cobalt(II) chloride dihydrate	Cobalt(II)-chlorid-Dihydrat	chlorure de cobalt(II) dihydraté	CoCl2·2H2O	s	2.477	S		-923.0@nbs-1982					violet			
 CoO	cobalt(II) oxide	Cobalt(II)-oxid	oxyde de cobalt(II)	CoO	s	6.44	S	55.2	-237.94	2103				grey-black		CoO
+Co3O4	cobalt(II,III) oxide	Cobalt(II,III)-oxid	oxyde de cobalt(II,III)	Co3O4	s	6.06	E:unit cell, Crystallography Open Database entry 9005887 (Liu and Prewitt 1990), 527.9 cubic angstrom, eight formula units		-891@nbs-1982					black			
 MnSO4	manganese(II) sulfate	Mangan(II)-sulfat	sulfate de manganèse(II)	MnSO4	s	3.25	S	100.5	-1065.25	983				very pale pink	52	declined: freely soluble (52 g/100 g), never a bench precipitate; posing the wateq4f MnSO4 phase only renamed dissolved manganese(II) sulfate and broke the colour readback of the permanganate/oxalate endpoint (corpus c05)
 MnSO4·H2O	manganese(II) sulfate monohydrate	Mangan(II)-sulfat-Monohydrat	sulfate de manganèse(II) monohydraté	MnSO4·H2O	s	2.95	S		-1376.5@nbs-1982					very pale pink		
 MnSO4·5H2O	manganese(II) sulfate pentahydrate	Mangan(II)-sulfat-Pentahydrat	sulfate de manganèse(II) pentahydraté	MnSO4·5H2O	s	2.03	M	326	-2553.1@nbs-1982					pale pink			

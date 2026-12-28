@@ -645,10 +645,14 @@ impl BoilingCurve {
                 high = mid;
             }
         }
-        // What is dissolved holds on to a trace of water at any heat, too
-        // little of it to see.
+        // What is dissolved holds on to a trace of water at any heat: too
+        // little of it to see, or too little to dissolve anything.
+        const A_SOLUTIONS_WATER: f64 = 0.01;
         let gone = 0.5 * (low + high);
-        if self.water - gone <= crate::OBSERVABLE_MOLES {
+        let left = self.water - gone;
+        let gases = self.on_the_way(left).map_or_else(Vec::new, |on| on.gone);
+        let dissolved = self.held(left, &gases, self.at(left).k).particles;
+        if left <= crate::OBSERVABLE_MOLES.max(A_SOLUTIONS_WATER * dissolved) {
             self.water
         } else {
             gone

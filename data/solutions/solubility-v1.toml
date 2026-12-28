@@ -412,12 +412,13 @@ grams_per_kg = [[0, 130], [10, 200], [25, 329.7], [40, 380], [60, 520], [80, 660
 source = "seidell-1919"
 
 [[salt]]
-# Above 55 C the trihydrate, which is not on the shelf.
+# Above 55 C the trihydrate, which melts at 91 C.
 dissolves = "Co(NO3)2"
 crystal = "cobalt_nitrate_hexahydrate"
+then = [[55, "Co(NO3)2·3H2O"]]
 ions = [["Co+2", 1], ["NO3-", 2]]
-grams_per_kg = [[0, 840], [18, 989], [41, 1271], [55, 1614], [62, 1694], [70, 1848], [84, 2209], [91, 3388]]
-source = "seidell-1919"
+moles_per_kg = [[0, 4.61], [10, 5.03], [20, 5.52], [30, 6.08], [40, 6.84], [50, 7.90], [55, 8.82], [60, 9.2], [70, 10.1], [80, 11.3], [90, 14.3], [91, 18.5]]
+source = "ict-1928-4"
 
 [[salt]]
 dissolves = "ZnSO4"
@@ -465,7 +466,7 @@ grams_per_kg = [[18, 923], [21, 963]]
 source = "seidell-1919"
 
 [[salt]]
-dissolves = "Zn(NO3)2·6H2O"
+dissolves = "Zn(NO3)2"
 crystal = "Zn(NO3)2·6H2O"
 ions = [["Zn+2", 1], ["NO3-", 2]]
 grams_per_kg = [[0, 948], [12.5, 1083], [18, 1151], [25, 1268], [36.4, 1750], [40, 2069], [43, 2253], [45.5, 3498]]
@@ -695,11 +696,12 @@ moles_per_kg = [[0, 5.05], [20, 5.58], [25, 5.70], [70, 6.96], [90, 7.56]]
 source = "ict-1928-4"
 
 [[salt]]
-# The trihydrate takes over at 54 C; it is not on the shelf.
-dissolves = "Ni(NO3)2·6H2O"
+# The trihydrate melts at 95 C.
+dissolves = "Ni(NO3)2"
 crystal = "Ni(NO3)2·6H2O"
+then = [[54.5, "Ni(NO3)2·3H2O"]]
 ions = [["Ni+2", 1], ["NO3-", 2]]
-moles_per_kg = [[0, 4.35], [20, 5.27], [40, 6.67], [50, 7.72], [54.5, 8.50], [60, 8.90], [70, 9.76], [80, 10.8], [90, 12.9]]
+moles_per_kg = [[0, 4.35], [20, 5.27], [40, 6.67], [50, 7.72], [54.5, 8.50], [60, 8.90], [70, 9.76], [80, 10.8], [90, 12.9], [95, 18.6]]
 source = "ict-1928-4"
 
 [[salt]]

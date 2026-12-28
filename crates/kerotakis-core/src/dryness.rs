@@ -866,29 +866,41 @@ fn rejoin_salts_that_took_up_water(vessel: &mut Vessel, out: &mut DryResidue) ->
 /// Whether what is dissolved is a strong base, alone or with salts and
 /// molecules that have no proton left for it. Only there do the base
 /// equivalents count hydroxide ions; beside an aluminate they are a share
-/// of it.
+/// of it. The same holds beside a single cation, whichever it is: with no
+/// other base there, its charge leaves nothing else for them to be. A nitrate
+/// that lost some acid to the steam dries to nitrate and hydroxide.
 fn is_plain_lye(vessel: &Vessel) -> bool {
     const STRONG_BASES: &[&str] = &[
         "Li+", "Na+", "K+", "Rb+", "Cs+", "Mg+2", "Ca+2", "Sr+2", "Ba+2",
     ];
-    vessel
-        .contents
-        .iter()
-        .filter(|p| p.phase == Phase::Aqueous && p.moles.0 > TRACE)
-        .all(|p| {
-            let key = p.species.0.as_str();
-            if species::is_acid_base_basis(key) {
-                return key != "H+";
-            }
-            STRONG_BASES.contains(&key)
-                || formula_of(key).is_some_and(|f| {
-                    f.charge <= 0.0
-                        && f.counts
-                            .keys()
-                            .all(|element| crate::flame::NONMETALS.contains(&element.as_str()))
-                        && conjugate_base_of(key).is_none()
-                })
-        })
+    let dissolved = || {
+        vessel
+            .contents
+            .iter()
+            .filter(|p| p.phase == Phase::Aqueous && p.moles.0 > TRACE)
+            .map(|p| p.species.0.as_str())
+    };
+    let mut metals = dissolved().filter(|key| {
+        !species::is_acid_base_basis(key)
+            && *key != "NH4+"
+            && formula_of(key).is_some_and(|f| f.charge > 0.0)
+    });
+    let first = metals.next();
+    let lone = first.filter(|first| metals.all(|key| key == *first));
+    dissolved().all(|key| {
+        if species::is_acid_base_basis(key) {
+            return key != "H+";
+        }
+        STRONG_BASES.contains(&key)
+            || lone == Some(key)
+            || formula_of(key).is_some_and(|f| {
+                f.charge <= 0.0
+                    && f.counts
+                        .keys()
+                        .all(|element| crate::flame::NONMETALS.contains(&element.as_str()))
+                    && conjugate_base_of(key).is_none()
+            })
+    })
 }
 
 /// What a vessel is left with whose water has just been taken from it, if that
