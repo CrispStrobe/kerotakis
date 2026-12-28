@@ -17,6 +17,14 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-28
 
+**Chalk needs 900 °C** (`thermal.rs`). In an open crucible chalk went at 660 °C and magnesium carbonate at
+217 °C: every heating step mixed fresh air into the gas, eight moles for each mole of solid, and the solid
+answers to the pressure of its gas in that. A charge that takes nothing from the air now stands under what
+it gives off, at the pressure of the room, and gives it off at one temperature. Dolomite no longer cools
+from 700 to 664 °C over the flame.
+What it taught: over pure carbon dioxide the balances of carbon and oxygen are one equation twice, and
+the minimiser has no answer. A hundredth part of air is enough.
+
 **Chromium(VI) oxide turns green** (`salt_decomposition.rs`): Cr2O3 and oxygen from 250 °C, for 19.65 kJ/mol.
 
 **Phenol melts and freezes under water** (`aqueous/rebuild.rs`, `enthalpy.rs`). At its melting point the

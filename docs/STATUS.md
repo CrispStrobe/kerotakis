@@ -201,6 +201,10 @@ covers the 1.0.1 app and the work from #882 and #883.
   crystals. How fast that goes is not known here.
 - Magnesium sulfate falls apart at 1077 °C and stays there while it does.
 - Dry baking soda stands at 80 °C while it gives off steam and carbon dioxide.
+- Over a flame a solid gives off its gas at the pressure of the room and at one temperature:
+  chalk 885 °C, slaked lime 517 °C, magnesium carbonate 304 °C, magnesium hydroxide 276 °C.
+  These are equilibrium temperatures; real magnesium carbonate is slower and wants more.
+  In a vessel held at a temperature the air still carries the gas off, so it goes earlier.
 - Chromium(VI) oxide leaves green chromium(III) oxide and oxygen from 250 °C.
 - Phenol under water melts at 40.9 °C over as much heat as that takes, and freezes there
   again. What freezes no longer warms past its melting point on the way.

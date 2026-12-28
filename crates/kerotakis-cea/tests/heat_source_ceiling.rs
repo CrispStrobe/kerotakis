@@ -470,13 +470,14 @@ fn a_crucible_stopped_half_way_can_be_heated_again() {
     // about a quarter more to warm than the room-temperature constant said,
     // and 5 kJ no longer reaches the temperature where the carbonate starts
     // to go. The state this test needs is a half-calcined crucible, and the
-    // dose that leaves one is now a bigger dose.
-    let first = heat(&mut bench, &mut s, v, 7.0);
+    // dose that leaves one is now a bigger dose. Bigger again since the chalk
+    // stands under its own carbon dioxide: it warms to 885 C first (10.5 kJ).
+    let first = heat(&mut bench, &mut s, v, 14.0);
     let half = bench.vessel(v).expect("vessel");
     assert!(
         half.moles_of(&SpeciesId::new("CaCO3")).0 > 0.01
             && half.moles_of(&SpeciesId::new("CaO")).0 > 1e-4,
-        "5 kJ should leave both phases standing: {:?}\n{}",
+        "14 kJ should leave both phases standing: {:?}\n{}",
         half.contents,
         transcript(&bench, v, &first)
     );
