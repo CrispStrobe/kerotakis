@@ -419,6 +419,56 @@ impl Row {
         })
     }
 
+    /// The crystals of this salt, from the wettest to the driest.
+    pub(crate) fn solids(&self) -> impl Iterator<Item = &str> {
+        self.forms.iter().map(|form| form.solid.as_str())
+    }
+
+    /// Moles of each of [`Self::solids`] that lie at rest at `kelvin` where
+    /// there are `salt` moles of the salt and `water` of water in all; the rest
+    /// is dissolved. Beside a solution lies the one crystal that belongs to the
+    /// temperature. Where the water does not reach for that, it is shared by
+    /// two neighbours and no solution is left.
+    pub(crate) fn at_rest(&self, salt: f64, water: f64, kelvin: f64) -> Vec<f64> {
+        let holds = self.grams_per_kg_at(kelvin) / 1000.0 * WATER_MOLAR_MASS_G_PER_MOL
+            / self.dry_g_per_mol();
+        let waters: Vec<f64> = self.solids().map(crystal_water).collect();
+        let from = |here: usize| {
+            let mut lies = vec![0.0; waters.len()];
+            let over = salt - holds * water;
+            if here >= waters.len() || over <= 0.0 {
+                return lies;
+            }
+            if water >= waters[here] * salt {
+                let gains = 1.0 - holds * waters[here];
+                lies[here] = if gains > 0.0 {
+                    (over / gains).min(salt)
+                } else {
+                    salt
+                };
+                return lies;
+            }
+            let split = (here + 1..waters.len()).find(|drier| waters[*drier] * salt <= water);
+            if let Some(drier) = split {
+                let wet = (water - waters[drier] * salt) / (waters[drier - 1] - waters[drier]);
+                lies[drier - 1] = wet;
+                lies[drier] = salt - wet;
+            }
+            lies
+        };
+        let Some(here) = self.form_at(kelvin) else {
+            return vec![0.0; waters.len()];
+        };
+        let share = self.share_out(kelvin);
+        let mut lies = from(here);
+        if share < 1.0 {
+            for (lies, next) in lies.iter_mut().zip(from(here + 1)) {
+                *lies = share * *lies + (1.0 - share) * next;
+            }
+        }
+        lies
+    }
+
     /// Grams of the dry salt in a kilogram of water. Colder than measured the
     /// first reading stands. Hotter, ln s runs on with 1/T at the slope the
     /// curve ended with, or at that of the whole curve if it is gentler.

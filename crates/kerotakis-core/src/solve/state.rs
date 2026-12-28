@@ -783,14 +783,14 @@ pub(crate) fn vessel_water_activity(vessel: &Vessel) -> f64 {
     let model = solvent_activity_of(vessel, speciated, unspeciated);
     let mut activity = model.water_activity(speciated + unspeciated);
     // A solution too strong for the solver leaves no count of its particles,
-    // and Raoult's law is far off in one: there the boiling points measured
-    // over it say more. The activity changes little on the way down.
+    // and Raoult's law is far off in one: there the vapour measured over it says
+    // more.
     if matches!(model.route(), crate::states::ActivityRoute::IdealSolution) {
         let measured = crate::electrolyte::Solutes::of(vessel).and_then(|solutes| {
             let water = solutes.water();
             let strength = solutes.equivalents_per_kg(water) + solutes.molecules_per_kg(water);
             (speciated <= 0.0 || strength >= MEASURED_BOILING_FROM.1)
-                .then(|| solutes.boiling_activity(water))
+                .then(|| solutes.activity_at(water, vessel.temperature.0))
                 .flatten()
         });
         if let Some(reading) = measured {

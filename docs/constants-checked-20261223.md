@@ -825,6 +825,33 @@ Which of the two is right for the last three is not settled; the tables of 1928 
 
 **Against mixtures.** The eleven mixtures with water of Lecat (above) had no part in this. They came from 1.1 to 0.8 K off in the mean, from 2.6 to 2.2 at worst. Water itself, from its boiling point and heat alone, has 3.18 kPa at 25 °C; 3.17 is measured.
 
+## Vapour over cool salt solutions (`cool_vapour` in `data/solutions/electrolyte-solutions-v1.toml`, 2026-12-28)
+
+Read off the page images of International Critical Tables III (1928), pp. 294-299: per cent of the water's vapour pressure taken away by a mole of salt in a kilogram of water, 15 salts, at 22 to 40 °C. Ammonium nitrate at 40 °C was left out: its two values do not fit those at 60 to 100 °C on the same page.
+
+Checked with humidities over saturated solutions at 25 °C (Greenspan, J. Res. Natl. Bur. Stand. 81A (1977) 89, table 2), which are in no table of the bench:
+
+| salt | NBS | boiling points as they are | with the heat of dilution | with cool measurements too |
+| --- | --- | --- | --- | --- |
+| potassium hydroxide | 8.2 | 17.2 | 10.5 | 9.2 |
+| lithium bromide | 6.4 | 18.0 | 8.7 | 8.0 |
+| lithium chloride | 11.3 | 25.9 | 15.2 | 15.0 |
+| magnesium chloride | 32.8 | 45.1 | 38.3 | 40.0 |
+| sodium iodide | 38.2 | 44.0 | 44.8 | none |
+| potassium carbonate | 43.2 | 56.9 | 56.9 (heat known for thin solutions only) | 45.0 |
+| magnesium nitrate | 52.9 | 63.8 | 58.9 | none |
+| cobalt chloride | 64.9 | 74.5 | 74.5 (no heat) | none |
+| potassium iodide | 68.9 | 68.0 | 71.1 | 70.0 |
+| strontium chloride | 70.9 | 78.5 | 78.5 (thin solutions only) | 76.4 |
+| sodium nitrate | 74.3 | 72.9 | 76.3 | none |
+| sodium chloride | 75.3 | 77.0 | 77.4 | 75.6 |
+| ammonium chloride | 78.6 | 78.8 | 78.7 | none |
+| ammonium sulfate | 81.0 | 83.1 | 83.8 | none |
+| potassium chloride | 84.3 | 84.3 | 84.4 | none |
+| potassium nitrate | 93.6 | 91.9 | 91.9 | none |
+
+Magnesium chloride was measured in the cold up to 3.7 mol/kg only and is saturated at 5.8; there the two sources pull apart, and the value further from NBS was kept because the rule is one for all.
+
 ## Barium hydroxide with one and three waters (2026-12-27)
 
 Heats of formation from the [NBS tables](https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf), table 96: -1849.3 kJ/mol with three waters, -1248.5 with one. Densities 2.89 and 3.68 g/mL are estimates: molar volumes on the line between the dry base and the crystal with eight waters. The [International Critical Tables IV](https://archive.org/details/international-critical-tables_1928_4), p. 232, put the change from eight waters at 78.0 °C and write "4(?)" for the crystal that follows. The NBS tables have none with four, so the bench takes the one with three. No solubility is given at 78.0 °C either: the 841 g/kg in the table lies on the curve between the readings at 75 and 80 °C. No pressures were found: they dry at 125 and 148 °C by their heats and the mean entropy of crystal water, and that can be 40 K off.
@@ -848,4 +875,3 @@ The heats are from the [NBS tables](https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf)
 **Drying.** Steam over the crystals was measured ([International Critical Tables VII](https://archive.org/details/international-critical-tables_1930_7), p. 294): six and four waters 0.00668 atm at 298.1 K, four and two 0.00447 atm at 298.1 K, two and one 0.230 atm at 402.1 K to 1.108 atm at 448.6 K. With the heats above they give the steps of the table. The crystal with two waters then dries at 172 °C.
 
 **Limits.** The steps are taken from these pressures, so the pressures do not test them. The pressures rise with temperature as if the outer waters took 47 to 48 kJ/mol, and the tables say 57 to 62. Both cannot hold; within the range where these crystals exist it moves the temperature by some 9 K. For the last water there are three pressures, 0.00009 to 0.00176 atm from 273 to 323 K, over a "lowest hydrate" that is not named. They rise as if it took 44 kJ/mol where the tables give 72, and were not used. Its temperature, 213 °C, rests on the mean entropy and can be 40 K off.
-
