@@ -42,6 +42,13 @@ curve every thermobalance is checked with: water at 219 °C, carbon monoxide at 
 885 °C. Alum boiled dry leaves burnt alum instead of two sulfates (`dryness.rs`), which gives alumina at
 804 °C. An organic salt without a reviewed decomposition is named above 600 °C; it used to stay without a word.
 
+**A hard chill makes ice** (`aqueous.rs`). 100 g of water with 8 g of potassium iodate, cooled by 30 kJ at
+once, stood at -47 °C as a clear liquid, and in small doses at -0.8 °C half frozen. The chemistry was asked
+at -47 °C, before the ice had its turn; the databases' constants, run on that far, dissolved 40 mol/kg of air,
+and no freezing point was left. A solution is worked out no colder than it freezes now, as it has long been
+worked out no hotter than it boils. Iodate, chlorate, trisodium phosphate, borax and the oxalates end at the
+same temperature however the cooling is dealt out.
+
 **Washing phosphate no longer stops the solver** (`aqueous.rs`, `solubility.rs`). Na2HPO4·12H2O warmed in
 small doses failed at 30 and 34 °C with "did not converge". Two reasons. The search went on taking plain
 steps past temperatures it had already ruled out, down to -0.5 °C, and each step corrected the limit of the

@@ -3409,6 +3409,26 @@ impl PhreeqcEquilibrator {
         let free_to_boil = matches!(start.thermal_mode, ThermalMode::Adiabatic)
             && !matches!(start.headspace, Headspace::Sealed { .. });
         let mut boil = f64::INFINITY;
+        // Nor does it stay liquid below its freezing point. What a chilled
+        // vessel lacks in heat the ice pays afterwards. Worked out down there
+        // the databases' constants, run on from 0 C, dissolve so much air
+        // that no freezing point is left.
+        let free_to_freeze = matches!(start.thermal_mode, ThermalMode::Adiabatic);
+        let freezes_at = |solution: &Vessel| {
+            let k = kerotakis_core::solve::vessel_transitions(solution)
+                .0
+                .freezing_k;
+            if k.is_finite() {
+                k
+            } else {
+                kerotakis_core::states::BRINE_MODEL_MIN_K
+            }
+        };
+        let icy = kerotakis_core::states::WATER_FREEZING_K;
+        let mut freeze = f64::NEG_INFINITY;
+        if free_to_freeze && start.temperature.0 < icy {
+            freeze = freezes_at(&start);
+        }
         // Crystals come out before the ions settle among themselves, and what
         // the ions then do moves the strength off the measured limit. These
         // are the limits that end up on it.
@@ -3418,7 +3438,7 @@ impl PhreeqcEquilibrator {
         while passes < MAX_THERMAL_FIXED_POINT_PASSES {
             passes += 1;
             let mut trial = start.clone();
-            let solved_at = guess.min(boil);
+            let solved_at = guess.min(boil).max(freeze);
             trial.temperature = Kelvin(solved_at);
             trial.hydrates_withheld = hydrates_withheld;
             trial.crystal_limits = crystal_limits.clone();
@@ -3579,6 +3599,14 @@ impl PhreeqcEquilibrator {
                     boil_moved = true;
                 }
                 boil = now;
+            }
+            if free_to_freeze && (guess < freeze || next < icy) {
+                let now = freezes_at(&trial);
+                if (guess.min(next).max(now) - solved_at).abs() > BOIL_SETTLED_K {
+                    last_temperature_residual = last_temperature_residual.max(BOIL_SETTLED_K);
+                    boil_moved = true;
+                }
+                freeze = now;
             }
             let crystals_moved = crystal_limits.correct(&trial, &crystals);
             let provisional_thermal = deferred_seed.is_some();
