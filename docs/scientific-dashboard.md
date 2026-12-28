@@ -209,6 +209,43 @@ samples after commands. A peak between commands can be missed. If a
 vessel is omitted from a later snapshot, the last column identifies
 the earlier command that actually reported it.
 
+### Reaction and solution balances
+
+The classroom dashboard applies [seven internal checks](../data/acceptance/balance-probes-v1.json)
+to the original responses. It requires identical command text, records the
+diagnostic corpus digest and leaves the original score unchanged. Changed
+scripts need their own run. These checks test bookkeeping and cannot establish
+a physical rate constant or a solubility product.
+
+For one command, multiply each reaction extent by its signed coefficient
+and sum over the named pathways. Compare with the change in vessel inventory,
+adding gas released and subtracting gas absorbed. Gas production events describe
+the same material and are never added again. Use this check only when the
+specified pathways and gas transfers account for the entire change. A missing
+snapshot or inactive required pathway fails the check. The rate table divides
+each extent by its own event duration. Parallel durations can overlap.
+
+In the 600 s zinc replay (e09), acid dissolution consumed 120.04 µmol Zn
+and oxygen corrosion consumed another 9.68 µmol. Only the first produced
+hydrogen. In d17 each mole of reaction consumed two moles of aluminium and
+produced three of hydrogen. In c04 both oxidant pathways contributed to the
+3.014 µmol of chromium(III) and 4.521 µmol of acetaldehyde. The balances
+close within 0.1 nmol while the original yield forecasts still fail.
+
+For a dissolved component, list its multiplicity in each inventory carrier
+and in each reported solution species separately. Convert molality to moles
+using kilograms of solvent. The largest relative discrepancy across copper,
+lead, zinc and carbonate (c01, e04, n26, n05) was 0.015% in the #1066
+replay. The 0.1% reporting allowance covers rounding and omitted minor
+species. A missing named species fails the comparison. In e04, 0.979 mmol
+of the 1 mmol lead inventory was reported as Pb(OH)₄²⁻.
+
+For solutes the dashboard reports the activity coefficient as activity
+divided by molality relative to 1 mol/kg. A zero denominator leaves it
+unreported. A metal concentration cell can use an `activity_cell` expectation
+with `ion`, positive integer `electrons` and absolute voltage tolerance `tol`.
+The original copper check uses Cu²⁺ with two electrons.
+
 ### Vessel heat capacity
 
 Use the inspector on an empty vessel, or issue `wall v1 auto` before

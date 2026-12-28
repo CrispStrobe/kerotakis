@@ -1,5 +1,14 @@
 # Kerotakis — Development Plan
 
+## Solution readings and competing reactions (2026-12-28)
+
+- [x] Align REST wall calibration with the engine and remove the local verb exception.
+- [x] Separate inventory, activity, molality and free amount in the dashboard.
+- [x] Check [component and reaction balances](docs/scientific-dashboard.md#reaction-and-solution-balances)
+  against the original observations, preserving every classroom grade.
+- [ ] Compare rates against independent time series with matched acid,
+  temperature, surface state and exposed area before changing kinetic parameters.
+
 ## Vessel heat capacity (2026-12-28)
 
 - [x] Include an optional constant wall heat capacity in the vessel energy
