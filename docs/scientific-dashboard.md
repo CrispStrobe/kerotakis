@@ -196,6 +196,48 @@ python3 tools/acceptance_corpus.py --corpus "$probes" local --binary target/rele
 python3 tools/acceptance_corpus.py --corpus "$probes" grade --out "$out/probes" --json "$out/probes.json"
 ```
 
+To compare the two sets, use a fresh output directory.
+
+```sh
+python3 tools/scientific_dashboard.py --classroom "$out/classroom" --probes "$out/probes" --out "$out/comparison"
+```
+
+The two local manifests must identify the same clean checkout, binary
+and Cargo.lock. Each corpus retains its own digest. The table links
+each probe to its original status. The temperature table reports only
+samples after commands. A peak between commands can be missed. If a
+vessel is omitted from a later snapshot, the last column identifies
+the earlier command that actually reported it.
+
+### Classroom replay on 2026-12-28
+
+On clean checkout `776c9c1505abde1fe4694987bf150970081cd30f`, the native dev
+binary gave **129/145** in the frozen corpus and **7/8** in the separate
+probes. These are simulation results. The table covers all original
+misses. Passing a diagnostic leaves the original failure in place.
+
+| Original | What the replay shows | What to check next |
+| --- | --- | --- |
+| c01, n26 | Both higher reagent doses pass the residual-solid checks. | Compare measured solubility across doses. |
+| c16, e04 | The activity-based cell calculation and the free lead check pass. | Verify voltage at both cell temperatures and distinguish dissolved inventory from free ions. |
+| d15, d16 | The higher heating doses pass. The original samples end at 247.80 and 157.00 °C respectively. | Check heat absorbed by the container and partial reaction extent. |
+| e21 | The original ends at −20.23 °C with a model limit. The reduced cooling probe ends at −3.74 °C. | Check the freezing curve against extracted energy. |
+| n34 | Both samples, 249.19 and 294.03 °C, stay below the [model's sourced 350 °C onset](../crates/kerotakis-core/src/salt_decomposition.rs). | Resolve the different onset assumption in the original expectation. |
+| e18 | The 36.45 °C sample after addition falls to 33.42 °C during the five-minute wait. | Compare the time of measurement and ambient losses. |
+| c04, d17, e09 | Conversion after the specified wait is low. d17 also flags missing rate coverage. | Obtain time courses at matched temperature, composition and surface conditions. |
+| d22 | The reported 4.155 mmol combines released and retained gas. | Check which fraction the measurement collects. |
+| n05 | The pH is 11.36 at 25.58 °C against a lower bound of 11.4. | Check the reference activity convention and temperature. |
+| n42, n45 | Ethanol remains in the sealed simulation. The sugar sample stays at 25 °C with a missing-data flag. | Review flame extinction and the sugar ignition barrier separately. |
+
+Replay identifiers (SHA-256)
+
+```text
+binary    37e394bd25ca3fabc44e941094cb3bd6f8862f548b2f7addcccfdefd347c042e
+lock      533465bbd55e02451bf66de5713ebd6fb0e6221a13952a73d5fbbfad40e5bdd3
+classroom 4cac06ef49959a14db53d90db68efd15908ee29706479ef65d21bf0b949fd329
+probes    90c6d5f6faaff0e70345a400f199d6eeb8784b3db2410c0d992730b6c7d219cb
+```
+
 A successful workspace log also includes [two calcium chloride drying
 comparisons](constants-checked-20261223.md#the-last-water-of-calcium-chloride-2026-12-28)
 at 12 mbar. The smaller mixed-melt test selection above omits these core

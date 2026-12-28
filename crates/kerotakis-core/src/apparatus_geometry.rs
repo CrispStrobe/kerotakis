@@ -317,7 +317,7 @@ impl VesselGeometry {
                 geometry.kind = ApparatusKind::TeaLight;
             }
             "tube" | "flask" | "wide_flask" | "cylinder" | "angled_tube" => {
-                geometry.thin_glass = true;
+                geometry.thin_glass = !crate::foam::profile(label).is_some_and(|p| p.pet);
             }
             "paper_sheet"
             | "folded_paper"

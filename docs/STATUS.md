@@ -10,6 +10,14 @@ experiments. They cannot be combined or used to infer current qualification.
 The [December integration record](#the-101-app-and-the-open-branches-taken-in-2026-12-24)
 covers the 1.0.1 app and the work from #882 and #883.
 
+- [Bottle profiles](FOAM-READINGS.md#enter-a-measured-bottle) use measured
+  internal diameters, a uniform PET or glass wall and a tapered diffusion
+  path. A six-second synthetic decay marked on nine frames gave 5.99 s.
+  Independent video validation remains open. The estimate changes no
+  simulation coefficients.
+- The [classroom replay](scientific-dashboard.md#classroom-replay-on-2026-12-28)
+  on #1059 reproduced 129 of 145. Seven of eight separate probes passed.
+  The dashboard links the results and shows sampled temperatures by command.
 - The 1.0.3 candidate sets macOS and iOS build 13. It combines wet-salt
   heating, staged hydrates, moisture uptake and the liquid and glassware
   changes since 1.0.2. The [delivery check](../PACKAGING.md#check-a-published-release)

@@ -173,6 +173,31 @@ def classroom(directory, fleet=None, *, details=None):
     return dict(groups), source
 
 
+def classroom_probes(directory, source, originals):
+    """Compare separately graded runs on one identifiable, clean build."""
+    corpus = read(acceptance_corpus.CORPUS.with_name("classroom-probes-v1.json"))
+    report = acceptance_corpus.grade_dir(corpus, directory)
+    other = report["local_source"]
+    keys = ("checkout", "binary_sha256", "cargo_lock_sha256")
+    if (not source or not other or source["tracked_changes"] is not False
+            or other["tracked_changes"] is not False
+            or any(not source[k] or source[k] != other[k] for k in keys)):
+        raise ValueError("classroom probes require matching clean checkouts, binaries and locks")
+    if not report["run"]:
+        raise ValueError("no classroom probes supplied")
+    parents = {r["id"]: r for r in originals}
+    scripts = {r["id"]: r["script"] for r in read(acceptance_corpus.CORPUS)["experiments"]}
+    probes = {r["id"]: r for r in corpus["experiments"]}
+    for result in report["results"]:
+        probe = probes[result["id"]]
+        origin = probe["origin"]
+        result["origin"] = origin
+        result["original_status"] = parents[origin]["status"]
+        result["change"] = ("observable" if scripts[origin] == probe["script"]
+                            else "dose")
+    return report
+
+
 def render(data):
     parts = ['''<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -220,6 +245,24 @@ Regression checks and experimental accuracy are reported separately.</p>
               ([k, r["n"], r["rmse"], r["worst"], r["trial"]["rmse"], r["trial"]["worst"]] for k, r in rows))
     if "variants" in data:
         counts("Variants · author cases are regression controls", data["variants"], ["holds", "known-gap"])
+    if probes := data.get("probes"):
+        table("Diagnostic probes (excluded from classroom totals)",
+              ["Case", "Original", "Change", "Probe", "Result", "Readings"],
+              ([r["origin"], r["original_status"], r["change"], r["title"], r["status"],
+                r.get("detail") or " · ".join(c["got"] for c in r.get("checks", []))]
+               for r in probes["results"]))
+        parts.append("<pre>Probe corpus SHA-256 " +
+                     escape(probes["local_source"]["corpus_sha256"]) + "</pre>")
+    samples = [(r["id"], t) for r in data.get("classroom_cases", []) if r["status"] == "fail"
+               for t in r.get("sampled_temperatures", [])]
+    samples.extend((r["id"], t) for r in data.get("probes", {}).get("results", [])
+                   for t in r.get("sampled_temperatures", []))
+    if samples:
+        table("Misses and probes · sampled °C by command",
+              ["Case", "Vessel", "Lowest", "Highest", "Last seen"],
+              ([case, f"v{t['vessel']}", *(f"{t[key]['celsius']:.2f} at #{t[key]['command']}"
+                                       for key in ("min", "max", "last"))]
+               for case, t in samples))
     if "classroom" in data:
         counts("Classroom expectations", data["classroom"], ["pass", "fail", "refused", "http-error", "not-run"])
         if source := data.get("classroom_source"):
@@ -266,7 +309,7 @@ Regression checks and experimental accuracy are reported separately.</p>
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for key in ("melts", "variants", "fleet", "classroom", "audit"):
+    for key in ("melts", "variants", "fleet", "classroom", "probes", "audit"):
         parser.add_argument("--" + key, type=Path)
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args()
@@ -282,6 +325,10 @@ def main():
         data["classroom"], source = classroom(args.classroom, data.get("fleet"), details=data["classroom_cases"])
         if source:
             data["classroom_source"] = source
+    if args.probes:
+        if not args.classroom:
+            parser.error("--probes requires --classroom")
+        data["probes"] = classroom_probes(args.probes, source, data["classroom_cases"])
     if args.audit:
         data["audit"] = audits(read(args.audit))
     if not data:

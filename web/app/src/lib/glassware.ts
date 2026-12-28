@@ -1,3 +1,4 @@
+import { parseProfile, profileSpec } from "./vesselProfile";
 import dimensions from "../../../glassware.json";
 import type { SceneSolid } from "./host/EngineHost";
 
@@ -139,6 +140,14 @@ export function knownGlass(label: string): Glassware | undefined {
   if (Object.hasOwn(KINDS, label)) return KINDS[label];
   const cached = custom.get(label);
   if (cached) return cached;
+  if (label.startsWith("flask_p_")) {
+    const p = parseProfile(label);
+    if (!p) return undefined;
+    const geometry = glassware(profileSpec(p)!);
+    if (custom.size >= 64) custom.delete(custom.keys().next().value!);
+    custom.set(label, geometry);
+    return geometry;
+  }
   const fields = /^flask_(\d\d)_(\d\d)_(\d\d)(?:_(\d{3})_(\d{3}))?$/.exec(label);
   if (!fields) return undefined;
   const d = Number(fields[1]), n = Number(fields[2]), s = Number(fields[3]);

@@ -18,6 +18,43 @@ def sample_log():
 
 
 class DashboardTests(unittest.TestCase):
+    def test_probes_are_bound_to_the_same_build_and_never_rescore_a_miss(self):
+        source = dict(checkout="rev", binary_sha256="exe", cargo_lock_sha256="lock",
+                      tracked_changes=False, corpus_sha256="original")
+        originals = [dict(id="c01", status="fail"), dict(id="c16", status="not-run")]
+        report = dict(local_source={**source, "corpus_sha256": "probe"}, run=2,
+                      results=[dict(id=k + "_probe", title="<probe>", status="pass")
+                               for k in ("c01", "c16")])
+        with patch.object(dashboard.acceptance_corpus, "grade_dir", return_value=report):
+            result = dashboard.classroom_probes(Path("."), source, originals)
+            for key in ("binary_sha256", "cargo_lock_sha256", "checkout", "tracked_changes"):
+                with self.assertRaises(ValueError):
+                    dashboard.classroom_probes(Path("."), {**source, key: "different"}, originals)
+            with self.assertRaises(ValueError):
+                dashboard.classroom_probes(Path("."), None, originals)
+        self.assertEqual([r["change"] for r in result["results"]], ["dose", "observable"])
+        self.assertEqual([r["original_status"] for r in result["results"]], ["fail", "not-run"])
+        self.assertEqual(originals[0]["status"], "fail")
+        html = dashboard.render({"probes": result})
+        self.assertIn("excluded from classroom totals", html)
+        self.assertIn("&lt;probe&gt;", html)
+
+    def test_sampled_temperatures_keep_command_numbers_and_sparse_vessels(self):
+        rows = [{"bench": {"vessels": vessels}} for vessels in [
+            [{"id": 0, "temperature": 300}, {"id": 1, "temperature": 310}],
+            [{"id": 1, "temperature": 320}],
+            [{"id": 1, "temperature": 305}, {"id": 2, "temperature": float("nan")}],
+        ]]
+        samples = dashboard.acceptance_corpus.sampled_temperatures(rows)
+        self.assertEqual([s["vessel"] for s in samples], [1, 2])
+        self.assertEqual(samples[0]["last"]["command"], 1)
+        self.assertEqual(samples[1]["max"]["command"], 2)
+        case = dict(id="x", title="sample", status="fail", checks=[], model_limits=[],
+                    sampled_temperatures=samples)
+        html = dashboard.render({"classroom": {}, "classroom_cases": [case]})
+        self.assertIn("46.85 at #2", html)
+        self.assertIn("31.85 at #3", html)
+
     def test_classroom_detail_keeps_limits_and_trace_amounts_visible(self):
         cases = [{"id": "a", "title": "<script>", "status": "fail",
                   "model_limits": ["<limit>"], "checks": [{"ok": False, "got": "<reading>",

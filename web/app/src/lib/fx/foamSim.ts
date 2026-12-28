@@ -18,7 +18,7 @@
 
 import { advanceFront, type FoamFront } from "./foamFront";
 import { mulberry32 } from "../random";
-import { runoffWalls, type RunoffWalls } from "./foamRunoff";
+import { filmMobility, runoffWalls, type RunoffWalls } from "./foamRunoff";
 import type { GlassProfile } from "./glassProfile";
 
 export const FOAM_STEP_S = 1 / 60;
@@ -85,7 +85,7 @@ export interface FoamTarget {
   exitSpeed?: number;
   /** Time constant with which gas arrives, seconds. */
   riseSeconds: number;
-  /** 0 freshly made … 1 a half-life or more old. Drives coarsening only. */
+  /** 0 freshly made … 1 a half-life or more old. Drives coarsening and wall contact. */
   age: number;
 }
 
@@ -657,6 +657,7 @@ export class FoamSim {
     // The outlet supplies a cohesive plug. Give it only the height its
     // momentum (v²/2g) and the remaining cross-section of foam can support.
     const lift = foamLift(exitSpeed, this.feedArea, width);
+    const film = filmMobility(this.target.age);
     // Let the plug accelerate over one relaxation length before the lip.
     // With only a two-unit switch a fresh head could miss the push while
     // an old collar already above the edge got it from the very first tick.
@@ -695,7 +696,7 @@ export class FoamSim {
         if (y[i]! + r[i]! + vy[i]! * dt >= this.benchY) {
           // A falling strand spreads on impact. Dissipate part of the
           // downward momentum, then let friction arrest the puddle.
-          drag = 7;
+          drag = 7 / film.spread;
           const impact = Math.max(0, vy[i]! - GRAVITY_OUTSIDE * dt);
           vx[i] = side * Math.max(side * vx[i]! * .86, impact * .55);
         } else if (gap < wet) {
@@ -705,14 +706,14 @@ export class FoamSim {
           const slope = edge(y[i]! + .5, r[i]!) - edge(y[i]! - .5, r[i]!);
           const normal2 = 1 + slope * slope;
           const approach = side * (vx[i]! - vy[i]! * slope);
-          const pull = 170 * dt * (1 - Math.max(0, gap) / wet);
+          const pull = 170 * film.contact * dt * (1 - Math.max(0, gap) / wet);
           // Stop at contact even on a wall that slopes away. Pulling past
           // the wall then clipping x would brake the fall on every step.
           const correction = Math.max(-pull / Math.sqrt(normal2),
             -(approach + Math.max(0, gap) / dt) / normal2);
           vx[i] = vx[i]! + side * correction;
           vy[i] = vy[i]! - side * correction * slope;
-          if (gap < r[i]! * .25) drag = 6;
+          if (gap < r[i]! * .25) drag = 3.4 + 2.6 * film.contact;
         }
       }
       const keep = Math.exp(-drag * dt);
