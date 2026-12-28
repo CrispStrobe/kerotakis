@@ -306,7 +306,7 @@ pub(crate) fn flask_dimensions(kind: &str) -> Option<[f64; 5]> {
 /// Preserve the original label on the vessel for the scene and replay.
 /// Family-level properties use the same defaults as a stock flask.
 pub(crate) fn glassware_family(kind: &str) -> &str {
-    if flask_dimensions(kind).is_some() {
+    if crate::foam::flask_summary(kind).is_some() {
         "flask"
     } else {
         kind

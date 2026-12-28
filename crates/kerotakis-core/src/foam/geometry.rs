@@ -14,9 +14,9 @@ use crate::vessel::{MouthClosure, Vessel};
 
 #[derive(serde::Deserialize)]
 pub(crate) struct Glass {
-    capacity_ml: f64,
-    height_cm: f64,
-    profile: Vec<[f64; 2]>,
+    pub(super) capacity_ml: f64,
+    pub(super) height_cm: f64,
+    pub(super) profile: Vec<[f64; 2]>,
 }
 
 static GLASSES: LazyLock<BTreeMap<String, Glass>> = LazyLock::new(|| {
@@ -29,7 +29,7 @@ fn section(a: f64, b: f64) -> f64 {
     a * a + a * b + b * b
 }
 
-fn segment_volume(pair: &[[f64; 2]]) -> f64 {
+pub(super) fn segment_volume(pair: &[[f64; 2]]) -> f64 {
     let [bottom, a] = pair[0];
     let [top, b] = pair[1];
     (bottom - top) * section(a, b)
@@ -40,6 +40,9 @@ fn segment_volume(pair: &[[f64; 2]]) -> f64 {
 /// a tapered shoulder and a straight neck. Integrating their cross sections
 /// gives a quadratic in body diameter, so no rescaling changes the bore.
 pub(crate) fn custom_flask(label: &str) -> Option<Glass> {
+    if label.starts_with("flask_p_") {
+        return super::profile(label).map(|p| p.glass);
+    }
     let [mouth, neck, shoulder, capacity_ml, height] = crate::vessel::flask_dimensions(label)?;
     let heel = 3.0;
     let foot = 0.84;
@@ -68,6 +71,26 @@ impl Glass {
             width,
             (self.height_cm - self.level_cm(liters)).max(0.0) / 100.0,
         )
+    }
+
+    /// Series diffusion resistance of the gas column expressed as metres
+    /// of tubing at the mouth bore. For a linear taper, the integral of
+    /// 1/diameter² over a segment is length / (bottom * top diameter).
+    /// Custom profiles use mm measured downwards from the rim.
+    pub(crate) fn air_path_m(&self, below: f64) -> f64 {
+        let bore = self.profile.last().unwrap()[1];
+        let mut length = 0.0;
+        for pair in self.profile.windows(2).rev() {
+            let [bottom, a] = pair[0];
+            let [top, b] = pair[1];
+            let depth = (below * 1000.0).min(bottom) - top;
+            if depth <= 0.0 {
+                break;
+            }
+            let d = b + (a - b) * depth / (bottom - top);
+            length += depth * bore * bore / (d * b);
+        }
+        length / 1000.0
     }
 
     /// Approximate the outside by the inside wall when thickness is unknown.

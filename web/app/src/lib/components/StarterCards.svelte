@@ -5,6 +5,14 @@
   import { STARTER_GLASSES, starterGlass, type Starter, type StarterChoice, type StarterGlass, type FlaskDimensions } from "../starters";
   import { FLASK_SIZES, flaskFrame, flaskScale, FLASK_LIMITS, KINDS, VESSEL_NAMES, glassFor } from "../glassware";
 
+  import { profileInput, type Wall } from "../vesselProfile";
+
+  const example = () => ({
+    enabled: false, material: "pet" as Wall, mm: .3 as number | undefined,
+    rows: "0 55\n5 62\n145 62\n170 22\n200 22",
+  });
+  const outlines = () => [example(), example()] as const;
+  let profiles = $state(outlines());
   const previewId = $props.id();
   let choice = $state<StarterChoice>("beaker");
   const presets = (): [FlaskDimensions, FlaskDimensions] => [
@@ -14,7 +22,15 @@
   let settings = $state(presets());
   let editing = $state<0 | 1>(0);
   const active: 0 | 1 = $derived(choice === "custom_pair" ? editing : 0);
-  const selection = $derived(starterGlass(choice, settings[0], settings[1]));
+  const designs = $derived(profiles.map(p => p.enabled ? profileInput(p.material, p.mm, p.rows) : undefined));
+  const invalid = $derived((choice === "custom" || choice === "custom_pair") &&
+    (designs[0] === null || (choice === "custom_pair" && designs[1] === null)));
+  const selection = $derived.by((): StarterGlass => {
+    const base = starterGlass(choice, settings[0], settings[1]);
+    if (typeof base === "string") return base;
+    const first = designs[0]?.token ?? base.kinds[0];
+    return base.kinds.length === 2 ? { kinds: [first, designs[1]?.token ?? base.kinds[1]] } : { kinds: [first] };
+  });
   const frame = $derived(typeof selection === "string" ? 0 : flaskFrame(selection.kinds));
   const fields = $derived([
     { key: "mouth", name: t("Opening diameter") },
@@ -52,7 +68,7 @@
     <path d={`M ${g.rimInset - 2} ${g.rimY} h ${104 - g.rimInset * 2}`} stroke="currentColor" stroke-width="3" stroke-linecap="round" />
     </g>
   </svg>
-  <span>{letter} · {g.capacity_ml} mL<br />Ø {Math.round(g.mouthMm)} mm</span>
+  <span>{letter} · {Math.round(g.capacity_ml)} mL<br />Ø {Math.round(g.mouthMm)} mm</span>
 {/snippet}
 
 <section class="starters" class:shaping={typeof selection !== "string"} aria-label={t("Try one")}>
@@ -74,16 +90,40 @@
             {@const letter = i === 0 ? "A" : "B"}
             {#if choice === "custom_pair"}
               <button type="button" class="preview" data-flask-index={i} aria-pressed={i === active}
-                aria-label={t("Edit flask {letter}, opening {size} mm", { letter, size: settings[i === 0 ? 0 : 1].mouth }) + " · " + glassFor(kind).capacity_ml + " mL"}
+                aria-label={t("Edit flask {letter}, opening {size} mm", { letter, size: Math.round(glassFor(kind).mouthMm) }) + " · " + Math.round(glassFor(kind).capacity_ml) + " mL"}
                 onclick={() => (editing = i === 0 ? 0 : 1)}>
-                {@render preview(kind, i)}
+                {#if designs[i] === null}{letter} · {t("Check dimensions")}{:else}{@render preview(kind, i)}{/if}
               </button>
             {:else}
-              <div class="preview">{@render preview(kind, i)}</div>
+              <div class="preview">{#if invalid}{t("Check dimensions")}{:else}{@render preview(kind, i)}{/if}</div>
             {/if}
           {/each}
         </div>
         <div class="guide">{t("Preview at 125 mL")}</div>
+        <label class="outline-option">
+          <span>{t("Use a bottle profile")}</span>
+          <input type="checkbox" bind:checked={profiles[active].enabled} />
+        </label>
+        {#if profiles[active].enabled}
+          <label class="size">
+            <span>{t("Wall material")}</span>
+            <select bind:value={profiles[active].material}>
+              <option value="pet">PET</option><option value="glass">{t("Borosilicate glass")}</option>
+            </select>
+          </label>
+          <label class="size">
+            <span>{t("Wall thickness")} · mm</span>
+            <input type="number" step="0.1" min="0.1" max="3" bind:value={profiles[active].mm} />
+          </label>
+          <label class="outline">
+            <span>{t("Height and inside diameter in mm, one pair per line")}</span>
+            <textarea rows="5" spellcheck="false" maxlength="240" bind:value={profiles[active].rows}></textarea>
+          </label>
+          <small>{t("Illustrative profile. Replace with your measurements.")}</small>
+          {#if designs[active] === null}
+            <p role="status">{t("Use 2–12 increasing heights from 0 to a rim at 100–300 mm. Use whole mm, diameters 12–100 mm, width up to 79% of height, capacity 150–1500 mL and walls 0.1–3 mm.")}</p>
+          {/if}
+        {:else}
         <label class="size">
           <span>{t("Capacity and inside height")}</span>
           <select data-flask-size bind:value={settings[active].capacity}>
@@ -103,12 +143,13 @@
               bind:value={settings[active][field.key]} />
           </label>
         {/each}
-        <button type="button" class="reset" onclick={() => (settings = presets())}>{t("Reset dimensions")}</button>
+        {/if}
+        <button type="button" class="reset" onclick={() => { settings = presets(); profiles = outlines(); }}>{t("Reset dimensions")}</button>
       </fieldset>
     {/if}
     <div class="cards">
       {#each starters as starter (starter.id)}
-        <button data-starter={starter.id} {disabled} onclick={() => onstart(starter, selection)}>
+        <button data-starter={starter.id} disabled={disabled || invalid} onclick={() => onstart(starter, selection)}>
           <svg viewBox="0 0 24 24" aria-hidden="true" class={starter.icon}>
             {#if starter.icon === "colour"}
               <path d="M12 3c3.6 4.6 5.6 7.8 5.6 10.6a5.6 5.6 0 0 1-11.2 0C6.4 10.8 8.4 7.6 12 3Z" class="fill" />
@@ -219,6 +260,10 @@
     gap: 0 .3rem;
     overflow-wrap: anywhere;
   }
+  .profiles .outline { display: grid; grid-template-columns: 1fr; }
+  .outline textarea { font: .9rem monospace; padding: .3rem; width: 100%; box-sizing: border-box; }
+  .profiles .outline-option input, .profiles .size input { grid-column: 2; width: auto; }
+  .profiles .size input { width: 5rem; }
   .profiles .size select { min-height: 44px; margin: 0; }
   .profiles input {
     grid-column: 1 / -1;

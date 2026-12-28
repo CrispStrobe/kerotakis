@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { KINDS, fillHeight, type Glassware } from "../glassware";
+import { glassFor, KINDS, fillHeight, type Glassware } from "../glassware";
 import { foamSpillScale } from "../magnitudes";
 import { profileFor } from "./glassProfile";
 import { foamTarget } from "./fxPlan";
@@ -181,7 +181,7 @@ describe("a limited amount of runoff", () => {
           const [, , shear] = poolTransform.slice(7, -1).split(" ").map(Number);
           expect(poolX).toBe(wall(bench));
           for (let i = 0; i <= 40; i++) {
-            const h = poolWidth * .58 * i / 40;
+            const h = stream.poolHeight * i / 40;
             const x = poolX - h * shear!;
             expect(side * (x - wall(bench - h)), kind).toBeGreaterThanOrEqual(-1e-6);
             const reach = 2 * poolWidth * Math.sqrt(1 - (i/40) ** 2);
@@ -198,4 +198,44 @@ describe("a limited amount of runoff", () => {
     expect(run(136).poolWidth).toBeLessThan(run(128).poolWidth);
     expect(run(136).travelSeconds).toBeGreaterThan(run(128).travelSeconds);
   });
+});
+
+it("redistributes aging runoff without losing projected area at the puddle width limit", () => {
+  const g = KINDS.flask!, bench = g.by + 2;
+  const target = head(g, 20 * g.fullAtL);
+  const fresh = foamCascade(g, target, bench);
+  const aged = foamCascade(g, { ...target, age: 1 }, bench);
+  expect(aged.width).toBeLessThan(fresh.width);
+  for (const flow of [fresh, aged]) {
+    const total = flow.streams.reduce((sum, s) =>
+      sum + s.distance * flow.width + Math.PI * s.poolWidth * s.poolHeight / 2, 0);
+    expect(total).toBeCloseTo(target.spillArea, 7);
+  }
+  expect(aged.streams[0]!.poolArea).toBeGreaterThan(fresh.streams[0]!.poolArea);
+});
+
+it("keeps a deep pool clear of the foot and on the bench even at the widest bore", () => {
+  for (const base of [97, 99]) {
+    const g = glassFor(`flask_p_pet_3_0x${base}_10x99_126x99`);
+    const bench = g.by + 2.5;
+    const walls = runoffWalls(profileFor(g));
+    const { streams } = foamCascade(g, { ...head(g, 20 * g.fullAtL), age: 1 }, bench);
+    for (const s of streams) {
+      expect(s.bounded).toBe(base === 97);
+      if (!s.bounded) {
+        expect(Math.abs(s.poolX - 50) + 2 * s.poolWidth).toBeLessThan(85);
+        continue;
+      }
+      const points = s.poolPath.slice(1, -2).split(" L").map(p => p.split(" ").map(Number) as [number, number]);
+      let twice = 0;
+      for (const [i, [x, y]] of points.entries()) {
+        const [u, v] = points[(i+1) % points.length]!;
+        twice += x*v - y*u;
+        const wall = s.side < 0 ? walls.left : walls.right;
+        expect(Math.abs(s.poolX - 50) + x).toBeLessThan(85);
+        expect(x + s.side * (s.poolX - wall(bench+y))).toBeGreaterThanOrEqual(-1e-6);
+      }
+      expect(Math.abs(twice)/2).toBeCloseTo(s.poolArea, 7);
+    }
+  }
 });

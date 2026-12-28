@@ -107,6 +107,7 @@ fn turning_over(rayleigh: f64, height: f64, width: f64) -> f64 {
 #[derive(Debug, Clone, Copy)]
 struct Mouth {
     width: f64,
+    diffusion_m: f64,
     below: f64,
 }
 
@@ -120,11 +121,17 @@ fn mouth_at(vessel: &Vessel, area: f64) -> impl Fn(f64) -> Mouth {
     move |remaining| {
         if let Some(profile) = &custom {
             let (width, below) = profile.opening(liters * remaining);
-            Mouth { width, below }
+            Mouth {
+                width,
+                below,
+                diffusion_m: profile.air_path_m(below),
+            }
         } else {
+            let below = (glass.height_m - deep * remaining).max(0.0);
             Mouth {
                 width: glass.diameter_m,
-                below: (glass.height_m - deep * remaining).max(0.0),
+                below,
+                diffusion_m: below,
             }
         }
     }
@@ -143,7 +150,7 @@ impl Mouth {
         let above = std::f64::consts::PI * radius / 4.0 / moved.max(1.0);
         let rayleigh = GRAVITY * lift.max(0.0) * self.below.powi(3) / viscosity.powi(2) * PRANDTL;
         let column = if self.below > 0.0 {
-            self.below / turning_over(rayleigh, self.below, self.width)
+            self.diffusion_m / turning_over(rayleigh, self.below, self.width)
         } else {
             0.0
         };
@@ -876,7 +883,11 @@ mod tests {
             let ra = GRAVITY * -lift * width * width * width / nu.powi(2) * PRANDTL;
             assert!((2e4..6e5).contains(&ra), "{ra}");
             let measured = width / (0.764 * (nu / d).cbrt() * ra.powf(0.205));
-            let mouth = Mouth { width, below: 0.0 };
+            let mouth = Mouth {
+                width,
+                below: 0.0,
+                diffusion_m: 0.0,
+            };
             let ours = mouth.still_air_m(d, t, lift);
             assert!(
                 (0.55..1.2).contains(&(ours / measured)),
@@ -1097,6 +1108,29 @@ mod tests {
         };
         assert!(dried(&mut lye(1.5), 3600.0) < 0.0);
         assert!(dried(&mut lye(20.0), 3600.0) > 0.0);
+    }
+
+    #[test]
+    fn taper_changes_resistance_in_both_directions() {
+        let label = "flask_p_pet_3_0x60_120x60_150x20_180x20";
+        let glass = crate::foam::custom_flask(label).unwrap();
+        // 30 mm neck + 30/3 mm shoulder + 90/9 mm body.
+        assert!((glass.air_path_m(0.150) - 0.050).abs() < 1e-12);
+        assert!((glass.air_path_m(0.045) - 0.0375).abs() < 1e-12);
+        assert!((glass.air_path_m(0.010) - 0.010).abs() < 1e-12);
+        assert_eq!(glass.air_path_m(0.0), 0.0);
+        let mut vessel = beaker(&[("water", 5.0, Phase::Liquid)]);
+        vessel.label = label.into();
+        let area = crate::clock::free_surface_area_m2(label);
+        let opening = mouth_at(&vessel, area);
+        let full = opening(1.0);
+        assert!(opening(0.5).diffusion_m > full.diffusion_m);
+        assert!(full.diffusion_m < full.below);
+        for (celsius, direction) in [(5.0, -1.0), (35.0, 1.0)] {
+            let mut sample = vessel.clone();
+            sample.temperature = Kelvin(celsius + 273.15);
+            assert!(dried(&mut sample, 60.0) * direction > 0.0);
+        }
     }
 
     #[test]
