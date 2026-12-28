@@ -186,6 +186,17 @@ pub const ROWS: &[Row] = &[
         heat_j_per_mol: 386_370.0,
         source: "Stern & Weise, NSRDS-NBS 7 (1966), Magnesium, p. 20: 'MgSO4 begins to decompose below the melting point, directly to MgO without an oxysulfate intermediate'; it melts at 1400 K, and its gases were measured from 1144 to 1463 K. NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: MgSO4 -1284.9, MgO -601.70, SO2(g) -296.83. Onset: where the gas reaches one bar, from the same tables' entropies.",
     },
+    // The last step of the dichromate volcano's chemistry, by itself: dark
+    // red crystals leave a green powder.
+    Row {
+        salt: "CrO3",
+        residues: &[("Cr2O3", 0.5)],
+        gases: &[("O2", 0.75)],
+        onset: Onset::Registry,
+        catalyst: None,
+        heat_j_per_mol: 19_650.0,
+        source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: CrO3 -589.5, Cr2O3 -1139.7. Onset: the registry's reviewed decomposition point. Oxides between the two (Cr3O8, Cr2O5, CrO2) form on the way and are not shown; the crystals melt at 197 C, and no heat of melting is sourced here.",
+    },
     Row {
         salt: "ZnSO4",
         residues: &[("ZnO", 1.0)],

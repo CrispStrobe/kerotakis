@@ -193,7 +193,7 @@ covers the 1.0.1 app and the work from #882 and #883.
   800 °C. Nitrate and nitrite standing side by side below that is not shown.
 - A mixed solution boils like the ions in it that were measured, once these hold a
   third of the charge or more. Potassium bicarbonate boiled down stays solved.
-- Heated dry, 30 more solids melt and freeze with their measured heat: silver nitrate and
+- Heated dry, 31 more solids melt and freeze with their measured heat: silver nitrate and
   the silver halides, zinc and iron(III) chloride, the iodides of potassium, sodium
   and lead, sodium sulfate, ammonium nitrate, benzoic acid, phenol, menthol,
   2-naphthol and others. 65 with a known melting point still wait for that heat.
@@ -201,6 +201,9 @@ covers the 1.0.1 app and the work from #882 and #883.
   crystals. How fast that goes is not known here.
 - Magnesium sulfate falls apart at 1077 °C and stays there while it does.
 - Dry baking soda stands at 80 °C while it gives off steam and carbon dioxide.
+- Chromium(VI) oxide leaves green chromium(III) oxide and oxygen from 250 °C.
+- Phenol under water melts at 40.9 °C over as much heat as that takes, and freezes there
+  again. What freezes no longer warms past its melting point on the way.
 - Soda and Glauber salt boil dry without a solver failure. What melts or boils in a bath
   leaves the vessel at the temperature of the bath.
 - 12 of now 117 salts still go back, all by 11 K or less.

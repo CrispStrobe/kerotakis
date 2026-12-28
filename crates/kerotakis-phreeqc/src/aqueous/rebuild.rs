@@ -205,11 +205,48 @@ impl PhreeqcEquilibrator {
                     .find(|(name, ..)| name == phase)
                     .map(|(_, m, _)| *m)
                     .unwrap_or(0.0);
-                if *moles > TRACE {
+                // Crystals and melt of one substance both dissolve, and what is
+                // left of them stays what it is: melting costs heat, and
+                // the phase route pays it.
+                let lies = |phase| -> f64 {
+                    vessel
+                        .contents
+                        .iter()
+                        .filter(|p| p.species.0 == species && p.phase == phase)
+                        .map(|p| p.moles.0)
+                        .sum()
+                };
+                let new = derived::undissolved_phase(species, vessel.temperature.0);
+                let (solid, melt) = if derived::is_liquid_beside_its_solution(species) {
+                    (lies(Phase::Solid), lies(Phase::Liquid))
+                } else {
+                    (0.0, 0.0)
+                };
+                let mut parts = vec![(new, *moles)];
+                if solid + melt > TRACE {
+                    let left = moles.min(solid + melt) / (solid + melt);
+                    // What comes out joins what lies there. To choose by the
+                    // temperature would let the heat of melting come and go
+                    // between two guesses at it.
+                    let more = (moles - solid - melt).max(0.0);
+                    let (crystal, liquid) = if melt > TRACE {
+                        (0.0, more)
+                    } else {
+                        (more, 0.0)
+                    };
+                    parts = vec![
+                        (Phase::Solid, left * solid + crystal),
+                        (Phase::Liquid, left * melt + liquid),
+                    ];
+                }
+                for (phase, moles) in parts {
+                    if moles <= TRACE {
+                        continue;
+                    }
                     let formed = Portion {
                         species: SpeciesId::new(species),
-                        moles: Moles(*moles),
-                        phase: derived::undissolved_phase(species, vessel.temperature.0),
+                        moles: Moles(moles),
+                        phase,
                     };
                     // Some of it can have stood by while the rest was solved.
                     match contents

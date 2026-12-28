@@ -1243,7 +1243,10 @@ fn crosses_transition(vessel: &Vessel, from: f64, room: f64, count_steam: bool) 
     } else {
         (room, from)
     };
-    let within = |k: f64| k >= lo && k <= hi;
+    // A vessel that rests on a transition stands on it to within rounding, and
+    // is not past it.
+    const ON_IT_K: f64 = 1e-6;
+    let within = |k: f64| k >= lo - ON_IT_K && k <= hi + ON_IT_K;
     if crate::own_water::changes_between(vessel, from, room)
         || crate::phase_route::takes_water_back_between(vessel, from, room)
     {

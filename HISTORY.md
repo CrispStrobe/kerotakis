@@ -17,6 +17,19 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-28
 
+**Chromium(VI) oxide turns green** (`salt_decomposition.rs`): Cr2O3 and oxygen from 250 °C, for 19.65 kJ/mol.
+
+**Phenol melts and freezes under water** (`aqueous/rebuild.rs`, `enthalpy.rs`). At its melting point the
+aqueous solver took all that lay undissolved for crystal, half a kelvin higher all for melt, and found no
+temperature between the two: it failed at each step of the melting. Crystal and melt now both dissolve
+and stay what they are, and the phase route alone melts and freezes, for the heat it costs.
+
+**What freezes does not warm past its melting point** (`phase_route.rs`). Freezing went round four times
+before the heat of the first round was spent, so a liquid cooled below its melting point rose above it
+and melted again in the same step.
+What it taught: the room's clock had lived off that. It asked whether the melting point still lay ahead,
+and a vessel resting on it by a rounding error below it was told no.
+
 **The boil comes before the question** (`solve/phase.rs`). The last kilojoules took a strong solution of
 soda or Glauber salt to 287 °C, and the aqueous engine was asked about liquid water there. Where it has
 no answer the boil is now paid first, the measured curves take out what the rest cannot hold, and
@@ -30,7 +43,7 @@ What it taught: this too was hidden while phenol had no heat of melting.
 solver errors in every step: the water of the reaction lay as a film of micromoles on the powder. It
 now leaves with the carbon dioxide and is paid for as steam.
 
-**30 more solids melt** (`salt-melts-v1.toml`, `phase_route.rs`). They had a melting point and no
+**31 more solids melt** (`salt-melts-v1.toml`, `phase_route.rs`). They had a melting point and no
 heat of melting, so silver nitrate lay in the crucible as a crystal at 500 °C with a warning beside it. The
 heats are read from two bulletins of the Bureau of Mines, Circular 500 and the International Critical
 Tables, and seven of them agree with NASA's records to one per cent.
