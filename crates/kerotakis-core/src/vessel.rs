@@ -1781,6 +1781,11 @@ pub struct Vessel {
     /// duration. Never persisted; cleared after the solve.
     #[serde(skip)]
     pub metal_reach: Vec<(&'static str, &'static str, f64)>,
+    /// Share of the heat of those attacks, or of lumps dissolving, that the room
+    /// leaves in the vessel, with the amount (mol) it was found for (`wait_course`). Never persisted;
+    /// cleared after the solve.
+    #[serde(skip)]
+    pub metal_heat_kept: Option<(f64, f64)>,
     /// How long this step lasts, s; 0 for one without duration. Routes with a
     /// measured rate compare it with the time they need. Never persisted;
     /// cleared after the solve.
@@ -2141,6 +2146,7 @@ impl Vessel {
             crystal_limits: Default::default(),
             zero_time_dose: false,
             metal_reach: Vec::new(),
+            metal_heat_kept: None,
             step_seconds: 0.0,
             nitrous_seconds: 0.0,
             airings: Vec::new(),

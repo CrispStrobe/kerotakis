@@ -132,6 +132,8 @@ mod hard_water;
 mod headspace;
 #[path = "heating_never_cools.rs"]
 mod heating_never_cools;
+#[path = "hot_waits.rs"]
+mod hot_waits;
 #[path = "hydrate_conservation.rs"]
 mod hydrate_conservation;
 #[path = "hydrogen_sulfide_uptake.rs"]
@@ -412,6 +414,7 @@ fn all_integration_test_files_are_wired() {
         "hard_water",
         "headspace",
         "heating_never_cools",
+        "hot_waits",
         "hydrate_conservation",
         "hydrogen_sulfide_uptake",
         "hydroxide_redissolution",

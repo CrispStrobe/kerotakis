@@ -4375,6 +4375,8 @@ pub struct RoomHeat {
     pub joules: f64,
     /// The temperature the contents were left at, K.
     pub left_at_k: f64,
+    /// Where they began, K, if nothing boiled, melted or froze on the way.
+    pub began_k: Option<f64>,
 }
 
 /// Result of a thermally coupled batch integration.
@@ -4591,6 +4593,7 @@ pub fn advance_with_context_thermally_coupled_excluding(
         seconds: report.room_seconds,
         joules: report.room_joules,
         left_at_k: vessel.temperature.0,
+        began_k: (!passed && high < crate::states::WATER_BOILING_K).then_some(start),
     });
     let extents = report
         .extents
@@ -4682,6 +4685,7 @@ fn walk_through_transitions(
         seconds: seconds - left,
         joules,
         left_at_k: vessel.temperature.0,
+        began_k: None,
     });
     Ok((extents, booked))
 }

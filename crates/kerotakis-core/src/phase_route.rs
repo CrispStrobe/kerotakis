@@ -1506,6 +1506,14 @@ pub fn fusion_enthalpy(species: &str) -> Option<f64> {
         .or_else(|| crate::melts::fusion_j_per_mol(species))
 }
 
+/// The reviewed heat of vaporisation of `species`, J/mol, where there is one.
+pub(crate) fn reviewed_vaporisation_enthalpy(species: &str) -> Option<f64> {
+    VAPORISATION_ENTHALPIES
+        .iter()
+        .find(|row| row.species == species)
+        .map(|row| row.kj_per_mol * 1000.0)
+}
+
 /// The enthalpy of vaporisation of a liquid at its normal boiling point,
 /// J/mol, or `None` where this bench does not boil it. A reviewed row comes
 /// first; a molecular liquid without one takes the slope of its measured
@@ -1513,10 +1521,7 @@ pub fn fusion_enthalpy(species: &str) -> Option<f64> {
 /// good to about 10 %, that decides how long the boil lasts and not where it
 /// stands). Salts and metals have neither and stay unboiled.
 pub fn vaporisation_enthalpy(species: &str) -> Option<f64> {
-    VAPORISATION_ENTHALPIES
-        .iter()
-        .find(|row| row.species == species)
-        .map(|row| row.kj_per_mol * 1000.0)
+    reviewed_vaporisation_enthalpy(species)
         .or_else(|| crate::dryness::molecular_heat_of_vaporisation_j(species))
 }
 

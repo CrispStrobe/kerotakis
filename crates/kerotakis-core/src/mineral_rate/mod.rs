@@ -34,6 +34,7 @@ mod table;
 
 use crate::species::{self, Phase, SpeciesId};
 use crate::vessel::Vessel;
+use crate::wait_course::{Course, Timed};
 
 pub use table::{CO2_GAS_LOG_K, MINERAL_RATES};
 
@@ -336,6 +337,9 @@ const GRID: [f64; 13] = [
     0.0, 0.003, 0.01, 0.03, 0.08, 0.18, 0.32, 0.5, 0.68, 0.84, 0.94, 0.99, 1.0,
 ];
 
+/// Over less than this a rate is read again as it was, K: a hundredth of it.
+const SAME_RATE_K: f64 = 0.2;
+
 /// More solid than any aqueous solution takes up, mol per kg of water.
 const EXCESS_MOLAL: f64 = 20.0;
 
@@ -440,12 +444,16 @@ impl Film {
 /// `settle` solves a vessel's fast equilibria in place. It is called on
 /// copies only: this function moves the dissolved amount from the lumps to
 /// ordinary solid, and the bench's own solve, which follows, dissolves it.
-pub fn advance(
+pub(crate) fn advance(
     vessel: &mut Vessel,
-    seconds: f64,
-    tip_speed_m_s: f64,
+    step: &Timed,
     settle: &mut dyn FnMut(&mut Vessel),
 ) -> Result<Vec<Dissolved>, MineralRateError> {
+    let &Timed {
+        seconds,
+        tip_speed_m_s,
+        ..
+    } = step;
     let water_kg = vessel
         .contents
         .iter()
@@ -458,7 +466,10 @@ pub fn advance(
         return Ok(Vec::new());
     }
     reconcile(vessel);
-    let temperature = vessel.temperature.0;
+    let mut course = Course::of(vessel, step);
+    // What the vessel is like on the way, for the solutions along it.
+    let halfway = course.halfway();
+    let mut temperature = course.now();
     let mut grains: Vec<Grain> = vessel
         .lots
         .iter()
@@ -488,6 +499,7 @@ pub fn advance(
 
     let mut solve = |added: &[(SpeciesId, f64)]| -> Result<(Activities, Vessel), MineralRateError> {
         let mut trial = vessel.clone();
+        trial.temperature.0 = halfway;
         for (key, moles) in added {
             trial.deposit(key.clone(), crate::units::Moles(*moles), Phase::Solid);
         }
@@ -528,39 +540,61 @@ pub fn advance(
         return Ok(Vec::new());
     }
     let mut solutions = vec![start.clone()];
+    // By how much the dissolving has warmed the vessel at each of them, K.
+    let mut warmer = vec![0.0];
     for fraction in &GRID[1..GRID.len() - 1] {
-        solutions.push(solve(&parcel(fraction * capacity))?.0);
+        let (solution, solved) = solve(&parcel(fraction * capacity))?;
+        solutions.push(solution);
+        warmer.push(solved.temperature.0 - halfway);
     }
-    for grain in &mut grains {
-        grain.flux = solutions
-            .iter()
-            .map(|solution| grain.row.flux(solution, temperature))
-            .chain(std::iter::once(0.0))
-            .collect();
-    }
+    // The heat of a mole dissolved from here on, J.
+    let heat_capacity = vessel.heat_capacity();
+    let heat_at = |fraction: f64| {
+        let high = (GRID.partition_point(|x| *x <= fraction)).clamp(1, warmer.len() - 1);
+        (warmer[high] - warmer[high - 1]) * heat_capacity
+            / ((GRID[high] - GRID[high - 1]) * capacity)
+    };
+    let set_flux = |grains: &mut [Grain], temperature: f64| {
+        for grain in grains {
+            grain.flux = solutions
+                .iter()
+                .map(|solution| grain.row.flux(solution, temperature))
+                .chain(std::iter::once(0.0))
+                .collect();
+        }
+    };
+    set_flux(&mut grains, temperature);
 
     let capacity_mol_per_m3 = capacity / water_kg * 1000.0;
-    let kinematic_viscosity = kinematic_viscosity(temperature);
     // Free acid diffuses with its anion (as HCl), everything else about as
     // fast as calcium chloride; Stokes–Einstein carries both over temperature.
     let strong = (start.proton * 1000.0 / (2.0 * capacity_mol_per_m3)).min(1.0);
     let acid = salt_diffusivity(table::PROTON_DIFFUSIVITY, 1.0, table::CHLORIDE_DIFFUSIVITY);
     let salt = salt_diffusivity(table::CALCIUM_DIFFUSIVITY, 2.0, table::CHLORIDE_DIFFUSIVITY);
-    let film = Film {
-        diffusivity: (salt + (acid - salt) * strong) * temperature / T0
-            * self::kinematic_viscosity(T0)
-            / kinematic_viscosity,
-        kinematic_viscosity,
-        capacity_mol_per_m3,
-        carbon_dioxide_mol_per_m3: 1000.0 * 10f64.powf(CO2_GAS_LOG_K.at(temperature)),
-        gas_volume_m3: R * temperature / crate::constants::STANDARD_ATMOSPHERE,
-        last_k_l: std::cell::Cell::new(0.0),
+    let film_at = |temperature: f64| {
+        let kinematic_viscosity = kinematic_viscosity(temperature);
+        Film {
+            diffusivity: (salt + (acid - salt) * strong) * temperature / T0
+                * self::kinematic_viscosity(T0)
+                / kinematic_viscosity,
+            kinematic_viscosity,
+            capacity_mol_per_m3,
+            carbon_dioxide_mol_per_m3: 1000.0 * 10f64.powf(CO2_GAS_LOG_K.at(temperature)),
+            gas_volume_m3: R * temperature / crate::constants::STANDARD_ATMOSPHERE,
+            last_k_l: std::cell::Cell::new(0.0),
+        }
     };
+    let mut film = film_at(temperature);
 
     let mut taken = 0.0;
     let mut left = seconds;
     while left > 0.0 {
         let fraction = taken / capacity;
+        if (course.now() - temperature).abs() >= SAME_RATE_K {
+            temperature = course.now();
+            film = film_at(temperature);
+            set_flux(&mut grains, temperature);
+        }
         let rates: Vec<f64> = grains
             .iter()
             .map(|g| {
@@ -577,7 +611,9 @@ pub fn advance(
         }
         let mut step = left
             .min(0.02 * capacity / rate)
-            .min(0.2 * (capacity - taken) / rate);
+            .min(0.2 * (capacity - taken) / rate)
+            .min(course.step(rate * heat_at(fraction)));
+        let before = taken;
         for (grain, rate) in grains.iter().zip(&rates) {
             if *rate > 0.0 {
                 step = step.min(0.05 * grain.moles / rate);
@@ -598,8 +634,10 @@ pub fn advance(
                 grain.moles = 0.0;
             }
         }
+        course.pass(step, (taken - before) * heat_at(fraction));
         left -= step;
     }
+    crate::metal_attack::note_heat_kept(vessel, &course, taken);
 
     let mut out: Vec<Dissolved> = Vec::new();
     for grain in &grains {

@@ -3531,9 +3531,12 @@ listed for one experiment.
       Also, the pairs still marked `SOURCE_1975` name a paper that has other groups and numbers (COH;
       CH2/H2O 1452 and 657.7); the values agree with later tables. Done when the 18 are in from a
       source that was read, and every line names the one it stands in.
-- [ ] **Vapour pressures, second part.** Nine liquids have measured curves (`vapour-pressure-v1.toml`);
-      the others a line through one data-sheet point and the boiling point. Done when each has a
-      curve or a comparison that puts the line within 5 %.
+- [ ] **Vapour pressures, third part.** Every liquid of the shelf has a curve (32), a data sheet or
+      the rule tested on the curves (`dryness.rs`, since 2026-12-27). Left: aniline, benzaldehyde and
+      butanoic acid, for which the tables of 1928 and the sheets of 1999 lie 10 to 30 % apart when
+      cool; and the vapour that a liquid gives off in a closed vessel, which holds air alone: 5 mL of
+      octane or water in a sealed litre leave the pressure as it was. Done when the three have
+      a third measurement, and a sealed flask of water at 25 °C stands 3.2 kPa above the room.
 - [ ] **Gas pressure and suck-back** (8). Steam now condenses in a cooling closed vessel.
 - [ ] **Beaker rims, second part.** Foam now has the 0.33 L that a 250 mL beaker holds
       to its rim (ISO 3819). The dome of water still stands on the 250 mL mark, because
@@ -3577,9 +3580,9 @@ listed for one experiment.
       work. Now each job asks for itself as its first step
       (`.github/actions/what-to-test`). A documentation change still builds nothing, and
       the label `ci:none` takes one runner and no longer four.
-- [ ] **The browser snapshot is not in the Kaggle gate.** #1012 moved one last digit in
-      `tools/golden/gui003-dom-five.json` and main went red. Done when the gate compares it,
-      or a merge checks the lesson golden for changes first.
+- [x] **The browser snapshot is checked without a browser** (2026-12-27, `browser_snapshot.rs`): its
+      temperatures, boiling points, amounts and colours are a test of the workspace. The labels
+      are still the browser's alone.
 - [ ] **The speed of permanganate with oxalate.** Cold, it takes minutes to start and then
       speeds up on its own manganese(II); here it is instant and says so. Done when an open
       source gives the constants of both steps.
@@ -3598,9 +3601,18 @@ listed for one experiment.
       (log K -56.97) makes that soluble salt look supersaturated by 46 orders.
       Done: the fresh solid is used, 6 mol/L hydrochloric acid stays clear, and
       the SnSO4 row is corrected from a source or not reported.
-- [ ] **Mixed liquids, second part.** Measured expansion, contraction and heat of
-      mixing are in (`volumetrics.rs`). Left: a pair without a row is still added
-      up silently. Done: such a pair says so.
+- [x] **Mixed liquids, second part** (2026-12-27). A pair without a row says so
+      (`hmix.rs`, `unmeasured_mixing`), and 37 more pairs have one.
+- [x] **Mixed liquids, third part** (2026-12-27). Formic, acetic, propanoic and
+      butanoic acid warm or cool water as measured (`volumetrics.rs`,
+      `dissolving_enthalpy_j_per_mol`). Dissolved acid is counted from endless
+      dilution, and the neat liquid is priced with the heat of getting there.
+- [x] **Mixed liquids, fourth part** (2026-12-28). A row of densities may stop short of the pure
+      liquid, and says so beyond it: propanoic and butanoic acid, lactic acid and acetonitrile
+      in water, up to 40, 62, 9 and 16 per cent.
+- [ ] **Mixed liquids, fifth part.** Two laboratories differ on thin acetic acid (0.45 and
+      1.1 kJ/mol). Acetonitrile and dimethyl sulfoxide with water have no heat. Done when a third
+      measurement decides, and each of the two has one from an open source.
 - [ ] **The strong melts of hydrates.** Fourteen salts melt in their own water,
       thiosulfate at 48 C, the salt of heat packs at 58 C and, since 2026-12-26,
       magnesium chloride at 117 C among them (`own_water.rs`): how much is crystal follows from the solubility, the warmth from
@@ -3698,10 +3710,13 @@ listed for one experiment.
         Looked through without finding one of them on 2026-12-26: NASA TM-77778, the
         ORNL review of 2018 (OSTI 1468092) and Ferrer and others' review of methods.
 
-- [ ] **A metal is attacked at one temperature for the whole wait** (`metal_attack.rs`,
-      `expose`). What the reaction warms speeds up the next wait only, so one wait of 70
-      minutes etches 0.2 % more or less than two of 35. Done: the rate follows the warming
-      inside a wait, and `one_wait_equals_two` needs no allowance without a bath.
+- [x] **A metal is attacked at one temperature for the whole wait** (2026-12-28,
+      `wait_course.rs`). The rate follows the start, the room, the surface that dries and the
+      reaction's own heat; one wait and two differ by 0.03 % instead of 0.2 % of what is etched, which
+      is evaporation that is not even over the wait.
+- [x] **Lumps of minerals dissolve at the temperature of the moment** (2026-12-28,
+      `mineral_rate::advance`), and a hot vessel with a slow reaction in it dries from where it
+      began (`AmbientClock`). Both used the temperature the wait ended at.
 
 ## Open decisions
 

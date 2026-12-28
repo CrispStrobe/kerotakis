@@ -74,8 +74,9 @@ The same terms and the same field-by-field rule clear section 9.25 of four
 more manuals, used only to decide whether a dissolved substance leaves with
 the last of the water. Two printed rows per substance enter
 `data/thermo/uscg-chris-vapour-pressure.tsv`, in the printed units (degrees
-Fahrenheit, pounds per square inch); between and beyond them ln p is taken
-as linear in 1/T.
+Fahrenheit, pounds per square inch). Since 2026-12-27 only the lower row counts:
+the line runs from it to the registry's boiling point, bent by a heat of
+vaporisation that falls by 50 J/(mol K).
 
 | Manual | Rows used (F: psi) | SHA-256 of the PDF read |
 | --- | --- | --- |
@@ -128,3 +129,21 @@ it takes the place of the upper vapour-pressure row.
 and 9.25, first and last printed vapour pressure row, read from the text layer of the
 sheets. Section 4.7 (ignition temperature) of these and of PAL, IPA and BAN stands in
 `combustion.rs`.
+
+## Vapour pressures of seven more liquids (2026-12-27)
+
+Section 9.25 only, under the same terms, for liquids of the shelf without a measured curve.
+
+| Manual | Rows used (F: psi) | SHA-256 of the PDF read |
+| --- | --- | --- |
+| [ATN](https://cameochemicals.noaa.gov/chris/ATN.pdf) | 10: 0.209, 230: 33.870 | `3f24b08644b3f1ec99d5cd6ae5bf79d0ef477a4c8073a7ce8e9012a4248447e9` |
+| [STY](https://cameochemicals.noaa.gov/chris/STY.pdf) | 40: 0.034, 290: 14.010 | `c47b66222753486be51b489ec6270611b5820e0f469f178c9949a663e8ec0955` |
+| [CHN](https://cameochemicals.noaa.gov/chris/CHN.pdf) | 130: 0.177, 280: 6.853 | `21fdf47425fe5260423af91891ed24a3685cbd0812e033517207f892c2fcddeb` |
+| [DMS](https://cameochemicals.noaa.gov/chris/DMS.pdf) | 70: 0.010, 280: 2.957 | `5fe0e572557b756edf752ef2f36e0501d01f74313057fb81246083967e635110` |
+| [MMM](https://cameochemicals.noaa.gov/chris/MMM.pdf) | 20: 0.124, 270: 32.720 | `ac4ef15bb00b9c52ed311e08de39a163097c11a6f7fa182309d0b24b2e8f48c0` |
+| [BCN](https://cameochemicals.noaa.gov/chris/BCN.pdf) | 35: 0.065, 120: 0.830 | `7e0af774abd052eb695ba5648ffda9500fcffed4f43b752591f29dd5a43ef3fb` |
+| [IAC](https://cameochemicals.noaa.gov/chris/IAC.pdf) | 20: 0.153, 240: 32.930 | `5aa63941100c8f15c0b85c58f367f8eda4113224439c92eed8ff2f57f9e6e76e` |
+
+Not used: IAT (isoamyl acetate) prints negative pressures, and AEC is for all isomers of amyl
+acetate at once. Section 9.25 of BNZ, CRF, PTA, HPT, OAN, PAT, PNA and EFM serves the tests alone,
+as a check of the curves from the International Critical Tables.

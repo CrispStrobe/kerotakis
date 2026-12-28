@@ -165,3 +165,94 @@ fn a_third_liquid_joins_the_pairs() {
         "water with two solvents still warms: {three} J"
     );
 }
+
+/// The pair of the textbook: neither boils over nor barely warms. Equal moles
+/// give off 1.9 kJ a mole of mixture at 25 °C (Hirobe 1926), which is 14 to
+/// 18 K for the liquids alone.
+#[test]
+fn chloroform_and_acetone_grow_hot() {
+    let mut bench = Bench::new();
+    add(&mut bench, "chloroform", 0.5);
+    let t0 = bench.vessel(VesselId(0)).unwrap().temperature.0;
+    add(&mut bench, "propanone", 0.5);
+    let warmed = bench.vessel(VesselId(0)).unwrap().temperature.0 - t0;
+    assert!((14.0..18.0).contains(&warmed), "{warmed} K");
+}
+
+/// Ethanol under an oil of cyclohexane and water: the heat of a layer is that
+/// of the liquids in it, so a layer on top changes nothing below.
+#[test]
+fn a_layer_on_top_leaves_the_heat_below_alone() {
+    let held = |order: &[(&str, f64)]| {
+        let mut bench = Bench::new();
+        for (key, moles) in order {
+            add(&mut bench, key, *moles);
+        }
+        bench.vessel(VesselId(0)).unwrap().excess_enthalpy_j
+    };
+    let below = held(&[("water", 4.0), ("ethanol", 0.3)]);
+    let both = held(&[("water", 4.0), ("ethanol", 0.3), ("benzene", 0.5)]);
+    assert!((below - both).abs() < 0.02 * below.abs(), "{below} {both}");
+}
+
+fn told_of_mixing(events: &[Event]) -> Vec<String> {
+    events
+        .iter()
+        .filter_map(|event| match event {
+            Event::NotYetModeled {
+                reason: Some(reason),
+                ..
+            } => Some(reason.key.clone()),
+            _ => None,
+        })
+        .filter(|key| key.starts_with("not-modeled.mixing-"))
+        .collect()
+}
+
+/// A pair without a measurement is said once, and only where there is enough
+/// of both to notice.
+#[test]
+fn a_pair_without_a_measurement_says_so_once() {
+    let mut bench = Bench::new();
+    let said = [
+        told_of_mixing(&add(&mut bench, "hexane", 0.5)),
+        told_of_mixing(&add(&mut bench, "ethanol", 0.005)),
+    ];
+    assert!(said.iter().all(Vec::is_empty), "a trace: {said:?}");
+    let events = add(&mut bench, "ethanol", 0.3);
+    assert_eq!(told_of_mixing(&events), ["not-modeled.mixing-heat"]);
+    let events = add(&mut bench, "ethanol", 0.1);
+    assert!(told_of_mixing(&events).is_empty(), "said already");
+
+    let mut bench = Bench::new();
+    add(&mut bench, "water", 2.0);
+    let events = add(&mut bench, "dmso", 0.5);
+    assert_eq!(
+        told_of_mixing(&events),
+        ["not-modeled.mixing-heat-and-volume"]
+    );
+}
+
+#[test]
+fn a_measured_pair_and_two_layers_have_nothing_to_say() {
+    for (one, other) in [("water", "ethanol"), ("water", "hexane")] {
+        let mut bench = Bench::new();
+        add(&mut bench, one, 2.0);
+        let events = add(&mut bench, other, 0.5);
+        assert!(told_of_mixing(&events).is_empty(), "{one} {other}");
+    }
+}
+
+/// The room of acetonitrile in water was measured up to 16 per cent by weight.
+#[test]
+fn a_mixture_richer_than_any_measured_says_so() {
+    for (moles, said) in [
+        (0.12, "not-modeled.mixing-heat"),
+        (0.5, "not-modeled.mixing-heat-and-rich-volume"),
+    ] {
+        let mut bench = Bench::new();
+        add(&mut bench, "water", 2.0);
+        let events = add(&mut bench, "acetonitrile", moles);
+        assert_eq!(told_of_mixing(&events), [said], "{moles}");
+    }
+}

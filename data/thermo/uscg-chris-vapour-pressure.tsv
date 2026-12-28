@@ -1,6 +1,6 @@
 # USCG CHRIS Chemical Hazards Response Information System, June 1999.
 # Reviewed field only: section 9.25 saturated vapour pressure, two printed rows per substance.
-# LicenseRef-US-Coast-Guard-Public-Domain; retrieved 2026-12-22.
+# LicenseRef-US-Coast-Guard-Public-Domain; retrieved 2026-12-22 and 2026-12-27.
 # Review: provenance/uscg-chris-still-review.md. Not a CAMEO database export.
 # species_id t1_F p1_psi t2_F p2_psi source
 formic_acid 70 0.652 210 14.350 https://cameochemicals.noaa.gov/chris/FMA.pdf
@@ -22,3 +22,10 @@ cyclohexane 45 0.792 170 13.06 https://cameochemicals.noaa.gov/chris/CHX.pdf
 toluene 0 0.038 210 10.41 https://cameochemicals.noaa.gov/chris/TOL.pdf
 diethyl_ether -70 0.112 90 13.93 https://cameochemicals.noaa.gov/chris/EET.pdf
 CH3COOH 70 0.234 240 13.67 https://cameochemicals.noaa.gov/chris/AAC.pdf
+acetonitrile 10 0.209 230 33.870 https://cameochemicals.noaa.gov/chris/ATN.pdf
+styrene 40 0.034 290 14.010 https://cameochemicals.noaa.gov/chris/STY.pdf
+cyclohexanol 130 0.177 280 6.853 https://cameochemicals.noaa.gov/chris/CHN.pdf
+dmso 70 0.010 280 2.957 https://cameochemicals.noaa.gov/chris/DMS.pdf
+methyl_methacrylate 20 0.124 270 32.720 https://cameochemicals.noaa.gov/chris/MMM.pdf
+butyl_acetate 35 0.065 120 0.830 https://cameochemicals.noaa.gov/chris/BCN.pdf
+isopropyl_acetate 20 0.153 240 32.930 https://cameochemicals.noaa.gov/chris/IAC.pdf

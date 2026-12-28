@@ -7,18 +7,17 @@
 //! temperature.
 //!
 //! Liquids that dissolve in one another are read pair by pair from
-//! measurements ([`crate::volumetrics`]). Acetone with water comes from the
-//! UNIFAC group model, whose curve for that pair was checked in sign and
-//! shape; the same model puts ethanol in water the wrong way round at the
-//! dilute end, so it speaks for no other pair. Dissolved electrolytes add what
-//! they still hold against infinite dilution ([`crate::electrolyte`]).
+//! measurements ([`crate::volumetrics`]), each layer by itself. A pair without
+//! a measurement gives no heat, and [`unmeasured_mixing`] says so. Dissolved
+//! electrolytes add what they still hold against infinite dilution
+//! ([`crate::electrolyte`]).
 
 use crate::ops::Event;
+use crate::phrase::{Phrase, Slot};
 use crate::solve::{Equilibrator, SolveError};
 use crate::species::{Phase, SpeciesId};
 use crate::units::Moles;
 use crate::vessel::Vessel;
-use kerotakis_thermo::unifac::GroupDecomposition;
 
 /// Whether the heat two liquids give off on mixing is known. Unordered: which
 /// one was poured first is not a thermodynamic fact.
@@ -26,33 +25,149 @@ pub fn verified_pair(a: &str, b: &str) -> bool {
     crate::volumetrics::mixing_heat_known(a, b)
 }
 
-/// Excess enthalpy of acetone (mole fraction `x`) with water, J/mol of
-/// mixture, at 25 °C.
-pub(crate) fn acetone_water_j_per_mol(x: f64) -> f64 {
-    let acetone = GroupDecomposition::from([(1, 1), (18, 1)]);
-    let water = GroupDecomposition::from([(16, 1)]);
-    kerotakis_thermo::excess::excess_enthalpy_j_per_mol(&[(acetone, x), (water, 1.0 - x)], 298.15)
-}
+/// Mixing heats and the split into layers are read at this temperature, so that
+/// the heat of mixing cannot move the layers that decide it.
+const LAYERS_K: f64 = 298.15;
 
-/// The excess enthalpy of the liquids that dissolve in one another. Layers
-/// that stay apart are in no measured pair and take no part.
-fn total_excess_j(vessel: &Vessel) -> f64 {
+/// What is liquid or dissolved in the vessel, `(key, moles)`, one list for
+/// each liquid: the watery one, and the organic one where it stands apart.
+fn layers(vessel: &Vessel) -> [Vec<(&str, f64)>; 2] {
     // Pooled by species, in the order they were first met.
-    let mut liquids: Vec<(&str, f64)> = Vec::new();
+    let mut watery: Vec<(&str, f64)> = Vec::new();
     for p in &vessel.contents {
         if !matches!(p.phase, Phase::Liquid | Phase::Aqueous) || p.moles.0 <= 0.0 {
             continue;
         }
         let key = p.species.0.as_str();
-        match liquids.iter_mut().find(|(k, _)| *k == key) {
+        match watery.iter_mut().find(|(k, _)| *k == key) {
             Some(entry) => entry.1 += p.moles.0,
-            None => liquids.push((key, p.moles.0)),
+            None => watery.push((key, p.moles.0)),
         }
     }
-    if liquids.len() < 2 {
-        return 0.0;
+    let mut organic: Vec<(&str, f64)> = Vec::new();
+    if watery.len() > 1 {
+        for liquid in crate::immiscible::organic_layer(&watery, LAYERS_K).unwrap_or_default() {
+            let apart = liquid.moles - liquid.in_water;
+            if let Some(entry) = watery.iter_mut().find(|(k, _)| *k == liquid.key) {
+                entry.1 -= apart;
+                organic.push((liquid.key, apart));
+            }
+        }
     }
-    crate::volumetrics::mixing_enthalpy_j(&liquids)
+    [watery, organic]
+}
+
+/// The excess enthalpy of the liquids that dissolve in one another, each layer
+/// by itself. An acid the water has dissolved is counted from endless dilution,
+/// as the ions are: the heat of getting there belongs to the step that
+/// dissolved it, and an alkali that takes the acid away must not give it back.
+fn total_excess_j(vessel: &Vessel) -> f64 {
+    let dissolved: f64 = vessel
+        .contents
+        .iter()
+        .filter(|p| p.phase == Phase::Aqueous && p.moles.0 > 0.0)
+        .filter_map(|p| {
+            let heat = crate::volumetrics::dissolving_enthalpy_j_per_mol(&p.species.0)?;
+            Some(p.moles.0 * heat)
+        })
+        .sum();
+    let mixed: f64 = layers(vessel)
+        .iter()
+        .filter(|liquids| liquids.len() > 1)
+        .map(|liquids| crate::volumetrics::mixing_enthalpy_j(liquids))
+        .sum();
+    mixed - dissolved
+}
+
+/// `x(1 − x)` of a pair from which a heat of mixing is felt. Two organic
+/// liquids hold 1 to 8 kJ/mol times this, and a mole of them takes some 150 J
+/// to warm by a kelvin: about one kelvin at this share.
+const FELT_SHARE: f64 = 0.04;
+/// And the part of its liquid the two have to make up.
+const PART_OF_THE_LIQUID: f64 = 0.2;
+
+/// Two liquids that lie mixed in the vessel in amounts where it matters and
+/// of which no measurement says what heat that gives or how much room it saves.
+/// Of several such pairs in one liquid the weightiest is named.
+pub fn unmeasured_mixing(vessel: &Vessel) -> Vec<Phrase> {
+    use crate::nonaqueous::{liquid_medium, LiquidMedium};
+    use crate::volumetrics::RoomTogether;
+    let mut said = Vec::new();
+    for liquids in layers(vessel) {
+        let whole: f64 = liquids.iter().map(|(_, moles)| moles).sum();
+        let mixing: Vec<(&str, f64)> = liquids
+            .into_iter()
+            .filter(|(key, _)| {
+                matches!(
+                    liquid_medium(key),
+                    Some(LiquidMedium::Water | LiquidMedium::Organic)
+                )
+            })
+            .collect();
+        let mut weightiest: Option<(f64, Phrase)> = None;
+        for (i, (a, n_a)) in mixing.iter().enumerate() {
+            for (b, n_b) in &mixing[i + 1..] {
+                let both = n_a + n_b;
+                if n_a * n_b < FELT_SHARE * both * both || both < PART_OF_THE_LIQUID * whole {
+                    continue;
+                }
+                // Two organic liquids are taken to keep their room.
+                let with_water = *a == "water" || *b == "water";
+                let room = if with_water {
+                    crate::volumetrics::room_together((a, *n_a), (b, *n_b))
+                } else {
+                    RoomTogether::Measured
+                };
+                let heat = !verified_pair(a, b);
+                if !heat && room == RoomTogether::Measured {
+                    continue;
+                }
+                let weight = n_a * n_b / both;
+                if weightiest.as_ref().is_some_and(|(most, _)| *most >= weight) {
+                    continue;
+                }
+                let name = |key: &str| {
+                    Slot::term(
+                        "species",
+                        crate::species::lookup_key(key).map_or(key, |data| data.name),
+                    )
+                };
+                // The same two in the same order, whichever was poured first.
+                let (one, other) = if a < b { (a, b) } else { (b, a) };
+                let slots = vec![("one".into(), name(one)), ("other".into(), name(other))];
+                let phrase = match (heat, room) {
+                    (true, RoomTogether::Unknown) => Phrase::new(
+                        "not-modeled.mixing-heat-and-volume",
+                        "what heat {one} and {other} give off or take up on mixing, and how much less room they take together, is not in this lab's tables: temperature and volume are worked out as if they did neither",
+                        slots,
+                    ),
+                    (true, RoomTogether::Measured) => Phrase::new(
+                        "not-modeled.mixing-heat",
+                        "what heat {one} and {other} give off or take up on mixing is not in this lab's tables: the temperature is worked out as if it were none",
+                        slots,
+                    ),
+                    (true, RoomTogether::MeasuredThinner) => Phrase::new(
+                        "not-modeled.mixing-heat-and-rich-volume",
+                        "what heat {one} and {other} give off or take up on mixing is not in this lab's tables: the temperature is worked out as if it were none. How much less room they take together was measured in thinner mixtures only: from there the saving is taken to fade evenly to none in the pure liquid",
+                        slots,
+                    ),
+                    (false, RoomTogether::MeasuredThinner) => Phrase::new(
+                        "not-modeled.mixing-rich-volume",
+                        "how much less room {one} and {other} take together was measured in thinner mixtures only: from there the saving is taken to fade evenly to none in the pure liquid",
+                        slots,
+                    ),
+                    _ => Phrase::new(
+                        "not-modeled.mixing-volume",
+                        "how much less room {one} and {other} take together is not in this lab's tables: the volume is the sum of the two",
+                        slots,
+                    ),
+                };
+                weightiest = Some((weight, phrase));
+            }
+        }
+        said.extend(weightiest.map(|(_, phrase)| phrase));
+    }
+    said
 }
 
 /// What a solution holds beyond its parts taken apart: joules at 25 °C, and
@@ -327,9 +442,9 @@ pub(crate) fn settle(vessel: &mut Vessel) -> Vec<Event> {
         let kept = vessel.step_start.as_ref().map_or(1.0, |s| s.heat_kept);
         let to = crate::units::Kelvin(vessel.temperature_after(q * kept));
         vessel.temperature = to;
-        // A salt solution gains or loses a little of this in almost every
-        // step; what no thermometer shows is booked without a sentence.
-        if (to.0 - from.0).abs() < ANNOUNCED_K && total_excess_j(vessel) == 0.0 {
+        // A solution gains or loses a little of this in almost every step;
+        // what no thermometer shows is booked without a sentence.
+        if (to.0 - from.0).abs() < ANNOUNCED_K {
             return events;
         }
         events.push(Event::TemperatureChanged {

@@ -190,7 +190,7 @@ fn gone(events: &[Event], key: &str) -> f64 {
 }
 
 /// Toluene boils at 110.6 °C and water at 100; side by side they boil below
-/// either (84.1 °C measured), and both go over as long as both are there.
+/// either (84.1 °C and 55.6 % water measured), and both go over as long as both are there.
 #[test]
 fn toluene_and_water_boil_below_either() {
     let (bench, said) = run(&[
@@ -200,11 +200,11 @@ fn toluene_and_water_boil_below_either() {
         "heat v1 10kJ",
     ]);
     let celsius = bench.vessels[0].temperature.to_celsius();
-    assert!((celsius - 84.8).abs() < 0.5, "{celsius}");
+    assert!((celsius - 84.1).abs() < 0.4, "{celsius}");
     let (water, toluene) = (gone(&said[3], "water"), gone(&said[3], "toluene"));
     assert!(water > 0.05 && toluene > 0.05, "{water} {toluene}");
     let share = water / (water + toluene);
-    assert!((share - 0.57).abs() < 0.03, "{share} of water");
+    assert!((share - 0.556).abs() < 0.02, "{share} of water");
 }
 
 /// Spirit boils between its two liquids and ever hotter as the alcohol
@@ -233,4 +233,39 @@ fn spirit_boils_hotter_as_it_weakens() {
         matches!(event, Event::NotYetModeled { what, .. } if what.contains("reaction heat"))
     });
     assert!(!excused);
+}
+
+/// Half a mole of acid with half a mole of water: what the table of 1929 gives
+/// off or takes up, whichever is poured first, and in one go or in two.
+#[test]
+fn acids_warm_or_cool_water_as_measured() {
+    for (key, evolved_j) in [
+        ("formic_acid", 725.0),
+        ("CH3COOH", -305.0),
+        ("propanoic_acid", -1225.0),
+        ("butanoic_acid", -920.0),
+    ] {
+        let acid = format!("add v1 {key} 0.5mol");
+        let first = run(&[&acid, "add v1 water 0.5mol"]).0;
+        let v = first.vessel(VesselId(0)).unwrap();
+        let warmed = v.temperature.0 - Kelvin::STANDARD.0;
+        let expected = evolved_j / v.heat_capacity();
+        assert!(
+            (warmed / expected - 1.0).abs() < 0.05,
+            "{key}: {warmed} K against {expected} K"
+        );
+        for other in [
+            run(&["add v1 water 0.5mol", &acid]).0,
+            run(&[
+                "add v1 water 0.3mol",
+                &format!("add v1 {key} 0.2mol"),
+                &format!("add v1 {key} 0.3mol"),
+                "add v1 water 0.2mol",
+            ])
+            .0,
+        ] {
+            let t = other.vessel(VesselId(0)).unwrap().temperature.0;
+            assert!((t - v.temperature.0).abs() < 0.02, "{key}: {t}");
+        }
+    }
 }

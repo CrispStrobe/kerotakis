@@ -1441,7 +1441,9 @@ fn newly_guided_kids_rows_keep_their_evidence() {
             // for sodium acetate and bicarbonate. A third of a millimole more
             // carbon dioxide stays in the liquid at first, and it cools by
             // 0.1 K more.
-            &["286.10 kPa", "1481.04 mL", "100.00 kPa"],
+            // 286.11 kPa and 1481.05 mL on 2026-12-28: the acid of the vinegar has
+            // its measured heat of dilution, some joules at this strength.
+            &["286.11 kPa", "1481.05 mL", "100.00 kPa"],
         ),
         (
             "grinding-rate-boundary.lab",

@@ -451,10 +451,12 @@
     ]
   },
   "buffer": {
-    "event_count": 11,
+    "event_count": 13,
     "events_sample": [
       "v1: +55.3428 mol water",
       "v1: +0.1000 mol acetic acid",
+      "v1: 25.0 °C → 25.0 °C",
+      "v1: heat of mixing released 45.5 J",
       "v1: +0.1000 mol sodium acetate",
       "v1: not yet modelled — sodium acetate in contact with liquid: no wired solver models this dissolution/reaction",
       "v1: not yet modelled — the pH meter reads nothing — no aqueous solution has been characterised in this vessel",
@@ -492,7 +494,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.1609
       },
       {
         "contents": [
@@ -559,7 +561,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.1501
       },
       {
         "contents": [
@@ -950,7 +952,7 @@
     ]
   },
   "conductivity": {
-    "event_count": 11,
+    "event_count": 13,
     "events_sample": [
       "v2: new vessel",
       "v3: new vessel",
@@ -961,6 +963,8 @@
       "v1: not yet modelled — the pH meter reads nothing — no aqueous solution has been characterised in this vessel",
       "v2: +11.0686 mol water",
       "v2: +0.0999 mol acetic acid",
+      "v2: 25.0 °C → 25.1 °C",
+      "v2: heat of mixing released 45.2 J",
       "v2: not yet modelled — the conductivity meter reads nothing — no aqueous solution has been characterised",
       "v2: not yet modelled — the pH meter reads nothing — no aqueous solution has been characterised in this vessel"
     ],
@@ -998,7 +1002,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.2034
       },
       {
         "contents": [],
@@ -1054,7 +1058,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.1511
       },
       {
         "contents": [
@@ -1076,7 +1080,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.1511
       },
       {
         "contents": [
@@ -1098,7 +1102,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.1511
       },
       {
         "contents": [
@@ -1120,7 +1124,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.1511
       }
     ]
   },
@@ -1797,7 +1801,7 @@
         ],
         "headspace": "Open",
         "label": "cylinder",
-        "temperature_k": 298.15
+        "temperature_k": 298.1502
       },
       {
         "contents": [
@@ -2172,7 +2176,7 @@
             "species": "Zn(OH)2"
           },
           {
-            "moles": 11.06840598,
+            "moles": 11.06840606,
             "phase": "Liquid",
             "species": "water"
           }
@@ -2325,7 +2329,7 @@
     ]
   },
   "elephant-toothpaste": {
-    "event_count": 46,
+    "event_count": 44,
     "events_sample": [
       "v1: +101.000 g 3% hydrogen peroxide (2 known ingredient(s))",
       "v1: +10.300 g dish soap (1 known ingredient(s))",
@@ -2346,7 +2350,7 @@
       "v1: 42.9 °C → 42.5 °C",
       "v1: the bubbles carried 0.004 mol water away as vapour",
       "v1: 0.000 mol water evaporated into the room's air",
-      "v1: 0.000 mol water evaporated into the room's air"
+      "v2: 25.0 °C → 26.7 °C"
     ],
     "lesson": "elephant-toothpaste.lab",
     "vessels": [
@@ -2363,7 +2367,7 @@
             "species": "catalase"
           },
           {
-            "moles": 7.08100362,
+            "moles": 7.08100364,
             "phase": "Liquid",
             "species": "water"
           }
@@ -2385,7 +2389,7 @@
             "species": "catalase"
           },
           {
-            "moles": 6.62304414,
+            "moles": 6.62304417,
             "phase": "Liquid",
             "species": "water"
           }
@@ -2435,7 +2439,7 @@
             "species": "KI"
           },
           {
-            "moles": 5.89590004,
+            "moles": 5.89590022,
             "phase": "Liquid",
             "species": "water"
           }
@@ -2457,14 +2461,14 @@
             "species": "KI"
           },
           {
-            "moles": 5.89673231,
+            "moles": 5.89673302,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.3908
+        "temperature_k": 298.3909
       }
     ]
   },
@@ -2603,13 +2607,15 @@
     ]
   },
   "equilibrium-can-run-backward": {
-    "event_count": 15,
+    "event_count": 18,
     "events_sample": [
       "v1: +0.0100 mol acetic acid",
       "v1: +0.0100 mol ethanol",
+      "v1: not yet modelled — what heat acetic acid and ethanol give off or take up on mixing is not in this lab's tables: the temperature is worked out as if it were none",
       "v1: esterification ran — CH3COOH + C2H5OH ⇌ CH3COOC2H5 + H2O (6.67 mmol reacted)",
-      "v1: 25.0 °C → 23.3 °C",
-      "v1: heat of mixing absorbed 4.1 J",
+      "v1: 25.0 °C → 23.2 °C",
+      "v1: heat of mixing absorbed 4.3 J",
+      "v1: not yet modelled — what heat ethyl acetate and water give off or take up on mixing, and how much less room they take together, is not in this lab's tables: temperature and volume are worked out as if they did neither",
       "v1: not yet modelled — a mixed solvent that is mostly organic (water is 33% of the liquid): the shipped activity models assume water as the solvent, and in this dielectric environment their equilibrium constants do not apply, so ionic speciation here is reported uncharacterised",
       "v2: new vessel",
       "v2: +0.0100 mol water",
@@ -2617,8 +2623,9 @@
       "v2: two layers — ethyl acetate floating on water; neither takes up more than a little of the other",
       "v2: esterification ran — CH3COOH + C2H5OH ⇌ CH3COOC2H5 + H2O (-3.33 mmol reacted)",
       "v2: the two layers become one — ethyl acetate and water are now one solution",
-      "v2: 25.0 °C → 23.3 °C",
-      "v2: heat of mixing absorbed 4.1 J",
+      "v2: 25.0 °C → 23.2 °C",
+      "v2: heat of mixing absorbed 4.3 J",
+      "v2: not yet modelled — what heat ethyl acetate and water give off or take up on mixing, and how much less room they take together, is not in this lab's tables: temperature and volume are worked out as if they did neither",
       "v2: not yet modelled — a mixed solvent that is mostly organic (water is 33% of the liquid): the shipped activity models assume water as the solvent, and in this dielectric environment their equilibrium constants do not apply, so ionic speciation here is reported uncharacterised"
     ],
     "lesson": "equilibrium-can-run-backward.lab",
@@ -2648,7 +2655,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 296.4542
+        "temperature_k": 296.3659
       },
       {
         "contents": [
@@ -2675,7 +2682,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 296.4542
+        "temperature_k": 296.3659
       }
     ]
   },
@@ -2917,7 +2924,7 @@
     ]
   },
   "fizz": {
-    "event_count": 8,
+    "event_count": 10,
     "events_sample": [
       "v1: +13.8357 mol water",
       "v1: +0.0500 mol baking soda (sodium bicarbonate)",
@@ -2925,6 +2932,8 @@
       "v1 balance: 253.45 g",
       "v1 thermometer: 25.00 °C",
       "v1: +0.0599 mol acetic acid",
+      "v1: 25.0 °C → 25.0 °C",
+      "v1: heat of mixing released 27.2 J",
       "v1 balance: 257.05 g",
       "v1: not yet modelled — the pH meter reads nothing — no aqueous solution has been characterised in this vessel"
     ],
@@ -2950,7 +2959,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.1758
       }
     ]
   },
@@ -5084,7 +5093,7 @@
             "species": "H2O2"
           },
           {
-            "moles": 11.06756524,
+            "moles": 11.06756556,
             "phase": "Liquid",
             "species": "water"
           }
@@ -5101,7 +5110,7 @@
             "species": "H2O2"
           },
           {
-            "moles": 11.06763074,
+            "moles": 11.06763104,
             "phase": "Liquid",
             "species": "water"
           }
@@ -5118,7 +5127,7 @@
             "species": "H2O2"
           },
           {
-            "moles": 11.06776192,
+            "moles": 11.06776218,
             "phase": "Liquid",
             "species": "water"
           }
@@ -5135,7 +5144,7 @@
             "species": "H2O2"
           },
           {
-            "moles": 11.06802498,
+            "moles": 11.06802515,
             "phase": "Liquid",
             "species": "water"
           }
@@ -5628,7 +5637,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.1464
       },
       {
         "contents": [
@@ -5680,7 +5689,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.1469
       }
     ]
   },
@@ -6065,10 +6074,10 @@
       "v1: heat of mixing released 886.4 J",
       "v1: 27.8 °C → 27.8 °C",
       "v1: +0.0500 mol propanone",
-      "v1: 27.8 °C → 27.7 °C",
-      "v1: heat of mixing absorbed 26.6 J",
-      "v1: chromatogram — methanol at 60 s, Rf 0.02 (50% area); ethanol at 63 s, Rf 0.10 (100% area); propanone at 94 s, Rf 0.53 (50% area)",
-      "v1: chromatogram — methanol at 60 s, Rf 0.02 (50% area); ethanol at 63 s, Rf 0.10 (100% area); propanone at 94 s, Rf 0.53 (50% area)"
+      "v1: 27.8 °C → 28.8 °C",
+      "v1: heat of mixing released 461.6 J",
+      "v1: chromatogram — methanol at 60 s, Rf 0.02 (50% area); ethanol at 63 s, Rf 0.10 (100% area); propanone at 95 s, Rf 0.54 (50% area)",
+      "v1: chromatogram — methanol at 60 s, Rf 0.02 (50% area); ethanol at 63 s, Rf 0.10 (100% area); propanone at 95 s, Rf 0.54 (50% area)"
     ],
     "lesson": "one-thing-at-a-time.lab",
     "vessels": [
@@ -6097,7 +6106,7 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 300.8723
+        "temperature_k": 301.9851
       }
     ]
   },
@@ -7175,7 +7184,7 @@
     ]
   },
   "sealed-gas": {
-    "event_count": 11,
+    "event_count": 13,
     "events_sample": [
       "v2: new vessel",
       "v1: +5.5343 mol water",
@@ -7185,9 +7194,11 @@
       "v1 pressure gauge: 101.33 kPa",
       "v1 volume meter: 200.00 mL",
       "v1: +0.0599 mol acetic acid",
-      "v1 pressure gauge: 101.33 kPa",
+      "v1: 25.0 °C → 25.1 °C",
+      "v1: heat of mixing released 27.1 J",
+      "v1 pressure gauge: 101.35 kPa",
       "v1 volume meter: 200.00 mL",
-      "v1 thermometer: 25.00 °C"
+      "v1 thermometer: 25.06 °C"
     ],
     "lesson": "sealed-gas.lab",
     "vessels": [
@@ -7226,7 +7237,7 @@
         ],
         "headspace": "Sealed { volume: Liters(0.2) }",
         "label": "beaker",
-        "temperature_k": 298.15
+        "temperature_k": 298.2131
       },
       {
         "contents": [],
@@ -7888,22 +7899,25 @@
     ]
   },
   "there-and-back": {
-    "event_count": 14,
+    "event_count": 17,
     "events_sample": [
       "v1: +11.0686 mol water",
       "v1: +0.1000 mol acetic acid",
+      "v1: 25.0 °C → 25.1 °C",
+      "v1: heat of mixing released 45.2 J",
+      "v1: 25.1 °C → 25.1 °C",
       "v1: +0.1000 mol ethanol",
-      "v1: 25.0 °C → 26.1 °C",
-      "v1: heat of mixing released 908.3 J",
+      "v1: 25.1 °C → 26.1 °C",
+      "v1: heat of mixing released 899.8 J",
       "v1: esterification ran — CH3COOH + C2H5OH ⇌ CH3COOC2H5 + H2O (3.37 mmol reacted)",
-      "v1: 26.1 °C → 26.0 °C",
-      "v1: heat of mixing absorbed 30.8 J",
+      "v1: 26.1 °C → 26.1 °C",
+      "v1: heat of mixing absorbed 31.7 J",
       "v1: The liquid is colourless and clear.",
       "v1: +0.1000 mol sodium hydroxide",
       "v1: not yet modelled — sodium hydroxide in contact with liquid: no wired solver models this dissolution/reaction",
       "v1: saponification ran — CH3COOC2H5 + NaOH → NaOAc + C2H5OH (3.37 mmol reacted)",
-      "v1: 26.0 °C → 26.1 °C",
-      "v1: heat of mixing released 30.8 J"
+      "v1: 26.1 °C → 26.1 °C",
+      "v1: heat of mixing released 30.5 J"
     ],
     "lesson": "there-and-back.lab",
     "vessels": [
@@ -7937,12 +7951,12 @@
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 299.2018
+        "temperature_k": 299.243
       }
     ]
   },
   "three-components-one-cut": {
-    "event_count": 11,
+    "event_count": 13,
     "events_sample": [
       "v1: +3.0000 mol water",
       "v1: +0.3000 mol methanol",
@@ -7952,26 +7966,28 @@
       "v1: +0.2000 mol isopropanol",
       "v1: 31.1 °C → 30.8 °C",
       "v1: heat of mixing absorbed 94.0 J",
+      "v1: not yet modelled — what heat isopropanol and water give off or take up on mixing is not in this lab's tables: the temperature is worked out as if it were none",
       "v2: new vessel",
       "v2: 25.0 °C → 30.8 °C",
-      "v1 → v2: 0.162 mol isopropanol + 0.157 mol methanol + 0.381 mol water over; the pot boiled at 83.5 °C and climbed to 89.0 °C as the more volatile part left"
+      "v1 → v2: 0.161 mol isopropanol + 0.157 mol methanol + 0.382 mol water over; the pot boiled at 83.5 °C and climbed to 89.0 °C as the more volatile part left",
+      "v2: not yet modelled — what heat isopropanol and water give off or take up on mixing is not in this lab's tables: the temperature is worked out as if it were none"
     ],
     "lesson": "three-components-one-cut.lab",
     "vessels": [
       {
         "contents": [
           {
-            "moles": 0.03830736,
+            "moles": 0.03914051,
             "phase": "Liquid",
             "species": "isopropanol"
           },
           {
-            "moles": 0.14308422,
+            "moles": 0.14260917,
             "phase": "Liquid",
             "species": "methanol"
           },
           {
-            "moles": 2.61860842,
+            "moles": 2.61825033,
             "phase": "Liquid",
             "species": "water"
           }
@@ -7983,17 +7999,17 @@
       {
         "contents": [
           {
-            "moles": 0.16169264,
+            "moles": 0.16085949,
             "phase": "Liquid",
             "species": "isopropanol"
           },
           {
-            "moles": 0.15691578,
+            "moles": 0.15739083,
             "phase": "Liquid",
             "species": "methanol"
           },
           {
-            "moles": 0.38139158,
+            "moles": 0.38174967,
             "phase": "Liquid",
             "species": "water"
           }
@@ -8686,7 +8702,7 @@
             "species": "NaHCO3"
           },
           {
-            "moles": 2.65228986,
+            "moles": 2.65228992,
             "phase": "Liquid",
             "species": "water"
           }
@@ -8708,7 +8724,7 @@
             "species": "NaHCO3"
           },
           {
-            "moles": 2.88098703,
+            "moles": 2.88098709,
             "phase": "Liquid",
             "species": "water"
           }
@@ -9096,7 +9112,7 @@
             "species": "sucrose"
           },
           {
-            "moles": 5.53211019,
+            "moles": 5.53211021,
             "phase": "Liquid",
             "species": "water"
           }
