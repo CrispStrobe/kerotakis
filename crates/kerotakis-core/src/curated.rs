@@ -917,7 +917,11 @@ fn heat_limited_extent(vessel: &Vessel, reaction: &CuratedReaction, x: f64) -> f
         return trial;
     }
     for (key, coeff) in reaction.reactants {
-        after.withdraw(&SpeciesId::new(key), Moles(trial * coeff));
+        let phases =
+            reaction
+                .reactant_phases
+                .unwrap_or(&[Phase::Solid, Phase::Aqueous, Phase::Liquid]);
+        after.withdraw_phases(&SpeciesId::new(key), Moles(trial * coeff), phases);
     }
     let steam = leaves_as_steam(vessel, reaction);
     for (key, coeff, phase) in reaction.products {
@@ -1382,21 +1386,28 @@ mod reaction_heat_tests {
     }
 
     /// Decomposing baking soda absorbs its cited +91.6 kJ per mole of
-    /// reaction: the contents cool, never below the threshold, and only as
-    /// much decomposes as the heat above the threshold pays for (S7).
+    /// reaction, and 44.0 kJ for the steam that dry powder gives off: the
+    /// contents cool to the threshold, and only as much decomposes as the
+    /// heat above it pays for (S7).
     #[test]
     fn heated_bicarbonate_pays_its_reaction_heat() {
         // With the porcelain included, the old 540 K start carried more
         // than enough energy to consume the sample. Here it is heat-limited.
         let mut v = hot_soda(380.0);
-        let above = v.energy_between(353.0, v.temperature.0);
+        let warmth = |v: &Vessel| v.energy_between(REFERENCE_K, v.temperature.0);
+        let before = warmth(&v);
         CuratedEquilibrator.equilibrate(&mut v).unwrap();
         let left = v.moles_of(&SpeciesId::new("NaHCO3")).0;
         let reacted = (0.0238 - left) / 2.0;
         assert!(reacted > 1e-4, "some decomposes: {reacted}");
         assert!(left > 1e-4, "heat-limited, not complete: {left}");
-        assert!((reacted * 91_600.0 - above).abs() < 0.02 * above);
-        assert!(v.temperature.0 < 380.0 && v.temperature.0 > 340.0);
+        let paid = before - warmth(&v);
+        assert!((reacted * 135_612.0 - paid).abs() < 1e-6 * paid);
+        assert!(
+            (v.temperature.0 - 353.0).abs() < 0.01,
+            "{:?}",
+            v.temperature
+        );
     }
 
     /// A row with no cited heat, and the bicarbonate row below its
