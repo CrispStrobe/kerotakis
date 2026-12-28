@@ -246,6 +246,40 @@ unreported. A metal concentration cell can use an `activity_cell` expectation
 with `ion`, positive integer `electrons` and absolute voltage tolerance `tol`.
 The original copper check uses Cu²⁺ with two electrons.
 
+### Metal particle size and reaction rates
+
+For a fixed volume of spherical grains the exposed area is 6V/d. The
+kinetic rows use 100 µm as a reference diameter. The solver now retains
+explicit sizes on both sides of that reference for acid dissolution,
+oxygen corrosion and transfer through films on wet metal. It sums the
+areas of the surviving populations. A grain's area scales with the
+remaining volume to the power 2/3, a wire's with its square root, and
+a sheet keeps its broad faces. Grinding resets the shape and diameter
+of the remaining solid, including material without a recorded lot.
+
+When a reaction has a finite acid rate and the solution admits that
+rate, explicitly sized metal stays on the reaction clock even in strong
+acid. An unspecified powder retains the legacy contact rule and uses
+the reference diameter for timed rates. For mixed lots, the model
+consumes uncharacterised powder first, then sized fine grains, then
+coarse pieces. Within each group it removes the same fraction of each
+lot. This allocation is a modelling assumption. Selective depletion,
+surface roughness, passivation and transport limits for very fine
+particles still need measurements.
+
+The regression tests compare the same inventory at different diameters
+and reconcile zinc loss with both acid attack and oxygen corrosion.
+The geometric ratio applies to initial area. The amount dissolved over
+a long wait also depends on depletion, temperature and solution chemistry.
+
+In a 28-case native comparison against #1067, going from 100 to 25 µm
+changed the simulated acid reaction extent over 10 s by factors of 4.000
+for aluminium, 3.997 for zinc and 4.001 for iron. The previous factor was
+1.000 in all three. Six strong-acid runs had consumed all metal on contact.
+All six now start the timed step with the original inventory. Across all
+28 runs, the largest difference between metal loss and the weighted sum of
+reaction extents was below 1e-18 mol. These are simulation consistency checks.
+
 ### Vessel heat capacity
 
 Use the inspector on an empty vessel, or issue `wall v1 auto` before
