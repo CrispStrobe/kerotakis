@@ -162,3 +162,32 @@ fn boiling_phenol_stays_at_its_boiling_point() {
     }
     assert!(plateau >= 4, "{plateau} at {:.1} °C", crucible.celsius());
 }
+
+/// Dry baking soda stands at 80 °C while it falls apart, and its water leaves
+/// with the carbon dioxide. It went back from 80 to 51 °C with the burner on,
+/// and the film of water on the powder defeated two solvers.
+#[test]
+fn dry_baking_soda_gives_steam_and_gas_alike() {
+    let mut crucible = Crucible::with("NaHCO3");
+    crucible.step("heat v1 100J");
+    for joules in [100, 200, 200] {
+        let events = crucible.step(&format!("heat v1 {joules}J"));
+        let gas = |key: &str| -> f64 {
+            events
+                .iter()
+                .filter_map(|event| match event {
+                    Event::GasEvolved { species, moles, .. } if species.0 == key => Some(moles.0),
+                    _ => None,
+                })
+                .sum()
+        };
+        // 91.60 kJ for the reaction and 44.01 for the steam, at 25 °C.
+        let expected = f64::from(joules) / 135_600.0;
+        assert!((gas("CO2") / expected - 1.0).abs() < 0.03, "{events:#?}");
+        assert!((gas("water") / gas("CO2") - 1.0).abs() < 1e-6);
+        assert!((crucible.celsius() - 79.85).abs() < 0.1);
+        assert!(!events
+            .iter()
+            .any(|event| matches!(event, Event::SolverFailed { .. })));
+    }
+}

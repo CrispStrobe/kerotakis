@@ -17,6 +17,10 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-28
 
+**Dry baking soda no longer cools over the flame** (`curated.rs`). It went from 80 to 51 °C, with two
+solver errors in every step: the water of the reaction lay as a film of micromoles on the powder. It
+now leaves with the carbon dioxide and is paid for as steam.
+
 **30 more solids melt** (`salt-melts-v1.toml`, `phase_route.rs`). They had a melting point and no
 heat of melting, so silver nitrate lay in the crucible as a crystal at 500 °C with a warning beside it. The
 heats are read from two bulletins of the Bureau of Mines, Circular 500 and the International Critical

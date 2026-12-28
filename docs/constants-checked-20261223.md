@@ -1012,3 +1012,7 @@ Potassium bicarbonate loses carbon dioxide as it boils, and then holds potash an
 ## Magnesium sulfate (2026-12-28)
 
 MgSO4 → MgO + SO2 + ½ O2 takes 386.4 kJ/mol ([NBS tables 1982](https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf)) and gains 286.1 J/(mol K), so its gases reach one atmosphere at 1350 K. [Stern and Weise 1966](https://nvlpubs.nist.gov/nistpubs/Legacy/NSRDS/nbsnsrds7.pdf), p. 20, melt it at 1400 K. Sulfur trioxide, of which there is some at that temperature, is not shown.
+
+## Dry baking soda (2026-12-28)
+
+2 NaHCO3 → Na2CO3 + H2O + CO2 takes 91.60 kJ when the water stays liquid and 135.61 kJ when it leaves as steam ([NBS tables 1982](https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf)). The bench lets it leave when the powder is dry. At 80 °C water has a vapour pressure of 0.47 atm, so gas made half of steam and half of carbon dioxide is all but dry; the tenth that could stay liquid is neglected.

@@ -193,6 +193,7 @@ covers the 1.0.1 app and the work from #882 and #883.
 - Lead iodide melts at 412 °C; air drives violet iodine out of the melt, not out of the
   crystals. How fast that goes is not known here.
 - Magnesium sulfate falls apart at 1077 °C and stays there while it does.
+- Dry baking soda stands at 80 °C while it gives off steam and carbon dioxide.
 - 12 of now 117 salts still go back, all by 11 K or less.
   Four of these dry a little below the boiling point of their own solution.
 
