@@ -58,6 +58,12 @@ all wrong the same way. That pointed to the one missing relation.
 water makes crystals** (`own_water.rs`, `mixed_melt.rs`). Calcium chloride left standing went to 130 °C over three
 days; two drops of water on dry magnesium chloride ended in a solver that found no answer.
 
+**A slow machine no longer ends a BASIC program that a fast one finishes** (`KeroBasicAdapter.cpp`).
+A program had two seconds by the clock. The longest one of the corpus takes 0.25 s
+alone, and in a full test run, beside all the others, its test failed once and passed when repeated. The
+failure's own message was not kept, so the clock is the likely cause, not a proven one. The budget of a million
+statements ends a runaway at the same place everywhere; the clock now allows 30 s.
+
 ## 2026-12-27
 
 **A little alcohol in much water is as volatile as measured** (`thin_solution.rs`). The group model
