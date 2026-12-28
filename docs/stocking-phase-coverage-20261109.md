@@ -15,11 +15,15 @@ and boiled, with its latent heat paid, by the vaporising route.
 After a non-burning `ignite`, whatever the flame melted is refrozen when the vessel is
 put back at its starting temperature (`phase_route::refreeze_flame_melts`).
 
-Counts: derived 32, melting_point_without_latent_heat 33, no_melting_point 113, not_condensed 101.
+Counts: derived 42, melting_point_without_latent_heat 23, no_melting_point 113, not_condensed 101.
 
 | basis | species | standard | mp / K | bp / K | fusion owner | 10 °C | 25 °C | 40 °C |
 |---|---|---|---|---|---|---|---|---|
 | derived | Ag | solid | 1234.93 | 2483 | yes | solid | solid | solid |
+| derived | AgBr | solid | 703 | 1806 | yes | solid | solid | solid |
+| derived | AgCl | solid | 728 | 1830 | yes | solid | solid | solid |
+| derived | AgI | solid | 831 | 1777 | yes | solid | solid | solid |
+| derived | AgNO3 | solid | 483 | — | yes | solid | solid | solid |
 | derived | Al | solid | 933.473 | 2743 | yes | solid | solid | solid |
 | derived | BaCl2 | solid | 1235 | 1835.15 | yes | solid | solid | solid |
 | derived | CH3COOH | liquid | 289.77 | 391.4 | yes | solid | liquid | liquid |
@@ -27,18 +31,24 @@ Counts: derived 32, melting_point_without_latent_heat 33, no_melting_point 113, 
 | derived | Cu | solid | 1357.77 | 2868 | yes | solid | solid | solid |
 | derived | Cu2O | solid | 1516.7 | — | yes | solid | solid | solid |
 | derived | Fe | solid | 1811 | 3273 | yes | solid | solid | solid |
+| derived | FeCl3 | solid | 577 | — | yes | solid | solid | solid |
 | derived | I2 | solid | 386.8 | 457.2 | yes | solid | solid | solid |
 | derived | KCl | solid | 1044 | 1680 | yes | solid | solid | solid |
+| derived | KI | solid | 958 | 1597 | yes | solid | solid | solid |
 | derived | KNO3 | solid | 610 | — | yes | solid | solid | solid |
 | derived | KOH | solid | 673 | 1600 | yes | solid | solid | solid |
 | derived | Mg | solid | 922 | 1383 | yes | solid | solid | solid |
+| derived | NH4NO3 | solid | 442.8 | — | yes | solid | solid | solid |
 | derived | Na2B4O7 | solid | 1015 | — | yes | solid | solid | solid |
 | derived | Na2CO3 | solid | 1127 | — | yes | solid | solid | solid |
+| derived | Na2SO4 | solid | 1163 | — | yes | solid | solid | solid |
 | derived | NaBr | solid | 1023 | 1665 | yes | solid | solid | solid |
 | derived | NaCl | solid | 1073.8 | 1738 | yes | solid | solid | solid |
 | derived | NaNO3 | solid | 583 | — | yes | solid | solid | solid |
 | derived | NaOH | solid | 593 | 1651 | yes | solid | solid | solid |
 | derived | Pb | solid | 600.65 | 2017 | yes | solid | solid | solid |
+| derived | PbI2 | solid | 685 | 1145 | yes | solid | solid | solid |
+| derived | PbSO4 | solid | 1360 | — | yes | solid | solid | solid |
 | derived | S | solid | 392 | 718.2 | yes | solid | solid | solid |
 | derived | Zn | solid | 692.677 | 1180 | yes | solid | solid | solid |
 | derived | ethanol | liquid | 159 | 351.7 | yes | liquid | liquid | liquid |
@@ -52,28 +62,18 @@ Counts: derived 32, melting_point_without_latent_heat 33, no_melting_point 113, 
 | derived | tert_butanol | liquid | 298.97 | 355.47 | yes | solid | solid | liquid |
 | derived | water | liquid | 273.15 | 373.15 | yes | liquid | liquid | liquid |
 | melting_point_without_latent_heat | Ag3PO4 | solid | 1122 | — | no | solid | solid | solid |
-| melting_point_without_latent_heat | AgBr | solid | 703 | 1806 | no | solid | solid | solid |
-| melting_point_without_latent_heat | AgCl | solid | 728 | 1830 | no | solid | solid | solid |
-| melting_point_without_latent_heat | AgI | solid | 831 | 1777 | no | solid | solid | solid |
-| melting_point_without_latent_heat | AgNO3 | solid | 483 | — | no | solid | solid | solid |
 | melting_point_without_latent_heat | Ba(OH)2 | solid | 681 | — | no | solid | solid | solid |
 | melting_point_without_latent_heat | BaSO4 | solid | 1623 | — | no | solid | solid | solid |
 | melting_point_without_latent_heat | Br2 | liquid | 265.9 | 332.62 | no | liquid | liquid | liquid |
 | melting_point_without_latent_heat | Ca3(PO4)2 | solid | 2003 | — | no | solid | solid | solid |
 | melting_point_without_latent_heat | CaO | solid | 2873 | — | no | solid | solid | solid |
-| melting_point_without_latent_heat | FeCl3 | solid | 577 | — | no | solid | solid | solid |
 | melting_point_without_latent_heat | H2C2O4 | solid | 464.45 | — | no | solid | solid | solid |
 | melting_point_without_latent_heat | H2O2 | liquid | 271.2 | 423.35 | no | liquid | liquid | liquid |
 | melting_point_without_latent_heat | H2SO4 | liquid | 283.51 | 608.6 | no | liquid | liquid | liquid |
-| melting_point_without_latent_heat | KI | solid | 958 | 1597 | no | solid | solid | solid |
 | melting_point_without_latent_heat | KIO3 | solid | 833 | — | no | solid | solid | solid |
 | melting_point_without_latent_heat | MgO | solid | 3173 | — | no | solid | solid | solid |
 | melting_point_without_latent_heat | MgSO4 | solid | 1400 | — | no | solid | solid | solid |
-| melting_point_without_latent_heat | NH4NO3 | solid | 442.8 | — | no | solid | solid | solid |
-| melting_point_without_latent_heat | Na2SO4 | solid | 1163 | — | no | solid | solid | solid |
 | melting_point_without_latent_heat | NaHSO4 | solid | 455 | — | no | solid | solid | solid |
-| melting_point_without_latent_heat | PbI2 | solid | 685 | 1145 | no | solid | solid | solid |
-| melting_point_without_latent_heat | PbSO4 | solid | 1360 | — | no | solid | solid | solid |
 | melting_point_without_latent_heat | SiO2 | solid | 1883 | — | no | solid | solid | solid |
 | melting_point_without_latent_heat | bischofite | solid | 389.85 | — | no | solid | solid | solid |
 | melting_point_without_latent_heat | bromoethane | liquid | 155 | 311.5 | no | liquid | liquid | liquid |

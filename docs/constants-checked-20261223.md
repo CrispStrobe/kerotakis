@@ -939,3 +939,80 @@ From [Stern 1972](https://srd.nist.gov/jpcrdreprint/1.3253104.pdf), the review t
 | cobalt | 543 | 189.858 | Co3O4 |
 
 **Limits.** The bench has one temperature for each salt and no rate. Cobalt nitrate begins to go at 100 to 105 °C and goes fastest at 270 °C; the second is used. Nickel nitrate passes through the nitrite, which is not shown. The density of Co3O4, 6.06 g/mL, is from its [unit cell](https://www.crystallography.net/cod/9005887.html).
+
+## Nitrates that lose acid (2026-12-28)
+
+| Crystal, nine waters | Loses weight fastest, °C | Lost in all, % | By the formula, % | Heat used, kJ/mol |
+|---|---|---|---|---|
+| iron(III) nitrate | 125 to 165 | 80.4 | 80.2 | 654.4 |
+| aluminium nitrate | 130 to 170 | 86.1 | 86.4 | 700.4 |
+| chromium(III) nitrate | 120 to 170 | 81.2 | 81.0 | 726.9 (estimate) |
+
+**Losses.** [Vander Wall 1962, IDO-14597](https://www.osti.gov/servlets/purl/4741955), figures 1 to 3, warmed by 1.1 K a minute. The bench uses 150 °C for all three.
+
+**Gases.** [Bureau of Mines RI 9146](https://stacks.cdc.gov/view/cdc/10316) found 84.2 % of the nitrogen of aluminium nitrate as nitric acid, and the rest as oxides of nitrogen. The bench gives all of it as acid. For iron and chromium this is by analogy.
+
+**Heats.** From the formation enthalpies of the [NBS tables 1982](https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf). They have none for the chromium crystal. It is worked out from its ions, with 44 kJ/mol for dissolving it, halfway between iron (49.3) and aluminium (38.6).
+
+**Copper nitrate, three waters.** The [Smithsonian Tables 1920](https://archive.org/details/smithsphystables00smitrich) have it melt at 114.5 °C and decompose at 170 °C. [Nishiwaki and Kumasaki 2020](https://www.jes.or.jp/mag_eng/stem/Vol.81/documents/Vol.81,No.3,p.76-81.pdf) found basic copper nitrate where it was heated (p. 78), and CuO, NO2, oxygen and water where that is heated (equation 3), from 215 °C and fastest at 228 °C (table 2). They write NO2 for the first step as well. The bench gives nitric acid there, since water is still at hand.
+
+**Basic copper nitrate, Cu2(OH)3NO3.** Formation enthalpy -860.4 kJ/mol: from -72.5924 for dissolving it in acid (minteq.v4.dat; wateq4f.dat has -17.35 kcal) and the ions of the NBS tables. Heat of the two steps: 221.6 kJ for a mole of the crystal, 216.2 for a mole of the basic nitrate. Density 3.38 g/mL from its [unit cell](https://www.crystallography.net/cod/9008310.html).
+
+**Limits.** At 125 °C the iron melt held 2.4 to 2.6 nitrates for each iron, so a sixth of the acid had left. The bench keeps it until 150 °C. Chromium passes through CrO2.2 between 270 and 390 °C, which is not shown.
+
+## Nitrites (2026-12-28)
+
+| Nitrite | Goes from, °C | Heat used, kJ/mol | Leaves |
+|---|---|---|---|
+| sodium | 750 | 151.5 | Na2O |
+| potassium | 800 | 189.1 | K2O |
+
+**Reaction.** [Stern 1972](https://srd.nist.gov/jpcrdreprint/1.3253104.pdf), read on the pages: for potassium (p. 763) 2 KNO2 → K2O + N2 + 3/2 O2 "goes to completion" above 800 °C. For sodium (p. 767) the same reaction also goes on in air; nitrite and nitrate stand in balance from 600 to 750 °C, and the bench takes the upper end of that.
+
+**Heats.** From the formation enthalpies of the [NBS tables 1982](https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf).
+
+**Limits.** Both begin to give off oxides of nitrogen much lower, sodium nitrite from 330 °C and potassium nitrite from 410 °C, and in air turn these back into nitrate. None of that is shown.
+
+## Boiling points of mixed solutions (2026-12-28)
+
+Potassium bicarbonate loses carbon dioxide as it boils, and then holds potash and bicarbonate side by side. At 15 mol of potassium in a kilogram of water, two thirds of the charge on carbonate, the ion model of pitzer.dat gives a boiling point 34 K above that of water and Raoult's law 11 K. Potash alone at that strength boils 15 K above water ([Smithsonian Tables 1920](https://archive.org/details/smithsphystables00smitrich), table 226). There is no measurement for the mixture here; that the bicarbonate acts as the carbonate does is an assumption.
+
+## Heats of melting (2026-12-28)
+
+**Halides.** [Bureau of Mines Bulletin 674](https://stacks.cdc.gov/view/cdc/219528) (Pankratz 1984, public domain), the line of phase changes under each table, read on the page images. Beside it the difference of NASA's records for liquid and crystal, where both are there; that is a check and not a source.
+
+| Salt | Melts, K | kcal/mol | kJ/mol | NASA, kJ/mol |
+|---|---|---|---|---|
+| AgCl | 730 | 2.945 | 12.32 |  |
+| AgBr | 700 | 2.030 | 8.49 |  |
+| AgI | 831 | 2.250 | 9.41 |  |
+| CaF2 | 1690 | 7.120 | 29.79 | 30.0 |
+| CuCl | 696 | 1.693 | 7.08 |  |
+| CuI | 868 | 1.896 | 7.93 | 7.93 |
+| FeCl2 | 950 | 10.270 | 42.97 |  |
+| FeCl3 | 577 | 10.300 | 43.10 |  |
+| KI | 954 | 5.740 | 24.02 | 24.02 |
+| NaI | 934 | 5.675 | 23.74 | 23.68 |
+| LiBr | 823 | 4.220 | 17.66 | 17.66 |
+| LiF | 1121.3 | 6.465 | 27.05 | 27.08 |
+| MnCl2 | 923 | 9.010 | 37.70 |  |
+| NiCl2 | 1304 | 18.467 | 77.27 |  |
+| PbI2 | 683 | 5.600 | 23.43 | 23.4 |
+| SnCl2 | 520 | 3.500 | 14.64 |  |
+| ZnCl2 | 570 | 2.330 | 9.75 |  |
+
+**Salts of oxygen acids and two oxides.** [NBS Circular 500](https://archive.org/details/circularofbureau500ross), series II, kcal/mol: silver nitrate 2.76, silver sulfate 4., lead sulfate 9.6, sodium sulfate 5.8, sodium silicate 12.5, potassium phosphate 8.9, sodium chlorate 5.4, ammonium nitrate 1.3. NASA's records give sodium sulfate 23.5 kJ/mol against 24.3 here, and ammonium nitrate 5.86 against 5.44. From [Bulletin 672](https://stacks.cdc.gov/view/cdc/219421): iron(II) oxide 7.491 (measured on Fe0.947O) and bismuth(III) oxide 4.000.
+
+**Organic solids.** [International Critical Tables, vol. V](https://archive.org/details/international-critical-tables_1929_5), pp. 133-134, kJ/mol: benzoic acid 17.3, phenol 11.4 (undercooled, at 25 °C), menthol 12.2, 2-naphthol 18.8.
+
+**Left out, because two sources disagree and no third was opened.** Lithium sulfate (Circular 500: 12.6 kJ/mol, NASA: 9.3), barium hydroxide (14.2, 16.0), boron oxide (22.0, 24.6). Zinc chloride was the warning: the circular prints 5.5 kcal/mol and Bulletin 674 prints 2.330. Palmitic acid stands in the Critical Tables with a melting point of 55 °C, 8 K too low, so its heat was not taken. The heat of cobalt chloride in Bulletin 674 is an estimate.
+
+**Melts of these salts with others** count as ideal, with crystals that stay apart. No pair of them was looked up.
+
+## Magnesium sulfate (2026-12-28)
+
+MgSO4 → MgO + SO2 + ½ O2 takes 386.4 kJ/mol ([NBS tables 1982](https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf)) and gains 286.1 J/(mol K), so its gases reach one atmosphere at 1350 K. [Stern and Weise 1966](https://nvlpubs.nist.gov/nistpubs/Legacy/NSRDS/nbsnsrds7.pdf), p. 20, melt it at 1400 K. Sulfur trioxide, of which there is some at that temperature, is not shown.
+
+## Dry baking soda (2026-12-28)
+
+2 NaHCO3 → Na2CO3 + H2O + CO2 takes 91.60 kJ when the water stays liquid and 135.61 kJ when it leaves as steam ([NBS tables 1982](https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf)). The bench lets it leave when the powder is dry. At 80 °C water has a vapour pressure of 0.47 atm, so gas made half of steam and half of carbon dioxide is all but dry; the tenth that could stay liquid is neglected.

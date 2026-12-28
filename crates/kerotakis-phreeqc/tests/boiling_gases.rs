@@ -320,3 +320,30 @@ fn bubbles_take_ammonia_out_of_its_water() {
         "{before} {left} {gone}"
     );
 }
+
+/// Potassium bicarbonate boiled down: most of the charge is carbonate's soon,
+/// and potash with 15 to 18 equivalents in the kilogram of water boils 15 to
+/// 20 K above it (Smithsonian Tables 1920, table 226). The ion model put it at
+/// 34 K, or at Raoult's 11 K once that was past believing, and no answer held.
+#[test]
+fn strong_bicarbonate_boils_like_the_potash_in_it() {
+    let mut script = vec!["new beaker", "add v1 KHCO3 0.05mol", "add v1 water 3mL"];
+    let mut warmest = 0.0_f64;
+    for dose in 1..=5 {
+        script.push("heat v1 2kJ");
+        let (bench, last) = run(&script);
+        let failed = |event: &&Event| matches!(event, Event::SolverFailed { .. });
+        assert_eq!(last.iter().find(failed), None, "dose {dose}");
+        let vessel = &bench.vessels[0];
+        let at = vessel.temperature.to_celsius();
+        // The dry salt and a little water at the end go back a few kelvin.
+        assert!(at > warmest - 10.0, "dose {dose}: {warmest} to {at}");
+        warmest = warmest.max(at);
+        if dose == 2 {
+            let kg = moles(&bench, "water") * 0.018015;
+            let charge = moles(&bench, "K+") / kg;
+            assert!((13.0..19.0).contains(&charge), "{charge}");
+            assert!((113.0..122.0).contains(&at), "{at}");
+        }
+    }
+}

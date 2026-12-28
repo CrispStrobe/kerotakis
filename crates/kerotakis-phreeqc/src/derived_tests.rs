@@ -787,3 +787,18 @@ fn hydrogen_sulfide_room_sink_is_gated_on_reduced_sulfur_only() {
         assert!(index_for(tag).has_phase("H2S(g)"), "{tag}");
     }
 }
+
+/// A basic nitrate holds nitrate and hydroxide, not ammonia.
+#[test]
+fn a_basic_nitrate_is_no_ammine() {
+    let Some(DerivedRole::Mineral { phase, elements }) = role("Cu2(OH)3NO3") else {
+        panic!("no mineral");
+    };
+    assert_eq!(phase, "Cu2(OH)3NO3");
+    let of = |key: &str| elements.iter().find(|(el, _)| el == key).map(|(_, n)| *n);
+    assert_eq!(
+        (of("N(5)"), of("Cu(2)")),
+        (Some(1.0), Some(2.0)),
+        "{elements:?}"
+    );
+}

@@ -2170,7 +2170,7 @@ impl Bench {
                 p.species.0 == "water"
                     && p.phase == Phase::Liquid
                     && p.moles.0 > crate::OBSERVABLE_MOLES
-            });
+            }) && !crate::acid_nitrates::is_boiled_down(vessel);
             if wet || vessel.contents.is_empty() || !solver.applies(vessel) {
                 return;
             }

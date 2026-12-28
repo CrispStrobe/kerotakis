@@ -3741,10 +3741,16 @@ listed for one experiment.
         Done: each is on the shelf, with a density.
       - [x] **Seven nitrates fall apart to their oxides** (2026-12-28, Stern 1972): magnesium,
         calcium, strontium, barium, zinc, nickel, cobalt.
-      - [ ] The hydrated nitrates of copper, iron, aluminium, chromium and bismuth stay as they are
-        up to 1500 C. They lose acid before they are dry. Done: a source for the steps,
-        and the basic salt or oxide it names is what lies in the crucible.
-      - [ ] Sodium and potassium nitrite stay at 1500 C. Done: a source for where they fall apart.
+      - [x] **Iron(III), aluminium and chromium(III) nitrate leave nitric acid and their oxides**
+        (2026-12-28, `acid_nitrates.rs`), from the crystal and from the solution.
+      - [ ] Of the acid of these melts some leaves below 150 C (of iron nitrate a sixth by 125 C).
+        Done: a measured pressure of the acid over the melt, and it goes by that.
+      - [x] **Copper nitrate goes through its basic nitrate to the oxide** (2026-12-28), at 170 and
+        215 C. The dry salt no longer comes out of water.
+      - [ ] Bismuth nitrate with crystal water stays as it is up to 1500 C. It loses acid before it
+        is dry. Done: a source for the steps, and the basic salts it names lie in the crucible.
+      - [x] **Sodium and potassium nitrite leave their oxides** (2026-12-28), with nitrogen and
+        oxygen, from 750 and 800 C.
       - [x] **Dry crystals give their water off in steps** (2026-12-27). Of the drier crystals
         on the shelf a hydrate becomes the one over which its steam reaches one atmosphere at
         the lowest temperature. Copper sulfate got its crystals with three waters and with one.
@@ -3776,10 +3782,11 @@ listed for one experiment.
         2 kJ, 50 had a step that ended below its beginning, by up to 225 K. The boil, the
         crystals, the residue and the gases that bubbles carry now share the heat of one step
         (`heating_never_cools.rs`).
-      - [ ] What is left of that: 15 of 117 still go back, 10 of them by less than 10 K. Copper
-        nitrate goes back 16 K, and potassium bicarbonate 23 K, which falls apart at 100 C once
-        it is dry. Magnesium sulfate falls apart above 880 C and goes back
-        60 K, dry or with its water. And the crystals of four salts dry a few degrees below the
+      - [x] **Boiling points of mixed solutions lean on the ions that were measured** (2026-12-28).
+        Potassium bicarbonate boiled down no longer fails to solve, and goes back 7 K, not 23.
+      - [x] **Magnesium sulfate falls apart at one temperature** (2026-12-28), 1077 C, below its
+        melting point. It went back 60 K.
+      - [ ] What is left of that: 12 of 117 still go back, all by 11 K or less. And the crystals of four salts dry a few degrees below the
         boiling point of their own solution, which cannot be. Done: a hydrate that lies in its
         boiling solution does not dry below that temperature.
       - [x] **Calcium chloride with four, two and one water** (2026-12-27), and its solubility to
@@ -3789,6 +3796,12 @@ listed for one experiment.
       - [ ] Above its last reading the curve of a salt whose hydrates are gone runs level. That
         is a rule and no measurement. Done: readings above 91 C for cobalt nitrate stand beside
         it.
+      - [x] **30 more solids melt** (2026-12-28): 24 salts, two oxides and four organic solids got
+        a printed heat of melting (`salt-melts-v1.toml`, `dry_melting.rs`).
+      - [ ] Another 65 have a melting point and no heat to pay for it. Among those of a school:
+        salicylic acid, glucose, camphor, palmitic acid, boron oxide, potassium hydrogen sulfate,
+        lithium sulfate, barium hydroxide. Done for each with a printed heat; where two sources
+        disagree, with a third.
       - Rochelle salt, for want of a heat of melting. Chrome alum, aluminium and copper
         nitrate, sodium sulfide, lead acetate and the hydroxide of strontium stay crystals at any heat. Done for
         each when it has a solubility up to its melting point and that heat.

@@ -340,13 +340,20 @@ impl Row {
             form.until_k = celsius + ZERO_CELSIUS_K;
         }
         let driest = &forms[forms.len() - 1].solid;
-        if crystal_water(&self.dissolves) < crystal_water(driest) {
+        if self.has_a_dry_form() && crystal_water(&self.dissolves) < crystal_water(driest) {
             forms.push(Form {
                 solid: self.dissolves.clone(),
                 until_k: f64::INFINITY,
             });
         }
         forms
+    }
+
+    /// Whether the salt without water comes out of its solution. It does not
+    /// where the crystal gives off acid before it is dry.
+    pub(crate) fn has_a_dry_form(&self) -> bool {
+        crystal_water(&self.dissolves) <= 0.0
+            && !crate::acid_nitrates::gives_off_acid(&self.crystal)
     }
 
     /// Whether this is the salt, dry or with any of its crystal waters.
@@ -1660,6 +1667,23 @@ mod tests {
         let mut dry = Vessel::new(VesselId(0), "beaker");
         dry.deposit(SpeciesId::new("KClO3"), Moles(0.1), Phase::Solid);
         assert!(crystallise(&mut dry).is_empty());
+    }
+
+    /// What the last heat of a boil leaves: 47 mol/kg of charge, which no
+    /// water holds.
+    #[test]
+    fn the_curves_take_the_salt_out_of_a_solution_that_cannot_be() {
+        for (salt, ion, crystal) in [("Na2SO4", "SO4-2", "Na2SO4"), ("Na2CO3", "CO3-2", "Na2CO3")] {
+            let mut vessel = Vessel::new(crate::VesselId(0), "last drop");
+            vessel.temperature = Kelvin(379.0);
+            vessel.deposit(SpeciesId::new("water"), Moles(0.0035), Phase::Liquid);
+            vessel.deposit(SpeciesId::new("Na+"), Moles(0.003), Phase::Aqueous);
+            vessel.deposit(SpeciesId::new(ion), Moles(0.0015), Phase::Aqueous);
+            let out = crystallise_by_the_curves(&mut vessel);
+            assert_eq!(out.len(), 1, "{salt}: {out:?}");
+            assert_eq!(out[0].solid.0, crystal);
+            assert!(out[0].moles.0 > 0.0012, "{salt}: {out:?}");
+        }
     }
 
     #[test]

@@ -17,6 +17,60 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-28
 
+**The boil comes before the question** (`solve/phase.rs`). The last kilojoules took a strong solution of
+soda or Glauber salt to 287 °C, and the aqueous engine was asked about liquid water there. Where it has
+no answer the boil is now paid first, the measured curves take out what the rest cannot hold, and
+the engine is asked about that.
+
+**A bath pays for melting** (`phase_route.rs`). Phenol that melted in a bath at 60 °C cooled the vessel in
+it to 50 °C.
+What it taught: this too was hidden while phenol had no heat of melting.
+
+**Dry baking soda no longer cools over the flame** (`curated.rs`). It went from 80 to 51 °C, with two
+solver errors in every step: the water of the reaction lay as a film of micromoles on the powder. It
+now leaves with the carbon dioxide and is paid for as steam.
+
+**30 more solids melt** (`salt-melts-v1.toml`, `phase_route.rs`). They had a melting point and no
+heat of melting, so silver nitrate lay in the crucible as a crystal at 500 °C with a warning beside it. The
+heats are read from two bulletins of the Bureau of Mines, Circular 500 and the International Critical
+Tables, and seven of them agree with NASA's records to one per cent.
+What it taught: the circular of 1952 gives zinc chloride 5.5 kcal/mol, the bulletin of 1984 gives 2.33.
+One printed source is not a check. And once a solid could melt, three rules turned out to mean
+"liquid at room temperature" where they said "liquid": potassium iodide dissolved in its own melt,
+phenol's vapour was counted as a gas bubbling through it, and both had been hidden by the missing number.
+
+**Magnesium sulfate falls apart at one temperature** (`salt_decomposition.rs`). The open-air
+equilibrium started each step under fresh air and ended it up to 60 K colder than the last. It is now
+a row like that of copper sulfate. The same solver gave up on potassium and sodium bromide, whose
+two elements only ever come together, and that is mended (`gibbs.rs`).
+
+**Two nitrites fall apart** (`salt_decomposition.rs`). Sodium and potassium nitrate left their
+nitrites, and those lay in the crucible at 1500 °C. From 750 and 800 °C they now give nitrogen and
+oxygen and leave the oxide.
+
+**A mixed solution boils like the part of it that was measured** (`electrolyte.rs`). Measured boiling
+points counted only where they covered nine tenths of the charge. Potassium bicarbonate turning into
+carbonate has two thirds, so an ion model for 25 °C answered at 113 °C: 34 K above water, or 11 K
+where that was past believing. The solver went to and fro between the two and gave up. Potash alone
+was measured, 15 K. The measured part now counts from a third of the charge and decides from two
+thirds.
+What it taught: the solver was not at fault, and making it more patient only hid the step.
+
+**Copper nitrate turns green, then black** (`acid_nitrates.rs`, `salt_decomposition.rs`). Its blue
+crystals melt and boil down, at 170 °C green basic copper nitrate is left, and at 215 °C that turns to
+black oxide under brown fumes. The bench used to leave dry copper nitrate, which no solution gives,
+and it lay there at 1500 °C.
+What it taught: the reader of formulas took the nitrogen and the three hydrogens of Cu2(OH)3NO3 for
+ammonia, so the solid could not dissolve in anything.
+
+**Three nitrates lose their acid with their water** (`acid_nitrates.rs`). Iron(III), aluminium and
+chromium(III) nitrate stayed as they were up to 1500 °C. No dry salt comes of them: they melt, boil
+down and give off nitric acid until the oxide is left. The metal keeps the water that its acid needs,
+and at 150 °C both go. The loss of weight agrees with three measured ones within 0.5 per cent.
+What it taught: posed at an ionic strength of 30, a database had the acid of the chromium melt boil
+off at 96 °C, below the boiling point of water. Such a melt is not posed any more. And a little ice
+in a solution too strong for the freezing model used to lie there at 1500 °C.
+
 **Metal nitrates end as their oxides** (`nitrate_decomposition.rs`). The nitrates of magnesium,
 calcium, strontium, barium, zinc, nickel and cobalt had no temperature at which they fall apart, so
 a crucible held them unchanged at any heat. They have one now, with its heat, from a review of the

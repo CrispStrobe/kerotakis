@@ -1218,6 +1218,36 @@ pub(crate) fn release_gas(
 /// tranche, not to this table.
 pub const FUSION_ENTHALPIES: &[LatentHeat] = &[
     LatentHeat {
+        species: "benzoic_acid",
+        kj_per_mol: 17.3,
+        provenance: "Benzoic acid enthalpy of fusion 17.3 kJ/mol. International Critical Tables, vol. V (McGraw-Hill, 1929), Heat of Fusion, p. 133, public domain in the United States, https://archive.org/details/international-critical-tables_1929_5, read on the page image 2026-12-28: 121.8 degC, 141.9 +/- 4 J/g, 17.3 kJ per formula weight.",
+    },
+    LatentHeat {
+        species: "phenol",
+        kj_per_mol: 11.4,
+        provenance: "Phenol enthalpy of fusion 11.4 kJ/mol. International Critical Tables, vol. V (McGraw-Hill, 1929), Heat of Fusion, p. 133, public domain in the United States, https://archive.org/details/international-critical-tables_1929_5, read on the page image 2026-12-28: 121.5 J/g, 11.4 kJ per formula weight, measured on undercooled phenol at 25.37 degC. Used at the melting point near 41 degC unchanged.",
+    },
+    LatentHeat {
+        species: "menthol",
+        kj_per_mol: 12.2,
+        provenance: "Menthol enthalpy of fusion 12.2 kJ/mol. International Critical Tables, vol. V (McGraw-Hill, 1929), Heat of Fusion, p. 134, public domain in the United States, https://archive.org/details/international-critical-tables_1929_5, read on the page image 2026-12-28: l-alpha-menthol, 42 degC, 78 +/- 1 J/g, 12.2 kJ per formula weight.",
+    },
+    LatentHeat {
+        species: "naphthol",
+        kj_per_mol: 18.8,
+        provenance: "2-Naphthol enthalpy of fusion 18.8 kJ/mol. International Critical Tables, vol. V (McGraw-Hill, 1929), Heat of Fusion, p. 134, public domain in the United States, https://archive.org/details/international-critical-tables_1929_5, read on the page image 2026-12-28: beta-naphthol, 120.6 degC, 131 +/- 4 J/g, 18.8 kJ per formula weight.",
+    },
+    LatentHeat {
+        species: "FeO",
+        kj_per_mol: 31.34,
+        provenance: "Iron(II) oxide enthalpy of fusion 31.34 kJ/mol. L. B. Pankratz, Thermodynamic Properties of Elements and Oxides, United States Department of the Interior, Bureau of Mines Bulletin 672 (1982), public domain, https://stacks.cdc.gov/view/cdc/219421, read on the page image 2026-12-28: 1652 K, melting point of Fe0.947O, 7.491 kcal/mol. Taken for FeO as written, per mole of oxygen.",
+    },
+    LatentHeat {
+        species: "Bi2O3",
+        kj_per_mol: 16.74,
+        provenance: "Bismuth(III) oxide enthalpy of fusion 16.74 kJ/mol. L. B. Pankratz, Thermodynamic Properties of Elements and Oxides, United States Department of the Interior, Bureau of Mines Bulletin 672 (1982), public domain, https://stacks.cdc.gov/view/cdc/219421, read on the page image 2026-12-28: 1098 K, melting point of Bi2O3, 4.000 kcal/mol. The change of crystal at 1003 K, 7.540 kcal/mol, is not modelled.",
+    },
+    LatentHeat {
         species: "formic_acid",
         // 3.03 kcal/mol.
         kj_per_mol: 12.68,
@@ -1571,12 +1601,21 @@ fn condensation_partner(gas_key: &str) -> Option<(&'static str, f64)> {
         .copied()
 }
 
+/// Whether a bath holds the vessel at its temperature. It pays for whatever
+/// melts or boils and takes what freezing gives back.
+fn in_a_bath(vessel: &Vessel) -> bool {
+    matches!(
+        vessel.thermal_mode,
+        crate::vessel::ThermalMode::Thermostatted(_)
+    )
+}
+
 /// Heat with nothing left to absorb it warms the vessel.
 fn spend_pool(vessel: &mut Vessel, pool: &mut f64, events: &mut Vec<Event>) {
     if *pool <= 0.0 {
         return;
     }
-    if vessel.heat_capacity() <= 0.0 {
+    if vessel.heat_capacity() <= 0.0 || in_a_bath(vessel) {
         *pool = 0.0;
         return;
     }
@@ -1603,7 +1642,7 @@ fn spend_pool(vessel: &mut Vessel, pool: &mut f64, events: &mut Vec<Event>) {
 /// `budget` is the heat available to the transition, in joules, measured
 /// from the transition temperature; `None` means no enthalpy is claimed
 /// for this substance and the route stays athermal, exactly as it was
-/// before this tranche.
+/// before this tranche, or that a bath pays.
 struct Ledger {
     moles: f64,
     budget: Option<f64>,
@@ -1648,7 +1687,7 @@ fn ledger(
     threshold: f64,
     forward: bool,
 ) -> Ledger {
-    let Some(latent) = latent else {
+    let Some(latent) = latent.filter(|_| !in_a_bath(vessel)) else {
         return Ledger {
             moles: inventory,
             budget: None,
@@ -1846,7 +1885,11 @@ impl PhaseRouteEquilibrator {
             }
             let inventory = moles_in_phase(vessel, &species, Phase::Liquid);
             let budget = vessel.energy_between(now, melting).max(0.0);
-            let n = (budget / latent).min(inventory);
+            let n = if in_a_bath(vessel) {
+                inventory
+            } else {
+                (budget / latent).min(inventory)
+            };
             if n <= TRACE {
                 continue;
             }
@@ -1890,7 +1933,11 @@ impl PhaseRouteEquilibrator {
             }
             let inventory = moles_in_phase(vessel, &gas, Phase::Gas);
             let budget = vessel.energy_between(now, boiling).max(0.0);
-            let n = (budget / latent).min(inventory);
+            let n = if in_a_bath(vessel) {
+                inventory
+            } else {
+                (budget / latent).min(inventory)
+            };
             if n <= TRACE {
                 continue;
             }

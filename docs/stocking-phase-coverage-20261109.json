@@ -6,8 +6,8 @@
     40.0
   ],
   "counts": {
-    "derived": 32,
-    "melting_point_without_latent_heat": 33,
+    "derived": 42,
+    "melting_point_without_latent_heat": 23,
     "no_melting_point": 113,
     "not_condensed": 101
   },
@@ -17,6 +17,58 @@
       "standard_phase": "solid",
       "melting_k": 1234.93,
       "boiling_k": 2483.0,
+      "fusion_owner": true,
+      "basis": "derived",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "AgBr",
+      "standard_phase": "solid",
+      "melting_k": 703.0,
+      "boiling_k": 1806.0,
+      "fusion_owner": true,
+      "basis": "derived",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "AgCl",
+      "standard_phase": "solid",
+      "melting_k": 728.0,
+      "boiling_k": 1830.0,
+      "fusion_owner": true,
+      "basis": "derived",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "AgI",
+      "standard_phase": "solid",
+      "melting_k": 831.0,
+      "boiling_k": 1777.0,
+      "fusion_owner": true,
+      "basis": "derived",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "AgNO3",
+      "standard_phase": "solid",
+      "melting_k": 483.0,
+      "boiling_k": null,
       "fusion_owner": true,
       "basis": "derived",
       "stocked": {
@@ -117,6 +169,19 @@
       }
     },
     {
+      "species": "FeCl3",
+      "standard_phase": "solid",
+      "melting_k": 577.0,
+      "boiling_k": null,
+      "fusion_owner": true,
+      "basis": "derived",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
       "species": "I2",
       "standard_phase": "solid",
       "melting_k": 386.8,
@@ -134,6 +199,19 @@
       "standard_phase": "solid",
       "melting_k": 1044.0,
       "boiling_k": 1680.0,
+      "fusion_owner": true,
+      "basis": "derived",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "KI",
+      "standard_phase": "solid",
+      "melting_k": 958.0,
+      "boiling_k": 1597.0,
       "fusion_owner": true,
       "basis": "derived",
       "stocked": {
@@ -182,6 +260,19 @@
       }
     },
     {
+      "species": "NH4NO3",
+      "standard_phase": "solid",
+      "melting_k": 442.8,
+      "boiling_k": null,
+      "fusion_owner": true,
+      "basis": "derived",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
       "species": "Na2B4O7",
       "standard_phase": "solid",
       "melting_k": 1015.0,
@@ -198,6 +289,19 @@
       "species": "Na2CO3",
       "standard_phase": "solid",
       "melting_k": 1127.0,
+      "boiling_k": null,
+      "fusion_owner": true,
+      "basis": "derived",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "Na2SO4",
+      "standard_phase": "solid",
+      "melting_k": 1163.0,
       "boiling_k": null,
       "fusion_owner": true,
       "basis": "derived",
@@ -264,6 +368,32 @@
       "standard_phase": "solid",
       "melting_k": 600.65,
       "boiling_k": 2017.0,
+      "fusion_owner": true,
+      "basis": "derived",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "PbI2",
+      "standard_phase": "solid",
+      "melting_k": 685.0,
+      "boiling_k": 1145.0,
+      "fusion_owner": true,
+      "basis": "derived",
+      "stocked": {
+        "10C": "solid",
+        "25C": "solid",
+        "40C": "solid"
+      }
+    },
+    {
+      "species": "PbSO4",
+      "standard_phase": "solid",
+      "melting_k": 1360.0,
+      "boiling_k": null,
       "fusion_owner": true,
       "basis": "derived",
       "stocked": {
@@ -442,58 +572,6 @@
       }
     },
     {
-      "species": "AgBr",
-      "standard_phase": "solid",
-      "melting_k": 703.0,
-      "boiling_k": 1806.0,
-      "fusion_owner": false,
-      "basis": "melting_point_without_latent_heat",
-      "stocked": {
-        "10C": "solid",
-        "25C": "solid",
-        "40C": "solid"
-      }
-    },
-    {
-      "species": "AgCl",
-      "standard_phase": "solid",
-      "melting_k": 728.0,
-      "boiling_k": 1830.0,
-      "fusion_owner": false,
-      "basis": "melting_point_without_latent_heat",
-      "stocked": {
-        "10C": "solid",
-        "25C": "solid",
-        "40C": "solid"
-      }
-    },
-    {
-      "species": "AgI",
-      "standard_phase": "solid",
-      "melting_k": 831.0,
-      "boiling_k": 1777.0,
-      "fusion_owner": false,
-      "basis": "melting_point_without_latent_heat",
-      "stocked": {
-        "10C": "solid",
-        "25C": "solid",
-        "40C": "solid"
-      }
-    },
-    {
-      "species": "AgNO3",
-      "standard_phase": "solid",
-      "melting_k": 483.0,
-      "boiling_k": null,
-      "fusion_owner": false,
-      "basis": "melting_point_without_latent_heat",
-      "stocked": {
-        "10C": "solid",
-        "25C": "solid",
-        "40C": "solid"
-      }
-    },
-    {
       "species": "Ba(OH)2",
       "standard_phase": "solid",
       "melting_k": 681.0,
@@ -559,19 +637,6 @@
       }
     },
     {
-      "species": "FeCl3",
-      "standard_phase": "solid",
-      "melting_k": 577.0,
-      "boiling_k": null,
-      "fusion_owner": false,
-      "basis": "melting_point_without_latent_heat",
-      "stocked": {
-        "10C": "solid",
-        "25C": "solid",
-        "40C": "solid"
-      }
-    },
-    {
       "species": "H2C2O4",
       "standard_phase": "solid",
       "melting_k": 464.45,
@@ -608,19 +673,6 @@
         "10C": "liquid",
         "25C": "liquid",
         "40C": "liquid"
-      }
-    },
-    {
-      "species": "KI",
-      "standard_phase": "solid",
-      "melting_k": 958.0,
-      "boiling_k": 1597.0,
-      "fusion_owner": false,
-      "basis": "melting_point_without_latent_heat",
-      "stocked": {
-        "10C": "solid",
-        "25C": "solid",
-        "40C": "solid"
       }
     },
     {
@@ -663,61 +715,9 @@
       }
     },
     {
-      "species": "NH4NO3",
-      "standard_phase": "solid",
-      "melting_k": 442.8,
-      "boiling_k": null,
-      "fusion_owner": false,
-      "basis": "melting_point_without_latent_heat",
-      "stocked": {
-        "10C": "solid",
-        "25C": "solid",
-        "40C": "solid"
-      }
-    },
-    {
-      "species": "Na2SO4",
-      "standard_phase": "solid",
-      "melting_k": 1163.0,
-      "boiling_k": null,
-      "fusion_owner": false,
-      "basis": "melting_point_without_latent_heat",
-      "stocked": {
-        "10C": "solid",
-        "25C": "solid",
-        "40C": "solid"
-      }
-    },
-    {
       "species": "NaHSO4",
       "standard_phase": "solid",
       "melting_k": 455.0,
-      "boiling_k": null,
-      "fusion_owner": false,
-      "basis": "melting_point_without_latent_heat",
-      "stocked": {
-        "10C": "solid",
-        "25C": "solid",
-        "40C": "solid"
-      }
-    },
-    {
-      "species": "PbI2",
-      "standard_phase": "solid",
-      "melting_k": 685.0,
-      "boiling_k": 1145.0,
-      "fusion_owner": false,
-      "basis": "melting_point_without_latent_heat",
-      "stocked": {
-        "10C": "solid",
-        "25C": "solid",
-        "40C": "solid"
-      }
-    },
-    {
-      "species": "PbSO4",
-      "standard_phase": "solid",
-      "melting_k": 1360.0,
       "boiling_k": null,
       "fusion_owner": false,
       "basis": "melting_point_without_latent_heat",

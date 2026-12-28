@@ -847,7 +847,8 @@ const REFERENCE_K: f64 = 298.15;
 /// tables (D. D. Wagman et al., J. Phys. Chem. Ref. Data 11 (1982)
 /// Suppl. 2): NaHCO3(cr) -950.81, Na2CO3(cr) -1130.68, H2O(l) -285.830,
 /// CO2(g) -393.509 kJ/mol. Liquid water is the row's own product; boiling
-/// it off is priced by the boiling route, not here. Before this entry the
+/// it off is priced by the boiling route, not here. From dry powder it goes
+/// off as steam at once ([`leaves_as_steam`]). Before this entry the
 /// row paid nothing, the vessel kept the heat the decomposition should have
 /// absorbed, and the step reported a negative "-1.44 kJ went into
 /// chemistry" (2026-11-28 sweep, S7): an accounting gap, not a sign error.
@@ -861,15 +862,77 @@ pub(crate) fn reaction_heat_j_per_mol(reaction: &CuratedReaction) -> Option<f64>
         .map(|(_, heat)| *heat)
 }
 
+/// Water of a heated row, made in a vessel that holds no liquid.
+///
+/// It leaves with the gas made beside it: at 80 °C, where baking soda falls
+/// apart, one mole of carbon dioxide carries nearly one of steam. A film of
+/// some micromoles on dry powder is no solution, and no solver for one could
+/// answer it.
+fn leaves_as_steam(vessel: &Vessel, reaction: &CuratedReaction) -> bool {
+    reaction_heat_j_per_mol(reaction).is_some()
+        && reaction
+            .products
+            .iter()
+            .any(|(_, _, phase)| *phase == Phase::Gas)
+        && !vessel
+            .contents
+            .iter()
+            .any(|p| matches!(p.phase, Phase::Liquid | Phase::Aqueous) && p.moles.0 > TRACE)
+}
+
+/// H2O(l) -285.830, H2O(g) -241.818 kJ/mol, the same NBS tables, J/mol.
+const STEAM_J_PER_MOL: f64 = 44_012.0;
+
+/// The heat a row takes in this vessel, J per mole of reaction.
+fn heat_here(vessel: &Vessel, reaction: &CuratedReaction) -> Option<f64> {
+    let heat = reaction_heat_j_per_mol(reaction)?;
+    if !leaves_as_steam(vessel, reaction) {
+        return Some(heat);
+    }
+    let water: f64 = reaction
+        .products
+        .iter()
+        .filter(|(key, _, phase)| *key == "water" && *phase == Phase::Liquid)
+        .map(|(_, coeff, _)| coeff)
+        .sum();
+    Some(heat + water * STEAM_J_PER_MOL)
+}
+
 /// `x` limited to what the heat above the row's threshold can pay for.
 fn heat_limited_extent(vessel: &Vessel, reaction: &CuratedReaction, x: f64) -> f64 {
-    let (Some(heat), Some(min_t)) = (reaction_heat_j_per_mol(reaction), reaction.min_temp_k) else {
+    let (Some(heat), Some(min_t)) = (heat_here(vessel, reaction), reaction.min_temp_k) else {
         return x;
     };
     if heat <= 0.0 || vessel.heat_capacity() <= 0.0 {
         return x;
     }
     let above = vessel.energy_between(min_t, vessel.temperature.0).max(0.0);
+    // The heat is the one at 25 °C. At the threshold the contents hold less
+    // warmth than before (the gas is gone), and that pays for some more; a
+    // share worked out without it stops short, and the row runs again and
+    // again for ever smaller rests.
+    let mut after = vessel.clone();
+    let trial = x.min(above / heat);
+    if trial <= TRACE {
+        return trial;
+    }
+    for (key, coeff) in reaction.reactants {
+        let phases =
+            reaction
+                .reactant_phases
+                .unwrap_or(&[Phase::Solid, Phase::Aqueous, Phase::Liquid]);
+        after.withdraw_phases(&SpeciesId::new(key), Moles(trial * coeff), phases);
+    }
+    let steam = leaves_as_steam(vessel, reaction);
+    for (key, coeff, phase) in reaction.products {
+        if *phase != Phase::Gas && !(steam && *key == "water") {
+            after.deposit(SpeciesId::new(key), Moles(trial * coeff), *phase);
+        }
+    }
+    let freed = (vessel.energy_between(REFERENCE_K, min_t)
+        - after.energy_between(REFERENCE_K, min_t))
+        / trial;
+    let heat = if freed < heat { heat - freed } else { heat };
     x.min(above / heat)
 }
 
@@ -1037,6 +1100,7 @@ impl Equilibrator for CuratedEquilibrator {
             || crate::nitrogen_oxides::fires(vessel)
             || crate::nitrate_decomposition::fires(vessel)
             || crate::salt_decomposition::fires(vessel)
+            || crate::acid_nitrates::fires(vessel)
             || crate::sulfide_synthesis::fires(vessel)
             || crate::oxide_hydration::fires(vessel)
             || crate::food::solid_chemistry_fires(vessel)
@@ -1113,8 +1177,10 @@ impl Equilibrator for CuratedEquilibrator {
                 // the heat on the products at the current temperature instead
                 // would let products with a different heat capacity carry
                 // warmth nobody delivered.
-                let warmth_before = reaction_heat_j_per_mol(reaction)
-                    .map(|_| vessel.energy_between(REFERENCE_K, vessel.temperature.0));
+                let steam = leaves_as_steam(vessel, reaction);
+                let reaction_heat = heat_here(vessel, reaction);
+                let warmth_before =
+                    reaction_heat.map(|_| vessel.energy_between(REFERENCE_K, vessel.temperature.0));
                 if reaction.solvent.is_some() {
                     solvent_gated_done[i] = true;
                 }
@@ -1169,7 +1235,7 @@ impl Equilibrator for CuratedEquilibrator {
                 }
                 for (key, coeff, phase) in reaction.products {
                     let n = Moles(x * coeff);
-                    if *phase == Phase::Gas {
+                    if *phase == Phase::Gas || (steam && *key == "water") {
                         // One boundary for every route's gas: a soluble
                         // gas (Cl₂, SO₂, H₂S) is held up to its bubble
                         // threshold over an open vessel, the rest leaves
@@ -1179,9 +1245,7 @@ impl Equilibrator for CuratedEquilibrator {
                         vessel.deposit(SpeciesId::new(key), n, *phase);
                     }
                 }
-                if let (Some(heat), Some(warmth)) =
-                    (reaction_heat_j_per_mol(reaction), warmth_before)
-                {
+                if let (Some(heat), Some(warmth)) = (reaction_heat, warmth_before) {
                     let before = vessel.temperature.0;
                     let to = vessel.temperature_after_from(REFERENCE_K, warmth - x * heat);
                     if to.is_finite() && to != before {
@@ -1271,6 +1335,9 @@ impl Equilibrator for CuratedEquilibrator {
             if crate::salt_decomposition::apply(vessel, &mut events) {
                 progressed = true;
             }
+            if crate::acid_nitrates::apply(vessel, &mut events) {
+                progressed = true;
+            }
             // A metal and sulfur lit together make the metal sulfide, one
             // row per metal (D6, 2026-12-01 sweep). It consumes the limiting
             // reagent at once, so it cannot loop.
@@ -1319,21 +1386,28 @@ mod reaction_heat_tests {
     }
 
     /// Decomposing baking soda absorbs its cited +91.6 kJ per mole of
-    /// reaction: the contents cool, never below the threshold, and only as
-    /// much decomposes as the heat above the threshold pays for (S7).
+    /// reaction, and 44.0 kJ for the steam that dry powder gives off: the
+    /// contents cool to the threshold, and only as much decomposes as the
+    /// heat above it pays for (S7).
     #[test]
     fn heated_bicarbonate_pays_its_reaction_heat() {
         // With the porcelain included, the old 540 K start carried more
         // than enough energy to consume the sample. Here it is heat-limited.
         let mut v = hot_soda(380.0);
-        let above = v.energy_between(353.0, v.temperature.0);
+        let warmth = |v: &Vessel| v.energy_between(REFERENCE_K, v.temperature.0);
+        let before = warmth(&v);
         CuratedEquilibrator.equilibrate(&mut v).unwrap();
         let left = v.moles_of(&SpeciesId::new("NaHCO3")).0;
         let reacted = (0.0238 - left) / 2.0;
         assert!(reacted > 1e-4, "some decomposes: {reacted}");
         assert!(left > 1e-4, "heat-limited, not complete: {left}");
-        assert!((reacted * 91_600.0 - above).abs() < 0.02 * above);
-        assert!(v.temperature.0 < 380.0 && v.temperature.0 > 340.0);
+        let paid = before - warmth(&v);
+        assert!((reacted * 135_612.0 - paid).abs() < 1e-6 * paid);
+        assert!(
+            (v.temperature.0 - 353.0).abs() < 0.01,
+            "{:?}",
+            v.temperature
+        );
     }
 
     /// A row with no cited heat, and the bicarbonate row below its

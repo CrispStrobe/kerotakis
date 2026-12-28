@@ -671,7 +671,7 @@ fn couple_phases_in_passes(
         let mut made_room = false;
         if chemistry.applies(vessel) {
             let checkpoint = vessel.clone();
-            match chemistry.equilibrate(vessel) {
+            match without_what_cannot_stay_dissolved(chemistry, vessel) {
                 Ok(mut more) => {
                     made_room = more.iter().any(|event| {
                         matches!(event, Event::Dissolved { species, .. }
@@ -686,6 +686,9 @@ fn couple_phases_in_passes(
                     *vessel = checkpoint;
                     if chemistry.trusted_aqueous_readback().is_some() {
                         vessel.invalidate_aqueous_diagnostics();
+                    }
+                    if boiled_and_answered(chemistry, vessel, &mut events)? {
+                        return Ok(events);
                     }
                     events.push(Event::SolverFailed {
                         reason: error.owned_reason().cloned().map(Box::new),
@@ -911,7 +914,7 @@ fn settle_after_boiling(
         }
         let as_boiled = vessel.clone();
         heat_is_charged(vessel);
-        let Ok(more) = chemistry.equilibrate(vessel) else {
+        let Ok(more) = without_what_cannot_stay_dissolved(chemistry, vessel) else {
             *vessel = as_boiled;
             break;
         };
@@ -943,6 +946,70 @@ fn settle_after_boiling(
         events.retain(|event| !doubts.contains(event));
     }
     Ok(())
+}
+
+/// A solution far above its boiling point is a question no engine need answer:
+/// the boil comes first, and what it leaves is asked for. Whether that found an
+/// answer; without one the vessel is as it was.
+fn boiled_and_answered(
+    chemistry: &mut dyn Equilibrator,
+    vessel: &mut Vessel,
+    events: &mut Vec<Event>,
+) -> Result<bool, SolveError> {
+    if independent_water_phase_inventory(vessel) || !superheated_liquid_water(vessel) {
+        return Ok(false);
+    }
+    let hot = vessel.clone();
+    let steam = StateEquilibrator.equilibrate(vessel)?;
+    let mut said = Vec::new();
+    if steam.iter().any(boils_away) {
+        settle_after_boiling(chemistry, vessel, steam, events, &mut said)?;
+        // With the water gone there is nothing left to ask.
+        if vessel.solution.is_some() || liquid_solvent_moles(vessel) <= crate::OBSERVABLE_MOLES {
+            boil_less(chemistry, &hot, vessel, events, &mut said)?;
+            events.append(&mut said);
+            return Ok(true);
+        }
+    }
+    *vessel = hot;
+    Ok(false)
+}
+
+/// Ask the chemistry, and where it has no answer, ask it again for what is
+/// left once the salt that the water cannot hold is out.
+///
+/// The last heat of a boil can take nearly all the water at once and leave a
+/// solution many times as strong as there can be. The measured curves say what
+/// of it is crystal by then. The crystals give back their heat of solution.
+fn without_what_cannot_stay_dissolved(
+    chemistry: &mut dyn Equilibrator,
+    vessel: &mut Vessel,
+) -> Result<Vec<Event>, SolveError> {
+    let asked = vessel.clone();
+    let refused = match chemistry.equilibrate(vessel) {
+        Ok(events) => return Ok(events),
+        Err(refused) => refused,
+    };
+    *vessel = asked;
+    let crystals = crate::solubility::crystallise_by_the_curves(vessel);
+    if crystals.is_empty() {
+        return Err(refused);
+    }
+    let joules: f64 = crystals
+        .iter()
+        .map(|out| {
+            let kj = crate::crystallisation::dissolution_enthalpy_kj(&out.solid.0);
+            out.moles.0 * kj.unwrap_or(0.0) * 1000.0
+        })
+        .sum();
+    vessel.temperature = Kelvin(vessel.temperature_after(joules));
+    heat_is_charged(vessel);
+    let mut events: Vec<Event> = crystals
+        .into_iter()
+        .map(|out| out.event(vessel.id))
+        .collect();
+    events.extend(chemistry.equilibrate(vessel).map_err(|_| refused)?);
+    Ok(events)
 }
 
 /// How far below its boiling point a solution stands that has just boiled, J.
