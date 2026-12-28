@@ -3512,12 +3512,19 @@ listed for one experiment.
       water is alkaline from a few millionths on. Needs a measured sensitivity of litmus paper in
       ammonia, then the floor, a lesson and audit cases 462 and 463 follow it. Still to read: Brouillard and El Hage
       Chahine 1980 itself, for its constant and the competing hydration.
-- [ ] **Drying, second part.** An open beaker loses its liquids to the room since 2026-12-27
-      (`drying.rs`). Left: a drying agent or a very wet salt takes no water out of the air; a
-      floating layer that mixes with the one below counts as uncovered; nothing dries until the last
-      melting, freezing, setting or boiling point on the way to room temperature is passed; and no measured rate for a
-      partly filled beaker was found, only laws for each half of the way. Done when calcium
-      chloride draws water from room air, and one measured beaker is met.
+- [x] **Drying, second part: drying agents** (2026-12-28, `drying.rs`). Water goes both ways through the
+      air in a vessel's mouth, so calcium chloride, lye pellets and potash draw it from the room and
+      flow away, and stop where their vapour is the room's.
+- [ ] **Drying, third part.** Left: strong sulfuric acid takes no water (what stands over it is in
+      International Critical Tables III, p. 303); a dry salt that only makes crystals with the room's water stays dry
+      (white copper sulfate: the steam over its crystals is in `phase_route.rs`, which another
+      branch is changing), as does quicklime; crystals that crumble in dry air keep their water
+      (washing soda); saturated cobalt chloride is 10 points of humidity too wet, for want of a heat of
+      dilution; a floating layer that mixes with the one below counts as uncovered; nothing dries until
+      the last melting, freezing, setting or boiling point on the way to room temperature is passed; a salt that gets wet in one long
+      wait meets no carbon dioxide in it; and no measured rate for a partly filled beaker was found, only laws for each half of the
+      way. Done when `white-copper-sulfate-turns-blue-in-air` and `strong-sulfuric-acid-draws-water`
+      hold, and one measured beaker is met.
 - [ ] **Thin solutions of liquids, third part.** Vapours, funnel and column have the measured values
       since 2026-12-27 (`thin_solution.rs`). Left: 1-propanol between 9 and 55 mol% has up to 13 % too
       little of it over it at 30 °C, by the group model and still. Acetic acid and glycol have no row;

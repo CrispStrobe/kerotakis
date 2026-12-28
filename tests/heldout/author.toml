@@ -3284,3 +3284,74 @@ extract v1 v2 hexane 100mL
 species = "propan_1_ol"
 min = 0.00025
 max = 0.00055
+
+[[case]]
+id = "lye-pellets-turn-into-a-puddle"
+status = "holds"
+why = "Saturated soda lye holds 8 % humidity over it (Greenspan, J. Res. NBS 81A (1977) 89), so a room of 50 % wets the pellets until all is dissolved. Saturated is 28 mol/kg: 0.1 mol then has more than 0.2 mol of water."
+script = """
+add v1 NaOH 0.1mol
+wait 2000h
+"""
+amount = [{ species = "water", min = 0.2, max = 1.0 }]
+
+[[case]]
+id = "potash-gets-wet-in-the-room"
+status = "holds"
+why = "Saturated potash holds 43.2 % humidity (Greenspan 1977), less than the room's 50 %. Saturated is 8.1 mol/kg, so 0.03 mol end in more than 0.205 mol of water; at 43 against 50 % not in much more."
+script = """
+add v1 K2CO3 0.03mol
+wait 2000h
+"""
+amount = [{ species = "water", min = 0.205, max = 0.31 }]
+
+[[case]]
+id = "magnesium-chloride-flows-away"
+status = "holds"
+why = "Saturated magnesium chloride holds 32.8 % humidity (Greenspan 1977) at 5.8 mol/kg: at 50 % 0.05 mol have more than 0.48 mol of water."
+script = """
+add v1 MgCl2 0.05mol
+wait 3000h
+"""
+amount = [{ species = "water", min = 0.48, max = 0.9 }]
+
+[[case]]
+id = "potassium-iodide-stays-dry-in-the-room"
+status = "holds"
+why = "Saturated potassium iodide holds 68.9 % humidity (Greenspan 1977), more than the room's 50 %."
+script = """
+add v1 KI 0.05mol
+wait 1000h
+"""
+amount = [{ species = "water", max = 0.000001 }]
+
+[[case]]
+id = "a-lid-keeps-calcium-chloride-dry"
+status = "holds"
+why = "0.2 L of air at 25 C and 50 % humidity hold 0.13 mmol of water, no more than that can go into the salt."
+script = """
+add v1 CaCl2 0.05mol
+seal v1 200mL
+wait 1000h
+"""
+amount = [{ species = "water", max = 0.00014 }]
+
+[[case]]
+id = "white-copper-sulfate-turns-blue-in-air"
+status = "known-gap"
+why = "By the NBS Gibbs energies (Wagman and others 1982) 7.9 mmHg of steam stand over the crystals with five and three waters at 25 C and a hundredth of one over the dry salt with the first: less than the 11.9 mmHg of a room of 50 %. The white salt is a test for water."
+script = """
+add v1 CuSO4 0.01mol
+wait 500h
+"""
+amount = [{ species = "CuSO4", max = 0.005 }]
+
+[[case]]
+id = "strong-sulfuric-acid-draws-water"
+status = "known-gap"
+why = "Over 90 % acid stand 0.008 mmHg of water at 25 C, over 45 % 10.9 (International Critical Tables III, p. 303); a room of 50 % has 11.9. The strong acid draws as much as an open beaker of water loses in a day, some hundredths of a mole."
+script = """
+add v1 H2SO4 20mL
+wait 48h
+"""
+amount = [{ species = "water", min = 0.01, max = 0.3 }]
