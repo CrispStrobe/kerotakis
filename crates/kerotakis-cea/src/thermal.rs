@@ -383,8 +383,12 @@ const CEA_WITHHELD: &[&str] = &["NO", "NO2", "HNO3", "Br2", "Cu(NO3)2", "KHSO4",
 /// heated alone through this route it became CuO + SO2 and the half mole of
 /// O2 per formula unit was folded into the air reservoir and never reported.
 /// `kerotakis_core::salt_decomposition` owns the salt heated on its own.
+///
+/// Magnesium sulfate followed (2026-12-28). Its gases were weighed against the
+/// share of air in the vessel, so how hot a step ended went by how much gas it
+/// made, and the next step began over fresh air and ended up to 60 K colder.
 const CEA_FUEL_GATED: &[&str] = &[
-    "NaNO3", "KNO3", "AgNO3", "Pb(NO3)2", "NaNO2", "KNO2", "CuSO4",
+    "NaNO3", "KNO3", "AgNO3", "Pb(NO3)2", "NaNO2", "KNO2", "CuSO4", "MgSO4",
 ];
 
 /// Registry key → CEA species name, derived by matching chemical formulas.
@@ -735,6 +739,30 @@ fn withheld_compound_only_oxides(mapped: &[(SpeciesId, f64)]) -> Vec<BTreeMap<St
 /// (losing mass) or showing the user a formula with no story attached.
 /// Widening what the lab can discover is therefore a deliberate act:
 /// name the substance in the registry, and the solver can find it.
+/// Boiling point of the registry substance with this composition, K.
+fn boiling_k(record: &Species) -> Option<f64> {
+    species::REGISTRY
+        .iter()
+        .filter(|row| {
+            cea_name(row.key)
+                .and_then(|name| db().get(name))
+                .is_some_and(|mapped| mapped.composition == record.composition)
+        })
+        .find_map(|row| row.transitions?.boiling_k)
+}
+
+/// Whether an element's vapour is made of this gas: sulfur and phosphorus
+/// boil to larger molecules than the single atoms their formulas name.
+fn is_the_vapour(gas: &Species) -> bool {
+    let atoms: f64 = gas.composition.values().sum();
+    !db().species.values().any(|other| {
+        other.is_gas()
+            && other.composition.keys().eq(gas.composition.keys())
+            && gas.composition.len() == 1
+            && other.composition.values().sum::<f64>() > atoms
+    })
+}
+
 fn pool_for(elements: &[String], withheld: &[BTreeMap<String, f64>]) -> Vec<&'static Species> {
     let mut names: Vec<&'static str> = species::REGISTRY
         .iter()
@@ -784,11 +812,14 @@ fn pool_for(elements: &[String], withheld: &[BTreeMap<String, f64>]) -> Vec<&'st
                 .filter(|s| !s.is_gas() && s.composition == mapped.composition)
                 .filter_map(|s| s.t_range().map(|(_, hi)| hi))
                 .fold(f64::NEG_INFINITY, f64::max);
+            // The liquid record of iodine runs to 6000 K too, and iodine boils
+            // at 457 K. Where the registry knows the boiling point, that counts.
+            let boils = boiling_k(mapped).is_some_and(|k| k < 1000.0);
             db().species.values().filter(move |s| {
                 s.composition == mapped.composition
                     && s.name != mapped.name
                     && (!s.is_gas()
-                        || (condensed_top < 1000.0
+                        || ((condensed_top < 1000.0 || (boils && is_the_vapour(s)))
                             && db()
                                 .species
                                 .values()
@@ -898,6 +929,25 @@ fn oxidiser_feeds(
     Some(Ok(feeds))
 }
 
+/// An iodide of one metal and nothing else.
+///
+/// Air turns most of them into oxide and iodine if it is given time, and an
+/// equilibrium gives it all the time there is: lead iodide went to its oxide
+/// at 227 °C. On the bench the crystals melt first, at 412 °C, and it is the
+/// melt that gives off violet vapour. No rate is known here, so the crystals
+/// are left alone.
+fn is_a_metal_iodide(key: &str) -> bool {
+    species::lookup_key(key)
+        .and_then(|data| formula_composition(data.formula))
+        .is_some_and(|parts| {
+            parts.len() == 2
+                && parts.contains_key("I")
+                && !["H", "C", "N", "O", "Cl", "Br"]
+                    .iter()
+                    .any(|other| parts.contains_key(*other))
+        })
+}
+
 fn charge(vessel: &Vessel) -> Option<Charge> {
     // Liquid water means this is a solution: the aqueous engine owns it.
     let has_liquid_water = vessel
@@ -937,6 +987,9 @@ fn charge(vessel: &Vessel) -> Option<Charge> {
     let mut held_oxidisers = Vec::new();
     let fuel = kerotakis_core::combustion::holds_fuel(vessel);
     for p in &vessel.contents {
+        if !fuel && p.phase == Phase::Solid && is_a_metal_iodide(&p.species.0) {
+            return None;
+        }
         let Some(cea) = cea_name_with_fuel(&p.species.0, fuel) else {
             match fuel.then(|| oxidiser_feeds(vessel, p)).flatten() {
                 Some(Ok(products)) => {

@@ -109,10 +109,16 @@ impl Equilibrator for MixingEquilibrator {
 
         // A homogeneous catalyst cannot simultaneously be the concentration
         // in a liquid rate law and a pile of sediment. Move declared
-        // solution-catalyst inventory into the aqueous phase as soon as a
-        // liquid medium exists. This is a phase bookkeeping statement, not a
-        // claim that the reduced core engine resolves its individual ions.
-        if vessel.liquid_volume().0 > 0.0 {
+        // solution-catalyst inventory into the aqueous phase as soon as there
+        // is water to hold it: melting potassium iodide is a liquid too, and
+        // does not dissolve the crystals still in it. This is a phase
+        // bookkeeping statement, not a claim that the reduced core engine
+        // resolves its individual ions.
+        let wet = vessel
+            .contents
+            .iter()
+            .any(|p| p.species.0 == "water" && p.phase == Phase::Liquid && p.moles.0 > 0.0);
+        if wet {
             let dissolved = vessel
                 .contents
                 .iter()

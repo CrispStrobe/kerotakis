@@ -98,6 +98,8 @@ mod displacement_rate;
 mod dissolving_has_an_end;
 #[path = "drain.rs"]
 mod drain;
+#[path = "dry_melting.rs"]
+mod dry_melting;
 #[path = "electrolyse_solution.rs"]
 mod electrolyse_solution;
 #[path = "engine_call_budget.rs"]
@@ -401,6 +403,7 @@ fn all_integration_test_files_are_wired() {
         "dissolution_enthalpy_coverage",
         "dissolving_has_an_end",
         "drain",
+        "dry_melting",
         "electrolyse_solution",
         "engine_call_budget",
         "enthalpy_basis",

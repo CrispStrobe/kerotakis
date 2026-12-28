@@ -178,6 +178,15 @@ pub const ROWS: &[Row] = &[
         source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: KClO4 -432.75, KCl -436.747. Onset: the registry's reviewed decomposition point.",
     },
     Row {
+        salt: "MgSO4",
+        residues: &[("MgO", 1.0)],
+        gases: &[("SO2", 1.0), ("O2", 0.5)],
+        onset: Onset::Equilibrium { entropy_j: 286.1, floor_k: 298.15 },
+        catalyst: None,
+        heat_j_per_mol: 386_370.0,
+        source: "Stern & Weise, NSRDS-NBS 7 (1966), Magnesium, p. 20: 'MgSO4 begins to decompose below the melting point, directly to MgO without an oxysulfate intermediate'; it melts at 1400 K, and its gases were measured from 1144 to 1463 K. NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: MgSO4 -1284.9, MgO -601.70, SO2(g) -296.83. Onset: where the gas reaches one bar, from the same tables' entropies.",
+    },
+    Row {
         salt: "ZnSO4",
         residues: &[("ZnO", 1.0)],
         gases: &[("SO2", 1.0), ("O2", 0.5)],

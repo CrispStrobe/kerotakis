@@ -79,3 +79,18 @@ fn a_boiling_melt_does_not_fall_into_its_cold_twin() {
 fn bubbles_take_no_more_heat_than_there_is() {
     never_colder(&[("(NH4)2CO3", 6)]);
 }
+
+/// Magnesium sulfate falls apart at one temperature, below its melting point
+/// (1400 K, Stern & Weise 1966). It stood at 948 °C after one step and at
+/// 889 °C after the next, as each began under fresh air.
+#[test]
+fn magnesium_sulfate_falls_apart_at_one_temperature() {
+    for (salt, doses) in [("MgSO4", 12), ("epsomite", 19)] {
+        let read = heated(salt, doses);
+        let hot: Vec<f64> = read.into_iter().filter(|at| *at > 900.0).collect();
+        assert!(hot.len() > 4, "{salt}: {hot:.1?}");
+        let (first, last) = (hot[1], hot[hot.len() - 1]);
+        assert!((1070.0..1127.0).contains(&last), "{salt}: {hot:.1?}");
+        assert!((last - first).abs() < 0.5, "{salt}: {hot:.1?}");
+    }
+}
