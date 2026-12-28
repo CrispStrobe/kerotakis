@@ -235,7 +235,7 @@ impl Bench {
             taken += chunk;
             passes += 1;
             if solver.applies(vessel) {
-                match solver.equilibrate(vessel) {
+                match solver.equilibrate_further(vessel) {
                     Ok(more) => {
                         for event in more {
                             if !events.contains(&event)

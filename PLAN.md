@@ -3809,6 +3809,12 @@ listed for one experiment.
         salts (2026-12-28). Open: potassium alum with three waters, zinc acetate with one, the
         products of heated acetates and of ammonium oxalate, and the iron and zinc oxalates, whose
         dry salts have no enthalpy in the NBS tables.
+      - [ ] A heating dose delivered in passes still reports only the routes of its last pass
+        (`deliver_remaining_heat`). Kept whole, `mat-004` and `th-064` of the curiosity corpus go
+        from computed to curated; that needs a review of the two rows.
+      - [ ] What a cooled salt solution ends at depends on how the dose is dealt out for a dozen of
+        117 salts below 0 °C (potassium oxalate, chlorate and iodate, tartrate, phosphates).
+      - [ ] Strong iron(III) chloride takes long to boil: most of a minute in a debug build.
       - [ ] Limestone rests half burnt at 885 °C when the dose is spent, though the hot crucible in
         open air would go on giving off gas while it cools. That needs a rate.
       - [ ] Above its last reading the curve of a salt whose hydrates are gone runs level. That

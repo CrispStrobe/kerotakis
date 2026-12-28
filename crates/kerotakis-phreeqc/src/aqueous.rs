@@ -3414,7 +3414,9 @@ impl PhreeqcEquilibrator {
         // are the limits that end up on it.
         let mut crystal_limits = kerotakis_core::solubility::Limits::default();
 
-        for _ in 0..MAX_THERMAL_FIXED_POINT_PASSES {
+        let mut passes = 0;
+        while passes < MAX_THERMAL_FIXED_POINT_PASSES {
+            passes += 1;
             let mut trial = start.clone();
             let solved_at = guess.min(boil);
             trial.temperature = Kelvin(solved_at);
@@ -3628,6 +3630,13 @@ impl PhreeqcEquilibrator {
                         None,
                     );
                     if !converged {
+                        // Another heat balance from here on, with a root of
+                        // its own a few millikelvins off: what the first one
+                        // learnt no longer encloses it. The strict balance
+                        // gets its own passes, once.
+                        if !full_strict_thermal {
+                            passes = 0;
+                        }
                         full_strict_thermal = true;
                         reset_thermal_history = true;
                     }
@@ -3671,10 +3680,23 @@ impl PhreeqcEquilibrator {
             );
             volume_guess = next_volume;
             plain_passes += 1;
-            if next > posed {
+            if reset_thermal_history {
+                plain_passes = 0;
+                bracket = (f64::NEG_INFINITY, f64::INFINITY);
+            } else if next > posed {
                 bracket.0 = bracket.0.max(posed);
             } else {
                 bracket.1 = bracket.1.min(posed);
+            }
+            if bracket.0 >= bracket.1 {
+                // The balance moved under the bracket: the limits of the
+                // crystals are corrected as the passes go. Only what this
+                // pass said still counts.
+                bracket = if next > posed {
+                    (posed, f64::INFINITY)
+                } else {
+                    (f64::NEG_INFINITY, posed)
+                };
             }
             let (low, high) = bracket;
             if !converged
@@ -3721,6 +3743,16 @@ impl PhreeqcEquilibrator {
                 } else {
                     guess = 0.5 * (low + high);
                 }
+            } else if !converged
+                && low.is_finite()
+                && high.is_finite()
+                && !(low..=high).contains(&guess)
+            {
+                // Two passes have the root between them, so a step past
+                // either is wasted, and beside crystals worse than that:
+                // what it learns of their limits belongs to a temperature
+                // the vessel never sees.
+                guess = 0.5 * (low + high);
             }
             if converged {
                 fixed_point_converged = true;

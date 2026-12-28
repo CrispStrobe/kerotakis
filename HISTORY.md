@@ -42,6 +42,17 @@ curve every thermobalance is checked with: water at 219 °C, carbon monoxide at 
 885 °C. Alum boiled dry leaves burnt alum instead of two sulfates (`dryness.rs`), which gives alumina at
 804 °C. An organic salt without a reviewed decomposition is named above 600 °C; it used to stay without a word.
 
+**Washing phosphate no longer stops the solver** (`aqueous.rs`, `solubility.rs`). Na2HPO4·12H2O warmed in
+small doses failed at 30 and 34 °C with "did not converge". Two reasons. The search went on taking plain
+steps past temperatures it had already ruled out, down to -0.5 °C, and each step corrected the limit of the
+crystals for a temperature the vessel never sees. It halves what is left now. And a solution counted as at
+rest up to 0.2 % past its limit and beyond that let all of the excess out at once, so the heat jumped and no
+temperature fitted. The share begins at nothing now. Taken salt by salt that made two nitrates that drink
+each other's water lose half a kilojoule; it is taken once, for all of them together.
+
+**Cooling in passes kept only the last route** (`bench/cool.rs`), so steam that condensed by the cited phase
+route was filed as calculated (`th-097` of the curiosity corpus). The baseline is unchanged.
+
 **The kiln lesson gave too little heat.** It claimed 8 kJ take 10 g of chalk past 1000 °C. Warming alone costs
 9.7 kJ up to 885 °C. It gives 15 now, and a third of the chalk goes.
 

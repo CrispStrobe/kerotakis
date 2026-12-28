@@ -480,3 +480,17 @@ fn long_exposure_accounts_for_the_rooms_water_across_a_refusal() {
         assert_eq!(format!("{bench:?}"), format!("{expected:?}"));
     }
 }
+
+/// Washing phosphate under a little water, warmed in one dose or in nine:
+/// the crystals dissolve over the same heat and end at the same temperature.
+/// `run` fails if a solver gives up on the way, as it did at 30 and 34 C.
+#[test]
+fn phosphate_crystals_warm_the_same_in_one_dose_or_nine() {
+    let start = "new beaker\nadd v1 Na2HPO4·12H2O 0.03mol\nadd v1 water 5mL\n";
+    let (whole, one, _) = run(&format!("{start}heat v1 4500J"));
+    let (parts, nine, _) = run(&format!("{start}{}", "heat v1 500J\n".repeat(9)));
+    near(*nine.last().unwrap(), *one.last().unwrap(), 0.1, "C");
+    for bench in [&whole, &parts] {
+        near(solid(bench, "Na2HPO4·12H2O"), 0.0, 1e-6, "crystals left");
+    }
+}
