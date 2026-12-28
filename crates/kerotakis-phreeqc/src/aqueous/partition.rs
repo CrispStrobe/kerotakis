@@ -928,11 +928,6 @@ fn is_a_dry_hydrate(vessel: &Vessel, key: &str) -> bool {
             .all(|p| p.phase == Phase::Solid && salt_of(&p.species.0) == salt_of(key))
 }
 
-/// Whether a liquid portion of this lies beside the solution rather than in it.
-pub(super) fn is_undissolved(vessel: &Vessel, key: &str) -> bool {
-    derived::undissolved_phase(key, vessel.temperature.0) == Phase::Liquid
-}
-
 /// A solid the databases know as a mineral, handed to them as dissolved: its
 /// limit is the measured solubility, or the solution does not offer it.
 pub(super) fn mineral_enters_totals(
@@ -1174,7 +1169,8 @@ pub(super) fn partition(vessel: &Vessel) -> Option<Problem> {
                     note_element(el);
                 }
                 if p.phase == Phase::Solid
-                    || (p.phase == Phase::Liquid && is_undissolved(vessel, &p.species.0))
+                    || (p.phase == Phase::Liquid
+                        && derived::is_liquid_beside_its_solution(&p.species.0))
                 {
                     if mineral_enters_totals(vessel, &p.species.0, els) {
                         // The solution conditions do not offer this solid;

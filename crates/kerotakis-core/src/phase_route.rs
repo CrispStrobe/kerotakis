@@ -1885,10 +1885,13 @@ impl PhaseRouteEquilibrator {
             }
             let inventory = moles_in_phase(vessel, &species, Phase::Liquid);
             let budget = vessel.energy_between(now, melting).max(0.0);
+            // What an earlier round gave back and nothing has spent yet warms
+            // the vessel in the end. Without it the same share froze again in
+            // each round, and the thermometer rose above the melting point.
             let n = if in_a_bath(vessel) {
                 inventory
             } else {
-                (budget / latent).min(inventory)
+                ((budget - *pool).max(0.0) / latent).min(inventory)
             };
             if n <= TRACE {
                 continue;
@@ -1936,7 +1939,7 @@ impl PhaseRouteEquilibrator {
             let n = if in_a_bath(vessel) {
                 inventory
             } else {
-                (budget / latent).min(inventory)
+                ((budget - *pool).max(0.0) / latent).min(inventory)
             };
             if n <= TRACE {
                 continue;

@@ -201,6 +201,8 @@ covers the 1.0.1 app and the work from #882 and #883.
   crystals. How fast that goes is not known here.
 - Magnesium sulfate falls apart at 1077 °C and stays there while it does.
 - Dry baking soda stands at 80 °C while it gives off steam and carbon dioxide.
+- Phenol under water melts at 40.9 °C over as much heat as that takes, and freezes there
+  again. What freezes no longer warms past its melting point on the way.
 - Soda and Glauber salt boil dry without a solver failure. What melts or boils in a bath
   leaves the vessel at the temperature of the bath.
 - 12 of now 117 salts still go back, all by 11 K or less.

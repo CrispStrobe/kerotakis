@@ -802,6 +802,13 @@ pub fn species_enthalpy(key: &str, phase: Phase, db_tag: &str) -> Result<f64, Un
         // of MIXING to `hmix`, where it already lives, rather than counting
         // it twice.
         Phase::Liquid | Phase::Aqueous => {
+            // The melt of a solid that lies beside its solution.
+            if let Some(more) = (phase == Phase::Liquid)
+                .then(|| derived::melt_holds_kj(key))
+                .flatten()
+            {
+                return solid_route(key, db_tag).map(|priced| priced.enthalpy_kj + more);
+            }
             // A neat liquid reagent that is ITSELF a stocked liquid (oleum-free
             // sulfuric acid, fuming nitric acid) and carries a reviewed
             // enthalpy of dissolution is priced exactly like a solid: its ions
