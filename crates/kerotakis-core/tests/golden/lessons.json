@@ -2176,7 +2176,7 @@
             "species": "Zn(OH)2"
           },
           {
-            "moles": 11.06840598,
+            "moles": 11.06840606,
             "phase": "Liquid",
             "species": "water"
           }
@@ -2367,7 +2367,7 @@
             "species": "catalase"
           },
           {
-            "moles": 7.08100362,
+            "moles": 7.08100364,
             "phase": "Liquid",
             "species": "water"
           }
@@ -2389,7 +2389,7 @@
             "species": "catalase"
           },
           {
-            "moles": 6.62304414,
+            "moles": 6.62304417,
             "phase": "Liquid",
             "species": "water"
           }
@@ -2439,7 +2439,7 @@
             "species": "KI"
           },
           {
-            "moles": 5.89590004,
+            "moles": 5.89590022,
             "phase": "Liquid",
             "species": "water"
           }
@@ -2461,14 +2461,14 @@
             "species": "KI"
           },
           {
-            "moles": 5.89673231,
+            "moles": 5.89673302,
             "phase": "Liquid",
             "species": "water"
           }
         ],
         "headspace": "Open",
         "label": "beaker",
-        "temperature_k": 298.3908
+        "temperature_k": 298.3909
       }
     ]
   },
@@ -5093,7 +5093,7 @@
             "species": "H2O2"
           },
           {
-            "moles": 11.06756524,
+            "moles": 11.06756556,
             "phase": "Liquid",
             "species": "water"
           }
@@ -5110,7 +5110,7 @@
             "species": "H2O2"
           },
           {
-            "moles": 11.06763074,
+            "moles": 11.06763104,
             "phase": "Liquid",
             "species": "water"
           }
@@ -5127,7 +5127,7 @@
             "species": "H2O2"
           },
           {
-            "moles": 11.06776192,
+            "moles": 11.06776218,
             "phase": "Liquid",
             "species": "water"
           }
@@ -5144,7 +5144,7 @@
             "species": "H2O2"
           },
           {
-            "moles": 11.06802498,
+            "moles": 11.06802515,
             "phase": "Liquid",
             "species": "water"
           }
