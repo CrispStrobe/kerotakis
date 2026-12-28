@@ -3511,22 +3511,27 @@ is removed, each stays out of the other's area and merges small and often.
   1. [x] **Split `crates/kerotakis-registry-export/src/lib.rs` (7,975 → 874 lines).**
         Extracted `materials.rs` + `materials/batch_{1..4}.rs` and `species_export.rs`
         with bit-for-bit identical registry output (`legacy_diff` passing).
-  2. [ ] **Split `crates/kerotakis-core/src/render.rs` (6,163 lines).** Extract
-        formatting/quantity helpers and cohesive event-family renderers into `render/*.rs`
-        while keeping `render_locale`, `i18n-holes-lint.py`, and `engine-locale-lint.py`
-        green.
+  2. [x] **Split `crates/kerotakis-core/src/render.rs` (6,163 → 1,746 lines).**
+        Split across 11 focused `render/*.rs` event-family modules while keeping
+        `render_locale`, `i18n-holes-lint.py`, and `engine-locale-lint.py` green.
   3. [x] **Split `crates/kerotakis-cli/src/main.rs` (3,990 → 2,129 lines) and remaining
         non-`cool` arms of `crates/kerotakis-core/src/bench.rs` (5,042 → 4,530 lines).**
         Extracted `balance_cmd.rs`, `explain.rs`, `codex_cmd.rs`, `mechanism.rs`, and
         `bench/physical.rs` (`Spill`, `Impact`, `RecoverSpill`, `Magnet`, `Ignite`,
         `Cell`/`Voltmeter`, `Grind`, `Irradiate`, sensory/surface ops, `BurnSpoon`),
         preserving `phase_typed_withdraw` and `i18n_coverage` invariants.
-  4. [ ] **Extract remaining non-thermal seams of `crates/kerotakis-phreeqc/src/aqueous.rs`
-        (7,875 lines).** Move routing/boundary/comparison helpers out into focused
-        submodules without touching the thermal fixed-point or ion readback while
-        `claude/hydrates-*` is active.
-  5. [ ] **Web & CI ergonomics.** Extract pure logic out of large web files
-        (`App.svelte` 3,372 lines, `magnitudes.ts` 3,133 lines, `session.svelte.ts` 3,007
+  4. [x] **Split `crates/kerotakis-core/src/electrochemistry.rs` (4,010 → 165 lines)
+        and extract `crates/kerotakis-core/src/kinetics/advance.rs` (4,992 → 4,135 lines).**
+        Moved electrode parameter records, Butler-Volmer/mixed-potential balances, and
+        interfacial step integration into `electrochemistry/{parameters,balance,step}.rs`
+        and kinetic network stepping into `kinetics/advance.rs`, keeping curated reaction
+        tables in `kinetics.rs` for the coverage scripts.
+  5. [ ] **Extract remaining non-thermal seams of `crates/kerotakis-phreeqc/src/aqueous.rs`
+        (now 5,380 lines across 11 `aqueous/*.rs` submodules) and `bench.rs` (4,824 lines).**
+        Move remaining routing/comparison helpers out without touching active chemistry
+        files while `claude/*` sessions are active.
+  6. [ ] **Web & CI ergonomics.** Extract pure logic out of large web files
+        (`App.svelte` 3,420 lines, `magnitudes.ts` 3,121 lines, `session.svelte.ts` 3,072
         lines) while respecting `Vessel.svelte` source-scanning tests, and advance
         "Faster checks, second part" / browser snapshot gate hygiene where safe.
 
