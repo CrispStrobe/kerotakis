@@ -265,6 +265,69 @@ fn drying_work_j(forms: &[CrystalForm], from: &str, to: &str, waters: f64) -> Op
     Some(drying_j(from, to, waters)? - crate::units::Kelvin::STANDARD.0 * waters * entropy)
 }
 
+/// Pressure of the steam over two crystals of a salt at `t_k`, atm, where the
+/// step between them was measured. An estimated entropy will not do here: 14
+/// J/(mol K) of water, its spread, are a factor of five in pressure.
+fn measured_steam_atm(from: &CrystalForm, to: &CrystalForm, t_k: f64) -> Option<f64> {
+    use crate::formation::{drying_step_kj, gibbs_kj, STEAM_GIBBS_KJ};
+    let waters = from.waters - to.waters;
+    let step = drying_step_kj(from.key).filter(|step| step.0 == to.key);
+    let work = match (gibbs_kj(to.key), gibbs_kj(from.key), step) {
+        (Some(dry), Some(wet), _) => 1000.0 * (dry + waters * STEAM_GIBBS_KJ - wet),
+        (_, _, Some((_, kj))) => 1000.0 * kj,
+        _ => return None,
+    };
+    let heat = drying_j(from.key, to.key, waters)?;
+    let entropy = (heat - work) / crate::units::Kelvin::STANDARD.0;
+    Some((-(heat - t_k * entropy) / (waters * crate::constants::GAS_CONSTANT * t_k)).exp())
+}
+
+/// Waters in the wettest crystal of the salt that a solid is a form of.
+pub(crate) fn most_waters(key: &str) -> f64 {
+    hydrating_salts()
+        .iter()
+        .find(|forms| forms.iter().any(|form| form.key == key))
+        .and_then(|forms| forms.last())
+        .map_or(0.0, |form| form.waters)
+}
+
+/// What a dry crystal turns into in air with `room_atm` of water vapour.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct TurnsInAir {
+    pub to: &'static str,
+    /// Moles of water a mole of it takes up, or less than nothing if it loses them.
+    pub waters: f64,
+    /// The steam over the two crystals, atm: the air above a mixture of them.
+    pub over_atm: f64,
+}
+
+/// The next step of a crystal in air: to the nearest wetter form over which there is
+/// less steam than the room holds, or to the nearest drier one if there is more.
+pub(crate) fn turns_in_air(key: &str, t_k: f64, room_atm: f64) -> Option<TurnsInAir> {
+    let forms = hydrating_salts()
+        .iter()
+        .find(|forms| forms.iter().any(|form| form.key == key))?;
+    let at = forms.iter().position(|form| form.key == key)?;
+    let step = |wet: &CrystalForm, dry: &CrystalForm, to: &CrystalForm| {
+        Some(TurnsInAir {
+            to: to.key,
+            waters: to.waters - forms[at].waters,
+            over_atm: measured_steam_atm(wet, dry, t_k)?,
+        })
+    };
+    let wetter = forms[at + 1..]
+        .iter()
+        .find_map(|wet| step(wet, &forms[at], wet))
+        .filter(|step| step.over_atm < room_atm);
+    wetter.or_else(|| {
+        forms[..at]
+            .iter()
+            .rev()
+            .find_map(|dry| step(&forms[at], dry, dry))
+            .filter(|step| step.over_atm > room_atm)
+    })
+}
+
 /// Entropy per mole of steam when a Gibbs energy is missing, J/(mol K).
 /// The last water can bind more strongly than the outer waters. For a
 /// monohydrate, prefer the average for the two innermost waters of this
@@ -2872,5 +2935,41 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// What lies on a shelf at half humidity, as it is known to: blue vitriol,
+    /// Epsom salt, borax and hypo keep; sodium phosphate with twelve waters, white
+    /// vitriol, washing soda and Glauber's salt crumble; and the white salts take water up.
+    #[test]
+    fn crystals_on_the_shelf() {
+        let room = 0.5 * 0.03126;
+        let turns = |key: &str| turns_in_air(key, 298.15, room);
+        for keeps in [
+            "chalcanthite",
+            "epsomite",
+            "Na2B4O7·10H2O",
+            "Na2S2O3·5H2O",
+            "BaCl2·2H2O",
+        ] {
+            assert_eq!(turns(keeps), None, "{keeps}");
+        }
+        for crumbles in [
+            "Na2HPO4·12H2O",
+            "ZnSO4·7H2O",
+            "Na2CO3·10H2O",
+            "Na2SO4·10H2O",
+        ] {
+            assert!(turns(crumbles).unwrap().waters < 0.0, "{crumbles}");
+        }
+        for (dry, waters) in [("CuSO4", 5.0), ("MgSO4", 7.0), ("BaCl2", 2.0)] {
+            let (mut key, mut all) = (dry, 0.0);
+            while let Some(step) = turns(key) {
+                key = step.to;
+                all += step.waters;
+            }
+            assert_eq!(all, waters, "{dry} ends as {key}");
+        }
+        // A salt whose steam nobody measured is left alone.
+        assert_eq!(turns("NaCl"), None);
     }
 }

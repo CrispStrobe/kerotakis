@@ -66,6 +66,7 @@ struct DataFile {
     boiling: Vec<BoilingRow>,
     vapour: Vec<VapourRow>,
     cool_vapour: Vec<CoolVapourRow>,
+    acid_vapour: Vec<AcidVapourRow>,
     heat: Vec<HeatRow>,
     molecule_boiling: Vec<MoleculeRow>,
     heat_capacity: Vec<HeatCapacityRow>,
@@ -109,6 +110,21 @@ struct VapourRow {
     source: String,
     molality: Vec<f64>,
     lowering_mmhg: Vec<f64>,
+}
+
+/// Vapour pressure over an acid of any strength, `log10 (p/mmHg) = a - b/T`.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AcidVapourRow {
+    acid: String,
+    anions: Vec<String>,
+    #[allow(dead_code)]
+    source: String,
+    #[allow(dead_code)]
+    page: String,
+    mass_percent: Vec<f64>,
+    a: Vec<f64>,
+    b: Vec<f64>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -262,6 +278,7 @@ struct Tables {
     lowering: Vec<Pair>,
     /// The same near room temperature, with that temperature, K.
     cool: Vec<(f64, Pair)>,
+    acids: Vec<AcidVapourRow>,
     /// Relative apparent enthalpy, J per equivalent.
     heat: Vec<Pair>,
     /// What an equivalent adds to the heat capacity of its water, J/K.
@@ -269,6 +286,66 @@ struct Tables {
     /// Millilitres an equivalent takes in the solution.
     volume: Vec<Pair>,
     molecules: Vec<Molecule>,
+}
+
+/// An acid that is all there is beside a vessel's water, from the pure acid down
+/// to a thin solution of it.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct LoneAcid {
+    row: &'static AcidVapourRow,
+    pub moles: f64,
+}
+
+/// Anything else that may be dissolved beside it, as a share of the acid.
+const BESIDE_THE_ACID: f64 = 0.01;
+
+impl LoneAcid {
+    pub fn of(vessel: &Vessel) -> Option<Self> {
+        tables().acids.iter().find_map(|row| {
+            let (mut moles, mut protons, mut whole, mut other) = (0.0, 0.0, 0.0, 0.0);
+            for portion in &vessel.contents {
+                let (key, amount) = (portion.species.0.as_str(), portion.moles.0);
+                match portion.phase {
+                    Phase::Liquid | Phase::Aqueous if key == row.acid => whole += amount,
+                    Phase::Aqueous if row.anions.iter().any(|a| a == key) => moles += amount,
+                    Phase::Aqueous if key == "H+" => protons += amount,
+                    Phase::Aqueous => other += amount,
+                    Phase::Liquid if key != "water" => other += amount,
+                    _ => {}
+                }
+            }
+            let all = moles + whole;
+            // A salt of the acid has too few protons.
+            (all > 0.0 && other <= BESIDE_THE_ACID * all && protons >= 0.9 * moles)
+                .then_some(Self { row, moles: all })
+        })
+    }
+
+    /// ln of the activity of `water` moles beside it at `t_k`: between the measured
+    /// strengths straight against the logarithm of the molality, below the thinnest
+    /// straight against the molality, and beyond the strongest on as before.
+    pub fn ln_water_activity(&self, water: f64, t_k: f64) -> f64 {
+        let row = self.row;
+        let molar = crate::species::lookup_key(&row.acid).map_or(0.0, |d| d.molar_mass);
+        let kilograms = water.max(1e-12) * crate::constants::WATER_MOLAR_MASS_KG_PER_MOL;
+        let m = self.moles / kilograms;
+        let pure = crate::solve::water_saturation_kpa(t_k).unwrap_or(f64::NAN)
+            / crate::dryness::ATMOSPHERE_KPA
+            * ATMOSPHERE_MMHG;
+        let strength = |i: usize| {
+            let share = row.mass_percent[i] / 100.0;
+            1000.0 * share / (1.0 - share) / molar
+        };
+        let ln = |i: usize| (row.a[i] - row.b[i] / t_k) * std::f64::consts::LN_10 - pure.ln();
+        if m <= strength(0) {
+            return (ln(0) * m / strength(0)).min(0.0);
+        }
+        let last = row.a.len() - 1;
+        let above = (1..last).find(|&i| m <= strength(i)).unwrap_or(last);
+        let (low, high) = (strength(above - 1).ln(), strength(above).ln());
+        let share = (m.ln() - low) / (high - low);
+        (ln(above - 1) + share * (ln(above) - ln(above - 1))).min(0.0)
+    }
 }
 
 /// Charge written at the end of an ion's key.
@@ -510,6 +587,7 @@ fn tables() -> &'static Tables {
             sources: file.source,
             lowering,
             cool,
+            acids: file.acid_vapour,
             heat,
             capacity,
             volume,
@@ -1177,6 +1255,18 @@ mod tests {
                 "{} is not ascending",
                 pair.formula
             );
+        }
+        for row in &t.acids {
+            assert!(t.sources.iter().any(|s| s.id == row.source));
+            assert!(row.a.len() == row.mass_percent.len() && row.b.len() == row.a.len());
+            assert!(row.mass_percent.windows(2).all(|w| w[0] < w[1]));
+            // Stronger acid holds its water faster, cold and hot.
+            for t_k in [283.15, 298.15, 373.15] {
+                let p: Vec<f64> = (0..row.a.len())
+                    .map(|i| row.a[i] - row.b[i] / t_k)
+                    .collect();
+                assert!(p.windows(2).all(|w| w[1] < w[0]), "{t_k}: {p:?}");
+            }
         }
         for row in &t.molecules {
             assert!(known.contains(&row.source.as_str()), "{}", row.key);

@@ -139,6 +139,28 @@ all wrong the same way. That pointed to the one missing relation.
 water makes crystals** (`own_water.rs`, `mixed_melt.rs`). Calcium chloride left standing went to 130 °C over three
 days; two drops of water on dry magnesium chloride ended in a solver that found no answer.
 
+**Crystals take water from the room's air, or lose it to it** (`phase_route.rs`, `turns_in_air`). The energies
+that tell when a hydrate dries by heat also tell what steam stands over it in the cold. A dry salt now goes step by
+step to the crystal that stands beside air of 50 %: white copper sulfate turns blue, magnesium sulfate and barium chloride
+take their waters, sodium phosphate with twelve, white vitriol, washing soda and Glauber's salt crumble, and blue vitriol, Epsom
+salt, borax and hypo keep. Only steps whose steam was measured count; an estimated entropy is good
+enough for a drying temperature, and here it would be a factor of five in pressure.
+What it taught: a drop of water on magnesium chloride kept it dry for ever. The salt was still warm from the drop as the wait began, gave
+off the first trace of water, and had nothing left to start from. It now begins once it is cool.
+
+**Strong sulfuric acid draws water from the air** (`electrolyte.rs`, `LoneAcid`). The vapour over it was
+measured from 10 to 95 % (Greenewalt, in International Critical Tables III), and an acid alone with its
+water now dries, or grows wet, by that table until it has the room's vapour, at 43 %. Acid of 95 % used
+to lose all its water to the room and end up pure.
+What it taught: the first try drew nine times too much. The height of the liquid was scaled with
+what is volatile in it, so one drop of water on pure acid filled the beaker to the rim. It now counts the litres that came or went.
+
+**A slow machine no longer ends a BASIC program that a fast one finishes** (`KeroBasicAdapter.cpp`).
+A program had two seconds by the clock. The longest one of the corpus takes 0.25 s
+alone, and in a full test run, beside all the others, its test failed once and passed when repeated. The
+failure's own message was not kept, so the clock is the likely cause, not a proven one. The budget of a million
+statements ends a runaway at the same place everywhere; the clock now allows 30 s.
+
 ## 2026-12-27
 
 **A little alcohol in much water is as volatile as measured** (`thin_solution.rs`). The group model
