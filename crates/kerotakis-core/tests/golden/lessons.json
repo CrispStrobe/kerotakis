@@ -3449,7 +3449,7 @@
     ]
   },
   "hand-warmer": {
-    "event_count": 26,
+    "event_count": 30,
     "events_sample": [
       "v1: 25.0 °C → 60.0 °C",
       "v1: +2.7287 mol water",
@@ -3499,9 +3499,14 @@
       {
         "contents": [
           {
-            "moles": 0.36816849,
+            "moles": 0.36751595,
             "phase": "Solid",
             "species": "NaCH3COO·3H2O"
+          },
+          {
+            "moles": 0.00065254,
+            "phase": "Solid",
+            "species": "NaOAc"
           }
         ],
         "headspace": "Open",
