@@ -3429,3 +3429,23 @@ add v1 water 0.05mL
 wait 3000h
 """
 amount = [{ species = "water", min = 0.48, max = 0.9 }]
+
+[[case]]
+id = "washing-soda-crumbles-in-the-room"
+status = "holds"
+why = "By the NBS Gibbs energies (Wagman and others 1982, pp. 2-313 and 2-314) 16.7 mmHg of steam stand over the crystals with ten waters and one at 25 C, more than the 11.9 of a room of 50 %, and 5.3 over the one and the dry salt. It ends with one water."
+script = """
+add v1 Na2CO3·10H2O 0.01mol
+wait 2000h
+"""
+amount = [{ species = "Na2CO3·H2O", min = 0.0099 }]
+
+[[case]]
+id = "glaubers-salt-crumbles-to-powder"
+status = "holds"
+why = "19.4 mmHg over Glauber's salt and dry sodium sulfate (the same tables, pp. 2-306 and 2-307)."
+script = """
+add v1 Na2SO4·10H2O 0.01mol
+wait 2000h
+"""
+amount = [{ species = "Na2SO4", min = 0.0099 }]

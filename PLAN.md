@@ -3531,16 +3531,15 @@ listed for one experiment.
       air in a vessel's mouth, so calcium chloride, lye pellets and potash draw it from the room and
       flow away, and stop where their vapour is the room's.
 - [x] **Drying, third part: acid and crystals** (2026-12-28). Strong sulfuric acid draws water, white copper
-      sulfate turns blue, sodium phosphate and white vitriol crumble.
-- [ ] **Drying, fourth part.** Left: washing soda and Glauber's salt do not crumble, since no Gibbs energy of
-      theirs is in `formation.rs` (they are in the NBS tables of 1982); quicklime takes no water from the
+      sulfate turns blue; sodium phosphate, white vitriol, washing soda and Glauber's salt crumble.
+- [ ] **Drying, fourth part.** Left: quicklime takes no water from the
       air; saturated cobalt chloride is 10 points of humidity too wet, for want of a heat of
       dilution; a floating layer that mixes with the one below counts as uncovered; nothing dries until
       the last melting, freezing, setting or boiling point on the way to room temperature is passed; a salt that
       gets wet in one long wait meets no carbon dioxide in it; the steam over 95 % sulfuric acid is read
       from its table in drying, and not yet where it boils; and no measured rate for a partly filled beaker or for a powder was
-      found, only laws for each half of the way. Done when washing soda crumbles by a sourced energy
-      and one measured beaker is met.
+      found, only laws for each half of the way. Done when quicklime slakes in air by a sourced rate and
+      one measured beaker is met.
 - [ ] **Thin solutions of liquids, third part.** Vapours, funnel and column have the measured values
       since 2026-12-27 (`thin_solution.rs`). Left: 1-propanol between 9 and 55 mol% has up to 13 % too
       little of it over it at 30 °C, by the group model and still. Acetic acid and glycol have no row;

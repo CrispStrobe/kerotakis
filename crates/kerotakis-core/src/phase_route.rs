@@ -2888,8 +2888,8 @@ mod tests {
     }
 
     /// What lies on a shelf at half humidity, as it is known to: blue vitriol,
-    /// Epsom salt, borax and hypo keep, sodium phosphate with twelve waters and
-    /// white vitriol crumble, and the white salts take water up.
+    /// Epsom salt, borax and hypo keep; sodium phosphate with twelve waters, white
+    /// vitriol, washing soda and Glauber's salt crumble; and the white salts take water up.
     #[test]
     fn crystals_on_the_shelf() {
         let room = 0.5 * 0.03126;
@@ -2903,7 +2903,12 @@ mod tests {
         ] {
             assert_eq!(turns(keeps), None, "{keeps}");
         }
-        for crumbles in ["Na2HPO4·12H2O", "ZnSO4·7H2O"] {
+        for crumbles in [
+            "Na2HPO4·12H2O",
+            "ZnSO4·7H2O",
+            "Na2CO3·10H2O",
+            "Na2SO4·10H2O",
+        ] {
             assert!(turns(crumbles).unwrap().waters < 0.0, "{crumbles}");
         }
         for (dry, waters) in [("CuSO4", 5.0), ("MgSO4", 7.0), ("BaCl2", 2.0)] {
