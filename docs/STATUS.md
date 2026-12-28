@@ -71,10 +71,14 @@ covers the 1.0.1 app and the work from #882 and #883.
 - The [classroom replay](scientific-dashboard.md#classroom-replay-on-2026-12-28)
   on #1059 reproduced 129 of 145. Seven of eight separate probes passed.
   The dashboard links the results and shows sampled temperatures by command.
-- The 1.0.3 candidate sets macOS and iOS build 13. It combines wet-salt
+- [Version 1.0.3](https://github.com/CrispStrobe/kerotakis/releases/tag/v1.0.3)
+  shipped with macOS and iOS build 13. It combines wet-salt
   heating, staged hydrates, moisture uptake and the liquid and glassware
   changes since 1.0.2. The [delivery check](../PACKAGING.md#check-a-published-release)
   compares the release, Pages and Vercel and reports both Apple uploads.
+  The [live offline check](../PACKAGING.md#verify-the-live-bench-offline)
+  tests whether each deployed bench can reopen and execute a command
+  with its network connections closed.
 - On `117d1e227` and the first combined heating and humidity build
   `9156bc8b5`, the same **129 of 145** original classroom cases passed.
   The [eight follow-ups](scientific-dashboard.md#investigate-a-classroom-miss)

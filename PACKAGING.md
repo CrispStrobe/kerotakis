@@ -472,7 +472,7 @@ TestFlight needs neither.
 
 ## Check a published release
 
-Run `python3 tools/release_dashboard.py v1.0.2 --out /tmp/kerotakis-delivery`
+Run `python3 tools/release_dashboard.py v1.0.3 --out /tmp/kerotakis-delivery`
 with Python 3.11 or newer and an authenticated GitHub CLI. Use the tag under
 review and a fresh output directory. The read-only check writes an offline
 `index.html` and `report.json`. A failed or unknown check returns a nonzero exit
@@ -482,3 +482,18 @@ The report compares GitHub’s package digests with the published checksum file.
 Verify downloads locally with `shasum -a 256 -c SHA256SUMS`. The two Apple rows
 check the actual upload steps in the tag run. Confirm processing separately in
 App Store Connect before selecting builds for distribution.
+
+### Verify the live bench offline
+
+After deployment, run `node tools/test-live-offline.mjs` with Node 22 or
+newer and Chromium. Set `CHROME_PATH` if needed. Pass `vercel` or `pages`
+to check one site. By default the tool checks both in sequence, each in a
+fresh profile. Save the JSON lines beside the delivery report to record the
+cache version, WebAssembly size and SHA-256 for each successful check.
+
+The browser connects through a temporary loopback proxy restricted to the
+site. Once the service worker controls the page, the tool shuts the proxy
+and its open connections, leaves the page and reopens `/app/`. It verifies
+that the uncached REST client has become unreachable, validates the cached
+module and creates a beaker in the offline bench. A failure returns a
+nonzero exit code. This manual check leaves system network settings alone.
