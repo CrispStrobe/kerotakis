@@ -42,7 +42,9 @@ covers the 1.0.1 app and the work from #882 and #883.
   even when the liquid starts more than two degrees from room temperature.
 - [Bottle profiles](FOAM-READINGS.md#enter-a-measured-bottle) use measured
   internal diameters, a uniform PET or glass wall and a tapered diffusion
-  path. A six-second synthetic decay marked on nine frames gave 5.99 s.
+  path. Nine synthetic marks for a six-second decay gave
+  5.99 s. [Moving the two surfaces by one pixel](FOAM-READINGS.md#what-a-one-pixel-change-can-do)
+  allows 5.81–6.18 s. The app shows and exports that range.
   Independent video validation remains open. The estimate changes no
   simulation coefficients.
 - The [classroom replay](scientific-dashboard.md#classroom-replay-on-2026-12-28)

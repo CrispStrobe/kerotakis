@@ -152,6 +152,14 @@
         </label>
         {#if decay}
           <p>{t("Estimated foam volume half-life")} · {number(decay.halfLifeSeconds)} s</p>
+          <p class="marker-range">
+            {t("Half-life with ±1 pixel per surface")} ·
+            {#if decay.markerRange.maxSeconds === null}
+              ≥ {number(decay.markerRange.minSeconds)} s · {t("No finite upper bound")}
+            {:else}
+              {interval([decay.markerRange.minSeconds, decay.markerRange.maxSeconds])} s
+            {/if}
+          </p>
           <p>{t("Fit frames")} · {decay.training.length} · {t("Held-out frames")} · {decay.holdout.length}
             · {t("Root mean square error")} · {number(decay.rmseMl)} mL</p>
           <small>{t("Same clip only. This estimate does not change the simulation.")}</small>
