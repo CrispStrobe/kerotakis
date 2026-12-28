@@ -226,8 +226,8 @@ impl Melt {
             && shift("water", Phase::Liquid, -more_crystal * waters);
         for (ion, count) in &row.ions {
             // Under the name it goes by here.
-            let base = is_ion(BASE_EQUIVALENTS, ion)
-                && moles(start, BASE_EQUIVALENTS, Phase::Aqueous) > TRACE;
+            let base =
+                is_ion(BASE_EQUIVALENTS, ion) && moles(start, "OH-", Phase::Aqueous) <= TRACE;
             let key = if base { BASE_EQUIVALENTS } else { ion };
             possible &= shift(key, Phase::Aqueous, -(more_crystal + more_dry) * count);
         }
