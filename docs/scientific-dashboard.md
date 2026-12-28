@@ -209,6 +209,52 @@ samples after commands. A peak between commands can be missed. If a
 vessel is omitted from a later snapshot, the last column identifies
 the earlier command that actually reported it.
 
+### Interval sampling
+
+Open **Temperature and reaction rates** in the vessel inspector. Set the
+seconds per interval (1–3600) and the number of intervals (2–60). Check
+the total before choosing **Sample whole bench**. Ten 60-second waits
+advance every vessel by ten minutes. Each wait runs the normal chemistry,
+including evaporation and solution updates, then records a timeline step.
+Stop after any interval or close the panel. Completed steps remain available
+for undo. Sampling from an earlier step is disabled to preserve later work.
+
+Use **Plot reading** to switch between temperature, pH, liquid volume and
+individual reaction or evaporation rates. The chart places each mean rate
+at the end of its interval. The table and JSON show the number of moles
+evaporated per species in each interval. Missing rates leave gaps.
+An ordinary single wait still produces a single endpoint.
+
+To reproduce the schedule comparison with a built CLI, use a fresh output
+directory. The tool preserves raw responses and source metadata there.
+It writes CSV to standard output and never grades altered scripts.
+
+```sh
+python3 tools/wait_sampling.py --binary target/debug/kero --out /tmp/kerotakis-waits > samples.csv
+```
+
+These 24 runs gave 272 samples with the #1061 engine (binary SHA-256
+`37ae6db6adfd06b1372550a2a58c00a1bc78518a61961810ffd7de6b17e15a4d`).
+The first three columns of results use 600 seconds. The last uses 300.
+Extra digits expose numerical differences and imply no measurement precision.
+
+| Intervals | c04 aqueous Cr(III), µmol | d17 escaped H₂, µmol | e09 escaped H₂, µmol | e18 °C |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 3.014019 | 29.028943 | 120.043720 | 33.419164 |
+| 2 | 3.019727 | 29.033922 | 120.024707 | 33.418892 |
+| 5 | 3.023098 | 29.036974 | 120.013060 | 33.417935 |
+| 10 | 3.024167 | 29.038009 | 120.009269 | 33.417801 |
+| 20 | 3.024553 | 29.038531 | 120.007404 | 33.417761 |
+| 30 | 3.024712 | 29.038295 | 120.006782 | 33.417753 |
+
+The d17 trend reverses slightly at 30 intervals. In c04 after ten waits,
+the liquid ethanol inventory fell by 102.15 µmol. Surface evaporation
+accounts for 97.62 µmol of that change. Assigning the entire loss to
+reaction would substantially overstate conversion. The pH fell from
+0.81448 to 0.79784. These schedules refresh several quantities together,
+so they cannot isolate the effect of acidity. None resolves the original
+classroom misses or validates a rate constant.
+
 ### Wait consistency
 
 In the vessel inspector, open **Temperature and reaction rates**. The chart
