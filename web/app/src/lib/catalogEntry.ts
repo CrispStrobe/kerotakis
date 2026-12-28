@@ -571,11 +571,18 @@ function fromCodex(entry: CodexEntry, context: CatalogViewContext): CatalogEntry
   const needs = scriptKit(entry.setup.script);
   const apparatus = entry.apparatus ?? [];
   const topics = codexTopics(entry);
-  const summary = context.locale === "de" ? (entry.summary_de ?? entry.summary) : entry.summary;
+  const rawEntry = entry as unknown as Record<string, unknown>;
+  const localizedSummary = context.locale !== "en" && typeof rawEntry[`summary_${context.locale}`] === "string"
+    ? (rawEntry[`summary_${context.locale}`] as string)
+    : undefined;
+  const summary = localizedSummary ?? entry.summary;
   // Order matters: the equation is the shortest true sentence about the
   // entry, and a card with no hook at all is the hole this model exists to
   // refuse. The title is the last resort, never an empty string.
   const hook = summary?.trim() || entry.equation?.trim() || title;
+  const localizedSummaries = Object.entries(rawEntry)
+    .filter(([k, v]) => k.startsWith("summary_") && typeof v === "string")
+    .map(([, v]) => v as string);
   return {
     id: entry.id,
     source: "codex",
@@ -621,11 +628,10 @@ function fromCodex(entry: CodexEntry, context: CatalogViewContext): CatalogEntry
       title,
       hook,
       entry.equation ?? "",
-      // Both summaries: `hook` is whichever one this locale draws, and the
-      // English stays reachable so a phrase pasted from a link or an issue
-      // still finds the card in a German session.
+      // All summaries: `hook` is whichever one this locale draws, and the
+      // English and translated siblings stay reachable for search.
       entry.summary ?? "",
-      entry.summary_de ?? "",
+      ...localizedSummaries,
       ...(entry.concepts ?? []),
       ...(entry.models ?? []),
       ...apparatus,

@@ -96,6 +96,19 @@ describe("kids catalog", () => {
     expect(kidsText(apple, "boundary", "de")).toContain("Bräunung");
     expect(kidsExperimentMatches(apple, "verhindern", "de")).toBe(true);
     expect(kidsText({ ...apple, title_de: undefined }, "title", "de")).toBe(apple.title);
+
+    const french = {
+      ...apple,
+      title_fr: "Empêcher une pomme de brunir",
+      procedure: ["Cut the apple."],
+      procedure_fr: ["Couper la pomme."],
+      recipe: [{ ingredient: "apple", quantity: "1" }],
+      recipe_fr: [{ ingredient: "apple", quantity: "1", preparation: "Trancher." }],
+    };
+    expect(kidsText(french, "title", "fr")).toBe("Empêcher une pomme de brunir");
+    expect(kidsList(french, "procedure", "fr")).toEqual(["Couper la pomme."]);
+    expect(kidsRecipe(french, "fr")[0]?.preparation).toBe("Trancher.");
+    expect(kidsText(apple, "title", "fr")).toBe(apple.title);
   });
 });
 

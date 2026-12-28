@@ -64,7 +64,8 @@
   import { missionTitle, type MissionSummary } from "../storyProgress";
   import ComparisonResults from "./ComparisonResults.svelte";
   import type { ComparisonRow } from "../comparisonResults";
-  import { t, tSlug, tEngine, i18n } from "../i18n.svelte";
+  import { t, tSlug, tEngine, tEngineList, i18n } from "../i18n.svelte";
+  import { registerText } from "../registerText";
   import { expectationLabel } from "../expectationLabel";
   import { shelfAccess } from "../catalogProgress";
   import { equipmentById } from "../equipmentCatalogue";
@@ -525,13 +526,11 @@
   }
 
   function modelText(model: CodexModel, field: "name" | "power"): string {
-    const translated = model[`${field}_de` as "name_de" | "power_de"];
-    return i18n.locale === "de" && translated ? translated : model[field];
+    return tEngine(model, field) || model[field];
   }
 
   function modelList(model: CodexModel, field: "explains" | "fails_at"): string[] {
-    const translated = model[`${field}_de` as "explains_de" | "fails_at_de"];
-    return i18n.locale === "de" && translated?.length === model[field].length ? translated : model[field];
+    return tEngineList(model, field);
   }
 
   /**
@@ -761,44 +760,29 @@
     || filters.concept !== null || filters.curriculum !== null || filters.query.trim() !== "",
   );
 
-  // The register prose at the dial's level, tolerant of key spelling.
+  // The register prose at the dial's level, in the active locale.
   const theory = $derived.by(() => {
     const script = open?.script;
     if (!script) return "";
-    const r = script.registers ?? {};
-    const lv = session.register;
-    // German lives INSIDE the key here — `lv2_de` — because registers are
-    // a map keyed by level, not a record of named fields. Every fallback
-    // below keeps its German twin ahead of it, so a level translated but
-    // not its neighbour still reads German at the level you asked for.
-    const de = i18n.locale === "de";
-    const pick = (k: string) => (de ? r[`${k}_de`] : undefined) ?? r[k];
-    return (
-      pick(lv) ??
-      pick(lv.replace("lv", "")) ??
-      pick("lv2") ??
-      pick("2") ??
-      Object.values(r)[0] ??
-      ""
-    );
+    return registerText(script.registers, session.register, i18n.locale);
   });
   /** One option in the reader's language.
    *
-   * `options` is an array of plain strings, so it has no `_de` sibling to
-   * read the way a named field does; the German is a parallel
-   * `options_de` array. Positional, therefore, and the two must stay the
-   * same length — a mismatch silently answers a different question than
-   * the one the learner was shown, so a short array is treated as absent
-   * rather than indexed into.
+   * `options` is an array of plain strings, so its translations live in
+   * parallel `options_<locale>` arrays (`options_de`, `options_fr`, ...).
+   * Positional, therefore, and the two must stay the same length — a mismatch
+   * silently answers a different question than the one the learner was shown,
+   * so a short array is treated as absent rather than indexed into.
    */
   function optionText(
-    p: { options?: string[]; options_de?: string[] } | null,
+    p: { options?: string[]; options_de?: string[]; options_fr?: string[] } | null,
     i: number,
   ): string | undefined {
-    if (!p || i18n.locale !== "de") return undefined;
-    const de = p.options_de;
-    if (!de || de.length !== (p.options?.length ?? -1)) return undefined;
-    return de[i];
+    if (!p || i18n.locale === "en") return undefined;
+    const translated = (p as Record<string, unknown>)[`options_${i18n.locale}`];
+    if (!Array.isArray(translated) || translated.length !== (p.options?.length ?? -1)) return undefined;
+    const value = translated[i];
+    return typeof value === "string" && value.length > 0 ? value : undefined;
   }
 
   const prediction = $derived(open?.script?.expect?.predict ?? null);

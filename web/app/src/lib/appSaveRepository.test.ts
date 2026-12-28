@@ -122,6 +122,25 @@ describe("AppSave repository integration", () => {
     for (const [key, value] of Object.entries(legacy)) expect(storage.values.get(key)).toBe(value);
   });
 
+  it("migrates French and other ISO-639 legacy locales while ignoring malformed values", () => {
+    const frenchStorage = new MemoryStorage();
+    frenchStorage.values.set("kerotakis.locale", "fr");
+    const migrated = bootstrapAppSave(frenchStorage);
+    expect(migrated.status).toBe("ready");
+    if (migrated.status === "ready") {
+      expect(migrated.source).toBe("migrated");
+      expect(readSharedSetting(migrated.repository, "locale")).toBe("fr");
+    }
+
+    const badStorage = new MemoryStorage();
+    badStorage.values.set("kerotakis.locale", "../bad");
+    const ignored = bootstrapAppSave(badStorage);
+    expect(ignored.status).toBe("ready");
+    if (ignored.status === "ready") {
+      expect(readSharedSetting(ignored.repository, "locale")).toBeUndefined();
+    }
+  });
+
   it("is idempotent and never lets changed legacy bytes replace AppSave", () => {
     const storage = new MemoryStorage();
     storage.values.set("kero.session.v1", "first");

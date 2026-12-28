@@ -235,3 +235,19 @@ export function tEngine(record: object | undefined | null, field: string): strin
   const translated = i18n.locale === "en" ? undefined : r[`${field}_${i18n.locale}`];
   return String(translated ?? r[field] ?? "");
 }
+
+/** Pick the localised sibling of an engine-supplied string array (`explains_de`, `fails_at_fr`, `options_fr`).
+ *
+ * Positional arrays must stay length-aligned with the English base: a mismatched
+ * translation falls back to the base array rather than misaligning indices.
+ */
+export function tEngineList(record: object | undefined | null, field: string): string[] {
+  if (!record) return [];
+  const r = record as Record<string, unknown>;
+  const base = Array.isArray(r[field]) ? (r[field] as string[]) : [];
+  if (i18n.locale === "en") return base;
+  const translated = r[`${field}_${i18n.locale}`];
+  return Array.isArray(translated) && translated.length === base.length
+    ? (translated as string[])
+    : base;
+}

@@ -74,14 +74,23 @@ export function parseKidsCatalog(raw: unknown): KidsExperiment[] {
 }
 
 export function kidsList(item: KidsExperiment, field: "procedure" | "observations", locale: string): string[] {
-  if (locale !== "de") return item[field] ?? [];
-  return field === "procedure"
-    ? (item.procedure_de ?? item.procedure ?? [])
-    : (item.observations_de ?? item.observations ?? []);
+  if (locale !== "en") {
+    const localized = (item as unknown as Record<string, unknown>)[`${field}_${locale}`];
+    if (Array.isArray(localized) && localized.length > 0 && localized.every((s) => typeof s === "string")) {
+      return localized;
+    }
+  }
+  return item[field] ?? [];
 }
 
 export function kidsRecipe(item: KidsExperiment, locale: string): KidsRecipeLine[] {
-  return locale === "de" ? (item.recipe_de ?? item.recipe ?? []) : (item.recipe ?? []);
+  if (locale !== "en") {
+    const localized = (item as unknown as Record<string, unknown>)[`recipe_${locale}`];
+    if (Array.isArray(localized) && localized.length > 0) {
+      return localized as KidsRecipeLine[];
+    }
+  }
+  return item.recipe ?? [];
 }
 
 export interface KidsConnections {
@@ -131,13 +140,9 @@ export function kidsConnections(
 }
 
 export function kidsText(item: KidsExperiment, field: "title" | "phenomenon" | "boundary" | "safety_rationale" | "safety_guidance", locale: string): string {
-  if (locale === "de") {
-    const localized = field === "title" ? item.title_de
-      : field === "phenomenon" ? item.phenomenon_de
-      : field === "boundary" ? item.boundary_de
-      : field === "safety_rationale" ? item.safety_rationale_de
-      : item.safety_guidance_de;
-    return localized ?? item[field] ?? "";
+  if (locale !== "en") {
+    const localized = (item as unknown as Record<string, unknown>)[`${field}_${locale}`];
+    if (typeof localized === "string" && localized.length > 0) return localized;
   }
   return item[field] ?? "";
 }
