@@ -134,6 +134,8 @@ use kerotakis_phreeqc::derived::{self, mineral_crosswalk, solubility_gap, Solubi
 /// 2026-12-26: the hydrates between the wettest crystal and the dry salt that
 /// the databases define: two of zinc sulfate (one under two names), two of
 /// magnesium sulfate, one each of cobalt and nickel sulfate.
+/// 2026-12-28: basic copper nitrate, what copper nitrate leaves on the way to
+/// its oxide: one more solid, one more database phase, one name fewer unmatched.
 #[test]
 fn the_gap_is_counted_from_both_datasets() {
     // 2026-12-19: five teaching solids (tartaric_acid, ammonium carbonate,
@@ -144,12 +146,12 @@ fn the_gap_is_counted_from_both_datasets() {
     assert_eq!(
         solubility_gap(),
         SolubilityGap {
-            registry_solids: 247,
-            database_phases: 166,
+            registry_solids: 248,
+            database_phases: 167,
             with_reviewed_solubility: 14,
-            without_reviewed_solubility: 152,
+            without_reviewed_solubility: 153,
             not_a_database_phase: 81,
-            phases_without_a_registry_solid: 499,
+            phases_without_a_registry_solid: 498,
             several_phase_names: 29,
             not_posable: 16,
         },
@@ -246,6 +248,7 @@ fn which_database_phases_have_a_reviewed_solubility() {
             "Cu",
             "Cu(OH)2",
             "Cu2(OH)2CO3",
+            "Cu2(OH)3NO3",
             "Cu2Fe(CN)6",
             "Cu2O",
             "Cu2S",
