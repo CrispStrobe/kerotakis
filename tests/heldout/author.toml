@@ -538,10 +538,11 @@ max = 0.0001
 [[case]]
 id = "soda-cake-sets-after-cooling"
 status = "holds"
-why = "3.9 waters per soda lie between the monohydrate (1) and the decahydrate (10): lever rule (3.91 - 1) / 9 = 0.32 of the salt as decahydrate once the heat is gone."
+why = "3.9 waters per soda lie between the monohydrate (1) and the decahydrate (10): lever rule (3.91 - 1) / 9 = 0.32 of the salt as decahydrate once the heat is gone. Under a lid since 2026-12-28: in an open room the decahydrate slowly crumbles (washing-soda-crumbles-in-the-room), and the rule needs all the water."
 script = """
 add v1 water 2mL
 add v1 Na2CO3 3g
+seal v1 200mL
 wait 24h
 """
 [[case.amount]]
