@@ -197,3 +197,109 @@ fn repeated_collection_uses_only_free_volume_and_keeps_source_layers() {
         }
     }
 }
+
+#[test]
+fn sweep_purges_all_gas_compartments_and_carries_arrivals_out_once() {
+    use crate::locality::{LocalRegion, RegionKind};
+    use crate::units::Pascal;
+    let mut bench = Bench::new();
+    let mut dst = Vessel::new(VesselId(1), "collection_tube");
+    dst.deposit(SpeciesId::new("N2"), Moles(0.001), Phase::Gas);
+    dst.dense_gas.push(crate::vessel::DenseGasLayer {
+        species: SpeciesId::new("CO2"),
+        moles: Moles(0.001),
+    });
+    let mut mouth = LocalRegion::new(RegionKind::MouthGas, "test");
+    mouth.add_product(SpeciesId::new("O2"), Moles(0.001), Phase::Gas);
+    mouth.add_product(SpeciesId::new("water"), Moles(0.005), Phase::Liquid);
+    dst.local_regions.push(mouth);
+    bench.vessels.push(dst);
+    let sweep = Operator::Sweep {
+        vessel: VesselId(1),
+        pressure: Pascal::ATMOSPHERIC,
+    };
+    let escaped = |events: &[Event]| -> f64 {
+        events
+            .iter()
+            .filter_map(|e| match e {
+                Event::GasEvolved {
+                    vessel: VesselId(1),
+                    moles,
+                    ..
+                } => Some(moles.0),
+                _ => None,
+            })
+            .sum()
+    };
+    let events = bench.apply_gas_boundary(&sweep).unwrap();
+    assert!((escaped(&events) - 0.003).abs() < 1e-14);
+    for dense in [false, true] {
+        bench.vessels[0].deposit(SpeciesId::new("CO2"), Moles(0.005), Phase::Gas);
+        let events = bench
+            .apply_gas_boundary(&Operator::TransferGas {
+                from: VesselId(0),
+                to: VesselId(1),
+                fraction: 1.0,
+                dense,
+            })
+            .unwrap();
+        assert!((escaped(&events) - 0.005).abs() < 1e-14);
+        assert_eq!(bench.vessels[0].gas_moles().0, 0.0);
+        let dst = &bench.vessels[1];
+        assert!(crate::gas_boundary::transferable_gas(dst).next().is_none());
+        assert_eq!(dst.local_regions[0].product_moles("water"), 0.005);
+        assert!(matches!(dst.headspace, Headspace::Swept { .. }));
+        assert_eq!(escaped(&bench.apply_gas_boundary(&sweep).unwrap()), 0.0);
+    }
+}
+
+#[test]
+fn pressure_controlled_collection_expands_and_keeps_arrivals() {
+    use crate::units::Pascal;
+    let mut bench = Bench::new();
+    let mut dst = Vessel::new(VesselId(1), "collection_tube");
+    dst.headspace = Headspace::PressureControlled {
+        pressure: Pascal::ATMOSPHERIC,
+        volume: Liters(0.0),
+    };
+    bench.vessels.push(dst);
+    bench.vessels[0].deposit(SpeciesId::new("N2"), Moles(0.004), Phase::Gas);
+    let events = bench
+        .apply_gas_boundary(&Operator::TransferGas {
+            from: VesselId(0),
+            to: VesselId(1),
+            fraction: 1.0,
+            dense: false,
+        })
+        .unwrap();
+    let dst = &bench.vessels[1];
+    assert_eq!(dst.gas_moles().0, 0.004);
+    assert_eq!(dst.pressure, Pascal::ATMOSPHERIC);
+    assert!(dst.headspace_volume().unwrap().0 > 0.09);
+    assert!(events.is_empty());
+}
+
+#[test]
+fn passive_collection_counts_associating_molecules_during_transfer() {
+    use crate::constants::{GAS_CONSTANT, STANDARD_ATMOSPHERE};
+    let mut bench = Bench::new();
+    bench
+        .vessels
+        .push(Vessel::new(VesselId(1), "collection_tube"));
+    bench.vessels[0].deposit(SpeciesId::new("NO2"), Moles(0.005), Phase::Gas);
+    let collect = Operator::TransferGas {
+        from: VesselId(0),
+        to: VesselId(1),
+        fraction: 1.0,
+        dense: false,
+    };
+    for _ in 0..2 {
+        bench.apply_gas_boundary(&collect).unwrap();
+        let dst = &bench.vessels[1];
+        let monomer_capacity =
+            STANDARD_ATMOSPHERE * 0.030 / (1000.0 * GAS_CONSTANT * dst.temperature.0);
+        assert!(dst.gas_moles().0 > monomer_capacity);
+        assert!((dst.pressure.0 - STANDARD_ATMOSPHERE).abs() < 1e-4);
+        assert!((bench.vessels[0].gas_moles().0 + dst.gas_moles().0 - 0.005).abs() < 1e-14);
+    }
+}

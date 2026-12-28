@@ -314,6 +314,10 @@ fraction of each series' own five-hour loss, excluding Table 2 at 240 min
 where subtraction disagrees with the reported loss. The normalised final
 point equals one by construction.
 
+The comparison verifies the simulated initial mass, balances solid metal
+against the dissolved metal ions at every measurement and checks the
+acid budget. Missing inventory cannot qualify as complete dissolution.
+
 On the #1069 binary the zinc simulation at 25 °C lost 1.81 mg/cm² by
 30 min and 10.59 mg/cm² by 180 min. The approximate observations were
 5.0 and 9.5. At 30 °C the simulation gave 2.20 and 12.84. For aluminium
@@ -329,8 +333,11 @@ A quiet wait clears that signal. A sealed headspace adds newly formed
 gas to its initial inventory. Subtract trapped air when comparing production
 to stoichiometry. A passive collection tube accepts only its unused capacity
 at the receiving temperature and headspace volume. Untransferred gas remains
-in its original compartment. Incoming associating gases count as monomers
-for this conservative capacity estimate.
+in its original compartment. The capacity calculation includes gas that
+forms dimers as it enters. It uses the same equilibrium as the pressure
+reading. A pressure-controlled receiver can expand. A continuously swept
+receiver vents the incoming gas, including dense layers and gas at the
+mouth. A second sweep cannot vent the same parcel again.
 
 ### Vessel heat capacity
 

@@ -18,6 +18,13 @@ if __package__:
 else:
     import acceptance_corpus as ac
 
+# Pure-metal molar masses (g/mol) from the engine registry and the charge
+# of the dissolved ion in these two acid displacement controls.
+METALS = {"Zn": (65.38, 2), "Al": (26.982, 3)}
+ACID_PROTONS = {"H2SO4": 2, "HCl": 1}
+DOSE_L = 0.1
+MOLE_TOL = 1e-12
+
 # Fouda, Nazeer & Saber, J. Korean Chem. Soc. 58 (2014), Fig. 1, blank.
 # Approximate graph readings. The caption and text give 25 C, methods 30 C.
 # 20 x 20 x 2 mm. All faces exposed is a modelling assumption.
@@ -60,7 +67,7 @@ def experiment(case):
     delta = case["temperature_c"] - 25
     if delta:
         lines.append(f"{'heat' if delta > 0 else 'cool'} v1 {abs(delta) * 1000}kJ")
-    lines.append(f"add v1 {case['acid']} {case['molar'] * 0.1:.6f}mol")
+    lines.append(f"add v1 {case['acid']} {case['molar'] * DOSE_L:.6f}mol")
     last = 0
     for minute in case["minutes"]:
         if minute <= last:
@@ -79,6 +86,25 @@ def measured(case):
             for final, loss in zip(case["final_g"], case["lost_g"], strict=True)]
 
 
+def metal_inventory(vessel, metal, charge):
+    # Native contents hold analytical totals. Counting solution speciation
+    # as well would book the same dissolved metal twice.
+    ion = f"{metal}+{charge}"
+    pools = {metal: "solid", ion: "aqueous"}
+    amounts = {metal: 0.0, ion: 0.0}
+    for portion in vessel["contents"]:
+        name = portion["species"]
+        if not name.startswith(tuple(METALS)):
+            continue
+        if name not in pools or portion["phase"] != pools[name]:
+            raise ValueError("unexpected metal species or phase")
+        n = portion["moles"]
+        if type(n) not in (int, float) or not math.isfinite(n) or n < 0:
+            raise ValueError("invalid metal reading")
+        amounts[name] += n
+    return amounts[metal], amounts[ion]
+
+
 def compare(exp, raw):
     case = exp["reference"]
     grade = ac.grade_one(exp, raw)
@@ -86,12 +112,15 @@ def compare(exp, raw):
         raise ValueError(f"{exp['id']}: incomplete or invalid run")
     rows = json.loads(raw["body"])["observations"]
     ground, = [e for e in rows[2]["events"] if e["event"] == "ground" and e["species"] == case["metal"]]
-    if not ground["rate_coupled"] or not math.isclose(ground["surface_area_m2"] * 1e4,
-                                                     case["area_cm2"], rel_tol=1e-5):
+    if ground["vessel"] != 0 or ground["rate_coupled"] is not True or not math.isclose(
+            ground["surface_area_m2"] * 1e4, case["area_cm2"], rel_tol=1e-5):
         raise ValueError("initial simulated area differs from the comparison geometry")
+    molar_mass, charge = METALS[case["metal"]]
     initial = ground["solid_moles"]
-    if not math.isfinite(initial) or initial <= 0:
-        raise ValueError("missing starting mass")
+    if not math.isclose(initial, case["mass_g"] / molar_mass, rel_tol=0, abs_tol=MOLE_TOL):
+        raise ValueError("starting metal inventory differs from the specified mass")
+    # Each metal atom consumes one acid proton per unit of ionic charge.
+    capacity = case["molar"] * DOSE_L * ACID_PROTONS[case["acid"]] / charge
     samples = []
     previous = initial
     measured_values = measured(case)
@@ -103,11 +132,12 @@ def compare(exp, raw):
         temp = v["temperature"] - 273.15
         if not math.isclose(v["elapsed_seconds"], 60 * minute, abs_tol=1e-6) or not abs(temp - case["temperature_c"]) <= 0.1:
             raise ValueError("time or temperature outside comparison protocol")
-        parts = [c["moles"] for c in v["contents"] if c["species"] == case["metal"] and c["phase"] == "solid"]
-        if any(not math.isfinite(n) or n < 0 for n in parts):
-            raise ValueError("invalid metal reading")
-        remaining = sum(parts)
-        if remaining > previous + 1e-12 or (not minute and not math.isclose(initial, remaining)):
+        remaining, dissolved = metal_inventory(v, case["metal"], charge)
+        if not math.isclose(remaining + dissolved, initial, rel_tol=0, abs_tol=MOLE_TOL):
+            raise ValueError("solid and aqueous metal do not balance")
+        if dissolved > capacity + MOLE_TOL:
+            raise ValueError("metal loss exceeds the acid capacity")
+        if remaining > previous + MOLE_TOL or (not minute and dissolved > MOLE_TOL):
             raise ValueError("metal inventory changed outside the measured interval")
         previous = remaining
         if minute:
