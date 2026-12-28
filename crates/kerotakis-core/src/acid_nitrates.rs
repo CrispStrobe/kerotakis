@@ -114,7 +114,7 @@ pub fn beyond_the_databases(vessel: &Vessel) -> Option<(f64, f64)> {
     let few = melt.water > TRACE && melt.water <= (1.0 + 1e-6) * waters * melt.metal;
     let kg = melt.water * crate::constants::WATER_MOLAR_MASS_KG_PER_MOL;
     let onset = salt_decomposition::onset_k(melt.row, vessel)?;
-    (hot && few).then(|| ((melt.metal + melt.nitrate) / kg, onset))
+    (hot && few).then_some(((melt.metal + melt.nitrate) / kg, onset))
 }
 
 /// Heat to take the melt apart, J per mole of the metal: that of the crystal
