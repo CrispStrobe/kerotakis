@@ -154,7 +154,9 @@ VPS host-memory readings are not used as serverless admission measurements.
 Input limits: 20 KB JSON body, 16 KB UTF-8 script, 128 commands, 32 tokens/command
 and 16 explicit vessel creations. All canonical English bench verbs and their
 English synonyms/spellings are admitted; a test checks the engine inventory.
-This includes finite `stock`, `remove`/`discard`, `smell`/`waft`,
+On an empty vessel, use `wall v1 auto` or a finite nonnegative capacity such
+as `wall v1 30J/K`. The engine checks emptiness when executing the command.
+Other supported commands include finite `stock`, `remove`/`discard`, `smell`/`waft`,
 `particles`/`zoom` and `cell`/`voltmeter`. The simulation verbs in `app.py:VERBS`
 include `look`/`observe`, vessel explanations, evaporation, pressure regulation,
 mixture transfer, extraction, distillation, titration and reactive transport.
