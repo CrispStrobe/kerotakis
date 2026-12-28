@@ -316,3 +316,52 @@ fn hydrolysis_constant_from_nbs() {
     let k = chlorine::hydrolysis_k(298.15);
     assert!((k - 4.58e-4).abs() < 1e-6, "{k}");
 }
+
+#[test]
+fn molecular_partition_tracks_headspace_and_keeps_dissolved_mass_out_of_pressure() {
+    let mut v = water(2.77);
+    sealed(&mut v, 0.1);
+    put(&mut v, "Cl2", 0.0008, Phase::Gas);
+    run(&mut v);
+    let gas = m(&v, "Cl2", Phase::Gas);
+    let dissolved = m(&v, "Cl2", Phase::Aqueous);
+    assert!(gas > 0.0 && dissolved > 0.0);
+    assert!((gas + dissolved + all(&v, "HClO") - 0.0008).abs() < 1e-12);
+    let expected_pa = gas * 8314.462618 * v.temperature.0 / 0.1;
+    assert!((v.pressure.0 - expected_pa).abs() < 1e-5 * expected_pa);
+    run(&mut v);
+    assert!((m(&v, "Cl2", Phase::Gas) - gas).abs() < 1e-12);
+    let vented = v.withdraw_phase(&SpeciesId::new("Cl2"), Moles(gas), Phase::Gas);
+    v.headspace = Headspace::Open;
+    v.refresh_pressure();
+    let events = run(&mut v);
+    assert!(m(&v, "Cl2", Phase::Gas) < 1e-12);
+    let retained = m(&v, "Cl2", Phase::Aqueous) + all(&v, "HClO");
+    assert!((retained + vented.0 + evolved(&events, "Cl2") - 0.0008).abs() < 1e-12);
+}
+
+#[test]
+fn piston_partition_uses_the_final_volume_and_survives_recompression() {
+    let mut v = water(2.77);
+    put(&mut v, "N2", 0.001, Phase::Gas);
+    put(&mut v, "Cl2", 0.001, Phase::Gas);
+    for pressure in [101_325.0, 202_650.0, 101_325.0] {
+        v.headspace = Headspace::PressureControlled {
+            pressure: Pascal(pressure),
+            volume: Liters(1.0),
+        };
+        v.refresh_pressure();
+        run(&mut v);
+        let gas = m(&v, "Cl2", Phase::Gas);
+        let dissolved = m(&v, "Cl2", Phase::Aqueous);
+        let h =
+            properties::henry_at_t(properties::henry_lookup("Cl2").unwrap(), v.temperature.0).value;
+        let predicted = h * v.solvent_volume().0 * (pressure / 101_325.0) * gas / (gas + 0.001);
+        assert!(
+            (dissolved - predicted).abs() < 1e-10,
+            "{dissolved} {predicted}"
+        );
+        assert!((gas + dissolved + all(&v, "HClO") - 0.001).abs() < 1e-12);
+        assert!(!chlorine::fires(&v));
+    }
+}

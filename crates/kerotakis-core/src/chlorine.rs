@@ -52,15 +52,10 @@
 //!
 //! ## Representation
 //!
-//! The registry has no aqueous molecular chlorine the aqueous engines can
-//! speciate, so molecular Cl₂ — in the headspace AND dissolved — is held as
-//! one `Cl2` gas-phase pool, and the partition is applied to it in the
-//! hydrolysis solve: only the dissolved share hydrolyses, and the pool
-//! reacts with dissolved reductants and pigments. HClO and Cl⁻ are written
-//! as ordinary solutes for the aqueous engine to speciate. A displayed
-//! headspace pressure therefore counts dissolved Cl₂ as gas; that is stated,
-//! not hidden. An open vessel keeps only what its liquid can hold at one
-//! atmosphere of chlorine; the rest escapes.
+//! This module owns neutral molecular Cl₂ in both phases. Hydrolysis
+//! uses the dissolved share of the conserved pool. Repartition after the
+//! solve so headspace pressure and gas sampling see only the gas share.
+//! HClO and Cl⁻ remain ordinary solutes for the aqueous engine.
 
 use crate::ops::{Event, NotModelledCause};
 use crate::phrase::{Phrase, Slot};
@@ -227,7 +222,12 @@ pub(crate) fn emit_chlorine(vessel: &mut Vessel, n: f64, events: &mut Vec<Event>
         Headspace::Swept { .. } => 0.0,
     };
     if keep > 0.0 {
-        vessel.deposit(SpeciesId::new(CHLORINE), Moles(keep), Phase::Gas);
+        let phase = if matches!(vessel.headspace, Headspace::Open) && aqueous_ok(vessel) {
+            Phase::Aqueous
+        } else {
+            Phase::Gas
+        };
+        vessel.deposit(SpeciesId::new(CHLORINE), Moles(keep), phase);
     }
     if n - keep > TRACE {
         events.push(Event::GasEvolved {
@@ -456,22 +456,49 @@ fn pretty_dye(key: &str) -> String {
 
 // ── 5. chlorine water ────────────────────────────────────────────────
 
-/// Fraction of the molecular pool that is dissolved, and the cap on the
-/// dissolved amount for an open vessel (`None` for an owned headspace).
-fn dissolved_share(vessel: &Vessel) -> (f64, Option<f64>) {
-    let h = henry(vessel.temperature.0);
-    let v_l = vessel.solvent_volume().0;
-    match vessel.headspace_volume() {
-        Some(v_hs) => {
-            let held = h * v_l;
-            let gas = (v_hs.0 / (R_L_ATM * vessel.temperature.0)).max(0.0);
-            if held + gas <= 0.0 {
-                (0.0, None)
-            } else {
-                (held / (held + gas), None)
+/// Molecular partition for one solve. The mobile headspace has a fixed
+/// pressure, so its original volume cannot stand in for its final volume.
+enum Partition {
+    Open(f64),
+    Sealed(f64),
+    Controlled { capacity: f64, other: f64 },
+}
+
+impl Partition {
+    fn new(v: &Vessel) -> Self {
+        let held = henry(v.temperature.0) * v.solvent_volume().0;
+        match v.headspace {
+            Headspace::Open => Self::Open(held * crate::gas_boundary::bubble_pressure_atm(v)),
+            Headspace::Swept { .. } => Self::Open(0.0),
+            Headspace::Sealed { volume } => {
+                let gas = (volume.0 / (R_L_ATM * v.temperature.0)).max(0.0);
+                Self::Sealed(if held + gas > 0.0 {
+                    held / (held + gas)
+                } else {
+                    0.0
+                })
+            }
+            Headspace::PressureControlled { pressure, .. } => Self::Controlled {
+                capacity: held * (pressure.0 / 101_325.0).max(0.0),
+                other: (v.gas_moles().0 - chlorine_gas(v)).max(0.0),
+            },
+        }
+    }
+
+    fn dissolved(&self, pool: f64) -> f64 {
+        match *self {
+            Self::Open(cap) => pool.min(cap),
+            Self::Sealed(fraction) => pool * fraction,
+            Self::Controlled { capacity, other } => {
+                // D = capacity * (pool - D) / (other + pool - D).
+                // Use the smaller root without subtractive cancellation.
+                if other == 0.0 {
+                    return pool.min(capacity);
+                }
+                let disc = ((pool + other - capacity).powi(2) + 4.0 * other * capacity).sqrt();
+                (2.0 * pool * capacity / (pool + other + capacity + disc)).min(pool)
             }
         }
-        None => (1.0, Some(h * v_l)),
     }
 }
 
@@ -498,15 +525,9 @@ fn hydrolysis_target(vessel: &Vessel) -> Option<(f64, f64)> {
     let p = z0 + y0;
     let h0 = free_acid(vessel);
     let c0 = amount(vessel, CHLORIDE, &[Phase::Aqueous]);
-    let (f, cap) = dissolved_share(vessel);
+    let partition = Partition::new(vessel);
     let k = hydrolysis_k(vessel.temperature.0);
-    let aq = |y: f64| {
-        let z = p - y;
-        match cap {
-            Some(c) => z.min(c),
-            None => z * f,
-        }
-    };
+    let aq = |y: f64| partition.dissolved(p - y);
     let g = |y: f64| {
         let h = (h0 + y - y0).max(0.0) / w;
         let c = (c0 + y - y0).max(0.0) / w;
@@ -534,13 +555,29 @@ fn tolerance(vessel: &Vessel) -> f64 {
 }
 
 fn open_excess(vessel: &Vessel) -> f64 {
-    if !aqueous_ok(vessel) {
+    if !aqueous_ok(vessel) || chlorine_pool(vessel) <= TRACE {
         return 0.0;
     }
-    match dissolved_share(vessel) {
-        (_, Some(cap)) => (chlorine_pool(vessel) - cap).max(0.0),
+    match Partition::new(vessel) {
+        Partition::Open(cap) => (chlorine_pool(vessel) - cap).max(0.0),
         _ => 0.0,
     }
+}
+
+/// Signed amount that must move from the headspace into the liquid.
+/// Also handles saved benches with the entire molecular pool in gas,
+/// volume changes, and loss of the last liquid water.
+fn partition_delta(vessel: &Vessel) -> f64 {
+    let pool = chlorine_pool(vessel);
+    if pool <= TRACE {
+        return 0.0;
+    }
+    let target = if aqueous_ok(vessel) {
+        Partition::new(vessel).dissolved(pool)
+    } else {
+        0.0
+    };
+    target - amount(vessel, CHLORINE, &[Phase::Aqueous])
 }
 
 fn chlorine_water(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
@@ -571,15 +608,25 @@ fn chlorine_water(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
                 }
             }
             refresh_charge(vessel);
-            let (f, _) = dissolved_share(vessel);
+            let pool = chlorine_pool(vessel);
             if dy.abs() > crate::OBSERVABLE_MOLES {
+                let f = match Partition::new(vessel) {
+                    Partition::Open(cap) => {
+                        if cap > 0.0 {
+                            1.0
+                        } else {
+                            0.0
+                        }
+                    }
+                    partition => partition.dissolved(pool) / pool.max(TRACE),
+                };
                 note(
                     events,
                     vessel,
                     NotModelledCause::ModelBoundary,
                     Phrase::new(
                         "not-modeled.chlorine-water-pool",
-                        "chlorine water: dissolved molecular chlorine is held with the headspace chlorine as one pool ({share} of it in solution by Henry's law); hydrolysis Cl₂ + H₂O ⇌ HClO + H⁺ + Cl⁻ is solved to its NBS constant with molality standing in for activity, and the shown headspace pressure counts the dissolved share",
+                        "Henry's law puts {share} of the retained molecular chlorine in solution. Only gas contributes to headspace pressure. The hydrolysis model approximates activity with molality.",
                         vec![("share".to_string(), Slot::number(format!("{:.0} %", f * 100.0)))],
                     ),
                 );
@@ -595,6 +642,20 @@ fn chlorine_water(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
             species: SpeciesId::new(CHLORINE),
             moles: Moles(got),
         });
+    }
+    let delta = partition_delta(vessel);
+    if delta.abs() > tolerance(vessel) {
+        let (from, to) = if delta > 0.0 {
+            (Phase::Gas, Phase::Aqueous)
+        } else {
+            (Phase::Aqueous, Phase::Gas)
+        };
+        let id = SpeciesId::new(CHLORINE);
+        let moved = vessel.withdraw_phase(&id, Moles(delta.abs()), from);
+        vessel.deposit(id, moved, to);
+        progressed = true;
+    }
+    if progressed {
         vessel.refresh_pressure();
     }
     progressed
@@ -772,7 +833,10 @@ pub fn fires(vessel: &Vessel) -> bool {
             return true;
         }
     }
-    if open_excess(vessel) > tolerance(vessel) {
+    if pool > TRACE
+        && (open_excess(vessel) > tolerance(vessel)
+            || partition_delta(vessel).abs() > tolerance(vessel))
+    {
         return true;
     }
     if hot(vessel)
