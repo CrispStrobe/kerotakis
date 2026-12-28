@@ -146,6 +146,14 @@
                 {#if s.ph != null || s.liquidMl != null}
                   <tr><td colspan="4" class="chem">{[s.ph != null ? "pH " + precise.format(s.ph) : "", s.liquidMl != null ? precise.format(s.liquidMl) + " mL" : ""].filter(Boolean).join(" · ")}</td></tr>
                 {/if}
+                {#if s.dose}
+                  <tr><td colspan="4" class="reaction">
+                    {s.dose.heating ? t("Heat supplied") : t("Heat removed")} · {precise.format(s.dose.delivered)} J<br />
+                    {t("Temperature change")} · {precise.format(s.dose.sensible)} J
+                    {#if s.dose.wall != null}({t("including wall")} · {precise.format(s.dose.wall)} J){/if}<br />
+                    {t("Other changes")} · {precise.format(s.dose.other)} J
+                  </td></tr>
+                {/if}
                 {#each s.surfaceLoss as loss}
                   <tr><td colspan="4" class="reaction">{t("Evaporated")} · {loss.species} · {precise.format(loss.mol * 1e6)} µmol</td></tr>
                 {/each}

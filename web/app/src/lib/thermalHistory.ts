@@ -2,7 +2,8 @@ import type { Scene, ScriptResult } from "./host/EngineHost";
 
 type Reading = { id: number; label: string; seconds: number; celsius: number; ph: number | null; liquidMl: number | null; surfaceLoss: { species: string; mol: number }[] };
 type Extent = { reaction: string; equation: string; mol: number; molPerSecond: number };
-export type Sample = Reading & { step: number; intervalSeconds: number | null; rates: Extent[]; excursionsC: number[] };
+type Dose = { heating: boolean; delivered: number; sensible: number; other: number; wall?: number };
+export type Sample = Reading & { dose?: Dose; step: number; intervalSeconds: number | null; rates: Extent[]; excursionsC: number[] };
 export type Frame = { step: number; readings: Sample[] };
 
 function sceneReadings(scene?: Scene | null): Reading[] {
@@ -46,6 +47,21 @@ function intervalRates(events: unknown[], id: number, span: number): Extent[] {
   return [...sums.values()].filter(r => Number.isFinite(r.molPerSecond));
 }
 
+// Positive quantities follow the operator direction. The residual includes
+// chemistry and escaping matter as well as latent heat.
+function doseFor(events: unknown[], id: number, deltaC: number, capacity?: number): Dose | undefined {
+  const transfers = events.filter((value): value is Record<string, unknown> => {
+    const e = value as Record<string, unknown> | null;
+    return e?.event === "energy_transferred" && e.vessel === id;
+  });
+  if (transfers.length !== 1) return;
+  const { heating, delivered_j: delivered, sensible_j: sensible } = transfers[0]!;
+  if (typeof heating !== "boolean" || typeof delivered !== "number" || typeof sensible !== "number" ||
+      !Number.isFinite(delivered) || !Number.isFinite(sensible) || !Number.isFinite(delivered - sensible)) return;
+  const wall = capacity != null && capacity >= 0 ? capacity * deltaC * (heating ? 1 : -1) : undefined;
+  return { heating, delivered, sensible, other: delivered - sensible, wall: Number.isFinite(wall) ? wall : undefined };
+}
+
 // Retain the last 500 accepted commands plus one baseline. Snapshots and
 // script imports provide only their final scene, never intermediate samples.
 export function recordThermal(history: Frame[], before: Scene | null, result: ScriptResult, step: number): Frame[] {
@@ -80,7 +96,9 @@ export function recordThermal(history: Frame[], before: Scene | null, result: Sc
       }
     }
     const surfaceLoss = wait && action && intervalSeconds ? evaporation(action.events, r.id) : [];
-    return { ...r, step, intervalSeconds, rates, excursionsC, surfaceLoss };
+    const capacity = result.scene?.vessels.find(v => v.id === r.id)?.calibrated_wall_j_per_k;
+    const dose = action && start ? doseFor(action.events, r.id, r.celsius - start.celsius, capacity) : undefined;
+    return { ...r, step, intervalSeconds, rates, excursionsC, surfaceLoss, dose };
   });
   return [...old, { step, readings }];
 }

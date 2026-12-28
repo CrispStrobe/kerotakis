@@ -1562,6 +1562,7 @@ pub fn event_matches(event: &kerotakis_core::Event, claim: &str) -> bool {
         E::LemonPaperDried { .. } => ("lemon_paper_dried", None),
         E::LemonPaperBrowned { .. } => ("lemon_paper_browned", None),
         E::VesselCreated { .. } => ("vessel_created", None),
+        E::WallCalibrated { .. } => ("wall_calibrated", None),
         E::VesselRemoved { .. } => ("vessel_removed", None),
         E::NotYetModeled { .. } => ("not_yet_modelled", None),
         E::SolverFailed { .. } => ("solver_failed", None),

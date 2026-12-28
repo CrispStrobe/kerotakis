@@ -297,6 +297,14 @@ impl StateDelta {
                 !pressure.0.is_finite() || pressure.0 <= 0.0
             }
         };
+        if candidate
+            .calibrated_wall_j_per_k
+            .is_some_and(|c| !crate::vessel::valid_wall_capacity(c))
+        {
+            errors.push(DeltaError::InvalidState {
+                field: "wall heat capacity".into(),
+            });
+        }
         if invalid_boundary
             || matches!(candidate.thermal_mode, crate::vessel::ThermalMode::Thermostatted(t) if !t.0.is_finite() || t.0 <= 0.0)
         {

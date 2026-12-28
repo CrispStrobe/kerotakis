@@ -131,6 +131,11 @@ pub enum Operator {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         kind: Option<String>,
     },
+    /// Calibrate the empty apparatus. Zero represents an ideal massless wall.
+    CalibrateWall {
+        vessel: VesselId,
+        joules_per_k: Option<f64>,
+    },
     /// Put an empty vessel back into storage. Matter is never silently
     /// discarded through this operation, and the bench keeps one receiver.
     RemoveVessel { vessel: VesselId },
@@ -916,6 +921,10 @@ pub enum VapourPath {
 pub enum Event {
     VesselCreated {
         vessel: VesselId,
+    },
+    WallCalibrated {
+        vessel: VesselId,
+        joules_per_k: f64,
     },
     VesselRemoved {
         vessel: VesselId,

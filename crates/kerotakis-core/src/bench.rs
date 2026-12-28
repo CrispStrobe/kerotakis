@@ -684,6 +684,10 @@ impl Bench {
         // temperature to keep offering the dose, and the report at the end
         // needs the enthalpy to say how much of what was delivered is still
         // warmth in the flask rather than chemistry that has been paid for.
+        let cool_start = match &op {
+            Operator::Cool { vessel, .. } => Some((*vessel, self.vessel(*vessel)?.temperature)),
+            _ => None,
+        };
         let heat_start = match &op {
             Operator::Heat { vessel, .. } => self
                 .vessel(*vessel)
@@ -1010,6 +1014,18 @@ impl Bench {
             coalesce_external_gas_crossings(&mut events);
         }
         crate::combustion::tell_flame_once(&mut events);
+
+        // The initial cooling debit precedes freezing and crystallisation.
+        // Match heating's final-inventory convention after all solvers finish.
+        // A reaction that warms the vessel produces a negative sensible debit.
+        if let Some((id, start)) = cool_start {
+            if let Some(Event::EnergyTransferred { sensible_j, .. }) = events.iter_mut().find(|e|
+                matches!(e, Event::EnergyTransferred { vessel, heating: false, .. } if *vessel == id))
+            {
+                let v = self.vessel(id)?;
+                *sensible_j = v.energy_between(v.temperature.0, start.0);
+            }
+        }
 
         // A dose offered in passes is one act of heating, not eight. Fold
         // the repeats back into a single account of the step, then say how
@@ -2407,6 +2423,32 @@ impl Bench {
                 );
                 self.vessels.push(Vessel::new(id, label));
                 events.push(Event::VesselCreated { vessel: id });
+            }
+            Operator::CalibrateWall {
+                vessel,
+                joules_per_k,
+            } => {
+                if joules_per_k.is_some_and(|c| !crate::vessel::valid_wall_capacity(c)) {
+                    return Err(BenchError::NonPositiveAmount);
+                }
+                let v = self.vessel_mut(*vessel)?;
+                if !v.is_empty() {
+                    return Err(BenchError::VesselNotEmpty(*vessel));
+                }
+                let capacity = joules_per_k.unwrap_or_else(|| {
+                    // Prefer a material-specific wall over a generic glass estimate.
+                    let nominal = crate::vessel::wall_heat_capacity(&v.label);
+                    if nominal > 0.0 {
+                        nominal
+                    } else {
+                        crate::clock::wall_heat_capacity_j_per_k(&v.label)
+                    }
+                });
+                v.calibrated_wall_j_per_k = Some(capacity);
+                events.push(Event::WallCalibrated {
+                    vessel: *vessel,
+                    joules_per_k: capacity,
+                });
             }
             Operator::RemoveVessel { vessel } => {
                 if self.vessels.len() <= 1 {
