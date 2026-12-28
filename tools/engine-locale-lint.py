@@ -464,7 +464,11 @@ def main() -> int:
     # The GRAMMAR refuses too, and its refusals carry keys as of I18N-13.
     # Reading them only out of `bench.rs` would report every one of them
     # as an orphan the moment the catalogue gained a row for it.
-    grammar_src = without_test_modules(SCRIPT.read_text(encoding="utf-8"))
+    # The parser and its reverse locale lookups can live in separate modules.
+    modules = [SCRIPT, *sorted(SCRIPT.with_suffix("").rglob("*.rs"))]
+    grammar = "\n".join(without_test_modules(p.read_text(encoding="utf-8"))
+                        for p in modules if p.name != "tests.rs")
+    grammar_src = grammar
     # A concentration on `add` is resolved by `solution_stock.rs`, which the
     # grammar calls; its refusals carry keys the same way.
     grammar_src += "\n" + without_test_modules(
@@ -511,7 +515,6 @@ def main() -> int:
     for m in PHRASE_CALL.finditer(phrase_src):
         composed[m.group(1)] = unwrap(m.group(2))
     used.update(composed)
-    grammar = SCRIPT.read_text(encoding="utf-8")
     dynamic = {m.group(1) for m in DYNAMIC.finditer(src)}
     # `Slot::Term { section, en }` looks a term up by VALUE under a section
     # chosen at runtime, and the curated solvent verdicts build their key
@@ -616,7 +619,7 @@ def main() -> int:
     per_key = collections.defaultdict(set)
     for m in CALL.finditer(src):
         per_key[m.group(1)].add(m.group(2))
-    for m in REFUSAL.finditer(bench + "\n" + without_test_modules(SCRIPT.read_text(encoding="utf-8"))):
+    for m in REFUSAL.finditer(bench + "\n" + grammar_src):
         per_key[m.group(1)].add(unwrap(m.group(2)))
     # `without_test_modules`, and it is not cosmetic. A `#[cfg(test)]`
     # fixture that reuses a live key with stand-in prose —

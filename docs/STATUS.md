@@ -10,6 +10,10 @@ experiments. They cannot be combined or used to infer current qualification.
 The [December integration record](#the-101-app-and-the-open-branches-taken-in-2026-12-24)
 covers the 1.0.1 app and the work from #882 and #883.
 
+- [Thermal gas accounting](scientific-dashboard.md#thermal-gas-accounting)
+  uses one owner per oxygen parcel. Collection respects the remaining
+  volume. [Independent metal comparisons](scientific-dashboard.md#independent-metal-mass-loss)
+  reveal timing discrepancies. The reaction parameters remain unchanged.
 - [Metal surface kinetics](scientific-dashboard.md#metal-particle-size-and-reaction-rates)
   now retain explicitly ground diameters at and below 100 µm, including
   after partial dissolution. No empirical rate parameters changed.

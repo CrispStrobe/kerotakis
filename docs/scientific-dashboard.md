@@ -280,6 +280,58 @@ All six now start the timed step with the original inventory. Across all
 28 runs, the largest difference between metal loss and the weighted sum of
 reaction extents was below 1e-18 mol. These are simulation consistency checks.
 
+### Independent metal mass loss
+
+Use a fresh output directory for each build. The comparison records the
+checkout, binary and lock hashes, the comparison corpus digest, raw observations,
+temperature, discrepancies and model limits. It never writes to the classroom
+corpus. The scripts use an artificial large heat reservoir to emulate a bath.
+Verify each sampling temperature against the set point within 0.1 K. These
+are simulator controls only. Nominal concentrations use 100 mL of water
+and ignore the volume change on mixing.
+
+```sh
+python3 tools/metal_loss.py --binary target/release/kero --out "$out/metal-loss"
+```
+
+**Zinc.** [Fouda, Nazeer and Saber (2014), Fig. 1](https://doi.org/10.5012/jkcs.2014.58.2.160)
+gives six approximate mass losses per area in uninhibited 0.5 M sulfuric
+acid. The caption reports 25 °C and the methods report 30 °C. Run both
+temperatures. The reported impurities total 0.007% by mass. The calculation
+uses pure zinc and assumes all six faces of a 20 × 20 × 2 mm coupon are
+exposed. The equivalent grains match its initial volume and 9.6 cm² area
+but shrink differently from a sheet. The measured quantity is total metal
+loss, including any oxygen corrosion. It cannot establish hydrogen yield.
+The classroom e09 uses a different concentration and particle geometry.
+
+**Aluminium.** [Fayomi, Fayomi and Elemike (2018), Tables 1, 2, 8 and 9](https://doi.org/10.1016/j.dib.2018.04.007)
+report uninhibited A6063 controls in 1 M hydrochloric acid. Data adapted
+under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The
+dimensions imply about 4.54 g at 2.70 g/cm³, inconsistent with the reported
+starting masses near 1 g. The model uses each weighed mass, the stated
+12 cm² and pure aluminium. The blank volume is assumed. Compare only the
+fraction of each series' own five-hour loss, excluding Table 2 at 240 min
+where subtraction disagrees with the reported loss. The normalised final
+point equals one by construction.
+
+On the #1069 binary the zinc simulation at 25 °C lost 1.81 mg/cm² by
+30 min and 10.59 mg/cm² by 180 min. The approximate observations were
+5.0 and 9.5. At 30 °C the simulation gave 2.20 and 12.84. For aluminium
+the simulated first hour accounted for about 20% at both temperatures.
+The controls gave 5–9% at 30 °C and 51–53% at 40 °C. Neither comparison
+justifies fitting a constant multiplier. Investigate time-dependent
+surface state with independently measured area, temperature and alloy.
+
+### Thermal gas accounting
+
+An open vessel records gas leaving at its mouth for an immediate test.
+A quiet wait clears that signal. A sealed headspace adds newly formed
+gas to its initial inventory. Subtract trapped air when comparing production
+to stoichiometry. A passive collection tube accepts only its unused capacity
+at the receiving temperature and headspace volume. Untransferred gas remains
+in its original compartment. Incoming associating gases count as monomers
+for this conservative capacity estimate.
+
 ### Vessel heat capacity
 
 Use the inspector on an empty vessel, or issue `wall v1 auto` before

@@ -149,3 +149,51 @@ mod react_diagnostic_tests {
         }
     }
 }
+
+#[test]
+fn repeated_collection_uses_only_free_volume_and_keeps_source_layers() {
+    use crate::constants::{GAS_CONSTANT, STANDARD_ATMOSPHERE};
+    for (temperature, volume_l) in [(298.15, 0.030), (330.0, 0.015)] {
+        let mut bench = Bench::new();
+        let src = &mut bench.vessels[0];
+        src.headspace = Headspace::Sealed {
+            volume: Liters(0.1),
+        };
+        src.deposit(SpeciesId::new("N2"), Moles(0.002), Phase::Gas);
+        src.dense_gas.push(crate::vessel::DenseGasLayer {
+            species: SpeciesId::new("CO2"),
+            moles: Moles(0.002),
+        });
+        src.refresh_pressure();
+        let pressure = src.pressure.0;
+        let mut dst = Vessel::new(VesselId(1), "collection_tube");
+        dst.temperature = Kelvin(temperature);
+        if volume_l != 0.030 {
+            dst.headspace = Headspace::Sealed {
+                volume: Liters(volume_l),
+            };
+            dst.refresh_pressure();
+        }
+        bench.vessels.push(dst);
+        let capacity = STANDARD_ATMOSPHERE * volume_l / (1000.0 * GAS_CONSTANT * temperature);
+        let collect = |fraction| Operator::TransferGas {
+            from: VesselId(0),
+            to: VesselId(1),
+            fraction,
+            dense: false,
+        };
+        bench.apply_gas_boundary(&collect(0.05)).unwrap();
+        assert!((bench.vessels[1].gas_moles().0 - 0.0002).abs() < 1e-14);
+        for _ in 0..2 {
+            bench.apply_gas_boundary(&collect(1.0)).unwrap();
+            let src = &bench.vessels[0];
+            let dst = &bench.vessels[1];
+            assert!((dst.gas_moles().0 - capacity).abs() < 1e-14);
+            assert!((dst.pressure.0 - STANDARD_ATMOSPHERE).abs() < 1e-4);
+            let remaining = 0.002 - 0.5 * capacity;
+            assert!((src.gas_moles().0 - remaining).abs() < 1e-14);
+            assert!((src.dense_gas[0].moles.0 - remaining).abs() < 1e-14);
+            assert!((src.pressure.0 / pressure - remaining / 0.002).abs() < 1e-12);
+        }
+    }
+}

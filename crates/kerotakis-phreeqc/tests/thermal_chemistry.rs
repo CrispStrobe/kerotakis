@@ -175,3 +175,53 @@ fn alkaline_protein_ammonia_turns_damp_red_litmus_blue() {
         look.words
     );
 }
+
+#[test]
+fn thermal_oxygen_has_one_owner_and_only_a_transient_open_mouth_signal() {
+    for label in ["new tube", "new beaker", "new crucible"] {
+        let dose = if label == "new crucible" {
+            "heat v2 6kJ"
+        } else {
+            "heat v2 0.05kJ"
+        };
+        let mut script = vec![label, "add v2 KMnO4 0.001mol", dose];
+        let (bench, events) = run(&script);
+        let escaped: f64 = events
+            .iter()
+            .filter_map(|e| match e {
+                Event::GasEvolved { species, moles, .. } if species.0 == "O2" => Some(moles.0),
+                _ => None,
+            })
+            .sum();
+        assert!((escaped - 0.0005).abs() < 1e-12, "{label}");
+        assert_eq!(total(&bench, "O2", Phase::Gas), 0.0);
+        script.push("test v2 splint");
+        assert!(run(&script).1.iter().any(|e| matches!(
+            e,
+            Event::GasTested {
+                test: GasTest::GlowingSplint,
+                positive: true,
+                ..
+            }
+        )));
+        script.push("wait 5s");
+        let (quiet, _) = run(&script);
+        assert!(quiet.vessels[1].gas_evolution.is_empty());
+        assert_eq!(total(&quiet, "O2", Phase::Gas), 0.0);
+    }
+}
+
+#[test]
+fn sealed_thermal_oxygen_adds_to_the_existing_air_once() {
+    let mut script = vec!["new crucible", "add v2 KMnO4 0.001mol", "seal v2 500mL"];
+    let initial = total(&run(&script).0, "O2", Phase::Gas);
+    script.push("heat v2 6kJ");
+    let (bench, events) = run(&script);
+    assert!((total(&bench, "O2", Phase::Gas) - initial - 0.0005).abs() < 1e-12);
+    assert!(!events
+        .iter()
+        .any(|e| matches!(e, Event::GasEvolved { species, .. } if species.0 == "O2")));
+    assert!(events
+        .iter()
+        .any(|e| matches!(e, Event::GasContained { species, .. } if species.0 == "O2")));
+}

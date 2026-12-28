@@ -2,6 +2,40 @@
 
 use super::*;
 
+const COLLECTION_VOLUME_L: f64 = 0.030;
+
+/// Gas outside the bulk headspace that collect_gas can also pick up.
+fn separate_gas_moles(v: &Vessel) -> f64 {
+    v.dense_gas.iter().map(|layer| layer.moles.0).sum::<f64>()
+        + v.local_regions
+            .iter()
+            .flat_map(|region| &region.products)
+            .filter(|p| p.phase == Phase::Gas)
+            .map(|p| p.moles.0)
+            .sum::<f64>()
+}
+
+/// A passive collection tube displaces water at atmospheric pressure.
+/// Limit the withdrawal before moving any layer, so gas that cannot fit
+/// remains in its original compartment. Count incoming gas as monomers
+/// (conservative for associating species).
+fn collection_fraction(src: &Vessel, dst: &Vessel, requested: f64) -> f64 {
+    use crate::constants::{GAS_CONSTANT, STANDARD_ATMOSPHERE};
+    let available = src.gas_moles().0 + separate_gas_moles(src);
+    if available <= 0.0 {
+        return 0.0;
+    }
+    let litres = match dst.headspace {
+        Headspace::Open => COLLECTION_VOLUME_L,
+        Headspace::Sealed { volume } => volume.0,
+        Headspace::PressureControlled { .. } | Headspace::Swept { .. } => return requested,
+    };
+    let t = dst.temperature.0;
+    let capacity = STANDARD_ATMOSPHERE * litres / (1000.0 * GAS_CONSTANT * t);
+    let held = dst.gas_molecules_in(t, litres) + separate_gas_moles(dst);
+    requested.min((capacity - held).max(0.0) / available)
+}
+
 impl Bench {
     pub(super) fn apply_gas_boundary(&mut self, op: &Operator) -> Result<Vec<Event>, BenchError> {
         let mut events = Vec::new();
@@ -85,7 +119,15 @@ impl Bench {
                 ));
                 }
                 if *fraction > 0.0 && sinks {
-                    let receiver_is_collection_tube = self.vessel(*to)?.label == "collection_tube";
+                    let receiver = self.vessel(*to)?;
+                    let fraction = if !*dense && receiver.label == "collection_tube" {
+                        collection_fraction(self.vessel(*from)?, receiver, *fraction)
+                    } else {
+                        *fraction
+                    };
+                    if fraction == 0.0 {
+                        return Ok(events);
+                    }
                     let src = self.vessel_mut(*from)?;
                     let mut moved: std::collections::BTreeMap<SpeciesId, f64> =
                         std::collections::BTreeMap::new();
@@ -107,7 +149,8 @@ impl Bench {
                             }
                         }
                     }
-                    src.contents.retain(|p| p.moles.0 > 1e-15);
+                    src.contents
+                        .retain(|p| p.phase != Phase::Gas || p.moles.0 > 0.0);
                     for layer in src.dense_gas.iter_mut() {
                         let take = layer.moles.0 * fraction;
                         if take > 0.0 {
@@ -115,7 +158,7 @@ impl Bench {
                             layer.moles = Moles(layer.moles.0 - take);
                         }
                     }
-                    src.dense_gas.retain(|layer| layer.moles.0 > 1e-15);
+                    src.dense_gas.retain(|layer| layer.moles.0 > 0.0);
                     // Gas held locally at a heated delivery mouth is moved
                     // with the ordinary headspace gas.
                     for region in &mut src.local_regions {
@@ -128,31 +171,16 @@ impl Bench {
                                 }
                             }
                         }
-                        region.products.retain(|portion| portion.moles.0 > 1e-15);
+                        region
+                            .products
+                            .retain(|p| p.phase != Phase::Gas || p.moles.0 > 0.0);
                     }
                     src.local_regions.retain(|region| {
                         !region.products.is_empty()
                             || region.ttl_s > 0.0
                             || region.kind != crate::locality::RegionKind::MouthGas
                     });
-                    // A collection tube over water fills its headspace at
-                    // roughly atmospheric pressure; excess gas remains with
-                    // the source instead of being compressed into a burst.
-                    if !*dense && receiver_is_collection_tube {
-                        let total: f64 = moved.values().sum();
-                        let capacity = 101_325.0 * 0.030 / 1000.0 / (8.314 * 298.15);
-                        if total > capacity && total > 0.0 {
-                            let scale = capacity / total;
-                            for (species, moles) in moved.iter_mut() {
-                                let kept = *moles * scale;
-                                let excess = *moles - kept;
-                                *moles = kept;
-                                if excess > 0.0 {
-                                    src.deposit(species.clone(), Moles(excess), Phase::Gas);
-                                }
-                            }
-                        }
-                    }
+                    src.refresh_pressure();
                     let dst = self.vessel_mut(*to)?;
                     if moved.keys().any(|species| species.0 == "HCl") {
                         dst.geometry.received_gas_fog = Some("HCl".to_string());
@@ -178,7 +206,7 @@ impl Bench {
                         }
                     } else {
                         let volume = match dst.label.as_str() {
-                            "collection_tube" => 0.030,
+                            "collection_tube" => COLLECTION_VOLUME_L,
                             "gas_jar" => 0.150,
                             _ => 0.100,
                         };

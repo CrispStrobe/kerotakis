@@ -1,5 +1,15 @@
 # Kerotakis — Development Plan
 
+## Gas accounting and independent metal comparisons (2026-12-29)
+
+- [x] Route thermal oxygen through the shared gas boundary. Account for
+  remaining collection volume before withdrawing any source gas.
+- [x] Compare [zinc and aluminium time series](docs/scientific-dashboard.md#independent-metal-mass-loss)
+  independently of classroom grades. Keep conflicting observations visible.
+- [x] Check command admission and translated sections across grammar modules.
+- [ ] Obtain matched surface history and temperature before adjusting the
+  metal kinetics. Verify the aluminium induction period independently.
+
 ## Sized metal reactions (2026-12-28)
 
 - [x] Use [surviving particle geometry](docs/scientific-dashboard.md#metal-particle-size-and-reaction-rates)

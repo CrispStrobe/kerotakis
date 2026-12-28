@@ -546,23 +546,9 @@ fn release_thermal_gas(vessel: &mut Vessel, species: &str, n: f64, events: &mut 
     if n <= TRACE {
         return;
     }
-    let id = SpeciesId::new(species);
-    if species == "O2" && vessel.headspace == crate::vessel::Headspace::Open {
-        // A narrow test tube holds the oxygen parcel briefly until its mouth
-        // is sealed; a wide open beaker lets it escape. The ordinary boundary
-        // still records the bubbling at the mouth.
-        if vessel.label == "tube" {
-            vessel.deposit(id.clone(), Moles(n), Phase::Gas);
-            vessel.refresh_pressure();
-        }
-        events.push(Event::GasEvolved {
-            vessel: vessel.id,
-            species: id,
-            moles: Moles(n),
-        });
-        return;
-    }
-    crate::gas_boundary::release(vessel, id, Moles(n), events);
+    // Open-mouth tests read the evolution record. The same parcel must
+    // never also be available for a later seal or transfer.
+    crate::gas_boundary::release(vessel, SpeciesId::new(species), Moles(n), events);
 }
 
 /// Neutral/basic permanganate + peroxide disproportionation. This is the
