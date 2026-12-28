@@ -3348,10 +3348,32 @@ amount = [{ species = "CuSO4", max = 0.005 }]
 
 [[case]]
 id = "strong-sulfuric-acid-draws-water"
-status = "known-gap"
+status = "holds"
 why = "Over 90 % acid stand 0.008 mmHg of water at 25 C, over 45 % 10.9 (International Critical Tables III, p. 303); a room of 50 % has 11.9. The strong acid draws as much as an open beaker of water loses in a day, some hundredths of a mole."
 script = """
 add v1 H2SO4 20mL
 wait 48h
 """
 amount = [{ species = "water", min = 0.01, max = 0.3 }]
+
+[[case]]
+id = "ninety-five-per-cent-acid-keeps-its-water"
+status = "holds"
+why = "Over 95 % sulfuric acid stand 0.0015 mmHg of water at 35 C (International Critical Tables III, p. 303). It used to dry to pure acid in the room."
+script = """
+add v1 water 2mL
+add v1 H2SO4 20mL
+wait 24h
+"""
+amount = [{ species = "water", min = 0.111, max = 0.3 }]
+
+[[case]]
+id = "accumulator-acid-dries-to-the-rooms-strength"
+status = "holds"
+why = "At 25 C 40 % acid has 13.5 mmHg over it and 45 % has 10.9 (the same table); a room of 50 % has 11.9, so thin acid stops at 43 %: 0.05 mol are 4.9 g and keep 6.5 g of water, 0.36 mol."
+script = """
+add v1 water 20mL
+add v1 H2SO4 0.05mol
+wait 3000h
+"""
+amount = [{ species = "water", min = 0.33, max = 0.40 }]

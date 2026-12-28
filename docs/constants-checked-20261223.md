@@ -851,3 +851,7 @@ Checked with humidities over saturated solutions at 25 °C (Greenspan, J. Res. N
 | potassium nitrate | 93.6 | 91.9 | 91.9 | none |
 
 Magnesium chloride was measured in the cold up to 3.7 mol/kg only and is saturated at 5.8; there the two sources pull apart, and the value further from NBS was kept because the rule is one for all.
+
+## Vapour over sulfuric acid (`acid_vapour`, 2026-12-28)
+
+Lines A and B of Greenewalt's table (International Critical Tables III, p. 303), `log10 p = A - B/T`. They give back the printed pressures at 25 °C (35 °C for 95 %) within 1 % at eleven strengths, 1.6 % at 65 and 35 %, 2.6 % at 55 %, 3.7 % at 45 %. The strength of 25 % has no line and was kept as a check: read between 20 and 30 % it is within 3 % of the printed 19.4 mmHg.

@@ -3487,7 +3487,7 @@
             "species": "NaOAc"
           },
           {
-            "moles": 2.62360245,
+            "moles": 2.62360175,
             "phase": "Liquid",
             "species": "water"
           }
@@ -5734,17 +5734,17 @@
       {
         "contents": [
           {
-            "moles": 0.62063751,
+            "moles": 0.62063752,
             "phase": "Aqueous",
             "species": "sucrose"
           },
           {
-            "moles": 0.37936249,
+            "moles": 0.37936248,
             "phase": "Solid",
             "species": "sucrose"
           },
           {
-            "moles": 5.58551476,
+            "moles": 5.58551487,
             "phase": "Liquid",
             "species": "water"
           }

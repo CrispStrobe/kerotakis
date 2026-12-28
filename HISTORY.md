@@ -58,6 +58,13 @@ all wrong the same way. That pointed to the one missing relation.
 water makes crystals** (`own_water.rs`, `mixed_melt.rs`). Calcium chloride left standing went to 130 °C over three
 days; two drops of water on dry magnesium chloride ended in a solver that found no answer.
 
+**Strong sulfuric acid draws water from the air** (`electrolyte.rs`, `LoneAcid`). The vapour over it was
+measured from 10 to 95 % (Greenewalt, in International Critical Tables III), and an acid alone with its
+water now dries, or grows wet, by that table until it has the room's vapour, at 43 %. Acid of 95 % used
+to lose all its water to the room and end up pure.
+What it taught: the first try drew nine times too much. The height of the liquid was scaled with
+what is volatile in it, so one drop of water on pure acid filled the beaker to the rim. It now counts the litres that came or went.
+
 **A slow machine no longer ends a BASIC program that a fast one finishes** (`KeroBasicAdapter.cpp`).
 A program had two seconds by the clock. The longest one of the corpus takes 0.25 s
 alone, and in a full test run, beside all the others, its test failed once and passed when repeated. The

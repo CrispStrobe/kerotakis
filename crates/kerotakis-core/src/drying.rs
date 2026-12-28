@@ -112,19 +112,20 @@ struct Mouth {
 
 // Keep the initial volume and profile outside the evaporation substeps.
 // Dividing the whole volume by a narrow bore would put the surface above the rim.
+/// The mouth once so many litres have come in, or less than nothing gone.
 fn mouth_at(vessel: &Vessel, area: f64) -> impl Fn(f64) -> Mouth {
     let liters = vessel.liquid_volume().0;
     let custom = crate::foam::custom_flask(&vessel.label);
     let glass = crate::clock::glassware_thermal(&vessel.label);
-    let deep = liters / 1000.0 / area;
-    move |remaining| {
+    move |come| {
+        let filled = (liters + come).max(0.0);
         if let Some(profile) = &custom {
-            let (width, below) = profile.opening(liters * remaining);
+            let (width, below) = profile.opening(filled);
             Mouth { width, below }
         } else {
             Mouth {
                 width: glass.diameter_m,
-                below: (glass.height_m - deep * remaining).max(0.0),
+                below: (glass.height_m - filled / 1000.0 / area).max(0.0),
             }
         }
     }
@@ -292,10 +293,30 @@ struct Strength {
     last: (f64, f64),
     /// The crystals and the solution as one, once water comes in.
     melted: Option<Melted>,
+    acid: Option<crate::electrolyte::LoneAcid>,
 }
 
 impl Strength {
+    /// An acid alone with its water was measured at every strength.
+    fn of_acid(vessel: &Vessel, water: f64) -> Option<Self> {
+        let acid = crate::electrolyte::LoneAcid::of(vessel)?;
+        let ln = acid.ln_water_activity(water, vessel.temperature.0);
+        Some(Self {
+            start: ln.exp(),
+            read_at_start: ln,
+            particles: 0.0,
+            water,
+            solution: Some(vessel.clone()),
+            last: (water, ln.exp()),
+            melted: None,
+            acid: Some(acid),
+        })
+    }
+
     fn of(vessel: &Vessel, water: f64) -> Self {
+        if let Some(acid) = Self::of_acid(vessel, water).filter(|_| water > 0.0) {
+            return acid;
+        }
         let start = crate::solve::vessel_water_activity(vessel).max(1e-6);
         let particles = if start > 0.0 && start < 1.0 {
             water * (1.0 / start - 1.0)
@@ -310,6 +331,7 @@ impl Strength {
             solution: (particles > 0.0).then(|| vessel.clone()),
             last: (water, start),
             melted: None,
+            acid: None,
         };
         out.read_at_start = out.read(water, vessel.temperature.0);
         out
@@ -336,8 +358,12 @@ impl Strength {
             )
     }
 
-    /// A dry salt that lies open: nothing where the room is too dry for it.
+    /// A dry salt that lies open: nothing where the room is too dry for it. Or an
+    /// acid without water.
     fn of_crystals(vessel: &Vessel, seed: f64) -> Option<Self> {
+        if let Some(acid) = Self::of_acid(vessel, seed) {
+            return Some(acid);
+        }
         let melted = Melted::of(vessel);
         if melted.drop <= 0.0 {
             return None;
@@ -352,6 +378,7 @@ impl Strength {
             solution: Some(vessel.clone()),
             last: (seed, start),
             melted: Some(melted),
+            acid: None,
         })
     }
 
@@ -387,6 +414,9 @@ impl Strength {
 
     /// Moles of water that a solution or a wet salt has to share out.
     fn whole_water(&self, water: f64) -> f64 {
+        if let Some(acid) = &self.acid {
+            return water.max(FIRST_DROP * acid.moles);
+        }
         self.melted.as_ref().map_or(water, |melted| {
             (melted.water + water - self.water).max(melted.drop)
         })
@@ -395,6 +425,9 @@ impl Strength {
     fn at(&mut self, water: f64, t: f64) -> f64 {
         if self.solution.is_none() || water <= 0.0 {
             return self.start;
+        }
+        if let Some(acid) = &self.acid {
+            return acid.ln_water_activity(water, t).exp();
         }
         if water > self.water {
             return self.with_more(water - self.water, t);
@@ -443,7 +476,7 @@ impl Surface {
         }
         (!liquids.is_empty()).then(|| Self {
             activity: crate::solve::vessel_water_activity(vessel),
-            mouth: mouth_at(vessel, area)(1.0),
+            mouth: mouth_at(vessel, area)(0.0),
             liquids,
         })
     }
@@ -498,7 +531,7 @@ impl SurfaceCooling {
         {
             return Self::default();
         }
-        let mouth = mouth_at(vessel, area)(1.0);
+        let mouth = mouth_at(vessel, area)(0.0);
         let activity = crate::solve::vessel_water_activity(vessel);
         let power = |t| {
             flow(&liquids, t, room, activity, mouth).leaving[water]
@@ -655,10 +688,13 @@ fn dry(vessel: &mut Vessel, airing: &Airing, colder: f64, events: &mut Vec<Event
     let water = liquids.iter().position(|l| l.key == "water");
     let mut strength =
         of_crystals.unwrap_or_else(|| Strength::of(vessel, water.map_or(0.0, |at| began[at])));
-    let weight = |liquids: &[Volatile]| -> f64 {
+    let litres = |liquids: &[Volatile]| -> f64 {
         liquids
             .iter()
-            .filter_map(|l| Some(l.moles * species::lookup_key(l.key)?.molar_mass))
+            .filter_map(|l| {
+                let data = species::lookup_key(l.key)?;
+                Some(l.moles * data.molar_mass / data.density / 1000.0)
+            })
             .sum()
     };
     let heat_capacity = |liquid: &Volatile, t: f64| {
@@ -668,7 +704,7 @@ fn dry(vessel: &mut Vessel, airing: &Airing, colder: f64, events: &mut Vec<Event
     };
     let mixed = liquids.len() > 1;
     let acids = crate::steam::Solution::acids_by_the_surface(vessel);
-    let full = weight(&liquids);
+    let full = litres(&liquids);
     let opening = mouth_at(vessel, area);
     let mut t = vessel.temperature.0;
     let mut capacity = vessel.heat_capacity();
@@ -681,7 +717,7 @@ fn dry(vessel: &mut Vessel, airing: &Airing, colder: f64, events: &mut Vec<Event
     // Water that went into dry air, its temperature and its pressure.
     let (mut dry_water, mut warmth, mut pressed) = (0.0, 0.0, 0.0);
     while left > 0.0 && liquids.iter().any(|l| l.moles > 0.0) {
-        let mouth = opening(weight(&liquids) / full);
+        let mouth = opening(litres(&liquids) - full);
         let activity = strength.at(water.map_or(0.0, |at| liquids[at].moles), t);
         let room_k = crate::clock::ROOM_TEMPERATURE.0;
         let heat = |flow: &Flow, t: f64| -> f64 {
@@ -1124,5 +1160,60 @@ mod tests {
             volume: crate::units::Liters(0.2),
         };
         assert_eq!(dried(&mut vessel, 86400.0), 0.0);
+    }
+
+    /// Between the strengths in the table, against Greenewalt's own printed
+    /// pressures at 25 C (International Critical Tables III, p. 303).
+    #[test]
+    fn acid_holds_its_water_as_measured() {
+        for (percent, mmhg, off) in [
+            (90.0, 0.00765, 0.02),
+            (80.0, 0.124, 0.02),
+            (60.0, 3.97, 0.02),
+            (45.0, 10.9, 0.05),
+            (25.0, 19.4, 0.03),
+        ] {
+            let water = (100.0 - percent) / crate::constants::WATER_MOLAR_MASS_G_PER_MOL;
+            let vessel = beaker(&[
+                ("water", water, Phase::Liquid),
+                ("H2SO4", percent / 98.079, Phase::Liquid),
+            ]);
+            let acid = crate::electrolyte::LoneAcid::of(&vessel).unwrap();
+            let over = acid.ln_water_activity(water, 298.15).exp() * 23.76;
+            assert!((over / mmhg - 1.0).abs() < off, "{percent}: {over} {mmhg}");
+        }
+    }
+
+    /// Strong acid draws water until its vapour is the room's, near 43 %, and
+    /// thin acid dries to the same strength.
+    #[test]
+    fn strong_acid_and_thin_acid_meet() {
+        for water in [0.0, 0.05, 30.0] {
+            let mut vessel = beaker(&[
+                ("water", water, Phase::Liquid),
+                ("H2SO4", 0.1, Phase::Liquid),
+            ]);
+            dried(&mut vessel, 400.0 * DAY);
+            let grams = crate::constants::WATER_MOLAR_MASS_G_PER_MOL
+                * vessel.moles_of(&SpeciesId::new("water")).0;
+            let percent = 980.79 / (9.8079 + grams);
+            assert!((41.5..44.5).contains(&percent), "{water}: {percent}");
+        }
+    }
+
+    /// Pure acid and acid with a little water in it draw much the same, some
+    /// hundredths of a mole a day: what a beaker of water loses.
+    #[test]
+    fn a_first_drop_does_not_fill_the_beaker() {
+        let drawn = |water: f64| {
+            let mut vessel = beaker(&[
+                ("water", water, Phase::Liquid),
+                ("H2SO4", 0.374, Phase::Liquid),
+            ]);
+            -dried(&mut vessel, 2.0 * DAY)
+        };
+        let (pure, wet) = (drawn(0.0), drawn(0.1));
+        assert!((0.05..0.2).contains(&pure), "{pure}");
+        assert!((pure / wet - 1.0).abs() < 0.1, "{pure} {wet}");
     }
 }
