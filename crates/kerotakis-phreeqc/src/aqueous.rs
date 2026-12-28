@@ -3424,10 +3424,28 @@ impl PhreeqcEquilibrator {
                 kerotakis_core::states::BRINE_MODEL_MIN_K
             }
         };
+        // A hair below it counts as on it: beside ice the vessel rests there,
+        // and looking at it again must not move it.
+        let no_colder = |k: f64, freeze: f64| {
+            if k < freeze - BOIL_SETTLED_K {
+                freeze
+            } else {
+                k
+            }
+        };
         let icy = kerotakis_core::states::WATER_FREEZING_K;
         let mut freeze = f64::NEG_INFINITY;
         if free_to_freeze && start.temperature.0 < icy {
-            freeze = freezes_at(&start);
+            // Beside ice it is where it freezes, as far as anyone knows yet.
+            let beside_ice = start
+                .contents
+                .iter()
+                .any(|p| p.species.0 == "water" && p.phase == Phase::Solid);
+            freeze = if beside_ice {
+                kerotakis_core::states::BRINE_MODEL_MIN_K
+            } else {
+                freezes_at(&start)
+            };
         }
         // Crystals come out before the ions settle among themselves, and what
         // the ions then do moves the strength off the measured limit. These
@@ -3438,7 +3456,7 @@ impl PhreeqcEquilibrator {
         while passes < MAX_THERMAL_FIXED_POINT_PASSES {
             passes += 1;
             let mut trial = start.clone();
-            let solved_at = guess.min(boil).max(freeze);
+            let solved_at = no_colder(guess.min(boil), freeze);
             trial.temperature = Kelvin(solved_at);
             trial.hydrates_withheld = hydrates_withheld;
             trial.crystal_limits = crystal_limits.clone();
@@ -3478,6 +3496,7 @@ impl PhreeqcEquilibrator {
                 .sum::<f64>()
                 * trial.step_start.as_ref().map_or(1.0, |step| step.heat_kept);
             let mut boil_moved = false;
+            let mut freeze_moved = false;
             let mut deferred_seed = None;
             let mut withhold = false;
             self.last_heat_unpriced = None;
@@ -3600,11 +3619,11 @@ impl PhreeqcEquilibrator {
                 }
                 boil = now;
             }
-            if free_to_freeze && (guess < freeze || next < icy) {
+            if free_to_freeze && guess < icy {
                 let now = freezes_at(&trial);
-                if (guess.min(next).max(now) - solved_at).abs() > BOIL_SETTLED_K {
+                if (no_colder(guess, now) - solved_at).abs() > BOIL_SETTLED_K {
                     last_temperature_residual = last_temperature_residual.max(BOIL_SETTLED_K);
-                    boil_moved = true;
+                    freeze_moved = true;
                 }
                 freeze = now;
             }
@@ -3618,6 +3637,7 @@ impl PhreeqcEquilibrator {
                 next_volume,
                 previous_guess.filter(|_| provisional_thermal == previous_was_provisional),
             ) && !boil_moved
+                && !freeze_moved
                 && !crystals_moved;
             let mut reset_thermal_history = false;
             if converged {
@@ -3711,6 +3731,15 @@ impl PhreeqcEquilibrator {
             if reset_thermal_history {
                 plain_passes = 0;
                 bracket = (f64::NEG_INFINITY, f64::INFINITY);
+            } else if freeze_moved {
+                // Read at another temperature than the vessel's. It bounds
+                // the answer only from below, and from where it was read.
+                if next > solved_at {
+                    bracket.0 = bracket.0.max(solved_at);
+                } else if no_colder(posed, freeze) == posed {
+                    // It was liquid there after all: ask again, there.
+                    guess = posed;
+                }
             } else if next > posed {
                 bracket.0 = bracket.0.max(posed);
             } else {
