@@ -1,5 +1,13 @@
 # Kerotakis — Development Plan
 
+## Sized metal reactions (2026-12-28)
+
+- [x] Use [surviving particle geometry](docs/scientific-dashboard.md#metal-particle-size-and-reaction-rates)
+  for acid attack, oxygen corrosion and transfer at wet surfaces.
+- [x] Carry measured diameters through the 100 µm reference and keep
+  sized metal on the reaction clock during strong-acid displacement.
+- [x] Test area scaling, mixed lots, shrinkage and competing zinc pathways.
+
 ## Solution readings and competing reactions (2026-12-28)
 
 - [x] Align REST wall calibration with the engine and remove the local verb exception.

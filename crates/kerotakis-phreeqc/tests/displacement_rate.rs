@@ -114,3 +114,44 @@ fn a_slow_piece_leaves_the_ions_to_powder_of_another_metal() {
     assert!(run.moles("Cu") > 0.0049, "{}", run.moles("Cu"));
     assert!(run.moles("Fe") < 1.0 / 55.845 - 0.0049);
 }
+
+#[test]
+fn fine_grains_drive_both_acid_dissolution_and_oxygen_transfer() {
+    let run = |diameter| {
+        Run::new(&format!(
+        "add v1 water 50mL\nadd v1 H2SO4 0.01mol\nadd v1 Zn 0.005mol\ngrind v1 Zn {diameter}um\nwait 10s"
+    ))
+    };
+    let extent = |trial: &Run, id: &str| -> f64 {
+        trial
+            .events
+            .iter()
+            .filter_map(|e| match e {
+                Event::Reacted {
+                    reaction, moles, ..
+                } if reaction == id => Some(moles.0),
+                _ => None,
+            })
+            .sum()
+    };
+    let reference = run(100);
+    let fine = run(25);
+    let acid = "zinc-acid-dissolution";
+    let air = "zinc-corrosion";
+    let ratio = extent(&fine, acid) / extent(&reference, acid);
+    assert!((3.9..4.1).contains(&ratio), "{ratio}");
+    assert!(extent(&fine, air) > extent(&reference, air));
+    for trial in [&reference, &fine] {
+        let loss = 0.005 - trial.moles("Zn");
+        assert!((loss - extent(trial, acid) - 2.0 * extent(trial, air)).abs() < 1e-10);
+    }
+}
+
+#[test]
+fn sized_metal_keeps_its_finite_rate_in_strong_acid_after_grinding() {
+    let script = "add v1 Zn 0.005mol\ngrind v1 Zn 50um\nadd v1 water 50mL\nadd v1 HCl 0.03mol";
+    let start = Run::new(script).moles("Zn");
+    let later = Run::new(&format!("{script}\nwait 10s")).moles("Zn");
+    assert!((start - 0.005).abs() < 1e-10, "{start}");
+    assert!(later > 0.0 && later < start, "{later}");
+}
