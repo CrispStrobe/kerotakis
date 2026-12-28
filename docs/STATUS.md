@@ -10,6 +10,11 @@ experiments. They cannot be combined or used to infer current qualification.
 The [December integration record](#the-101-app-and-the-open-branches-taken-in-2026-12-24)
 covers the 1.0.1 app and the work from #882 and #883.
 
+- The inspector now tracks temperature by command and reports mean rates
+  during individual waits. The [timing controls](scientific-dashboard.md#wait-consistency)
+  compare long and split waits with the same initial conditions. Open aqueous
+  vessels now use the drying model to estimate the temperature for kinetics
+  even when the liquid starts more than two degrees from room temperature.
 - [Bottle profiles](FOAM-READINGS.md#enter-a-measured-bottle) use measured
   internal diameters, a uniform PET or glass wall and a tapered diffusion
   path. A six-second synthetic decay marked on nine frames gave 5.99 s.

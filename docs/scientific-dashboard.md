@@ -209,6 +209,45 @@ samples after commands. A peak between commands can be missed. If a
 vessel is omitted from a later snapshot, the last column identifies
 the earlier command that actually reported it.
 
+### Wait consistency
+
+In the vessel inspector, open **Temperature and reaction rates**. The chart
+preserves separate commands at the same time, such as the addition in e18.
+Select a sample to revisit its step. The JSON export includes the retained
+samples. A temperature excursion reported inside a command has no known
+time, so it appears separately. For a single wait, each rate is the sum
+of reported reaction extents for that reaction and vessel divided by the
+elapsed seconds. These are interval means. Missing events give no rate.
+
+For an open aqueous vessel initially between 0 °C and 100 °C (exclusive at
+the upper end) with room heat exchange and no thermostat, the kinetic
+solver estimates the surface contribution by comparing two passive paths,
+with and without drying. It adds that temperature difference to the
+reaction and room heat calculation. Only the normal drying step commits
+material and latent heat. Reaction heat can change evaporation, and a
+single wait does not continuously refresh composition and activities.
+
+To reproduce the controls, replay each original script from scratch with
+only its wait changed. Use 25%, 50%, 75% and 100% of the duration, then
+replace the full wait with ten equal waits in seconds. Read the final
+aqueous Cr(III) inventory for c04, total hydrogen gas including escaped
+gas for d17 and e09, and liquid temperature for e18. The first pair of
+columns uses #1060. All numbers are simulated.
+
+| Case and quantity | Previous single | Previous split | New single | New split |
+| --- | ---: | ---: | ---: | ---: |
+| c04 Cr(III), µmol | 3.22484 | 3.04786 | 3.01402 | 3.02417 |
+| d17 H₂, µmol | 29.029 | 29.038 | 29.029 | 29.038 |
+| e09 H₂, µmol | 120.927 | 120.109 | 120.044 | 120.009 |
+| e18 temperature, °C | 33.4192 | 33.4178 | 33.4192 | 33.4178 |
+
+Relative to the single wait, the absolute discrepancy fell from 5.49% to
+0.34% in c04 and from 0.68% to 0.03% in e09. In e18 the liquid reached
+35.60, 34.82, 34.09 and 33.42 °C at 75, 150, 225 and 300 seconds.
+The original grade still uses 300 seconds. All four original misses remain.
+These controls test numerical consistency. They cannot establish the true
+reaction rates or heat losses.
+
 ### Classroom replay on 2026-12-28
 
 On clean checkout `776c9c1505abde1fe4694987bf150970081cd30f`, the native dev
