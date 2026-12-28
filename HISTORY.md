@@ -72,6 +72,15 @@ all wrong the same way. That pointed to the one missing relation.
 water makes crystals** (`own_water.rs`, `mixed_melt.rs`). Calcium chloride left standing went to 130 °C over three
 days; two drops of water on dry magnesium chloride ended in a solver that found no answer.
 
+**Crystals take water from the room's air, or lose it to it** (`phase_route.rs`, `turns_in_air`). The energies
+that tell when a hydrate dries by heat also tell what steam stands over it in the cold. A dry salt now goes step by
+step to the crystal that stands beside air of 50 %: white copper sulfate turns blue, magnesium sulfate and barium chloride
+take their waters, sodium phosphate with twelve and white vitriol crumble, and blue vitriol, Epsom
+salt, borax and hypo keep. Only steps whose steam was measured count; an estimated entropy is good
+enough for a drying temperature, and here it would be a factor of five in pressure.
+What it taught: a drop of water on magnesium chloride kept it dry for ever. The salt was still warm from the drop as the wait began, gave
+off the first trace of water, and had nothing left to start from. It now begins once it is cool.
+
 **Strong sulfuric acid draws water from the air** (`electrolyte.rs`, `LoneAcid`). The vapour over it was
 measured from 10 to 95 % (Greenewalt, in International Critical Tables III), and an acid alone with its
 water now dries, or grows wet, by that table until it has the room's vapour, at 43 %. Acid of 95 % used

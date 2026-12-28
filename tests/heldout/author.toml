@@ -3338,7 +3338,7 @@ amount = [{ species = "water", max = 0.00014 }]
 
 [[case]]
 id = "white-copper-sulfate-turns-blue-in-air"
-status = "known-gap"
+status = "holds"
 why = "By the NBS Gibbs energies (Wagman and others 1982) 7.9 mmHg of steam stand over the crystals with five and three waters at 25 C and a hundredth of one over the dry salt with the first: less than the 11.9 mmHg of a room of 50 %. The white salt is a test for water."
 script = """
 add v1 CuSO4 0.01mol
@@ -3377,3 +3377,55 @@ add v1 H2SO4 0.05mol
 wait 3000h
 """
 amount = [{ species = "water", min = 0.33, max = 0.40 }]
+
+[[case]]
+id = "epsom-salt-keeps-in-the-room"
+status = "holds"
+why = "By the NBS Gibbs energies 8.5 mmHg of steam stand over the crystals with seven and six waters at 25 C, less than the 11.9 of a room of 50 %."
+script = """
+add v1 MgSO4·7H2O 0.01mol
+wait 2000h
+"""
+amount = [{ species = "epsomite", min = 0.00999 }]
+
+[[case]]
+id = "white-vitriol-crumbles-in-the-room"
+status = "holds"
+why = "Zinc sulfate with seven waters has 15.5 mmHg over it and the crystal with six (the same source), more than the room's 11.9."
+script = """
+add v1 ZnSO4·7H2O 0.01mol
+wait 2000h
+"""
+amount = [{ species = "ZnSO4·7H2O", max = 0.0001 }]
+
+[[case]]
+id = "dry-barium-chloride-takes-two-waters"
+status = "holds"
+why = "2.3 mmHg over the crystal and the dry salt (the same source); its saturated solution holds 90 % humidity, so it takes two waters and stays a solid."
+script = """
+add v1 BaCl2 0.01mol
+wait 1000h
+"""
+amount = [{ species = "BaCl2·2H2O", min = 0.0099 }, { species = "water", max = 0.0001 }]
+
+[[case]]
+id = "a-lid-keeps-copper-sulfate-white"
+status = "holds"
+why = "0.2 L of air at 50 % humidity hold 0.13 mmol of water, 0.03 for each mole there is of the salt."
+script = """
+add v1 CuSO4 0.01mol
+seal v1 200mL
+wait 1000h
+"""
+amount = [{ species = "chalcanthite", max = 0.0001 }]
+
+[[case]]
+id = "damp-magnesium-chloride-still-flows-away"
+status = "holds"
+why = "A drop of water goes into its crystals; the saturated solution still holds only 32.8 % humidity (Greenspan 1977) at 5.8 mol/kg, so it draws more, at least 0.48 mol in the end."
+script = """
+add v1 MgCl2 0.05mol
+add v1 water 0.05mL
+wait 3000h
+"""
+amount = [{ species = "water", min = 0.48, max = 0.9 }]
