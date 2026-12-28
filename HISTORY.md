@@ -17,6 +17,20 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-28
 
+**Metal nitrates end as their oxides** (`nitrate_decomposition.rs`). The nitrates of magnesium,
+calcium, strontium, barium, zinc, nickel and cobalt had no temperature at which they fall apart, so
+a crucible held them unchanged at any heat. They have one now, with its heat, from a review of the
+National Bureau of Standards (Stern 1972); cobalt leaves its black Co3O4.
+What it taught: the residue of a boil was solved at the temperature all the heat would have
+given it, for a moment 4000 K, and there zinc oxide came out as metal. The ceiling now holds first.
+
+**The nitrates of nickel and cobalt melt through their crystal with three waters**
+(`own_water.rs`, `solubility.rs`). A melt in its own water knew the first crystal and the dry
+salt. It now knows every crystal in between, and where water is short two neighbours share it. The
+curve of cobalt nitrate comes from the International Critical Tables up to 91 °C.
+What it taught: 90 g of barium hydroxide in 100 mL of water used to rest at 78 °C with 990 g/kg
+dissolved, where 841 is the most it holds. A test had been worked out for that wrong state.
+
 **What happens at a metal follows the temperature inside a wait** (`wait_course.rs`). A strip in
 acid, copper in iron(III) chloride and foil in lye now go at the temperature of each moment: from
 where the step began, as the room and the open surface cool it and the reaction warms it. The heat

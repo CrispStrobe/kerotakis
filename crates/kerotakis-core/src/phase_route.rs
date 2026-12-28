@@ -2725,6 +2725,30 @@ mod tests {
         assert!((dries.at_k - 445.0).abs() < 2.0, "{}", dries.at_k);
     }
 
+    /// Eberbach et al. (2025), doi:10.1021/acs.cgd.4c00628, heating at
+    /// 0.1 K/min. These are ramp onsets. Do not fit equilibrium constants to
+    /// them or reverse this path for uptake. Cooling visits a 1/3 hydrate.
+    #[test]
+    fn compare_both_calcium_chloride_steps_at_twelve_mbar() {
+        let forms = forms_of("CaCl2");
+        let mut previous = 0.0;
+        for (from, to, onset) in [
+            ("CaCl2·2H2O", "CaCl2·H2O", 81.0),
+            ("CaCl2·H2O", "CaCl2", 110.0),
+        ] {
+            let at = |atm| steam_reaches_k(forms, from, to, 1.0, atm).unwrap();
+            let k = at(12.0 / 1013.25);
+            assert!(k > previous && k < at(1.0), "{from}: {k} K");
+            previous = k;
+            println!(
+                "DRYING {}",
+                serde_json::json!({
+                    "from": from, "to": to, "mbar": 12, "model_c": k - 273.15, "onset_c": onset
+                })
+            );
+        }
+    }
+
     #[test]
     fn a_hydrate_with_only_a_heat_dries_too() {
         // What the rule gives, 30 K to either side. Not measured values.

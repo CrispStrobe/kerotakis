@@ -43,6 +43,26 @@ class GradeTests(unittest.TestCase):
         b.update(kw)
         return {"status": 200, "body": json.dumps(b)}
 
+    def test_inventory_and_reported_free_ion_are_distinct(self):
+        exp = {"id": "test", "expect": [{"type": "species", "phase": "aqueous",
+               "species": ["M+2"], "max_mol": 0.0001}]}
+        v = {"id": 0, "contents": [{"species": "M+2", "phase": "aqueous", "moles": 0.001}],
+             "solution": {"solvent_kg": 0.05, "species": [{"name": "M+2", "molality": 1e-12},
+                                                         {"name": "ML", "molality": 0.02}]}}
+        event = {"event": "not_yet_modeled", "cause": "model-boundary"}
+        raw = self.body(observations=[{"bench": {"vessels": [v]}, "events": [event, event]}])
+        result = ac.grade_one(exp, raw)
+        self.assertEqual(result["status"], "fail")
+        self.assertEqual(result["model_limits"], ["model-boundary"])
+        amounts = result["checks"][0]["dissolved"][0]
+        self.assertEqual(amounts["inventory_mol"], 0.001)
+        self.assertEqual(amounts["solution_mol"], 5e-14)
+        # Missing, repeated or invalid measurements never imply zero free ions.
+        for rows in [[], [{"name": "M+2", "molality": -1}],
+                     [{"name": "M+2", "molality": 0}] * 2]:
+            v["solution"]["species"] = rows
+            self.assertIsNone(ac.dissolved_amounts(v, ["M+2"])[0]["solution_mol"])
+
     def test_pass_and_fail(self):
         exp = {"id": "x", "expect": [
             {"type": "temperature", "vessel": 1, "value": 35.0, "tol": 0.5, "source": "s"},
@@ -172,6 +192,46 @@ class LocalRunTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.simulate()
         self.assertFalse(self.out.exists())
+
+
+class FollowupTests(unittest.TestCase):
+    def test_followups_are_sourced_and_separate(self):
+        probes = json.loads(ac.CORPUS.with_name("classroom-probes-v1.json").read_text(encoding="utf-8"))
+        originals = {x["id"]: x for x in json.loads(ac.CORPUS.read_text(encoding="utf-8"))["experiments"]}
+        self.assertEqual(ac.lint_corpus(probes, ac.api_verbs()), [])
+        self.assertEqual(len(probes["experiments"]), 8)
+        for probe in probes["experiments"]:
+            self.assertNotIn(probe["id"], originals)
+            parent = originals[probe["origin"]]
+            if probe["origin"] in ("e04", "c16"):
+                self.assertEqual(probe["script"], parent["script"])
+            else:
+                self.assertNotEqual(probe["script"], parent["script"])
+                for before, after in zip(parent["expect"], probe["expect"], strict=True):
+                    self.assertEqual(before | {"source": ""}, after | {"source": ""})
+
+    def test_unreported_free_ion_is_not_zero(self):
+        vessel = {"id": 0, "contents": [{"species": "Pb+2", "phase": "aqueous", "moles": 0.001}]}
+        body = {"observations": [{"bench": {"vessels": [vessel]}}]}
+        x = {"ion": "Pb+2", "max_mol": 0.0001}
+        for data in (None, {}, {"species": None}, {"species": [], "solvent_kg": 0.05}):
+            vessel["solution"] = data
+            self.assertFalse(ac.g_free_ion(body, x)[0])
+        vessel["solution"] = {"species": [{"name": "Pb+2", "molality": 0.001}], "solvent_kg": 0.05}
+        self.assertTrue(ac.g_free_ion(body, x)[0])
+        self.assertFalse(ac.g_species(body, dict(x, species=["Pb+2"], phase="aqueous"))[0])
+
+    def test_activity_check_uses_both_temperatures_and_the_measured_polarity(self):
+        vessels = [{"id": i, "temperature": t, "solution": {"species": [{"name": "Cu+2", "activity": a}]}}
+                   for i, t, a in [(0, 314.385, 0.07467), (1, 298.318, 0.003885)]]
+        cell = dict(event="cell_voltage", standard_volts=0, volts=0.0361983, anode=1, cathode=0)
+        body = {"observations": [dict(events=[cell], bench=dict(vessels=vessels))]}
+        check = {"tol": 1e-5}
+        self.assertTrue(ac.g_copper_cell(body, check)[0])
+        cell["volts"] = 0.059
+        self.assertFalse(ac.g_copper_cell(body, check)[0])
+        cell.update(anode=0, cathode=1, volts=-0.0361983)
+        self.assertFalse(ac.g_copper_cell(body, check)[0])
 
 
 if __name__ == "__main__":

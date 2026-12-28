@@ -1,5 +1,20 @@
 # Kerotakis — Development Plan
 
+## Reliability and classroom evidence (2026-12-28)
+
+- Preserve the 145-case score. Use the [separate probes](docs/scientific-dashboard.md#investigate-a-classroom-miss)
+  to distinguish dose limits from free-ion and inventory readings. Continue
+  to seek measurements matched to the acid, surface, temperature and time
+  before changing metal rates.
+- Keep equilibrium and heating-ramp data separate. Compare the two calcium
+  chloride drying steps and track the missing one-third hydrate. Preserve
+  the historical melt and zinc comparisons.
+- Check time, mass and charge over a multi-day exposure with rejected steps.
+  Compare replay costs with the same workloads and lock. Exercise notebook
+  comparisons in the editor, printed report and exported Markdown.
+- Use the [delivery report](PACKAGING.md#check-a-published-release) and local
+  checksum verification when publishing. Check Apple processing separately.
+
 ## Sized glassware and bottle comparisons (2026-12-27)
 
 The implementation on `improve/sized-glassware` builds on #1050.
@@ -3664,9 +3679,23 @@ listed for one experiment.
       - [x] **Nickel chloride goes from six waters to four at 35.2 C and to two at 72 C**
         (2026-12-27). Volume VII of the International Critical Tables names the crystals that
         volume IV leaves open.
-      - [ ] Nickel nitrate above 54 C and the two forms of nickel sulfate with six waters (blue,
-        and green above 53.6 C). The nitrate with three waters has a heat of formation
-        (-1326.3 kJ/mol, NBS) but no density was found. Done: each is on the shelf.
+      - [x] **Nickel and cobalt nitrate go to three waters** (2026-12-28), at 54.5 and 55 C. The
+        densities are read off a line between the unit cells with two and six waters.
+      - [x] **A melt in its own water knows all crystals of its salt** (2026-12-28,
+        `own_water.rs`), where the heat of each is known.
+      - [ ] The two forms of nickel sulfate with six waters (blue, and green above 53.6 C).
+        Done: each is on the shelf.
+      - [ ] A melt with less water than its first crystal is not followed by heat while hydrates lie
+        in it: the heats of dilution end there. Done: heats for stronger melts, or a rule that
+        was tested on salts that have them.
+      - [ ] Zinc nitrate with four, two and one water (NBS -1699.12, -1110.27 and -805.0 kJ/mol).
+        Done: each is on the shelf, with a density.
+      - [x] **Seven nitrates fall apart to their oxides** (2026-12-28, Stern 1972): magnesium,
+        calcium, strontium, barium, zinc, nickel, cobalt.
+      - [ ] The hydrated nitrates of copper, iron, aluminium, chromium and bismuth stay as they are
+        up to 1500 C. They lose acid before they are dry. Done: a source for the steps,
+        and the basic salt or oxide it names is what lies in the crucible.
+      - [ ] Sodium and potassium nitrite stay at 1500 C. Done: a source for where they fall apart.
       - [x] **Dry crystals give their water off in steps** (2026-12-27). Of the drier crystals
         on the shelf a hydrate becomes the one over which its steam reaches one atmosphere at
         the lowest temperature. Copper sulfate got its crystals with three waters and with one.
@@ -3698,7 +3727,7 @@ listed for one experiment.
         2 kJ, 50 had a step that ended below its beginning, by up to 225 K. The boil, the
         crystals, the residue and the gases that bubbles carry now share the heat of one step
         (`heating_never_cools.rs`).
-      - [ ] What is left of that: 15 of the 115 still go back, 11 of them by less than 10 K. Copper
+      - [ ] What is left of that: 15 of 117 still go back, 10 of them by less than 10 K. Copper
         nitrate goes back 16 K, and potassium bicarbonate 23 K, which falls apart at 100 C once
         it is dry. Magnesium sulfate falls apart above 880 C and goes back
         60 K, dry or with its water. And the crystals of four salts dry a few degrees below the

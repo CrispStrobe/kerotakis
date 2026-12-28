@@ -133,6 +133,11 @@ Changing the rate requires independent measurements with acid concentration,
 temperature, exposed area, surface preparation and zinc purity. Keep the
 original gas minimum and check zinc, hydrogen, charge and wait subdivision.
 
+The [2009 zinc sheet study, pp. 714–715](https://www.peacta.org/articles_upload/PEA_27_6_2009_713_724.pdf#page=2)
+also distinguishes mass loss from gas collection. Its sheet geometry and
+test conditions do not establish the ten-minute yield of the classroom
+sample. The model still marks that extrapolation.
+
 ## Replay benchmarks
 
 The [workloads](../tools/bench-workloads.json) cover 100 doses, six salts
@@ -168,3 +173,48 @@ The eight-vessel workload fell from 53,491,586 to 52,828,594 bytes and the
 salt mixture from 71,261,955 to 70,802,841. The worker had different
 background loads during the timed runs, so these support an allocation
 comparison only.
+
+## Investigate a classroom miss
+
+The report lists each miss and its readings. It also lists every case that
+reported a model boundary, including those that met a narrower expectation.
+An inventory can include complexed metal. A reported solution species is
+converted from molality using the mass of solvent. An absent trace stays
+unreported. The original expectations still grade the original inventory.
+
+Run the [eight follow-ups](../data/acceptance/classroom-probes-v1.json)
+separately. Each names its parent case. Six change one dose of reagent,
+heating or cooling while retaining the outcome thresholds. The other two
+replay the same commands and examine different quantities. One checks free
+lead. The other reconstructs the voltage from the two reported Cu²⁺ activities
+and temperatures. That comparison checks the model’s arithmetic. An
+experimental voltage measurement would be needed for independent validation.
+
+```sh
+probes=data/acceptance/classroom-probes-v1.json
+python3 tools/acceptance_corpus.py --corpus "$probes" local --binary target/release/kero --out "$out/probes" --jobs 2
+python3 tools/acceptance_corpus.py --corpus "$probes" grade --out "$out/probes" --json "$out/probes.json"
+```
+
+A successful workspace log also includes [two calcium chloride drying
+comparisons](constants-checked-20261223.md#the-last-water-of-calcium-chloride-2026-12-28)
+at 12 mbar. The smaller mixed-melt test selection above omits these core
+tests. The dashboard keeps them separate from the historical and zinc scores.
+
+## Replay comparison on 2026-12-28
+
+The first integrated build (`9156bc8b5`) and the follow-up (`dc0da5f6c`)
+used the same workloads, lockfile, compiler and dev profile at opt-level 1.
+The second build indexed reviewed input names and reused parsed formulas in
+the conservation ledger. It also included the updated crystal density.
+These are whole-replay allocations after warmup.
+
+| Workload | Earlier bytes | Follow-up bytes | Earlier allocations | Follow-up allocations |
+| --- | ---: | ---: | ---: | ---: |
+| Eight vessels | 53,158,730 | 52,987,778 | 1,250,951 | 1,247,279 |
+| Six salts | 70,807,344 | 70,500,780 | 1,510,123 | 1,502,067 |
+| Hundred doses | 59,888,937 | 59,719,661 | 1,385,035 | 1,381,399 |
+
+The reduction was under half a percent by bytes on every workload.
+Repeated timing runs on the same worker gave mixed results. No general
+speedup follows from these allocation counts.

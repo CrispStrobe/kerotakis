@@ -13,7 +13,7 @@ export type TitrationStudy = {
   rows: StudyRow[];
 };
 export type PinnedObservation = { position: number; command: string; observation: string };
-export type LabReport = { prediction: string; explanation: string; observations: PinnedObservation[]; studyId: string | null };
+export type LabReport = { prediction: string; comparison?: string; explanation: string; observations: PinnedObservation[]; studyId: string | null };
 export type LabWork = { report: LabReport; studies: TitrationStudy[] };
 export const LAB_WORK_KEY = "kerotakis.lab-work.v1";
 
@@ -22,7 +22,7 @@ export function emptyLabWork(): LabWork {
 }
 
 export function hasLabWork({ report, studies }: LabWork): boolean {
-  return Boolean(report.prediction || report.explanation || report.observations.length || report.studyId || studies.length);
+  return Boolean(report.prediction || report.comparison || report.explanation || report.observations.length || report.studyId || studies.length);
 }
 
 function record(value: unknown): Record<string, unknown> | null {
@@ -67,6 +67,7 @@ export function readLabWork(value: unknown): LabWork {
   const work = record(value);
   const report = record(work?.report);
   if (!work || !report || typeof report.prediction !== "string" || typeof report.explanation !== "string"
+    || (report.comparison !== undefined && typeof report.comparison !== "string")
     || !Array.isArray(report.observations)
     || !report.observations.every((item) => {
       const observation = record(item);
@@ -151,9 +152,30 @@ export function endpointText(row: StudyRow, maxSteps: number): string {
     : row.reached === false ? t("Target not reached within {count} doses", { count: maxSteps }) : t("Endpoint status unavailable");
 }
 
+/** Guide a comparison without grading a student's text or filling in missing data. */
+export function reflectionPrompt({ report, studies }: LabWork): string {
+  if (!report.prediction.trim()) return t("Write what you expect to observe and why.");
+  const study = studies.find(({ id }) => id === report.studyId);
+  if (!study && !report.observations.some(({ observation }) => observation.trim())) {
+    return t("Pin a step with an observation or attach a study.");
+  }
+  if (study?.rows.some((row) => row.reached === null || (row.reached && row.endpointMl === null))) {
+    return t("Some endpoint measurements are missing. What can you conclude from the available evidence?");
+  }
+  if (study?.rows.some((row) => row.reached === false)) {
+    if (study.rows.some((row) => row.reached)) {
+      return t("Compare a trial that reached the endpoint with one that did not. What differed?");
+    }
+    return t("The trials ended before reaching the endpoint. What did you observe by the last dose?");
+  }
+  if (!report.comparison?.trim()) return t("Which observation supports or challenges your prediction?");
+  if (!report.explanation.trim()) return t("Use a measurement or an observation to explain the result.");
+  return t("Which assumption in the simulation could affect your conclusion?");
+}
+
 export function reportMarkdown(work: LabWork): string[] {
   const { report } = work;
-  if (!report.prediction && !report.explanation && !report.observations.length && !report.studyId) return [];
+  if (!report.prediction && !report.comparison && !report.explanation && !report.observations.length && !report.studyId) return [];
   const out = [`## ${t("Lab report")}`, ""];
   if (report.prediction) out.push(`### ${t("Prediction")}`, "", report.prediction, "");
   if (report.observations.length || report.studyId) out.push(`### ${t("Evidence")}`, "");
@@ -168,6 +190,7 @@ export function reportMarkdown(work: LabWork): string[] {
       `| ${axis.label} (${axis.unit}) | ${t("Endpoint volume")} (mL) |`, "|---:|---|",
       ...study.rows.map((row) => `| ${row.value.toPrecision(5)} | ${endpointText(row, study.setup.maxSteps)} |`), "");
   }
+  if (report.comparison) out.push(`### ${t("Prediction and result")}`, "", report.comparison, "");
   if (report.explanation) out.push(`### ${t("Explanation")}`, "", report.explanation, "");
   return out;
 }

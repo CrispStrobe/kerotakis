@@ -3467,7 +3467,7 @@
    "formula": "CaCl2·H2O",
    "phase": "solid",
    "molar_mass": 128.993,
-   "density": 1.96,
+   "density": 2.32,
    "heat_capacity": 0.0,
    "formation_enthalpy_kj": -1109.2,
    "melting_k": null,
@@ -3486,7 +3486,7 @@
     "density": {
      "tier": "estimated",
      "source": "crc-97",
-     "method": "molar volume halfway between calcium chloride and its dihydrate"
+     "method": "unit cell, Eberbach et al. (2025), doi:10.1021/acs.cgd.4c00628, Fig. 5c and Table S2, 185 cubic angstrom, two formula units"
     },
     "heat_capacity": {
      "tier": "estimated",
