@@ -17,6 +17,18 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-28
 
+**Two nitrites fall apart** (`salt_decomposition.rs`). Sodium and potassium nitrate left their
+nitrites, and those lay in the crucible at 1500 °C. From 750 and 800 °C they now give nitrogen and
+oxygen and leave the oxide.
+
+**A mixed solution boils like the part of it that was measured** (`electrolyte.rs`). Measured boiling
+points counted only where they covered nine tenths of the charge. Potassium bicarbonate turning into
+carbonate has two thirds, so an ion model for 25 °C answered at 113 °C: 34 K above water, or 11 K
+where that was past believing. The solver went to and fro between the two and gave up. Potash alone
+was measured, 15 K. The measured part now counts from a third of the charge and decides from two
+thirds.
+What it taught: the solver was not at fault, and making it more patient only hid the step.
+
 **Copper nitrate turns green, then black** (`acid_nitrates.rs`, `salt_decomposition.rs`). Its blue
 crystals melt and boil down, at 170 °C green basic copper nitrate is left, and at 215 °C that turns to
 black oxide under brown fumes. The bench used to leave dry copper nitrate, which no solution gives,

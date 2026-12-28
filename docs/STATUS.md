@@ -169,8 +169,12 @@ covers the 1.0.1 app and the work from #882 and #883.
   never gives, does not come of it any more. The basic nitrate is on the shelf and
   dissolves in acid.
 - Ice no longer lies in a hot solution that is too strong for the freezing model.
-- 14 of now 117 salts still go back. Potassium bicarbonate (23 K) and magnesium
-  sulfate (60 K, near 900 °C) take up heat as they fall apart. The others
+- Sodium and potassium nitrite leave their oxides, with nitrogen and oxygen, from 750 and
+  800 °C. Nitrate and nitrite standing side by side below that is not shown.
+- A mixed solution boils like the ions in it that were measured, once these hold a
+  third of the charge or more. Potassium bicarbonate boiled down stays solved.
+- 14 of now 117 salts still go back. Magnesium
+  sulfate goes back 60 K near 900 °C, where it falls apart. The others
   go back by 11 K or less.
   Four of these dry a little below the boiling point of their own solution.
 

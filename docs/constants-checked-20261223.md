@@ -959,3 +959,20 @@ From [Stern 1972](https://srd.nist.gov/jpcrdreprint/1.3253104.pdf), the review t
 **Basic copper nitrate, Cu2(OH)3NO3.** Formation enthalpy -860.4 kJ/mol: from -72.5924 for dissolving it in acid (minteq.v4.dat; wateq4f.dat has -17.35 kcal) and the ions of the NBS tables. Heat of the two steps: 221.6 kJ for a mole of the crystal, 216.2 for a mole of the basic nitrate. Density 3.38 g/mL from its [unit cell](https://www.crystallography.net/cod/9008310.html).
 
 **Limits.** At 125 °C the iron melt held 2.4 to 2.6 nitrates for each iron, so a sixth of the acid had left. The bench keeps it until 150 °C. Chromium passes through CrO2.2 between 270 and 390 °C, which is not shown.
+
+## Nitrites (2026-12-28)
+
+| Nitrite | Goes from, °C | Heat used, kJ/mol | Leaves |
+|---|---|---|---|
+| sodium | 750 | 151.5 | Na2O |
+| potassium | 800 | 189.1 | K2O |
+
+**Reaction.** [Stern 1972](https://srd.nist.gov/jpcrdreprint/1.3253104.pdf), read on the pages: for potassium (p. 763) 2 KNO2 → K2O + N2 + 3/2 O2 "goes to completion" above 800 °C. For sodium (p. 767) the same reaction also goes on in air; nitrite and nitrate stand in balance from 600 to 750 °C, and the bench takes the upper end of that.
+
+**Heats.** From the formation enthalpies of the [NBS tables 1982](https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf).
+
+**Limits.** Both begin to give off oxides of nitrogen much lower, sodium nitrite from 330 °C and potassium nitrite from 410 °C, and in air turn these back into nitrate. None of that is shown.
+
+## Boiling points of mixed solutions (2026-12-28)
+
+Potassium bicarbonate loses carbon dioxide as it boils, and then holds potash and bicarbonate side by side. At 15 mol of potassium in a kilogram of water, two thirds of the charge on carbonate, the ion model of pitzer.dat gives a boiling point 34 K above that of water and Raoult's law 11 K. Potash alone at that strength boils 15 K above water ([Smithsonian Tables 1920](https://archive.org/details/smithsphystables00smitrich), table 226). There is no measurement for the mixture here; that the bicarbonate acts as the carbonate does is an assumption.

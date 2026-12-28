@@ -41,6 +41,13 @@ const STRONG_ACID_ANIONS: &[&str] = &[
 /// boiling point stands for the solution.
 const COVERED_SHARE: f64 = 0.9;
 
+/// Below the first of these shares a model for all the ions says more than the
+/// measured pairs among them; from the second on the measured pairs do, and
+/// the rest of the charge is taken to act as they do. The ion model holds
+/// carbonate's constants for 25 C, and beside bicarbonate at the boil it is
+/// 20 K out where potash alone was measured.
+const LEANS_ON_COVERED: (f64, f64) = (1.0 / 3.0, 2.0 / 3.0);
+
 /// How far past its last measurement a row is extended, as a multiple of that
 /// concentration; beyond it the value is held.
 const EXTENSION: f64 = 2.0;
@@ -944,6 +951,22 @@ impl Solutes {
     /// left, or `None` when too much of the charge belongs to pairs nobody
     /// here has measured.
     pub fn boiling_activity(&self, water: f64) -> Option<Reading> {
+        let (reading, covered) = self.boiling_reading(water)?;
+        (covered >= COVERED_SHARE).then_some(reading)
+    }
+
+    /// The same from whatever pairs were measured, and how far it is to be
+    /// taken over a model of all the ions, 0 to 1.
+    pub(crate) fn boiling_lean(&self, water: f64) -> Option<(Reading, f64)> {
+        let (mut reading, covered) = self.boiling_reading(water)?;
+        reading.measured &= covered >= COVERED_SHARE;
+        let (from, to) = LEANS_ON_COVERED;
+        let lean = ((covered - from) / (to - from)).clamp(0.0, 1.0);
+        (lean > 0.0).then_some((reading, lean))
+    }
+
+    /// The reading from the measured pairs, and their share of the charge.
+    fn boiling_reading(&self, water: f64) -> Option<(Reading, f64)> {
         let e = self.equivalents_per_kg(water);
         let m = self.molecules_per_kg(water);
         if !(e > 0.0 || m > 0.0) {
@@ -960,10 +983,12 @@ impl Solutes {
             measured &= inside || share < 1.0 - COVERED_SHARE;
         }
         if e > 0.0 {
-            if covered < COVERED_SHARE {
+            if covered <= 0.0 {
                 return None;
             }
             lowering /= covered;
+        } else {
+            covered = 1.0;
         }
         let of_molecules: f64 = self.molecules.iter().map(|(_, moles)| moles).sum();
         for (key, moles) in &self.molecules {
@@ -976,10 +1001,11 @@ impl Solutes {
         // Raoult's law whole, not its first term: with the last of the water
         // going, a trace of anything outnumbers it.
         let diluted = (self.neutral / water.max(1e-12)).ln_1p();
-        Some(Reading {
+        let reading = Reading {
             ln_water_activity: -lowering - diluted,
             measured,
-        })
+        };
+        Some((reading, covered))
     }
 
     /// The water's activity at `t_k`, pair by pair from the boiling point to there
@@ -1326,6 +1352,28 @@ mod tests {
         assert!(copper.boiling_activity(55.508).is_none());
         let held = 4184.0 * (201.51 - 200.0);
         assert!((copper.relative_enthalpy_j(55.508) - held).abs() < 0.02 * held);
+    }
+
+    /// Potash was measured, potassium bicarbonate was not.
+    #[test]
+    fn measured_pairs_speak_for_the_rest_as_their_share_grows() {
+        let lean = |carbonate: f64| {
+            let ions = [
+                ("K+", 1.0),
+                ("CO3-2", carbonate / 2.0),
+                ("HCO3-", 1.0 - carbonate),
+            ];
+            let mixed = solution(&ions, 5.0);
+            assert_eq!(mixed.boiling_activity(5.0).is_some(), carbonate >= 0.9);
+            mixed.boiling_lean(5.0)
+        };
+        assert!(lean(0.3).is_none());
+        let (half, share) = lean(0.5).unwrap();
+        assert!(!half.measured && (share - 0.5).abs() < 1e-9, "{share}");
+        assert_eq!(lean(0.7).unwrap().1, 1.0);
+        let (whole, share) = lean(1.0).unwrap();
+        assert!(whole.measured && share == 1.0);
+        assert!((half.ln_water_activity - whole.ln_water_activity).abs() < 1e-9);
     }
 
     #[test]

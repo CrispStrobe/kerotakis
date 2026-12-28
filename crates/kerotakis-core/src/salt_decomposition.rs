@@ -303,6 +303,25 @@ pub const ROWS: &[Row] = &[
         heat_j_per_mol: 48_182.0,
         source: "NBS tables (Wagman et al., J. Phys. Chem. Ref. Data 11 (1982) Suppl. 2), formation enthalpies in kJ/mol: Ni(OH)2 -529.7, NiO -239.7, H2O(g) -241.818. Onset: where the gas reaches one bar, from the same tables' entropies, but not below the usual temperature for this kind of solid (Estimate).",
     },
+    // What the nitrates of sodium and potassium leave first.
+    Row {
+        salt: "KNO2",
+        residues: &[("K2O", 0.5)],
+        gases: &[("N2", 0.5), ("O2", 0.75)],
+        onset: Onset::Cited(1073.15),
+        catalyst: None,
+        heat_j_per_mol: 189_070.0,
+        source: "K. H. Stern, J. Phys. Chem. Ref. Data 1 (1972) 747, p. 763: 'Above 800 C the reaction 2 KNO2 = K2O + N2 + 3/2 O2 goes to completion'; from 650 to 750 C nitrite and nitrate stand side by side, which is not shown. Enthalpy from the NBS tables (Wagman et al. 1982), formation enthalpies in kJ/mol: KNO2 -369.82, K2O -361.5.",
+    },
+    Row {
+        salt: "NaNO2",
+        residues: &[("Na2O", 0.5)],
+        gases: &[("N2", 0.5), ("O2", 0.75)],
+        onset: Onset::Cited(1023.15),
+        catalyst: None,
+        heat_j_per_mol: 151_540.0,
+        source: "K. H. Stern, J. Phys. Chem. Ref. Data 1 (1972) 747, pp. 767-768: from 600 to 750 C nitrite and nitrate stand side by side, which is not shown; the nitrite goes to Na2O, N2 and O2 (reaction 6). It is taken to go where that range ends. Enthalpy from the NBS tables (Wagman et al. 1982), formation enthalpies in kJ/mol: NaNO2 -358.65, Na2O -414.22.",
+    },
     // Melts in its own water before; `acid_nitrates` holds the melt.
     Row {
         salt: "Cu(NO3)2·3H2O",

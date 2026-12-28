@@ -524,20 +524,18 @@ impl BoilingCurve {
             };
             let share = ((strength - from) / (to - from)).clamp(0.0, 1.0);
             (share > 0.0).then_some(())?;
-            let reading = solutes.boiling_activity(water)?;
+            let (reading, lean) = solutes.boiling_lean(water)?;
             let rise = crate::states::boiling_point_from_activity(reading.ln_water_activity.exp())
                 - crate::states::WATER_BOILING_K;
-            Some((share, rise, reading.measured))
+            // Only what was measured for all the ions says how far it holds.
+            let whole = share >= 1.0 && solutes.boiling_activity(water).is_some();
+            Some((share * lean, rise, reading.measured, whole))
         });
         let (elevation, measured, within) = match measured {
-            Some((share, rise, inside)) => (
+            Some((share, rise, inside, whole)) => (
                 modelled + share * (rise - modelled),
                 share >= 1.0 && inside,
-                if share >= 1.0 {
-                    inside
-                } else {
-                    modelled_within
-                },
+                if whole { inside } else { modelled_within },
             ),
             None => (modelled, false, modelled_within),
         };
