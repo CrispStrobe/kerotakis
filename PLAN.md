@@ -3826,8 +3826,9 @@ listed for one experiment.
       - [ ] A heating dose delivered in passes still reports only the routes of its last pass
         (`deliver_remaining_heat`). Kept whole, `mat-004` and `th-064` of the curiosity corpus go
         from computed to curated; that needs a review of the two rows.
-      - [ ] What a cooled salt solution ends at depends on how the dose is dealt out for a dozen of
-        117 salts below 0 °C (potassium oxalate, chlorate and iodate, tartrate, phosphates).
+      - [ ] What a cooled salt solution ends at depends on how the dose is dealt out for nine of
+        117 salts in very little water (potassium oxalate, tartrate, hydrogen sulfate, phosphates).
+        Citric acid has a printed lowest point and no heat of solution to use it with.
       - [ ] Strong iron(III) chloride takes long to boil: most of a minute in a debug build.
       - [ ] Limestone rests half burnt at 885 °C when the dose is spent, though the hot crucible in
         open air would go on giving off gas while it cools. That needs a rate.
