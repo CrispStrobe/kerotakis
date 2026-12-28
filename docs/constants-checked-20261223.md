@@ -1017,6 +1017,14 @@ MgSO4 → MgO + SO2 + ½ O2 takes 386.4 kJ/mol ([NBS tables 1982](https://srd.ni
 
 2 NaHCO3 → Na2CO3 + H2O + CO2 takes 91.60 kJ when the water stays liquid and 135.61 kJ when it leaves as steam ([NBS tables 1982](https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf)). The bench lets it leave when the powder is dry. At 80 °C water has a vapour pressure of 0.47 atm, so gas made half of steam and half of carbon dioxide is all but dry; the tenth that could stay liquid is neglected.
 
+## Vapour over sulfuric acid (`acid_vapour`, 2026-12-28)
+
+Lines A and B of Greenewalt's table (International Critical Tables III, p. 303), `log10 p = A - B/T`. They give back the printed pressures at 25 °C (35 °C for 95 %) within 1 % at eleven strengths, 1.6 % at 65 and 35 %, 2.6 % at 55 %, 3.7 % at 45 %. The strength of 25 % has no line and was kept as a check: read between 20 and 30 % it is within 3 % of the printed 19.4 mmHg.
+
+## Soda and Glauber's salt (`SOLID_GIBBS`, 2026-12-28)
+
+Read off the page images of the NBS tables (J. Phys. Chem. Ref. Data 11 (1982), Supplement 2), pp. 2-306, 2-307, 2-313 and 2-314, kJ/mol: Na2SO4 -1270.16 and with ten waters -3646.85; Na2CO3 -1044.44, with one water -1285.31 and with ten -3427.66. The crystal with seven waters (-2714.2) is not on the shelf. The tables note that enthalpy, Gibbs energy and entropy of these crystals do not quite agree with each other.
+
 ## Dry forms of hydrates (2026-12-28)
 
 Read on the page images of the NBS tables (1982), formation enthalpies at 298.15 K in kJ/mol; PDF page in

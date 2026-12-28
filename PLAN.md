@@ -1,5 +1,13 @@
 # Kerotakis — Development Plan
 
+## Sized metal reactions (2026-12-28)
+
+- [x] Use [surviving particle geometry](docs/scientific-dashboard.md#metal-particle-size-and-reaction-rates)
+  for acid attack, oxygen corrosion and transfer at wet surfaces.
+- [x] Carry measured diameters through the 100 µm reference and keep
+  sized metal on the reaction clock during strong-acid displacement.
+- [x] Test area scaling, mixed lots, shrinkage and competing zinc pathways.
+
 ## Solution readings and competing reactions (2026-12-28)
 
 - [x] Align REST wall calibration with the engine and remove the local verb exception.
@@ -3329,11 +3337,11 @@ that raised it. Nothing below is a commitment to an order.
   temperature. #509 also named the term the two-line ledger never
   had — the sensible heat the CO₂ carries out — which is what takes the #488
   chalk case from 93.6 % to 99.5 %.
-- **The 28 codex models are exported and never rendered** (#505) —
-  `parseCodexIndex` keeps `doc.reactions` and drops `models` and `concepts`,
-  so every model, including every `fails_at`, reaches the browser and is
-  thrown away; there is no `Model` type in the shell. The German for them is
-  correct and *ready* rather than visible. Worth its own roadmap item.
+- **The 28 codex models are exported and rendered** (#505, closed) —
+  `parseCodexDocument` keeps `reactions`, `models`, and `concepts`; `Catalog.svelte`
+  renders all 28 models including `explains` and `fails_at`, and uses modular
+  `tEngine`/`tEngineList` lookups so English, German, French, and future locales
+  render without hardcoded language checks.
 - **`curriculum[].system` renders as a raw de-hyphenated slug** — "bayern
   lehrplanplus", "england national curriculum", in both languages; four
   missing bundle keys on I18N-2's surface. It belongs with the neighbouring
@@ -3511,24 +3519,37 @@ is removed, each stays out of the other's area and merges small and often.
   1. [x] **Split `crates/kerotakis-registry-export/src/lib.rs` (7,975 → 874 lines).**
         Extracted `materials.rs` + `materials/batch_{1..4}.rs` and `species_export.rs`
         with bit-for-bit identical registry output (`legacy_diff` passing).
-  2. [ ] **Split `crates/kerotakis-core/src/render.rs` (6,163 lines).** Extract
-        formatting/quantity helpers and cohesive event-family renderers into `render/*.rs`
-        while keeping `render_locale`, `i18n-holes-lint.py`, and `engine-locale-lint.py`
-        green.
+  2. [x] **Split `crates/kerotakis-core/src/render.rs` (6,163 → 1,746 lines).**
+        Split across 11 focused `render/*.rs` event-family modules while keeping
+        `render_locale`, `i18n-holes-lint.py`, and `engine-locale-lint.py` green.
   3. [x] **Split `crates/kerotakis-cli/src/main.rs` (3,990 → 2,129 lines) and remaining
         non-`cool` arms of `crates/kerotakis-core/src/bench.rs` (5,042 → 4,530 lines).**
         Extracted `balance_cmd.rs`, `explain.rs`, `codex_cmd.rs`, `mechanism.rs`, and
         `bench/physical.rs` (`Spill`, `Impact`, `RecoverSpill`, `Magnet`, `Ignite`,
         `Cell`/`Voltmeter`, `Grind`, `Irradiate`, sensory/surface ops, `BurnSpoon`),
         preserving `phase_typed_withdraw` and `i18n_coverage` invariants.
-  4. [ ] **Extract remaining non-thermal seams of `crates/kerotakis-phreeqc/src/aqueous.rs`
-        (7,875 lines).** Move routing/boundary/comparison helpers out into focused
-        submodules without touching the thermal fixed-point or ion readback while
-        `claude/hydrates-*` is active.
-  5. [ ] **Web & CI ergonomics.** Extract pure logic out of large web files
-        (`App.svelte` 3,372 lines, `magnitudes.ts` 3,133 lines, `session.svelte.ts` 3,007
-        lines) while respecting `Vessel.svelte` source-scanning tests, and advance
-        "Faster checks, second part" / browser snapshot gate hygiene where safe.
+  4. [x] **Split `crates/kerotakis-core/src/electrochemistry.rs` (4,010 → 165 lines)
+        and extract `crates/kerotakis-core/src/kinetics/advance.rs` (4,992 → 4,135 lines).**
+        Moved electrode parameter records, Butler-Volmer/mixed-potential balances, and
+        interfacial step integration into `electrochemistry/{parameters,balance,step}.rs`
+        and kinetic network stepping into `kinetics/advance.rs`, keeping curated reaction
+        tables in `kinetics.rs` for the coverage scripts.
+  5. [x] **Split `crates/kerotakis-core/src/script.rs` (3,206 → 2,031 lines),
+        `crates/kerotakis-core/src/vessel.rs` (3,053 → 2,022 lines), and
+        `web/app/src/lib/magnitudes.ts` (3,122 → 1,409 lines), and close modular
+        localization gaps across the Web Codex/Kids/Periodic Table/Save layers.**
+        Extracted `script/{aliases,tests}.rs`, `vessel/{glassware,interfaces,provenance}.rs`,
+        and `magnitudes/{types,scaling}.rs` while preserving all source-scanner
+        invariants (`effectVisibility.test.ts`, `nonaqueous_solution_coverage.py`,
+        `transport_source_withdrawal_coverage.py`, `i18n_coverage.rs`). Replaced
+        hardcoded German-only checks with generic `tEngine`/`tEngineList`/`registerText`
+        and `${field}_${locale}` lookups so French (`fr`) and future locales render
+        and restore cleanly.
+  6. [ ] **Next monoliths & CI ergonomics.** Extract remaining non-thermal seams of
+        `crates/kerotakis-phreeqc/src/aqueous.rs` (5,437 lines), `bench.rs` (4,824 lines),
+        and large web modules (`App.svelte` 3,420 lines, `session.svelte.ts` 3,072 lines)
+        while respecting `Vessel.svelte` source-scanning tests and active `claude/*`
+        chemistry files.
 
 ### Gaps the independent grader measured, 2026-12-22
 

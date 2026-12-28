@@ -1089,6 +1089,7 @@ pub fn displace(vessel: &mut Vessel) -> (Vec<Event>, Vec<Displacement>) {
             settled.push((red.reduced, ox.oxidised));
             continue;
         }
+        let mut contact_limit = xi_max;
         // Hydrogen has to *form* on the metal, and that costs an
         // overpotential the thermodynamics knows nothing about. The
         // driving force is the Nernst cell potential as the beaker stands
@@ -1128,14 +1129,16 @@ pub fn displace(vessel: &mut Vessel) -> (Vec<Event>, Vec<Displacement>) {
             // barrier is not worth a sentence that reads as contradicting
             // the plating printed above it.
             let already_reacted = done.iter().any(|d| d.reductant.reduced == red.reduced);
-            // Pieces of a metal with such a row dissolve by it alone, however
-            // strong the acid: it is their surface that is slow.
-            if rate_owned
-                && crate::metal_attack::in_pieces(vessel, red.reduced)
-                && crate::metal_attack::powder_moles(vessel, red.reduced) <= TRACE
-            {
-                settled.push((red.reduced, ox.oxidised));
-                continue;
+            // Every explicitly sized lot belongs to the measured surface
+            // rate, even after grinding below the powder threshold. Only
+            // uncharacterised powder can still react immediately in strong acid.
+            if rate_owned {
+                contact_limit =
+                    crate::metal_attack::unsized_moles(vessel, red.reduced, red_n0) * red.electrons;
+                if contact_limit <= TRACE {
+                    settled.push((red.reduced, ox.oxidised));
+                    continue;
+                }
             }
             if driving <= eta && already_reacted {
                 settled.push((red.reduced, ox.oxidised));
@@ -1240,6 +1243,7 @@ pub fn displace(vessel: &mut Vessel) -> (Vec<Event>, Vec<Displacement>) {
         settled.push((red.reduced, ox.oxidised));
         // Metal ions and acid have to diffuse to a strip or a nail; powder has
         // them.
+        let xi = xi.min(contact_limit);
         let mut held_back = false;
         let xi = if crate::metal_attack::in_pieces(vessel, red.reduced) {
             let ions_per_electron = ox.oxidised_per_reduced / ox.electrons;

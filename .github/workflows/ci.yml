@@ -47,7 +47,7 @@ jobs:
           cache-dependency-path: |
             spikes/brd080/package-lock.json
             web/app/package-lock.json
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         if: ${{ steps.what.outputs.mode == 'full' }}
         with:
           python-version: "3.12"
@@ -380,7 +380,7 @@ jobs:
         with:
           fetch-depth: 0
       # Before the question, which is asked in Python.
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: What this change needs tested

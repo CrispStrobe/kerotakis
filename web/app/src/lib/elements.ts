@@ -68,11 +68,14 @@ export interface ElementContentRoute {
   title: string;
   /** The route's one line of prose, in the engine's own sibling shape, so
    * a surface can hand the route itself to `tEngine`. Codex entries ship
-   * `summary` beside `summary_de`; lessons keep their prose in the shell
-   * dictionary instead and leave both null. This module has no locale and
-   * keeps none — choosing between the two is the surface's job. */
+   * `summary` beside `summary_<locale>` siblings (`summary_de`, `summary_fr`,
+   * ...); lessons keep their prose in the shell dictionary instead and leave
+   * them null. This module has no locale and keeps none — choosing between
+   * siblings is the surface's job. */
   summary: string | null;
   summary_de: string | null;
+  summary_fr?: string | null;
+  [key: `summary_${string}`]: string | null | undefined;
   requiredShelfKeys: string[];
   kind: "lesson" | "experiment";
 }
@@ -87,9 +90,11 @@ export interface ElementLessonIndexEntry {
 export interface ElementExperimentIndexEntry {
   id: string;
   summary?: string | null;
-  /** The codex ships German beside English rather than under it; keeping
-   * the sibling on this narrower view is what lets the table localise. */
+  /** The codex ships locale siblings (`summary_de`, `summary_fr`, ...)
+   * beside English rather than under it; keeping the siblings on this
+   * narrower view is what lets the table localise for every locale. */
   summary_de?: string | null;
+  summary_fr?: string | null;
   setup: { script: string };
 }
 
@@ -277,14 +282,20 @@ export function contentRoutesForElement(
     if (requiredShelfKeys.length > 0
       && requiredShelfKeys.every((key) => shelfKeys.has(key))
       && requiredShelfKeys.some((key) => matchingKeys.has(key))) {
-      routes.push({
+      const route: ElementContentRoute = {
         key: experiment.id,
         title: slugWords(experiment.id),
         summary: experiment.summary ?? null,
         summary_de: experiment.summary_de ?? null,
         requiredShelfKeys,
         kind: "experiment",
-      });
+      };
+      for (const [field, value] of Object.entries(experiment)) {
+        if (/^summary_[a-z]{2,3}$/.test(field) && typeof value === "string") {
+          route[field as `summary_${string}`] = value;
+        }
+      }
+      routes.push(route);
     }
   }
   return routes.sort((a, b) => a.kind.localeCompare(b.kind) || a.key.localeCompare(b.key));

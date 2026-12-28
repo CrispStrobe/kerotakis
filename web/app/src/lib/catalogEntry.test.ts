@@ -746,6 +746,7 @@ describe("the search reaches the prose, not only the title", () => {
       id: "silver-chloride-precipitation",
       summary: "A cloudy curd settles out the instant the two clear liquids meet.",
       summary_de: "Ein trüber Quark fällt aus, sobald die beiden klaren Flüssigkeiten sich treffen.",
+      summary_fr: "Un précipité laiteux se forme dès que les deux liquides limpides se rencontrent.",
     });
 
     it("is found by its summary, which is nowhere in its title", () => {
@@ -760,6 +761,14 @@ describe("the search reaches the prose, not only the title", () => {
       const [row] = oneIndex([script], [], [], german());
       expect(row!.hook).toBe("Ein trüber Quark fällt aus, sobald die beiden klaren Flüssigkeiten sich treffen.");
       expect(catalogEntryMatches(row!, "truber Quark")).toBe(true);
+      expect(catalogEntryMatches(row!, "cloudy curd")).toBe(true);
+    });
+
+    it("is found by the French summary it draws, and by the English underneath", () => {
+      const french = context({ locale: "fr", translate: dictionary({}) }) as Parameters<typeof oneIndex>[3];
+      const [row] = oneIndex([script], [], [], french);
+      expect(row!.hook).toBe("Un précipité laiteux se forme dès que les deux liquides limpides se rencontrent.");
+      expect(catalogEntryMatches(row!, "precipite laiteux")).toBe(true);
       expect(catalogEntryMatches(row!, "cloudy curd")).toBe(true);
     });
 

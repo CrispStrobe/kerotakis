@@ -102,24 +102,12 @@ fn carriers(vessel: &Vessel, oxidant: &str) -> Vec<(f64, f64)> {
 /// rows were written for (100 µm), when `present` moles are left. Powder goes
 /// first and larger pieces shrink alike, as in [`update_lots`].
 pub(crate) fn relative_surface(vessel: &Vessel, metal: &str, present: f64) -> f64 {
-    let lots = |coarse: bool| {
-        vessel
-            .lots
-            .iter()
-            .filter(move |lot| is_lot(lot, metal) && is_coarse(lot) == coarse)
-    };
-    let pieces: f64 = lots(true).map(|lot| lot.moles.0).sum();
-    if present <= 0.0 || pieces <= 0.0 {
+    if present <= 0.0 {
         return 1.0;
     }
-    let left = (present / pieces).min(1.0);
-    let surface: f64 = lots(true)
-        .map(|lot| {
-            let diameter = lot.particle_size_um.unwrap_or(FINE_POWDER_UM);
-            lot.moles.0 * left.powf(lot.piece.surface_exponent()) * FINE_POWDER_UM / diameter
-        })
-        .sum();
-    (surface + (present - pieces).max(0.0)) / present
+    populations(vessel, metal, present)
+        .map(|piece| (piece.moles / present) * (FINE_POWDER_UM * 1e-6 / piece.diameter_m()))
+        .sum()
 }
 
 /// Bare metal under water rusts as fast as oxygen reaches it in salt water. In
@@ -177,7 +165,7 @@ pub(crate) fn oxygen_transfer(
         / viscosity;
     let gain = data.molar_mass / 1000.0 * oxygen_mol_m3 / oxygen_per_metal / 1000.0;
     let volume = data.molar_mass / data.density * 1e-6;
-    let through = |piece: &Pieces| {
+    let through = |piece: Pieces| {
         let k = mass_transfer(
             piece.flow_length_m(),
             diffusivity,
@@ -195,46 +183,87 @@ pub(crate) fn oxygen_transfer(
         .map(|p| p.moles.0)
         .sum();
     let chloride = if litres > 0.0 { chloride / litres } else { 0.0 };
-    let total: f64 = populations(vessel, metal, present)
-        .iter()
-        .map(through)
-        .sum();
+    let total: f64 = populations(vessel, metal, present).map(through).sum();
     total * oxygen_share(metal, chloride)
 }
 
-/// The metal by size, when `present` moles of it are left, without touching the
-/// lots: powder goes first and larger pieces shrink alike, as in [`update_lots`].
-fn populations(vessel: &Vessel, metal: &str, present: f64) -> Vec<Pieces> {
-    let coarse = || {
-        vessel
-            .lots
-            .iter()
-            .filter(|lot| is_lot(lot, metal) && is_coarse(lot))
-    };
-    let pieces: f64 = coarse().map(|lot| lot.moles.0).sum();
-    let left = if pieces > 0.0 {
-        (present / pieces).min(1.0)
-    } else {
-        1.0
-    };
-    let mut out: Vec<Pieces> = coarse()
-        .map(|lot| Pieces {
-            start_moles: lot.moles.0,
-            moles: lot.moles.0 * left,
-            start_diameter_m: lot.particle_size_um.unwrap_or(FINE_POWDER_UM) * 1e-6,
-            shape: lot.piece,
-        })
-        .collect();
-    let powder = (present - pieces).max(0.0);
-    if powder > 0.0 {
-        out.push(Pieces {
-            start_moles: powder,
-            moles: powder,
-            start_diameter_m: FINE_POWDER_UM * 1e-6,
-            shape: PieceShape::Grain,
-        });
+/// Deplete uncharacterised powder first, then sized grains up to the powder
+/// threshold, then coarse pieces. Within a class each lot loses the same
+/// fraction. Use the same allocation in rate evaluations and lot updates.
+#[derive(Clone, Copy)]
+struct Remaining {
+    coarse: f64,
+    fine: f64,
+    unsized_moles: f64,
+}
+
+impl Remaining {
+    fn new(vessel: &Vessel, metal: &str, present: f64) -> Self {
+        let mut coarse = 0.0;
+        let mut fine = 0.0;
+        for lot in vessel.lots.iter().filter(|lot| is_lot(lot, metal)) {
+            if is_coarse(lot) {
+                coarse += lot.moles.0;
+            } else if lot.particle_size_um.is_some() {
+                fine += lot.moles.0;
+            }
+        }
+        let fraction = |amount: f64, total: f64| {
+            if total > 0.0 {
+                (amount / total).min(1.0)
+            } else {
+                1.0
+            }
+        };
+        let powder = (present - coarse).max(0.0);
+        Self {
+            coarse: fraction(present, coarse),
+            fine: fraction(powder, fine),
+            unsized_moles: (powder - fine).max(0.0),
+        }
     }
-    out
+
+    fn fraction(self, lot: &MaterialLot) -> f64 {
+        if is_coarse(lot) {
+            self.coarse
+        } else {
+            self.fine
+        }
+    }
+}
+
+/// A declared diameter controls area on both sides of the powder threshold.
+/// Only metal without size information uses the constant reference diameter.
+fn populations<'a>(
+    vessel: &'a Vessel,
+    metal: &'a str,
+    present: f64,
+) -> impl Iterator<Item = Pieces> + 'a {
+    let left = Remaining::new(vessel, metal, present);
+    let sized = vessel
+        .lots
+        .iter()
+        .filter(move |lot| is_lot(lot, metal))
+        .filter_map(move |lot| {
+            let diameter = lot.particle_size_um?;
+            let moles = lot.moles.0 * left.fraction(lot);
+            (moles > 0.0).then_some(Pieces {
+                start_moles: lot.moles.0,
+                moles,
+                start_diameter_m: diameter * 1e-6,
+                shape: lot.piece,
+            })
+        });
+    sized.chain((left.unsized_moles > 0.0).then_some(Pieces {
+        start_moles: left.unsized_moles,
+        moles: left.unsized_moles,
+        start_diameter_m: FINE_POWDER_UM * 1e-6,
+        shape: PieceShape::Grain,
+    }))
+}
+
+pub(crate) fn unsized_moles(vessel: &Vessel, metal: &str, present: f64) -> f64 {
+    Remaining::new(vessel, metal, present).unsized_moles
 }
 
 /// Share of a heap that is solid: grains lie close, wires thinner than
@@ -382,35 +411,29 @@ fn solid_moles(vessel: &Vessel, metal: &str) -> f64 {
         .sum()
 }
 
-/// Lots keep the amount that was added. Brings those of a metal up to date
-/// with what has been eaten since: powder goes first, then every larger piece
-/// alike. Returns the metal present and the part of it in lots.
-fn update_lots(vessel: &mut Vessel, metal: &str) -> (f64, f64) {
+/// Commit the same shrinkage used by the rate evaluation before a change
+/// of geometry. This keeps a freshly ground diameter tied to surviving mass.
+pub(crate) fn update_lots(vessel: &mut Vessel, metal: &str) -> f64 {
     let present = solid_moles(vessel, metal);
-    let named = |vessel: &Vessel, coarse: bool| -> f64 {
-        vessel
-            .lots
-            .iter()
-            .filter(|lot| is_lot(lot, metal) && is_coarse(lot) == coarse)
-            .map(|lot| lot.moles.0)
-            .sum()
-    };
-    let (powder, pieces) = (named(vessel, false), named(vessel, true));
-    let part = |left: f64, of: f64| if of > 0.0 { (left / of).min(1.0) } else { 1.0 };
-    let pieces_left = part(present, pieces);
-    let powder_left = part((present - pieces).max(0.0), powder);
+    let remaining = Remaining::new(vessel, metal, present);
+    let unsized_total: f64 = vessel
+        .lots
+        .iter()
+        .filter(|lot| is_lot(lot, metal) && lot.particle_size_um.is_none())
+        .map(|lot| lot.moles.0)
+        .sum();
     for lot in vessel.lots.iter_mut().filter(|lot| is_lot(lot, metal)) {
-        let left = if is_coarse(lot) {
-            pieces_left
+        let left = if lot.particle_size_um.is_none() {
+            (remaining.unsized_moles / unsized_total).min(1.0)
         } else {
-            powder_left
+            remaining.fraction(lot)
         };
         if left < 1.0 {
             lot.moles.0 *= left;
             lot.particle_size_um = lot.particle_size_um.map(|d| d * thinner(lot.piece, left));
         }
     }
-    (present, powder * powder_left + pieces * pieces_left)
+    present
 }
 
 fn is_lot(lot: &MaterialLot, metal: &str) -> bool {
@@ -434,7 +457,7 @@ pub(crate) fn in_pieces(vessel: &Vessel, metal: &str) -> bool {
 
 /// The metal (mol) present as powder.
 pub(crate) fn powder_moles(vessel: &mut Vessel, metal: &str) -> f64 {
-    let (present, _) = update_lots(vessel, metal);
+    let present = update_lots(vessel, metal);
     let pieces: f64 = vessel
         .lots
         .iter()
@@ -490,29 +513,8 @@ pub(crate) fn expose(
 /// The metal as populations. Metal in no lot, or of no declared size, has the
 /// assumed grain.
 fn pieces(vessel: &mut Vessel, metal: &str) -> Vec<Pieces> {
-    let (present, named) = update_lots(vessel, metal);
-    if present <= 0.0 {
-        return Vec::new();
-    }
-    let mut out = Vec::new();
-    for lot in vessel.lots.iter().filter(|lot| is_lot(lot, metal)) {
-        out.push(Pieces {
-            start_moles: lot.moles.0,
-            moles: lot.moles.0,
-            start_diameter_m: lot.particle_size_um.unwrap_or(FINE_POWDER_UM) * 1e-6,
-            shape: lot.piece,
-        });
-    }
-    let unnamed = present - named;
-    if unnamed > 1e-9 * present {
-        out.push(Pieces {
-            start_moles: unnamed,
-            moles: unnamed,
-            start_diameter_m: FINE_POWDER_UM * 1e-6,
-            shape: PieceShape::Grain,
-        });
-    }
-    out
+    let present = update_lots(vessel, metal);
+    populations(vessel, metal, present).collect()
 }
 
 /// Oxidant (mol) that reaches each metal within `seconds`. The metals share
@@ -816,6 +818,46 @@ mod tests {
                 "{molar} mol/L: {rate} against {measured}"
             );
         }
+    }
+
+    #[test]
+    fn sized_powder_keeps_its_area_across_the_reference_diameter() {
+        for diameter in [25.0, 50.0, 99.0, 100.0, 101.0, 500.0] {
+            let mut vessel = Vessel::new(crate::VesselId(0), "beaker");
+            vessel.deposit_lot(
+                SpeciesId::new("Zn"),
+                Moles(0.1),
+                Phase::Solid,
+                None,
+                Some(diameter),
+            );
+            let area = relative_surface(&vessel, "Zn", 0.1);
+            assert!((area * diameter - 100.0).abs() < 1e-10);
+            // One eighth the volume halves a sphere's diameter.
+            let shrunk = relative_surface(&vessel, "Zn", 0.0125);
+            assert!((shrunk / area - 2.0).abs() < 1e-10);
+            vessel.contents[0].moles = Moles(0.0125);
+            update_lots(&mut vessel, "Zn");
+            assert!((relative_surface(&vessel, "Zn", 0.0125) - shrunk).abs() < 1e-10);
+        }
+    }
+
+    #[test]
+    fn mixed_powders_use_each_lot_once_and_do_not_spend_the_strip_first() {
+        let mut vessel = Vessel::new(crate::VesselId(0), "beaker");
+        for d in [Some(25.0), Some(50.0), Some(500.0), None] {
+            vessel.deposit_lot(SpeciesId::new("Fe"), Moles(0.01), Phase::Solid, None, d);
+        }
+        let area = |n| relative_surface(&vessel, "Fe", n);
+        assert!((area(0.04) - (4.0 + 2.0 + 0.2 + 1.0) / 4.0).abs() < 1e-10);
+        assert!((area(0.03) - (4.0 + 2.0 + 0.2) / 3.0).abs() < 1e-10);
+        assert!((area(0.01) - 0.2).abs() < 1e-10);
+        let before = area(0.015);
+        vessel.contents[0].moles = Moles(0.015);
+        update_lots(&mut vessel, "Fe");
+        assert!((relative_surface(&vessel, "Fe", 0.015) - before).abs() < 1e-10);
+        assert!((vessel.lots[2].moles.0 - 0.01).abs() < 1e-12);
+        assert_eq!(vessel.lots[3].moles.0, 0.0);
     }
 
     #[test]

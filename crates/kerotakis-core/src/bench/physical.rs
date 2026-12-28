@@ -336,7 +336,7 @@ impl Bench {
                 species,
                 diameter_um,
             } => {
-                if *diameter_um <= 0.0 {
+                if !diameter_um.is_finite() || *diameter_um <= 0.0 {
                     return Err(BenchError::NonPositiveAmount);
                 }
                 let data = species::lookup(species)
@@ -358,20 +358,31 @@ impl Bench {
                     });
                 }
 
-                let mut found_lot = false;
+                let volume_m3 = solid_moles.0 * data.molar_mass / data.density * 1e-6;
+                let surface_area_m2 = 6.0 * volume_m3 / (*diameter_um * 1e-6);
+                if !surface_area_m2.is_finite() || surface_area_m2 <= 0.0 {
+                    return Err(BenchError::NonPositiveAmount);
+                }
+                let metal = crate::potential_redox::attacks_metal(&species.0)
+                    || crate::kinetics::acid_dissolution_row(&species.0).is_some();
+                if metal {
+                    crate::metal_attack::update_lots(v, &species.0);
+                }
+                let mut tracked = 0.0;
                 for lot in &mut v.lots {
-                    if lot.species == *species && lot.phase == Phase::Solid {
+                    if lot.species == *species && lot.phase == Phase::Solid && lot.moles.0 > 0.0 {
                         lot.particle_size_um = Some(*diameter_um);
                         lot.piece = Default::default();
-                        found_lot = true;
+                        tracked += lot.moles.0;
                     }
                 }
-                // Saves created before lot tracking still gain real particle state.
-                if !found_lot {
+                // Deposited metal can coexist with a weighed lot. Grinding
+                // also sizes the part that has no lot (including old saves).
+                if tracked == 0.0 || (metal && tracked < solid_moles.0 * (1.0 - 1e-12)) {
                     let has_liquid = v.liquid_volume().0 > 0.0;
                     v.lots.push(MaterialLot {
                         species: species.clone(),
-                        moles: solid_moles,
+                        moles: Moles(solid_moles.0 - tracked),
                         phase: Phase::Solid,
                         added_at: v.elapsed_seconds,
                         hydrated_at: None,
@@ -383,9 +394,6 @@ impl Bench {
                     });
                 }
                 v.resolved.invalidate();
-
-                let volume_m3 = solid_moles.0 * data.molar_mass / data.density * 1e-6;
-                let surface_area_m2 = 6.0 * volume_m3 / (*diameter_um * 1e-6);
                 events.push(Event::Ground {
                     vessel: *vessel,
                     species: species.clone(),
@@ -393,7 +401,7 @@ impl Bench {
                     solid_moles,
                     surface_area_m2,
                     rate_coupled: crate::kinetics::is_surface_catalyst(species)
-                        || crate::potential_redox::attacks_metal(&species.0)
+                        || metal
                         || (crate::mineral_rate::lookup(&species.0).is_some()
                             && *diameter_um > crate::mineral_rate::FINE_POWDER_UM),
                 });

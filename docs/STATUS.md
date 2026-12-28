@@ -10,6 +10,9 @@ experiments. They cannot be combined or used to infer current qualification.
 The [December integration record](#the-101-app-and-the-open-branches-taken-in-2026-12-24)
 covers the 1.0.1 app and the work from #882 and #883.
 
+- [Metal surface kinetics](scientific-dashboard.md#metal-particle-size-and-reaction-rates)
+  now retain explicitly ground diameters at and below 100 µm, including
+  after partial dissolution. No empirical rate parameters changed.
 - [Reaction and solution balances](scientific-dashboard.md#reaction-and-solution-balances)
   explain seven classroom misses using the same responses. All seven internal
   checks pass. Original outcomes remain 131 of 145. The REST API now admits

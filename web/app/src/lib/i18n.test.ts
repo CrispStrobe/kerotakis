@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { hasGermanTranslation, i18n, t } from "./i18n.svelte";
+import { hasGermanTranslation, i18n, t, tEngineList } from "./i18n.svelte";
 import {
   CATALOG_LEVELS,
   CATALOG_SOURCES,
@@ -303,5 +303,23 @@ describe("i18n", () => {
     };
     collect(registry);
     expect([...names].filter((name) => !hasGermanTranslation(name)).sort()).toEqual([]);
+  });
+
+  it("picks length-aligned locale siblings in tEngineList and falls back to English", () => {
+    const model = {
+      explains: ["Acid + base neutralises", "Salt remains dissolved"],
+      explains_de: ["Säure + Base neutralisiert", "Salz bleibt gelöst"],
+      explains_fr: ["Acide + base se neutralisent", "Le sel reste dissous"],
+      fails_at: ["Concentrated non-ideal brine", "Non-aqueous solvents"],
+      fails_at_fr: ["Saumure concentrée non idéale"],
+    };
+    i18n.locale = "en";
+    expect(tEngineList(model, "explains")).toEqual(model.explains);
+    i18n.locale = "de";
+    expect(tEngineList(model, "explains")).toEqual(model.explains_de);
+    i18n.locale = "fr";
+    expect(tEngineList(model, "explains")).toEqual(model.explains_fr);
+    // Mismatched sibling array length falls back safely to English.
+    expect(tEngineList(model, "fails_at")).toEqual(model.fails_at);
   });
 });
