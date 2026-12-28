@@ -1,5 +1,14 @@
 # Kerotakis — Development Plan
 
+## Sampled waits (2026-12-28)
+
+- [x] Make interval sampling explicit and interruptible. Record pH,
+  volume, evaporation and mean reaction rates alongside temperature.
+- [x] Compare six schedules with unchanged total time in four classroom
+  cases. See the [272 simulated samples](docs/scientific-dashboard.md#interval-sampling).
+- [ ] Obtain matched rate data before changing rate laws. In particular,
+  distinguish liquid ethanol consumed from ethanol lost at the surface.
+
 ## Classroom timing (2026-12-28)
 
 - [x] Show temperatures by command in the inspector, including immediate

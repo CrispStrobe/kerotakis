@@ -24,6 +24,7 @@
     position = 0,
     total = 0,
     thermalHistory = [],
+    onsample,
     onjump,
     onparticles,
     onclose,
@@ -41,6 +42,7 @@
     position?: number;
     total?: number;
     thermalHistory?: Frame[];
+    onsample?: import("../thermalHistory").SamplingRun;
     onjump?: (position: number) => void;
     onparticles: () => void;
     onclose: () => void;
@@ -107,7 +109,9 @@
       <InstrumentTray {vessel} {busy} onmeasure={onaction} />
     </section>
   {/if}
-  <ThermalHistory history={thermalHistory} {vessel} {position} {onjump} {busy} />
+  {#key vessel}
+    <ThermalHistory history={thermalHistory} {vessel} {position} {onjump} {busy} {onsample} atEnd={position === total} />
+  {/key}
   <details class="inspector-disclosure" bind:open={particlesOpen}
     ontoggle={(event) => { if (event.currentTarget.open && !particles && !particleLines && !busy) onparticles(); }}>
     <summary>{t("particles")}</summary>
