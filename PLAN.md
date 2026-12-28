@@ -3845,7 +3845,9 @@ listed for one experiment.
       - [ ] What a cooled salt solution ends at depends on how the dose is dealt out for nine of
         117 salts in very little water (potassium oxalate, tartrate, hydrogen sulfate, phosphates).
       - [x] **Twelve more lowest points**, and the heat of a block frozen through is that of its
-        parts for 71 salts (2026-12-28, `partial_freezing.rs`).
+        parts for 70 of 71 salts (2026-12-28, `partial_freezing.rs`).
+      - [ ] Potassium thiocyanate is on the shelf as a dissolved reagent. Grams of it warm the
+        water where the crystals would chill it hard. It needs a record as a solid.
       - [ ] Heats come from the first database that has an ion and not from the one that worked out
         the solution. They differ by up to 2 % (lithium hydroxide, sulfide).
       - [ ] Strong iron(III) chloride takes long to boil: most of a minute in a debug build.
