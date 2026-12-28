@@ -527,9 +527,17 @@ pub(crate) fn canonical_input_key(key: &str) -> &str {
 /// Resolve every reviewed spelling (the hand list plus the pack formulas)
 /// where a learner TYPES a species, and at registry lookup.
 pub(crate) fn typed_input_key(key: &str) -> &str {
-    curated_input_aliases()
-        .find_map(|(alias, canonical)| (alias == key).then_some(canonical))
-        .unwrap_or(key)
+    // Build only from the fixed lists. Building the generated alias table
+    // here would recurse through registry lookup and change pack identities.
+    static TYPED: std::sync::LazyLock<std::collections::HashMap<&str, &str>> =
+        std::sync::LazyLock::new(|| {
+            let mut keys = std::collections::HashMap::new();
+            for (alias, canonical) in curated_input_aliases() {
+                keys.entry(alias).or_insert(canonical);
+            }
+            keys
+        });
+    TYPED.get(key).copied().unwrap_or(key)
 }
 
 /// A pack must not install an identity hidden by a reserved (curated)

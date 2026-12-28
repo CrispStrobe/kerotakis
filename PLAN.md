@@ -1,5 +1,20 @@
 # Kerotakis — Development Plan
 
+## Reliability and classroom evidence (2026-12-28)
+
+- Preserve the 145-case score. Use the [separate probes](docs/scientific-dashboard.md#investigate-a-classroom-miss)
+  to distinguish dose limits from free-ion and inventory readings. Continue
+  to seek measurements matched to the acid, surface, temperature and time
+  before changing metal rates.
+- Keep equilibrium and heating-ramp data separate. Compare the two calcium
+  chloride drying steps and track the missing one-third hydrate. Preserve
+  the historical melt and zinc comparisons.
+- Check time, mass and charge over a multi-day exposure with rejected steps.
+  Compare replay costs with the same workloads and lock. Exercise notebook
+  comparisons in the editor, printed report and exported Markdown.
+- Use the [delivery report](PACKAGING.md#check-a-published-release) and local
+  checksum verification when publishing. Check Apple processing separately.
+
 ## Sized glassware and bottle comparisons (2026-12-27)
 
 The implementation on `improve/sized-glassware` builds on #1050.
@@ -3694,6 +3709,23 @@ listed for one experiment.
       - [ ] Crystals lose water in dry air and take it up in damp air at room temperature, by the
         same pressures. The bench does this only for the liquids. Done: washing soda and blue
         vitriol left open weather, or do not, by the humidity of the room.
+      - [x] **Heating makes nothing colder** (2026-12-27). Of 115 salts heated wet in steps of
+        2 kJ, 50 had a step that ended below its beginning, by up to 225 K. The boil, the
+        crystals, the residue and the gases that bubbles carry now share the heat of one step
+        (`heating_never_cools.rs`).
+      - [ ] What is left of that: 15 of the 115 still go back, 11 of them by less than 10 K. Copper
+        nitrate goes back 16 K, and potassium bicarbonate 23 K, which falls apart at 100 C once
+        it is dry. Magnesium sulfate falls apart above 880 C and goes back
+        60 K, dry or with its water. And the crystals of four salts dry a few degrees below the
+        boiling point of their own solution, which cannot be. Done: a hydrate that lies in its
+        boiling solution does not dry below that temperature.
+      - [x] **Calcium chloride with four, two and one water** (2026-12-27), and its solubility to
+        260 C. The crystal with two waters dries at 172 C.
+      - [x] **Barium hydroxide with three and one water** (2026-12-27). It goes from eight to three
+        at 78 C. Their densities, and when they dry, are estimates.
+      - [ ] Above its last reading the curve of a salt whose hydrates are gone runs level. That
+        is a rule and no measurement. Done: readings above 91 C for cobalt nitrate stand beside
+        it.
       - Rochelle salt, for want of a heat of melting. Chrome alum, aluminium and copper
         nitrate, sodium sulfide, lead acetate and the hydroxide of strontium stay crystals at any heat. Done for
         each when it has a solubility up to its melting point and that heat.

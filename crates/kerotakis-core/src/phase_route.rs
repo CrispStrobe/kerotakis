@@ -237,14 +237,32 @@ fn steam_reaches_k(
 ) -> Option<f64> {
     let heat = drying_j(from, to, waters)?;
     let standard = crate::units::Kelvin::STANDARD.0;
-    let gibbs = crate::formation::gibbs_kj;
-    let work = match (gibbs(to), gibbs(from)) {
-        (Some(dry), Some(wet)) => 1000.0 * (dry + waters * crate::formation::STEAM_GIBBS_KJ - wet),
-        _ => heat - standard * waters * estimated_entropy(forms, to, waters),
-    };
+    let work = drying_work_j(forms, from, to, waters)?;
     let entropy = (heat - work) / standard;
     let k = heat / (entropy - waters * crate::constants::GAS_CONSTANT * atm.ln());
     (heat > work && work > 0.0 && k.is_finite()).then_some(k)
+}
+
+/// The free energy of drying at 298.15 K, J: from the Gibbs energies of the
+/// two crystals, from the steps that were measured on the way between them, or
+/// by an estimate for what is left.
+fn drying_work_j(forms: &[CrystalForm], from: &str, to: &str, waters: f64) -> Option<f64> {
+    use crate::formation::{drying_step_kj, gibbs_kj, STEAM_GIBBS_KJ};
+    if let (Some(dry), Some(wet)) = (gibbs_kj(to), gibbs_kj(from)) {
+        return Some(1000.0 * (dry + waters * STEAM_GIBBS_KJ - wet));
+    }
+    if let Some((next, step_kj)) = drying_step_kj(from) {
+        if next == to {
+            return Some(1000.0 * step_kj);
+        }
+        let holds = |key: &str| forms.iter().find(|f| f.key == key).map(|f| f.waters);
+        let rest = waters - (holds(from)? - holds(next)?);
+        if rest > 0.0 {
+            return Some(1000.0 * step_kj + drying_work_j(forms, next, to, rest)?);
+        }
+    }
+    let entropy = estimated_entropy(forms, to, waters);
+    Some(drying_j(from, to, waters)? - crate::units::Kelvin::STANDARD.0 * waters * entropy)
 }
 
 /// Entropy per mole of steam when a Gibbs energy is missing, J/(mol K).
@@ -1902,6 +1920,8 @@ impl PhaseRouteEquilibrator {
     /// point is as impossible as a block of dry ice at room temperature.
     fn vaporising(&self, vessel: &mut Vessel, events: &mut Vec<Event>, pool: &mut f64) -> bool {
         let mut moved = false;
+        // Nothing in water gets hotter than the water boils.
+        let hottest = crate::solve::superheated_open_water_boils_at(vessel);
         let melting: Vec<(SpeciesId, f64, f64)> = vessel
             .contents
             .iter()
@@ -1910,7 +1930,8 @@ impl PhaseRouteEquilibrator {
             .filter_map(|p| {
                 let melting = melts_at(&p.species.0)?;
                 let latent = fusion_enthalpy(&p.species.0)?;
-                (vessel.temperature.0 >= melting).then(|| (p.species.clone(), melting, latent))
+                let reached = hottest.unwrap_or(vessel.temperature.0);
+                (reached >= melting).then(|| (p.species.clone(), melting, latent))
             })
             .collect();
         for (species, point, latent) in melting {
@@ -2686,6 +2707,46 @@ mod tests {
         assert!((estimated_entropy(forms, "SrCl2", 1.0) - 137.4).abs() < 0.1);
         // Where both Gibbs energies are known, they take precedence.
         assert!((step(1.0).at_k - 499.5).abs() < 1.0);
+    }
+
+    /// International Critical Tables VII, p. 294. The pressures rise as for
+    /// 47.6 kJ/mol and the heats of formation give 51.9. From 172 C, where the
+    /// step is taken from them, down to the first of these that is 9 K.
+    #[test]
+    fn calcium_chloride_keeps_two_waters_to_172_c() {
+        let forms = forms_of("CaCl2");
+        for (kelvin, atm) in [(338.1, 0.017), (373.1, 0.079), (448.6, 1.108)] {
+            let k = steam_reaches_k(forms, "CaCl2·2H2O", "CaCl2·H2O", 1.0, atm).unwrap();
+            assert!((k - kelvin).abs() < 9.0, "{atm} atm: {k} for {kelvin}");
+        }
+        let dries = forms.iter().find(|f| f.waters == 2.0).unwrap().dries;
+        let dries = dries.unwrap();
+        assert_eq!(dries.to, "CaCl2·H2O");
+        assert!((dries.at_k - 445.0).abs() < 2.0, "{}", dries.at_k);
+    }
+
+    /// Eberbach et al. (2025), doi:10.1021/acs.cgd.4c00628, heating at
+    /// 0.1 K/min. These are ramp onsets. Do not fit equilibrium constants to
+    /// them or reverse this path for uptake. Cooling visits a 1/3 hydrate.
+    #[test]
+    fn compare_both_calcium_chloride_steps_at_twelve_mbar() {
+        let forms = forms_of("CaCl2");
+        let mut previous = 0.0;
+        for (from, to, onset) in [
+            ("CaCl2·2H2O", "CaCl2·H2O", 81.0),
+            ("CaCl2·H2O", "CaCl2", 110.0),
+        ] {
+            let at = |atm| steam_reaches_k(forms, from, to, 1.0, atm).unwrap();
+            let k = at(12.0 / 1013.25);
+            assert!(k > previous && k < at(1.0), "{from}: {k} K");
+            previous = k;
+            println!(
+                "DRYING {}",
+                serde_json::json!({
+                    "from": from, "to": to, "mbar": 12, "model_c": k - 273.15, "onset_c": onset
+                })
+            );
+        }
     }
 
     #[test]

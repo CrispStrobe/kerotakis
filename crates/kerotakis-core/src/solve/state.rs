@@ -488,17 +488,34 @@ impl BoilingCurve {
         let solutes = held.solutes.as_deref();
         let kg = water.max(1e-12) * crate::constants::WATER_MOLAR_MASS_KG_PER_MOL;
         let molality = held.particles / kg;
-        // Past its range the activity model is held at the range's edge:
-        // a real solution goes on boiling there, only a little hotter.
+        // Past its range a fitted activity model is held at the range's edge:
+        // a real solution goes on boiling there, only a little hotter. Raoult's
+        // law has no fit to leave. It goes on by the share of the water among
+        // the particles, or a syrup would boil as if it were a thin solution.
+        let strongest = match self.solvent.route() {
+            crate::states::ActivityRoute::IonInteraction => self.solvent.ceiling_molality,
+            crate::states::ActivityRoute::IdealSolution => f64::INFINITY,
+        };
         let modelled = crate::states::boiling_point_from_activity(
-            self.solvent
-                .water_activity(molality.min(self.solvent.ceiling_molality)),
+            self.solvent.water_activity(molality.min(strongest)),
         ) - crate::states::WATER_BOILING_K;
         let modelled_within = self.solvent.covers(molality);
         let measured = solutes.and_then(|solutes| {
+            // The ion model's constants for these acids are for 25 C, and the
+            // acid in their steam was measured beside the water in it. Brine
+            // with a drop of acid in it stays the ion model's.
+            let gives_off = |leaving| crate::steam::Solution::gives_off_a_measured_acid(leaving);
+            let acid = if self.leaving.as_ref().is_some_and(gives_off) {
+                solutes.acid_share()
+            } else {
+                0.0
+            };
             let ((from, to), strength) = match self.solvent.route() {
                 crate::states::ActivityRoute::IonInteraction => {
-                    (MEASURED_BOILING_FROM_PITZER, solutes.ionic_strength(water))
+                    let ((from, to), (acid_from, acid_to)) =
+                        (MEASURED_BOILING_FROM_PITZER, MEASURED_BOILING_FROM);
+                    let span = (from + acid * (acid_from - from), to + acid * (acid_to - to));
+                    (span, solutes.ionic_strength(water))
                 }
                 crate::states::ActivityRoute::IdealSolution => (
                     MEASURED_BOILING_FROM,
@@ -628,7 +645,14 @@ impl BoilingCurve {
                 high = mid;
             }
         }
-        0.5 * (low + high)
+        // What is dissolved holds on to a trace of water at any heat, too
+        // little of it to see.
+        let gone = 0.5 * (low + high);
+        if self.water - gone <= crate::OBSERVABLE_MOLES {
+            self.water
+        } else {
+            gone
+        }
     }
 }
 
@@ -670,6 +694,18 @@ pub(crate) fn open_water_boils_at(vessel: &Vessel) -> Option<f64> {
     }
     let (t, _) = vessel_transitions(vessel);
     (t.within_model_range() && t.boiling_k.is_finite()).then_some(t.boiling_k)
+}
+
+/// The boiling point of the water in an open vessel that stands above it, K:
+/// the heat beyond goes into steam before anything in the water gets as hot.
+pub(crate) fn superheated_open_water_boils_at(vessel: &Vessel) -> Option<f64> {
+    let open = matches!(vessel.headspace, crate::vessel::Headspace::Open);
+    let hot = vessel.temperature.0 > crate::states::WATER_BOILING_K;
+    if !(open && hot && liquid_solvent_moles(vessel) > crate::OBSERVABLE_MOLES) {
+        return None;
+    }
+    let boiling = vessel_transitions(vessel).0.boiling_k;
+    (boiling.is_finite() && vessel.temperature.0 > boiling).then_some(boiling)
 }
 
 /// Say that `moles` of water have boiled out of an open vessel, `raised` K above the boiling point of pure water for
@@ -1682,7 +1718,9 @@ impl Equilibrator for StateEquilibrator {
                 open_boiling = curve.boil_off(vessel, now);
                 carried = curve.carried(open_boiling);
             }
-            let rest = curve.at((liquid_moles - open_boiling).max(liquid_moles * 1e-9));
+            // The last trace of a solution that boils dry holds on to any
+            // temperature; what was seen to boil is what went before it.
+            let rest = curve.at((liquid_moles - open_boiling).max(liquid_moles * 1e-2));
             let boiling_k = closed_boil.unwrap_or(rest.k);
             let latent_per_mole = water_vaporisation_j(boiling_k, closed_boil.is_some());
             // KID-6: the plateau at the top of the heating curve.

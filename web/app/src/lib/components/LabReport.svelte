@@ -1,7 +1,7 @@
 <script lang="ts">
-  import Chart from "./Chart.svelte";
+  import StudyEvidence from "./StudyEvidence.svelte";
   import { t } from "../i18n.svelte";
-  import { studyChart, studyTitle, type LabWork, type LabReport, type PinnedObservation } from "../labWork";
+  import { reflectionPrompt, studyTitle, type LabWork, type LabReport, type PinnedObservation } from "../labWork";
 
   let { work, observation, onchange, onclose }: {
     work: LabWork;
@@ -11,7 +11,6 @@
   } = $props();
   const report = $derived(work.report);
   const attachedStudy = $derived(work.studies.find(({ id }) => id === report.studyId));
-  const chart = $derived(attachedStudy ? studyChart(attachedStudy) : null);
 
   function pin() {
     if (!observation) return;
@@ -22,7 +21,7 @@
 <section class="lab-report-editor" aria-labelledby="lab-report">
   <h2 id="lab-report">{t("Lab report")}</h2>
   <label>{t("Prediction")}
-    <textarea rows="3" placeholder={t("What do you expect at the titration endpoint?")} value={report.prediction}
+    <textarea rows="3" placeholder={attachedStudy ? t("What do you expect at the titration endpoint?") : t("Write what you expect to observe and why.")} value={report.prediction}
       onchange={(event) => onchange({ ...report, prediction: event.currentTarget.value })}></textarea>
   </label>
   <h3>{t("Evidence")}</h3>
@@ -48,7 +47,12 @@
       </select>
     </label>
   {/if}
-  {#if chart}<Chart spec={chart} />{/if}
+  {#if attachedStudy}<StudyEvidence study={attachedStudy} />{/if}
+  <p class="prompt" role="status">{reflectionPrompt(work)}</p>
+  <label>{t("Prediction and result")}
+    <textarea rows="3" placeholder={t("Which observation supports or challenges your prediction?")} value={report.comparison ?? ""}
+      onchange={(event) => onchange({ ...report, comparison: event.currentTarget.value })}></textarea>
+  </label>
   <label>{t("Explanation")}
     <textarea rows="3" placeholder={t("How does the evidence support your explanation?")} value={report.explanation}
       onchange={(event) => onchange({ ...report, explanation: event.currentTarget.value })}></textarea>
@@ -63,5 +67,6 @@
   label { display: grid; gap: .35rem; margin: .9rem 0; }
   textarea { width: 100%; resize: vertical; }
   textarea, select, button { min-height: 44px; border: 1px solid var(--edge); border-radius: 5px; background: var(--panel-raised); color: var(--ink); padding: .35rem .55rem; font: inherit; }
+  .prompt { padding: .6rem .8rem; border-inline-start: 3px solid var(--ink); background: var(--panel-raised); }
   li { margin: .6rem 0; }
 </style>

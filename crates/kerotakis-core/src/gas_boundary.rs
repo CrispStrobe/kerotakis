@@ -155,7 +155,19 @@ pub(crate) fn carry_vapour(
 ) -> Vec<(SpeciesId, f64)> {
     const PARCELS: usize = 40;
     const FREEZING_K: f64 = 273.15;
-    let mut liquids = crate::co_boiling::volatiles(vessel);
+    /// Rounds in which what goes dissolved in the bubbles and the cold it
+    /// makes agree, and how well, K.
+    const SETTLING: usize = 24;
+    const SETTLED_K: f64 = 0.02;
+    struct Bubbled {
+        t: f64,
+        gone: Vec<f64>,
+        /// The water's vapour, its pressure and the temperature it left at,
+        /// for what goes beside it.
+        warmth: f64,
+        pressed: f64,
+    }
+    let liquids = crate::co_boiling::volatiles(vessel);
     if !(gas.is_finite() && gas > 0.0) || liquids.is_empty() {
         return Vec::new();
     }
@@ -168,10 +180,6 @@ pub(crate) fn carry_vapour(
     } else {
         start
     };
-    // Half a bubble's share of the step's heat, before and after it leaves.
-    let share = (start - began) / (2 * PARCELS) as f64;
-    let mut t = began;
-    let mut capacity = vessel.heat_capacity();
     let liquid_capacity: Vec<f64> = liquids
         .iter()
         .map(|liquid| {
@@ -180,74 +188,113 @@ pub(crate) fn carry_vapour(
             })
         })
         .collect();
-    let mut gone = vec![0.0; liquids.len()];
     let water = liquids.iter().position(|liquid| liquid.key == "water");
     let mut solution = water.and_then(|_| crate::steam::Solution::in_bubbles(vessel, made));
-    // The water's vapour, its pressure and the temperature it left at, for
-    // what goes beside it.
-    let (mut warmth, mut pressed) = (0.0, 0.0);
-    for _ in 0..PARCELS {
-        t += share;
-        let vapours = if watery {
-            vec![total - pressure_beside_vapour_atm(vessel.pressure.0, t, activity)]
-        } else {
-            vapours_atm(&liquids, t, activity)
+    let in_them = solution.clone();
+    let whole = vessel.heat_capacity();
+    // The bubbles one after the other, each mole of water vapour in them with
+    // `beside_j` for what goes along dissolved.
+    let mut bubble_through = |beside_j: f64| {
+        // Half a bubble's share of the step's heat, before and after it leaves.
+        let share = (start - began) / (2 * PARCELS) as f64;
+        let mut liquids = liquids.clone();
+        let mut capacity = whole;
+        let mut out = Bubbled {
+            t: began,
+            gone: vec![0.0; liquids.len()],
+            warmth: 0.0,
+            pressed: 0.0,
         };
-        let dissolved = match (&mut solution, water) {
-            (Some(solution), Some(at)) => vapours[at] * solution.beside_vapour(t, vapours[at]),
-            _ => 0.0,
-        };
-        let sum: f64 = vapours.iter().sum::<f64>() + dissolved;
-        let beside = beside_atm(total, sum);
-        // Past the boil the vapours share what the gas leaves them.
-        let fill = if sum > 0.0 {
-            (total - beside) / sum
-        } else {
-            0.0
-        };
-        let mut heat = 0.0;
-        for (i, liquid) in liquids.iter_mut().enumerate() {
-            let parcel = gas / PARCELS as f64 * vapours[i] * fill / beside;
-            // A liquid that is nearly gone is not dried by its last bubbles.
-            let parcel = parcel.min(0.5 * liquid.moles);
-            liquid.moles -= parcel;
-            gone[i] += parcel;
-            heat += parcel
-                * if liquid.key == "water" {
-                    crate::solve::water_vaporisation_j(t, false)
-                } else {
-                    crate::co_boiling::latent_j(liquid.key)
-                };
-            capacity -= parcel * liquid_capacity[i];
-            if water == Some(i) {
-                warmth += parcel * t;
-                pressed += parcel * vapours[i];
+        for _ in 0..PARCELS {
+            out.t += share;
+            let vapours = if watery {
+                vec![total - pressure_beside_vapour_atm(vessel.pressure.0, out.t, activity)]
+            } else {
+                vapours_atm(&liquids, out.t, activity)
+            };
+            let dissolved = match (&mut solution, water) {
+                (Some(solution), Some(at)) => {
+                    vapours[at] * solution.beside_vapour(out.t, vapours[at])
+                }
+                _ => 0.0,
+            };
+            let sum: f64 = vapours.iter().sum::<f64>() + dissolved;
+            let beside = beside_atm(total, sum);
+            // Past the boil the vapours share what the gas leaves them.
+            let fill = if sum > 0.0 {
+                (total - beside) / sum
+            } else {
+                0.0
+            };
+            let mut heat = 0.0;
+            for (i, liquid) in liquids.iter_mut().enumerate() {
+                let parcel = gas / PARCELS as f64 * vapours[i] * fill / beside;
+                // A liquid that is nearly gone is not dried by its last bubbles.
+                let parcel = parcel.min(0.5 * liquid.moles);
+                liquid.moles -= parcel;
+                out.gone[i] += parcel;
+                heat += parcel
+                    * if liquid.key == "water" {
+                        crate::solve::water_vaporisation_j(out.t, false) + beside_j
+                    } else {
+                        crate::co_boiling::latent_j(liquid.key)
+                    };
+                capacity -= parcel * liquid_capacity[i];
+                if water == Some(i) {
+                    out.warmth += parcel * out.t;
+                    out.pressed += parcel * vapours[i];
+                }
             }
+            // Water would freeze; other liquids and what they are mixed with go on.
+            let floor = if watery { FREEZING_K } else { 0.0 };
+            if capacity > 0.0 && out.t > floor {
+                out.t = (out.t - heat * heat_kept / capacity).max(floor);
+            }
+            out.t += share;
         }
-        // Water would freeze; other liquids and what they are mixed with go on.
-        let floor = if watery { FREEZING_K } else { 0.0 };
-        if capacity > 0.0 && t > floor {
-            t = (t - heat * heat_kept / capacity).max(floor);
+        out
+    };
+    let mut bubbled = bubble_through(0.0);
+    let along = in_them.as_ref().zip(water).and_then(|(solution, at)| {
+        let read = |bubbled: &Bubbled| {
+            let vapour = bubbled.gone[at];
+            (vapour > 0.0).then(|| {
+                let (k, pressed) = (bubbled.warmth / vapour, bubbled.pressed / vapour);
+                (
+                    solution.clone().carried_below_the_boil(vapour, k, pressed),
+                    vapour,
+                )
+            })
+        };
+        let (mut carried, mut vapour) = read(&bubbled)?;
+        // What goes along cools the liquid too, and a cooler one gives off
+        // less of everything: both are had together.
+        let mut booked = 0.0;
+        for _ in 0..SETTLING {
+            let whole_j = carried.heat_j - booked * vapour;
+            if (whole_j * heat_kept / whole).abs() < SETTLED_K {
+                break;
+            }
+            booked = 0.5 * (booked + carried.heat_j / vapour);
+            bubbled = bubble_through(booked);
+            (carried, vapour) = read(&bubbled)?;
         }
-        t += share;
-    }
+        Some((carried, booked * vapour))
+    });
     let mut left = Vec::new();
-    for (liquid, &moles) in liquids.iter().zip(&gone) {
+    for (liquid, &moles) in liquids.iter().zip(&bubbled.gone) {
         let id = SpeciesId::new(liquid.key);
         let taken = vessel.withdraw_phase(&id, Moles(moles), Phase::Liquid).0;
         if taken > 0.0 {
             left.push((id, taken));
         }
     }
-    vessel.temperature = crate::units::Kelvin(t);
-    if let (Some(solution), Some(vapour)) =
-        (solution, water.map(|at| gone[at]).filter(|w| *w > 0.0))
-    {
-        let carried = solution.carried_below_the_boil(vapour, warmth / vapour, pressed / vapour);
+    vessel.temperature = crate::units::Kelvin(bubbled.t);
+    if let Some((carried, booked_j)) = along {
         events.extend(carried.leave(vessel));
         let capacity = vessel.heat_capacity();
         if capacity > 0.0 {
-            let t = t - carried.heat_j * heat_kept / capacity;
+            let t = bubbled.t - (carried.heat_j - booked_j) * heat_kept / capacity;
             vessel.temperature = crate::units::Kelvin(t.max(0.0));
         }
     }

@@ -110,6 +110,16 @@ boiling point printed beside it.
 against partial pressures of 1928 showed ethanol 5 % and 1-propanol 13 % too low as pure liquids: each
 had a line through one point of a safety sheet, printed to two digits, and the boiling point.
 
+**Heating makes nothing colder** (`solve/phase.rs`, `own_water.rs`, `gas_boundary.rs`). A sweep over
+the 115 salts of the solubility table found 50 that a burner cooled: caustic potash from 218 C to
+-7 C, ammonium carbonate from 25 C to -104 C. What it taught: every part kept its own books in
+order and the step as a whole did not. Steam took all the heat before the crystals asked for
+theirs. The residue of a boil was looked at one step too late. Bubbles left at the temperature the
+dose alone would have made. And a search for "the" temperature of a given heat found, where there
+are two, whichever the halving hit. The dry salt of calcium chloride used to crystallise where the
+crystals with two waters do; it, four waters and one are on the shelf now, with the steam pressures
+measured over them.
+
 **Cobalt and nickel sulfate stop at one water** (`reagents-v1.tsv`). A review by the U.S. Bureau of
 Mines has the heats that the NBS tables lack. What it taught: a printed table can contradict itself.
 The Gibbs energy of cobalt sulfate with one water does not follow from the heat and entropy in the

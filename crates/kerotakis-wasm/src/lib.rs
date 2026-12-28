@@ -1172,6 +1172,17 @@ impl Equilibrator for CombinedSolver<'_> {
         self.stack
             .equilibrate_with_external_aqueous(at, &mut aqueous, vessel)
     }
+
+    fn equilibrate_further(
+        &mut self,
+        vessel: &mut kerotakis_core::Vessel,
+    ) -> Result<Vec<Event>, kerotakis_core::SolveError> {
+        let mut routes = std::mem::take(&mut self.stack.last_routes);
+        let answer = self.equilibrate(vessel);
+        routes.append(&mut self.stack.last_routes);
+        self.stack.last_routes = routes;
+        answer
+    }
 }
 
 /// Borrow the browser's cache/hook-backed aqueous engine while preserving the

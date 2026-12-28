@@ -124,25 +124,46 @@ jobs:
           path: dist-release/*
           if-no-files-found: error
 
+  android:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    uses: ./.github/workflows/android.yml
+    permissions:
+      contents: read
+    with:
+      release: true
+    secrets:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
   publish:
     name: Publish the release
-    needs: desktop
-    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [desktop, android]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            tools/stage_release.py
+            web/app/src-tauri/tauri.conf.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
       - uses: actions/download-artifact@v7
         with:
           path: artifacts
-      - name: One directory of everything
+      - name: Verify the seven downloads and record checksums
         run: |
-          mkdir -p release
-          find artifacts -type f -exec cp {} release/ \;
-          ls -lh release
+          python3 tools/stage_release.py "$GITHUB_REF_NAME" artifacts release
+          cd release
+          sha256sum --check SHA256SUMS
       - uses: softprops/action-gh-release@v2
         with:
           files: release/*
+          fail_on_unmatched_files: true
           generate_release_notes: true
           # A tag is not a promise to ship: the release is created as a draft
           # so the artifacts can be checked before anyone can download them.

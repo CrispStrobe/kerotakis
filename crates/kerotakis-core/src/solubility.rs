@@ -423,6 +423,10 @@ impl Row {
     /// first reading stands. Hotter, ln s runs on with 1/T at the slope the
     /// curve ended with, or at that of the whole curve if it is gentler.
     ///
+    /// That slope is a hydrate's. A salt that has hydrates gives off heat as
+    /// it dissolves dry, so once the last of them has given way it dissolves
+    /// no better for being hotter: the curve runs level from there.
+    ///
     /// An acid that is booked by its ions is a molecule in its crystal, so its
     /// curve is a molecule's.
     pub fn grams_per_kg_at(&self, kelvin: f64) -> f64 {
@@ -439,7 +443,11 @@ impl Row {
             let slope = |from: (f64, f64)| (last.1 / from.1).ln() / (per_k(from.0) - per_k(last.0));
             let end = slope(points[points.len() - 2]);
             let runs_on = end.min(slope(points[0]).max(0.0));
-            let kelvin_inverse = per_k(celsius.min(HOTTEST_C));
+            let dry_from = match self.forms.as_slice() {
+                [.., hydrate, _] => hydrate.until_k - ZERO_CELSIUS_K,
+                _ => f64::INFINITY,
+            };
+            let kelvin_inverse = per_k(celsius.min(HOTTEST_C).min(dry_from).max(last.0));
             return last.1 * (runs_on * (per_k(last.0) - kelvin_inverse)).exp();
         }
         let above = points
@@ -1038,7 +1046,8 @@ fn take_up_crystal_water(
     let becomes = left * own / stays_dry;
     let water_for = 0.999 * water_g(vessel) / WATER_MOLAR_MASS_G_PER_MOL / binds;
     let moles = becomes.min(there).min(water_for) * row.share_out(vessel.temperature.0);
-    if moles <= at_rest {
+    // A last remainder that turns whole leaves nothing to look at again.
+    if moles <= at_rest && moles < there {
         return;
     }
     let water = SpeciesId::new("water");

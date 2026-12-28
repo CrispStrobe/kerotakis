@@ -46,40 +46,70 @@ impl std::fmt::Display for Violation {
     }
 }
 
+/// Ledgers are recomputed for every trial, including failed steps. Cache
+/// only the parser's answer for immutable registry formulas. Quantities,
+/// species resolution and material supplied by the vessel stay live.
+fn add_species(
+    elements: &mut BTreeMap<String, f64>,
+    charge: &mut f64,
+    id: &crate::SpeciesId,
+    moles: f64,
+) {
+    let Some(data) = species::lookup(id) else {
+        return;
+    };
+    thread_local! {
+        static PARSED: std::cell::RefCell<BTreeMap<&'static str, Option<stoich::Formula>>> =
+            const { std::cell::RefCell::new(BTreeMap::new()) };
+    }
+    PARSED.with_borrow_mut(|cache| {
+        // Bound memory even if a session imports many distinct packs.
+        if cache.len() >= 256 && !cache.contains_key(data.formula) {
+            cache.clear();
+        }
+        let Some(formula) = cache
+            .entry(data.formula)
+            .or_insert_with(|| stoich::parse_formula(data.formula).ok())
+        else {
+            return;
+        };
+        for (element, count) in &formula.counts {
+            let by = count * moles;
+            if let Some(total) = elements.get_mut(element) {
+                *total += by;
+            } else {
+                elements.insert(element.clone(), by);
+            }
+        }
+        *charge += formula.charge * moles;
+    });
+}
+
 impl ConservedLedger {
     /// Snapshot the conserved quantities of a vessel.
     pub fn from_vessel(vessel: &Vessel) -> Self {
         let mut elements: BTreeMap<String, f64> = BTreeMap::new();
         let mut charge = 0.0;
 
-        // Main contents
-        for portion in &vessel.contents {
-            if let Some(data) = species::lookup(&portion.species) {
-                if let Ok(formula) = stoich::parse_formula(data.formula) {
-                    for (el, count) in &formula.counts {
-                        *elements.entry(el.clone()).or_insert(0.0) += count * portion.moles.0;
-                    }
-                    charge += formula.charge * portion.moles.0;
-                }
-            }
-        }
-
-        // Local electrode-zone products sit outside the bulk liquid but are
-        // still owned matter in this vessel.
+        // Local electrode and contact-zone products are owned separately
+        // from bulk liquid. Preserve addition order for reproducible totals.
         for portion in vessel
-            .electrode_zones
+            .contents
             .iter()
-            .flat_map(|zone| &zone.products)
+            .chain(
+                vessel
+                    .electrode_zones
+                    .iter()
+                    .flat_map(|zone| &zone.products),
+            )
             .chain(crate::locality::local_portions(vessel))
         {
-            if let Some(data) = species::lookup(&portion.species) {
-                if let Ok(formula) = stoich::parse_formula(data.formula) {
-                    for (el, count) in &formula.counts {
-                        *elements.entry(el.clone()).or_insert(0.0) += count * portion.moles.0;
-                    }
-                    charge += formula.charge * portion.moles.0;
-                }
-            }
+            add_species(
+                &mut elements,
+                &mut charge,
+                &portion.species,
+                portion.moles.0,
+            );
         }
 
         // Surface sites (sorbates)
@@ -89,15 +119,12 @@ impl ConservedLedger {
             *elements.entry("H".into()).or_default() -= 2.0 * surface.water_release.0;
             *elements.entry("O".into()).or_default() -= surface.water_release.0;
             for occ in &surface.occupancy {
-                let sid = occ.sorbate.species();
-                if let Some(data) = species::lookup(&sid) {
-                    if let Ok(formula) = stoich::parse_formula(data.formula) {
-                        for (el, count) in &formula.counts {
-                            *elements.entry(el.clone()).or_insert(0.0) += count * occ.moles.0;
-                        }
-                        charge += formula.charge * occ.moles.0;
-                    }
-                }
+                add_species(
+                    &mut elements,
+                    &mut charge,
+                    &occ.sorbate.species(),
+                    occ.moles.0,
+                );
             }
         }
 
@@ -117,53 +144,25 @@ impl ConservedLedger {
                 );
             for (species_key, moles) in inventory {
                 let sid = crate::SpeciesId::new(species_key);
-                if let Some(formula) =
-                    species::lookup(&sid).and_then(|data| stoich::parse_formula(data.formula).ok())
-                {
-                    for (element, count) in formula.counts {
-                        *elements.entry(element).or_default() += count * moles;
-                    }
-                    charge += formula.charge * moles;
-                }
+                add_species(&mut elements, &mut charge, &sid, moles);
             }
         }
 
-        // Prepared objects own their resolved ingredients outside bulk contents.
+        // Prepared objects and adsorbed matter are outside the bulk.
         for component in vessel.material_objects.iter().flat_map(|o| &o.components) {
-            if let Some(formula) = species::lookup(&component.species)
-                .and_then(|data| stoich::parse_formula(data.formula).ok())
-            {
-                for (el, count) in formula.counts {
-                    *elements.entry(el).or_default() += count * component.moles.0;
-                }
-                charge += formula.charge * component.moles.0;
-            }
+            add_species(
+                &mut elements,
+                &mut charge,
+                &component.species,
+                component.moles.0,
+            );
         }
-
-        // Bound organic sorbates remain material even outside aqueous contents.
         for bound in &vessel.adsorbed {
-            if let Some(formula) = species::lookup(&bound.sorbate)
-                .and_then(|data| stoich::parse_formula(data.formula).ok())
-            {
-                for (el, count) in formula.counts {
-                    *elements.entry(el).or_default() += count * bound.moles.0;
-                }
-                charge += formula.charge * bound.moles.0;
-            }
+            add_species(&mut elements, &mut charge, &bound.sorbate, bound.moles.0);
         }
-
-        // Exchange sites (bound cations)
         for exchanger in &vessel.exchanges {
             for occ in &exchanger.occupancy {
-                let sid = occ.ion.species();
-                if let Some(data) = species::lookup(&sid) {
-                    if let Ok(formula) = stoich::parse_formula(data.formula) {
-                        for (el, count) in &formula.counts {
-                            *elements.entry(el.clone()).or_insert(0.0) += count * occ.moles.0;
-                        }
-                        charge += formula.charge * occ.moles.0;
-                    }
-                }
+                add_species(&mut elements, &mut charge, &occ.ion.species(), occ.moles.0);
             }
         }
 
@@ -290,6 +289,35 @@ mod tests {
         v.deposit(SpeciesId::new("water"), Moles(5.5), Phase::Liquid);
         v.deposit(SpeciesId::new("NaCl"), Moles(0.1), Phase::Aqueous);
         v
+    }
+
+    #[test]
+    fn registry_formulas_and_aliases_survive_cache_turnover() {
+        for (alias, _) in species::curated_input_aliases() {
+            let first = species::curated_input_aliases()
+                .find(|(key, _)| *key == alias)
+                .unwrap();
+            assert_eq!(species::typed_input_key(alias), first.1);
+        }
+        for row in species::registry()
+            .iter()
+            .chain(crate::precision::bulk_registry())
+        {
+            let id = crate::SpeciesId::new(row.key);
+            let Some(data) = species::lookup(&id) else {
+                continue;
+            };
+            let mut elements = BTreeMap::new();
+            let mut charge = 0.0;
+            add_species(&mut elements, &mut charge, &id, 0.5);
+            add_species(&mut elements, &mut charge, &id, 0.5);
+            if let Ok(formula) = stoich::parse_formula(data.formula) {
+                assert_eq!(elements, formula.counts, "{}", row.key);
+                assert_eq!(charge, formula.charge);
+            } else {
+                assert!(elements.is_empty() && charge == 0.0);
+            }
+        }
     }
 
     #[test]

@@ -922,6 +922,13 @@ impl Solutes {
         self.totals().2 / (water.max(1e-12) * WATER_MOLAR_MASS_KG_PER_MOL)
     }
 
+    /// How much of the positive charge is hydrogen ion.
+    pub fn acid_share(&self) -> f64 {
+        let all: f64 = self.cations.iter().map(|(_, eq)| eq).sum();
+        let acid = self.cations.iter().find(|(key, _)| key == "H+");
+        acid.map_or(0.0, |(_, eq)| eq / all.max(f64::MIN_POSITIVE))
+    }
+
     /// Ionic strength with every ion free, were `water` moles left.
     pub fn ionic_strength(&self, water: f64) -> f64 {
         let sum: f64 = self

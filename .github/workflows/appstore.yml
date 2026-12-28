@@ -204,23 +204,10 @@ jobs:
       # Only on a tag. upload.py reads every version out of the artifact and
       # parses altool's JSON, because altool exits 0 on a failed upload.
       - name: Upload to App Store Connect
-        if: steps.gate.outputs.run == 'true' && startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'push' && steps.gate.outputs.run == 'true' && startsWith(github.ref, 'refs/tags/v')
         run: python3 tools/asc/upload.py "${{ steps.artifact.outputs.path }}"
 
-  testflight:
-    name: TestFlight
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v6
-      # Processing is 15-60 minutes and a build is not assignable to any
-      # group until it reports VALID, so this does not chase it. Run
-      # tools/asc/testflight.py when it is ready; it is idempotent.
-      - name: What to do next
+      - name: Record the next step
+        if: github.event_name == 'push' && steps.gate.outputs.run == 'true' && startsWith(github.ref, 'refs/tags/v')
         run: |
-          echo "Uploaded. Once App Store Connect reports the build VALID:"
-          echo "  python3 tools/asc/testflight.py ios"
-          echo "  python3 tools/asc/testflight.py macos"
-          echo "Both are idempotent and re-read the submission afterwards,"
-          echo "because a 201 from betaAppReviewSubmissions is not proof."
+          echo 'Uploaded ${{ matrix.platform }}. Wait for App Store Connect to report VALID before assigning testers. See the separate TestFlight and listing workflow.' >> "$GITHUB_STEP_SUMMARY"

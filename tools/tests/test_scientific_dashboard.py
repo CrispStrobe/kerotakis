@@ -18,6 +18,31 @@ def sample_log():
 
 
 class DashboardTests(unittest.TestCase):
+    def test_classroom_detail_keeps_limits_and_trace_amounts_visible(self):
+        cases = [{"id": "a", "title": "<script>", "status": "fail",
+                  "model_limits": ["<limit>"], "checks": [{"ok": False, "got": "<reading>",
+                  "dissolved": [{"species": "Cu", "inventory_mol": 0.02, "solution_mol": 1e-12},
+                                {"species": "M", "inventory_mol": 0.0, "solution_mol": None}]}]}]
+        html = dashboard.render({"classroom": {}, "classroom_cases": cases})
+        for phrase in ("1e-12", "unreported", "&lt;reading&gt;", "&lt;limit&gt;", "&lt;script&gt;"):
+            self.assertIn(phrase, html)
+        self.assertNotIn("<reading>", html)
+
+    def test_drying_ramp_is_separate_from_equilibrium_and_historical_melts(self):
+        def step(start, end, model, observed):
+            return "DRYING " + json.dumps({"from": start, "to": end, "mbar": 12,
+                                          "model_c": model, "onset_c": observed}) + "\n"
+
+        first = step("CaCl2·2H2O", "CaCl2·H2O", 65, 81)
+        second = step("CaCl2·H2O", "CaCl2", 115, 110)
+        for incomplete in (first, second, first + first):
+            with self.assertRaises(ValueError):
+                dashboard.melts(incomplete + sample_log())
+        report = dashboard.melts(first + second + sample_log())
+        self.assertEqual(len(report["onsets"]), 8)
+        self.assertEqual(report["drying"]["CaCl2·H2O → CaCl2"]["delta_K"], 5)
+        self.assertIn("0.1 K/min", dashboard.render({"melts": report}))
+
     def test_pool_observations_and_keep_worst(self):
         rows = dashboard.melts(sample_log())
         self.assertAlmostEqual(rows["overall"]["rmse"], (37 * 5 / 127)**0.5)

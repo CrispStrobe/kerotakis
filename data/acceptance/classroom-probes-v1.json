@@ -1,0 +1,199 @@
+{
+  "schema": "kerotakis-acceptance-corpus/v1",
+  "description": "Independent diagnostic runs for acceptance-corpus-v1. Keep all original grades. The cell test checks internal consistency only.",
+  "vessel_numbering": "vN in a script and in an expectation is the N-th vessel: v1 exists at start, each `new` adds one.",
+  "experiments": [
+    {
+      "id": "c01_probe",
+      "category": "follow-up",
+      "origin": "c01",
+      "title": "Copper(II) with excess ammonia turns deep blue (NH3 0.05mol)",
+      "script": "add v1 water 50mL\nadd v1 CuSO4 0.001mol\nadd v1 NH3 0.05mol\nlook v1\ninspect v1\n",
+      "expect": [
+        {
+          "type": "colour",
+          "vessel": 1,
+          "any": [
+            "blue",
+            "violet"
+          ],
+          "source": "standard qualitative-analysis tables (Vogel's Qualitative Inorganic Analysis, 7th ed.)"
+        },
+        {
+          "type": "species",
+          "phase": "solid",
+          "species": [
+            "Cu(OH)2"
+          ],
+          "vessel": 1,
+          "source": "c01 tetraamminecopper(II) stability reference (CRC), retaining the original solid ceiling at 50 equivalents",
+          "max_mol": 0.0001
+        }
+      ]
+    },
+    {
+      "id": "c16_probe",
+      "category": "follow-up",
+      "origin": "c16",
+      "title": "Copper concentration cell (solution species)",
+      "script": "add v1 water 50mL\nadd v1 CuSO4 0.05mol\nadd v1 Cu 0.01mol\nnew beaker\nadd v2 water 50mL\nadd v2 CuSO4 0.0005mol\nadd v2 Cu 0.01mol\ncell v1 v2\n",
+      "expect": [
+        {
+          "type": "copper_cell",
+          "tol": 1e-05,
+          "source": "Nernst equation for Cu(II)/Cu at each reported temperature. Allow 10 µV for four significant figure activities."
+        }
+      ]
+    },
+    {
+      "id": "d15_probe",
+      "category": "follow-up",
+      "origin": "d15",
+      "title": "Heating potassium permanganate releases oxygen (6kJ)",
+      "script": "new crucible\nadd v2 KMnO4 0.01mol\nheat v2 6kJ\ntest v2 splint\ninspect v2\n",
+      "expect": [
+        {
+          "type": "gas",
+          "species": "O2",
+          "source": "2 KMnO4 -> K2MnO4 + MnO2 + O2 above ~240 C (Greenwood & Earnshaw)",
+          "min_mol": 0.004
+        },
+        {
+          "type": "species",
+          "phase": "solid",
+          "species": [
+            "MnO2"
+          ],
+          "vessel": 2,
+          "source": "stoichiometry of the balanced equation",
+          "min_mol": 0.004
+        }
+      ]
+    },
+    {
+      "id": "d16_probe",
+      "category": "follow-up",
+      "origin": "d16",
+      "title": "Heating copper(II) hydroxide gives black oxide (4kJ)",
+      "script": "new crucible\nadd v2 Cu(OH)2 0.01mol\nheat v2 4kJ\nlook v2\ninspect v2\n",
+      "expect": [
+        {
+          "type": "species",
+          "phase": "solid",
+          "species": [
+            "CuO"
+          ],
+          "vessel": 2,
+          "source": "Cu(OH)2 -> CuO + H2O ~185 C",
+          "min_mol": 0.009
+        },
+        {
+          "type": "colour",
+          "vessel": 2,
+          "any": [
+            "black"
+          ],
+          "source": "standard qualitative-analysis tables (Vogel's Qualitative Inorganic Analysis, 7th ed.)"
+        }
+      ]
+    },
+    {
+      "id": "e04_probe",
+      "category": "follow-up",
+      "origin": "e04",
+      "title": "Lead hydroxide redissolves in excess NaOH (solution species)",
+      "script": "add v1 water 50mL\nadd v1 Pb(NO3)2 0.001mol\nadd v1 NaOH 0.01mol\nlook v1\ninspect v1\n",
+      "expect": [
+        {
+          "type": "species",
+          "phase": "solid",
+          "species": [
+            "Pb(OH)2",
+            "PbO"
+          ],
+          "vessel": 1,
+          "source": "plumbite Pb(OH)3- dominates above pH 12 (Baes & Mesmer 1976)",
+          "max_mol": 0.0001
+        },
+        {
+          "type": "free_ion",
+          "ion": "Pb+2",
+          "vessel": 1,
+          "max_mol": 0.0001,
+          "source": "e04 free lead criterion applied to solution molality times solvent mass"
+        }
+      ]
+    },
+    {
+      "id": "e21_probe",
+      "category": "follow-up",
+      "origin": "e21",
+      "title": "Sugar solution freezes below 0 C (13kJ)",
+      "script": "add v1 water 50mL\nadd v1 sucrose 0.05mol\ncool v1 13kJ\nmeasure v1 thermometer\ninspect v1\n",
+      "expect": [
+        {
+          "type": "temperature",
+          "vessel": 1,
+          "min": -14.5,
+          "max": -1.86,
+          "source": "colligative properties: dTb = i Kb m (Kb 0.512 K kg/mol), dTf = i Kf m (Kf 1.86); CRC 'Freezing point depression'; sucrose-water eutectic about -14 C"
+        },
+        {
+          "type": "species",
+          "phase": "solid",
+          "species": [
+            "water"
+          ],
+          "vessel": 1,
+          "source": "ice forms below the -1.86 C liquidus",
+          "min_mol": 0.5
+        }
+      ]
+    },
+    {
+      "id": "n26_probe",
+      "category": "follow-up",
+      "origin": "n26",
+      "title": "Zinc hydroxide redissolves in excess NaOH (0.04mol)",
+      "script": "add v1 water 50mL\nadd v1 ZnSO4 0.001mol\nadd v1 NaOH 0.04mol\nlook v1\ninspect v1\n",
+      "expect": [
+        {
+          "type": "species",
+          "phase": "solid",
+          "species": [
+            "Zn(OH)2",
+            "ZnO"
+          ],
+          "vessel": 1,
+          "source": "zincate Zn(OH)4 2- (Baes & Mesmer)",
+          "max_mol": 0.0002
+        }
+      ]
+    },
+    {
+      "id": "n34_probe",
+      "category": "follow-up",
+      "origin": "n34",
+      "title": "Potassium chlorate with manganese dioxide releases oxygen (6kJ)",
+      "script": "new crucible\nadd v2 KClO3 0.01mol\nadd v2 MnO2 0.001mol\nheat v2 6kJ\ninspect v2\n",
+      "expect": [
+        {
+          "type": "gas",
+          "species": "O2",
+          "source": "2 KClO3 -> 2 KCl + 3 O2, MnO2-catalysed ~250 C",
+          "min_mol": 0.013
+        },
+        {
+          "type": "species",
+          "phase": "solid",
+          "species": [
+            "KCl"
+          ],
+          "vessel": 2,
+          "source": "stoichiometry of the balanced equation",
+          "min_mol": 0.009
+        }
+      ]
+    }
+  ]
+}
