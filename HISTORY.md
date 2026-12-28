@@ -17,6 +17,8 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-28
 
+**Chromium(VI) oxide turns green** (`salt_decomposition.rs`): Cr2O3 and oxygen from 250 °C, for 19.65 kJ/mol.
+
 **Phenol melts and freezes under water** (`aqueous/rebuild.rs`, `enthalpy.rs`). At its melting point the
 aqueous solver took all that lay undissolved for crystal, half a kelvin higher all for melt, and found no
 temperature between the two: it failed at each step of the melting. Crystal and melt now both dissolve
