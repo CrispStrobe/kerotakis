@@ -302,7 +302,7 @@ Entries: 565 (279 curated, 286 bulk). Required-field tiers: estimated 390, prima
 | bulk | `Na2HPO4·12H2O` | disodium hydrogen phosphate dodecahydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, formation_enthalpy: primary, solubility_20c: secondary_quoted |
 | bulk | `Na3PO4·12H2O` | trisodium phosphate dodecahydrate | primary | secondary_quoted | estimated | dissolution_enthalpy: secondary_quoted, flame_colour: secondary_quoted, solubility_20c: secondary_quoted |
 | bulk | `Na4P2O7` | sodium pyrophosphate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, solubility_20c: secondary_quoted |
-| bulk | `Na2C2O4` | sodium oxalate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, formation_enthalpy: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
+| bulk | `Na2C2O4` | sodium oxalate | primary | secondary_quoted | estimated | dissolution_enthalpy: secondary_quoted, flame_colour: secondary_quoted, formation_enthalpy: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
 | bulk | `Na2SiO3` | sodium metasilicate | primary | secondary_quoted | secondary_quoted | flame_colour: secondary_quoted, formation_enthalpy: secondary_quoted, transitions: secondary_quoted |
 | bulk | `silica_gel` | silica gel | primary | secondary_quoted | estimated |  |
 | bulk | `Na2S2O5` | sodium metabisulfite | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
@@ -331,8 +331,8 @@ Entries: 565 (279 curated, 286 bulk). Required-field tiers: estimated 390, prima
 | bulk | `K2HPO4` | dipotassium hydrogen phosphate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, solubility_20c: secondary_quoted |
 | bulk | `K3PO4` | potassium phosphate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, formation_enthalpy: primary, solubility_20c: secondary_quoted, transitions: secondary_quoted |
 | bulk | `KHP` | potassium hydrogen phthalate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, solubility_20c: secondary_quoted |
-| bulk | `K2C2O4` | potassium oxalate | primary | estimated | estimated | flame_colour: secondary_quoted, formation_enthalpy: primary, transitions: secondary_quoted |
-| bulk | `K2C2O4·H2O` | potassium oxalate monohydrate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, formation_enthalpy: primary |
+| bulk | `K2C2O4` | potassium oxalate | primary | estimated | estimated | dissolution_enthalpy: secondary_quoted, flame_colour: secondary_quoted, formation_enthalpy: primary, transitions: secondary_quoted |
+| bulk | `K2C2O4·H2O` | potassium oxalate monohydrate | primary | secondary_quoted | estimated | dissolution_enthalpy: secondary_quoted, flame_colour: secondary_quoted, formation_enthalpy: primary |
 | bulk | `K2MnO4` | potassium manganate | primary | estimated | estimated | flame_colour: secondary_quoted, transitions: secondary_quoted |
 | bulk | `K2S2O8` | potassium persulfate | primary | secondary_quoted | secondary_quoted | flame_colour: secondary_quoted, formation_enthalpy: primary, solubility_20c: secondary_quoted, transitions: secondary_quoted |
 | bulk | `K2S2O7` | potassium pyrosulfate | primary | secondary_quoted | estimated | flame_colour: secondary_quoted, formation_enthalpy: primary, transitions: secondary_quoted |
@@ -347,8 +347,8 @@ Entries: 565 (279 curated, 286 bulk). Required-field tiers: estimated 390, prima
 | bulk | `NH4HCO3` | ammonium hydrogen carbonate | primary | secondary_quoted | estimated | formation_enthalpy: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
 | bulk | `NH4H2PO4` | ammonium dihydrogen phosphate | primary | secondary_quoted | secondary_quoted | formation_enthalpy: secondary_quoted, solubility_20c: secondary_quoted, transitions: secondary_quoted |
 | bulk | `(NH4)2HPO4` | diammonium hydrogen phosphate | primary | secondary_quoted | estimated | formation_enthalpy: primary, solubility_20c: secondary_quoted, transitions: secondary_quoted |
-| bulk | `(NH4)2C2O4` | ammonium oxalate | primary | estimated | estimated | formation_enthalpy: primary, solubility_20c: secondary_quoted |
-| bulk | `(NH4)2C2O4·H2O` | ammonium oxalate monohydrate | primary | secondary_quoted | estimated | formation_enthalpy: primary, solubility_20c: secondary_quoted |
+| bulk | `(NH4)2C2O4` | ammonium oxalate | primary | estimated | estimated | dissolution_enthalpy: secondary_quoted, formation_enthalpy: primary, solubility_20c: secondary_quoted |
+| bulk | `(NH4)2C2O4·H2O` | ammonium oxalate monohydrate | primary | secondary_quoted | estimated | dissolution_enthalpy: secondary_quoted, formation_enthalpy: primary, solubility_20c: secondary_quoted |
 | bulk | `(NH4)2Fe(SO4)2·6H2O` | ammonium iron(II) sulfate hexahydrate (Mohr's salt) | primary | secondary_quoted | estimated | dissolution_enthalpy: secondary_quoted, solubility_20c: secondary_quoted |
 | bulk | `NH4Fe(SO4)2·12H2O` | ammonium iron(III) sulfate dodecahydrate | primary | secondary_quoted | estimated | dissolution_enthalpy: secondary_quoted, solubility_20c: secondary_quoted |
 | bulk | `NH4SCN` | ammonium thiocyanate | primary | secondary_quoted | estimated | formation_enthalpy: primary, solubility_20c: secondary_quoted, transitions: secondary_quoted |

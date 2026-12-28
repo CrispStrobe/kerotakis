@@ -1617,27 +1617,47 @@ pub fn dissolution_enthalpy_kj(key: &str) -> Option<f64> {
                 .iter()
                 .map(|(ion, n)| Some(n * species_enthalpy(ion, Phase::Aqueous, tag).ok()?))
                 .sum::<Option<f64>>()?,
-            // A hydrate, as the free ions it leaves; its water is the zero of
-            // the basis.
-            None => species_enthalpy(key, Phase::Aqueous, tag)
-                .ok()
-                .or_else(|| {
-                    kerotakis_core::cryohydrate::ions_of_salt(key)?
-                        .iter()
-                        .map(|(ion, n)| {
-                            Some(n * species_enthalpy(&ion.0, Phase::Aqueous, tag).ok()?)
-                        })
-                        .sum()
-                })?,
+            // The free ions it leaves; the water of a hydrate is the zero of
+            // the basis. Not the ion pair that a database may have under the
+            // name of the salt: that of baking soda holds 8 kJ/mol more.
+            None => {
+                let by_ions: Option<f64> =
+                    kerotakis_core::cryohydrate::ions_of_salt(key).and_then(|ions| {
+                        ions.iter()
+                            .map(|(ion, n)| {
+                                Some(n * species_enthalpy(&ion.0, Phase::Aqueous, tag).ok()?)
+                            })
+                            .sum()
+                    });
+                by_ions.or_else(|| species_enthalpy(key, Phase::Aqueous, tag).ok())?
+            }
         };
         let dh = dissolved - solid;
         dh.is_finite().then_some(dh)
     })
 }
 
-/// Hand [`dissolution_enthalpy_kj`] to the core crystallisation ledger.
-/// Idempotent: the core keeps the first registration.
+/// Heat of a reaction between dissolved species, given as what it makes and,
+/// negative, uses up, kJ/mol, by the first route that prices them all. Water is
+/// the zero of the basis.
+pub fn solution_enthalpy_kj(made: &[(&str, f64)]) -> Option<f64> {
+    crate::derived::DB_TAGS.iter().find_map(|tag| {
+        let kj = |key: &str| match key {
+            "OH-" => aqueous_enthalpy(key, tag),
+            _ => species_enthalpy(key, Phase::Aqueous, tag).ok(),
+        };
+        let dh: f64 = made
+            .iter()
+            .map(|(key, count)| Some(count * kj(key)?))
+            .sum::<Option<f64>>()?;
+        dh.is_finite().then_some(dh)
+    })
+}
+
+/// Hand [`dissolution_enthalpy_kj`] and [`solution_enthalpy_kj`] to the core
+/// crystallisation ledger. Idempotent: the core keeps the first registration.
 pub fn register_crystallisation_pricer() {
+    kerotakis_core::crystallisation::register_solution_pricer(solution_enthalpy_kj);
     kerotakis_core::crystallisation::register_dissolution_pricer(dissolution_enthalpy_kj);
 }
 
@@ -1712,6 +1732,9 @@ mod tests {
         // 2 H3BO3 -2144.64, 2 B(OH)4- -2688.06, 3 H2O -857.49, less the
         // decahydrate's -6288.6. The databases give up 13.49 kJ per borate
         // where these formation values have 14.1: 116.9.
+        // What baking soda is charged with going in, on every database.
+        let soda = dissolution_enthalpy_kj("NaHCO3").unwrap();
+        assert!((soda - 16.7).abs() < 0.1, "{soda}");
         let borax = dissolution_enthalpy_kj("Na2B4O7·10H2O").unwrap();
         assert!((borax - 118.2).abs() < 1.5, "{borax}");
         let drier = |row: &'static kerotakis_core::solubility::Row| {

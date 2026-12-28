@@ -199,8 +199,9 @@ fn salts_with_a_measured_curve_come_back_out() {
         go_on(&mut bench, &mut stack, "wait 1min");
         let water = moles(&bench, "water", Phase::Liquid) * 0.018015;
         let dissolved = row.dissolved_moles(&bench.vessels[0]);
-        // Borax and water make boric acid, and the table counts that water.
-        let water = water + dissolved * row.takes_up_water * 0.018015;
+        // Borax and water make boric acid, sulfide and water hydrosulfide and
+        // hydroxide, and the table counts that water.
+        let water = water + 0.001 * row.water_in_the_ions_g(&bench.vessels[0]);
         let dissolved = dissolved * anhydrous / water;
         // The crystals of the last minute have warmed it a little.
         let cold = row.grams_per_kg_at(bench.vessels[0].temperature.0);

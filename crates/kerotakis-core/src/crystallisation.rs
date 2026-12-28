@@ -326,6 +326,37 @@ pub fn register_dissolution_pricer(pricer: DissolutionPricer) {
     let _ = PRICER.set(pricer);
 }
 
+/// Heat of a reaction of dissolved species with each other and with water,
+/// given as what it makes (positive) and uses up (negative) but the water,
+/// kJ/mol (positive endothermic).
+pub type SolutionPricer = fn(&[(&str, f64)]) -> Option<f64>;
+
+static IN_SOLUTION: OnceLock<SolutionPricer> = OnceLock::new();
+
+/// Register what the routed aqueous engine takes for it, so that crystals give
+/// back what their ions were charged with.
+pub fn register_solution_pricer(pricer: SolutionPricer) {
+    let _ = IN_SOLUTION.set(pricer);
+}
+
+/// That heat as this process prices it, kJ/mol: the engine's, or that of the
+/// heats of formation, with `waters` made.
+pub(crate) fn solution_enthalpy_kj(made: &[(&str, f64)], waters: f64) -> Option<f64> {
+    let kj = |key: &str, phase| crate::formation::enthalpy_kj(key, phase);
+    let formed = || {
+        let ions: Option<f64> = made
+            .iter()
+            .map(|(key, count)| Some(count * kj(key, Phase::Aqueous)?))
+            .sum();
+        Some(ions? + waters * kj("water", Phase::Liquid)?)
+    };
+    IN_SOLUTION
+        .get()
+        .and_then(|price| price(made))
+        .or_else(formed)
+        .filter(|h| h.is_finite())
+}
+
 /// The enthalpy of dissolution this process prices a solid at, kJ/mol.
 pub fn dissolution_enthalpy_kj(salt: &str) -> Option<f64> {
     PRICER

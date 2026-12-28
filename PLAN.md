@@ -3823,7 +3823,10 @@ listed for one experiment.
         from computed to curated; that needs a review of the two rows.
       - [ ] What a cooled salt solution ends at depends on how the dose is dealt out for nine of
         117 salts in very little water (potassium oxalate, tartrate, hydrogen sulfate, phosphates).
-        Citric acid has a printed lowest point and no heat of solution to use it with.
+      - [x] **Twelve more lowest points**, and the heat of a block frozen through is that of its
+        parts for 71 salts (2026-12-28, `partial_freezing.rs`).
+      - [ ] Heats come from the first database that has an ion and not from the one that worked out
+        the solution. They differ by up to 2 % (lithium hydroxide, sulfide).
       - [ ] Strong iron(III) chloride takes long to boil: most of a minute in a debug build.
       - [ ] Limestone rests half burnt at 885 °C when the dose is spent, though the hot crucible in
         open air would go on giving off gas while it cools. That needs a rate.

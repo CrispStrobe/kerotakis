@@ -455,3 +455,66 @@ fn concentrated_cooling_protocols_settle_without_report_activity_quantization_cy
         }
     }
 }
+
+/// Water at 25 °C with something in it, cooled by equal doses.
+fn cooled(added: Option<(&str, f64)>, doses: usize, joules: f64) -> Vessel {
+    let mut bench = Bench::new();
+    let mut solvers = production_stack();
+    let vessel = VesselId(0);
+    for (key, moles) in std::iter::once(("water", 1.11)).chain(added) {
+        let add = Operator::Add {
+            vessel,
+            species: SpeciesId::new(key),
+            moles: Moles(moles),
+            at: None,
+        };
+        step(&mut bench, &mut solvers, add);
+    }
+    for _ in 0..doses {
+        let energy = Joules(joules / doses as f64);
+        step(&mut bench, &mut solvers, Operator::Cool { vessel, energy });
+    }
+    bench.vessel(vessel).unwrap().clone()
+}
+
+/// Frozen through, a solution is ice beside crystals, and it does not matter
+/// that the salt went into the water before. So it has given off what the
+/// water and the salt give off without each other. Hydroxide is booked as
+/// base, sulfide as its acid and base, oxalate and citrate as their acids, and
+/// dichromate stands there as hydrogen chromate in part.
+#[test]
+fn a_solution_frozen_through_gave_off_the_heat_of_its_parts() {
+    const HEAT_J: f64 = 15_000.0;
+    const ROOM_K: f64 = 298.15;
+    let ice = cooled(None, 1, HEAT_J);
+    let freezing = HEAT_J - ice.energy_between(ice.temperature.0, ROOM_K);
+    let per_mole = freezing / water_moles(&ice, Phase::Solid);
+    let salts = [
+        ("NH4Cl", 0.07),
+        ("KIO3", 0.003),
+        ("LiOH", 0.08),
+        ("Na2S·9H2O", 0.02),
+        ("K2C2O4·H2O", 0.02),
+        ("citric_acid", 0.05),
+        ("NaHCO3", 0.011),
+        ("K2Cr2O7", 0.002),
+    ];
+    for (key, moles) in salts {
+        let all = cooled(Some((key, moles)), 1, HEAT_J);
+        // A trace of dichromate stays behind as chromate and acid.
+        let solid = all.moles_of(&SpeciesId::new(key)).0;
+        assert!((solid / moles - 1.0).abs() < 2e-3, "{key}: {solid} mol");
+        let water = water_moles(&all, Phase::Solid);
+        assert!((water - 1.11).abs() < 1e-5, "{key}: {water} mol of ice");
+        let parts = all.energy_between(all.temperature.0, ROOM_K) + water * per_mole;
+        // The databases differ by a hundredth in the heat of one salt.
+        let off = parts / HEAT_J - 1.0;
+        assert!(off.abs() < 5e-3, "{key}: {parts:.0} J of {HEAT_J}");
+        let dealt = cooled(Some((key, moles)), 5, HEAT_J);
+        let apart = dealt.temperature.0 - all.temperature.0;
+        assert!(
+            apart.abs() < 0.5,
+            "{key}: {apart} K between one dose and five"
+        );
+    }
+}

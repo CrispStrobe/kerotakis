@@ -417,7 +417,7 @@ So benzene is right to some 25 %, and a strong solution in chloroform comes out 
 
 Both tables are in International Critical Tables, vol. IV (1928), pp. 254-263, read from the page images. The values there are the lowering for each mol per kg of water; between two of them that number is interpolated and not the lowering.
 
-**Lowest points** (`cryohydrate.rs`). 59 salts and molecules have the strength and the temperature at which ice and crystals come out together. Below that no liquid is left. The six older rows are from Marion and others 2012 and from Seidell 1919. Urea's is the mixture sold for diesel exhausts, 32.5 % by weight, 12 °F. For sucrose, glucose, tartaric acid and the two hydrogen carbonates the printed course ends sooner; it is run on to where it meets the solubility, itself run on below 0 °C.
+**Lowest points** (`cryohydrate.rs`). 59 salts and molecules (71 since 2026-12-28, see the end of this file) have the strength and the temperature at which ice and crystals come out together. Below that no liquid is left. The six older rows are from Marion and others 2012 and from Seidell 1919. Urea's is the mixture sold for diesel exhausts, 32.5 % by weight, 12 °F. For sucrose, glucose, tartaric acid and the two hydrogen carbonates the printed course ends sooner; it is run on to where it meets the solubility, itself run on below 0 °C.
 
 **Whole courses** (`freezing_curve.rs`). For substances whose activity no database here gives, the measured lowering stands in up to the strongest solution that was measured: five alcohols and ketones, hydrogen peroxide, six organic acids, glycine, urea, three sugars, ammonia, hydrochloric, sulfuric and nitric acid, soda and potash lye.
 
@@ -441,7 +441,7 @@ These meet the tables they are made from, so they check the reading and not the 
 
 **Crystals that stand in for others.** Where the real crystal is not on the shelf, the nearest one is taken: dry sodium chloride, bromide and iodide for their dihydrates, six waters for nine in the nitrates of cobalt, nickel, copper (three) and magnesium, bischofite and epsomite for the crystals with twelve waters, dry glucose for its hydrate. The temperature and the strength of the solution are the measured ones; how much ice is left at the end, and the heat, are a little off.
 
-**Not computed.** Crystals beside ice for acids, lyes and alcohols past the end of their courses; mixtures of two salts at their own common lowest point; iron(III) chloride, zinc chloride, sodium hydroxide and lithium hydroxide as crystals from the cold, for want of a heat or of the hydrate.
+**Not computed.** Crystals beside ice for acids, lyes and alcohols past the end of their courses; mixtures of two salts at their own common lowest point; iron(III) chloride, zinc chloride and sodium hydroxide as crystals from the cold, for want of a heat or of the hydrate.
 
 ## Calcium chloride past the equations (2026-12-25)
 
@@ -1055,3 +1055,22 @@ Lines A and B of Greenewalt's table (International Critical Tables III, p. 303),
 ## Soda and Glauber's salt (`SOLID_GIBBS`, 2026-12-28)
 
 Read off the page images of the NBS tables (J. Phys. Chem. Ref. Data 11 (1982), Supplement 2), pp. 2-306, 2-307, 2-313 and 2-314, kJ/mol: Na2SO4 -1270.16 and with ten waters -3646.85; Na2CO3 -1044.44, with one water -1285.31 and with ten -3427.66. The crystal with seven waters (-2714.2) is not on the shelf. The tables note that enthalpy, Gibbs energy and entropy of these crystals do not quite agree with each other.
+
+## Twelve more lowest points (2026-12-28)
+
+Four are printed in [Seidell 1919](https://archive.org/details/2ndsolubilitieso00seiduoft), read on the page images:
+
+| crystal beside ice | °C | printed | mol per kg of water | page |
+| --- | --- | --- | --- | --- |
+| NH4Br | -17 | 47.3 g per 100 g of water | 4.829 | 40 |
+| LiOH | -18 | 11.2 g in 100 g of the solution | 5.267 | 373 |
+| K2C2O4·H2O | -5.88 | 19.43 g in 100 g of the solution | 1.451 | 551 |
+| Na2S·9H2O | -10 | 9.34 g in 100 g of the solution | 1.320 | 672 |
+
+Lithium hydroxide crystallises with one water there; the shelf has the dry one, and it stands in.
+
+Eight were **worked out and not measured**: Ag2SO4 (-0.09 °C), KClO4 (-0.18), Na3PO4·12H2O (-0.43), KIO3 (-0.72), (NH4)2C2O4·H2O (-0.74), KClO3 (-0.87), Na2C2O4 (-0.88) and Li2CO3 (-0.89). The solubility is run on below 0 °C as it goes between its first two readings, and meets the freezing point by the law of Debye and Hückel without a term for the salt. The same sum comes within 0.15 K of the measured points above -1 °C (`the_points_worked_out_are_that_sum_and_it_gives_back_measured_ones`). It is not used for stronger solutions, where the law fails.
+
+**Heats of solution** of five oxalates, kJ/mol, from formation enthalpies in the [NBS tables 1982](https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf): Na2C2O4 12.6, K2C2O4 17.1, K2C2O4·H2O 29.0, (NH4)2C2O4 33.1, (NH4)2C2O4·H2O 49.8. The sulfide ion S-2(aq), 33.1 kJ/mol, is on p. 2-56.
+
+**Heat balance.** 71 salts in 20 g of water, cooled by 15 kJ until all is solid. What went off is compared with the heat of freezing the water, the heat of solution and the heat capacities of the solids. @BAL@ This checks that the bookkeeping is consistent, and not the values. One cause of what is left: the heats of an ion are taken from the first database that has them and not from the one that worked out the solution. They differ by up to 2 %.
