@@ -357,7 +357,13 @@ empty vessel still uses the ambient clock fallback.
 
 Both heat and cooling events now report sensible energy integrated over
 the temperature range for the **final** inventory. The wall contribution
-is part of this value. The difference from delivered energy can include
+is part of this value. Each dose with a modelled wall records the effective
+`wall_capacity_j_per_k`, including a loaded crucible without a wall command.
+The inspector and classroom report use the adjacent temperature readings
+and reverse the sign for cooling. Older logs can supply an explicit calibration.
+Without a matching previous reading the split is unknown. The report balances
+`wall_j + contents_j + other_j = delivered_j` even when the temperature moves
+against the applied dose. The difference from delivered energy can include
 phase changes, reaction heat and material leaving the vessel.
 
 To compare the same forecasts with estimated walls, use a fresh output

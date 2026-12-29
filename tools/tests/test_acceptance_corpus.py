@@ -341,8 +341,19 @@ class WallProbeTests(unittest.TestCase):
         rows = [row(300, []), row(290, [dose, dict(dose, vessel=1)])]
         self.assertEqual(ac.energy_budget(rows), [{"command": 2, "vessel": 1, "heating": False,
                          "delivered_j": 5000, "sensible_j": 3100, "other_j": 1900,
-                         "wall_j": 200, "capacity_j_per_k": 20}])
+                         "wall_j": 200, "contents_j": 2900, "capacity_j_per_k": 20}])
+        for heating in (True, False):
+            event = dict(dose, heating=heating, wall_capacity_j_per_k=21.25)
+            item = ac.energy_budget([row(300, []), row(310, [event])])[0]
+            self.assertEqual(item["wall_j"], 212.5 if heating else -212.5)
+            self.assertEqual(item["wall_j"] + item["contents_j"] + item["other_j"], 5000)
+        for bad in (True, -1, None, float("inf")):
+            item = ac.energy_budget([row(300, []), row(310, [dict(dose, wall_capacity_j_per_k=bad)])])[0]
+            self.assertNotIn("wall_j", item)
         self.assertNotIn("wall_j", ac.energy_budget(rows[1:])[0])
+        gap = {"bench": {"vessels": []}, "events": []}
+        self.assertNotIn("wall_j", ac.energy_budget([rows[0], gap, rows[1]])[0])
+        self.assertEqual(ac.energy_budget([row(300, [dict(dose, vessel=False)])]), [])
         self.assertEqual(ac.energy_budget([row(300, [dose, dose])]), [])
         self.assertEqual(ac.energy_budget([row(300, [dict(dose, sensible_j=None)])]), [])
 

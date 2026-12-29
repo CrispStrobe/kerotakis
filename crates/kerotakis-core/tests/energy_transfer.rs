@@ -60,6 +60,7 @@ fn delivered_energy_is_rendered_by_the_engine_in_german() {
         source: None,
         ceiling_k: None,
         sensible_j: 2500.0,
+        wall_capacity_j_per_k: None,
         passes: 1,
         capped: false,
     };
@@ -165,5 +166,39 @@ fn cooling_debit_distinguishes_ice_from_temperature_change() {
         assert!((delivered - 10_000.0).abs() < 0.01);
         assert!(sensible > 0.0 && sensible < delivered);
         assert!((sensible - v.energy_between(v.temperature.0, initial)).abs() < 1e-5);
+    }
+}
+
+#[test]
+fn dose_records_the_final_wall_for_both_directions_and_reads_legacy_logs() {
+    for calibration in [None, Some(15), Some(0)] {
+        let mut b = Bench::new();
+        run_line(&mut b, "new crucible");
+        if let Some(c) = calibration {
+            run_line(&mut b, &format!("wall v2 {c}J/K"));
+        }
+        run_line(&mut b, "add v2 Cu 0.1mol");
+        for line in ["heat v2 100J", "cool v2 50J"] {
+            let events = run_line(&mut b, line);
+            let dose = events
+                .iter()
+                .find(|e| matches!(e, Event::EnergyTransferred { .. }))
+                .unwrap();
+            let mut json = serde_json::to_value(dose).unwrap();
+            let expected = calibration
+                .map(f64::from)
+                .unwrap_or(vessel::CRUCIBLE_WALL_HEAT_CAPACITY_J_PER_K);
+            assert_eq!(json["wall_capacity_j_per_k"], expected);
+            json.as_object_mut()
+                .unwrap()
+                .remove("wall_capacity_j_per_k");
+            assert!(matches!(
+                serde_json::from_value::<Event>(json).unwrap(),
+                Event::EnergyTransferred {
+                    wall_capacity_j_per_k: None,
+                    ..
+                }
+            ));
+        }
     }
 }

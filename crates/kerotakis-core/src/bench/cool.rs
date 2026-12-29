@@ -115,6 +115,7 @@ impl Bench {
                     // The rest of what crossed was paid by the crystals, not
                     // by the thermometer.
                     sensible_j: moved,
+                    wall_capacity_j_per_k: None,
                     passes: 1,
                     capped: false,
                 });

@@ -1,5 +1,11 @@
 # Kerotakis current state — 2026-12-28
 
+## Heat accounting (2026-12-29)
+
+The inspector and classroom reports now show the wall and contents shares
+for loaded crucibles as well as calibrated vessels. This changes reporting
+only. A modelled wall capacity remains an estimate until independently measured.
+
 ## Current checkpoint
 
 Use this section for project status, the [agenda](improvement-agenda-20261014.md)

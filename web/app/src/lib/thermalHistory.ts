@@ -2,7 +2,7 @@ import type { Scene, ScriptResult } from "./host/EngineHost";
 
 type Reading = { id: number; label: string; seconds: number; celsius: number; ph: number | null; liquidMl: number | null; surfaceLoss: { species: string; mol: number }[] };
 type Extent = { reaction: string; equation: string; mol: number; molPerSecond: number };
-type Dose = { heating: boolean; delivered: number; sensible: number; other: number; wall?: number };
+type Dose = { heating: boolean; delivered: number; sensible: number; other: number; wall?: number; contents?: number };
 export type Sample = Reading & { dose?: Dose; step: number; intervalSeconds: number | null; rates: Extent[]; excursionsC: number[] };
 export type Frame = { step: number; readings: Sample[] };
 
@@ -49,7 +49,7 @@ function intervalRates(events: unknown[], id: number, span: number): Extent[] {
 
 // Positive quantities follow the operator direction. The residual includes
 // chemistry and escaping matter as well as latent heat.
-function doseFor(events: unknown[], id: number, deltaC: number, capacity?: number): Dose | undefined {
+function doseFor(events: unknown[], id: number, deltaC: number, legacyCapacity?: number): Dose | undefined {
   const transfers = events.filter((value): value is Record<string, unknown> => {
     const e = value as Record<string, unknown> | null;
     return e?.event === "energy_transferred" && e.vessel === id;
@@ -58,8 +58,12 @@ function doseFor(events: unknown[], id: number, deltaC: number, capacity?: numbe
   const { heating, delivered_j: delivered, sensible_j: sensible } = transfers[0]!;
   if (typeof heating !== "boolean" || typeof delivered !== "number" || typeof sensible !== "number" ||
       !Number.isFinite(delivered) || !Number.isFinite(sensible) || !Number.isFinite(delivered - sensible)) return;
-  const wall = capacity != null && capacity >= 0 ? capacity * deltaC * (heating ? 1 : -1) : undefined;
-  return { heating, delivered, sensible, other: delivered - sensible, wall: Number.isFinite(wall) ? wall : undefined };
+  const capacity = "wall_capacity_j_per_k" in transfers[0]!
+    ? transfers[0]!.wall_capacity_j_per_k : legacyCapacity;
+  const wall = typeof capacity === "number" && capacity >= 0 ? capacity * deltaC * (heating ? 1 : -1) : undefined;
+  const dose = { heating, delivered, sensible, other: delivered - sensible };
+  if (wall === undefined || !Number.isFinite(sensible - wall)) return dose;
+  return { ...dose, wall, contents: sensible - wall };
 }
 
 // Retain the last 500 accepted commands plus one baseline. Snapshots and

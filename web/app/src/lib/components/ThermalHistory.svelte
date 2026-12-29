@@ -150,7 +150,10 @@
                   <tr><td colspan="4" class="reaction">
                     {s.dose.heating ? t("Heat supplied") : t("Heat removed")} · {precise.format(s.dose.delivered)} J<br />
                     {t("Temperature change")} · {precise.format(s.dose.sensible)} J
-                    {#if s.dose.wall != null}({t("including wall")} · {precise.format(s.dose.wall)} J){/if}<br />
+                    {#if s.dose.wall != null && s.dose.contents != null}
+                      ({t("including wall")} · {precise.format(s.dose.wall)} J,
+                      {t("contents")} · {precise.format(s.dose.contents)} J)
+                    {/if}<br />
                     {t("Other changes")} · {precise.format(s.dose.other)} J
                   </td></tr>
                 {/if}

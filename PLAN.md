@@ -1,5 +1,13 @@
 # Kerotakis — Development Plan
 
+## Heat and cooling diagnostics (2026-12-29)
+
+- [x] Carry effective wall capacity from the final inventory through the
+  [thermal report](docs/scientific-dashboard.md) and inspector. Keep original
+  classroom forecasts and separate wall storage from contents and residuals.
+- [ ] Compare wall estimates with independent temperature traces before
+  changing model defaults.
+
 ## Foam marker sensitivity (2026-12-29)
 
 - [x] Bound [foam volume half-life](docs/FOAM-READINGS.md#what-a-one-pixel-change-can-do)

@@ -1022,11 +1022,12 @@ impl Bench {
         // Match heating's final-inventory convention after all solvers finish.
         // A reaction that warms the vessel produces a negative sensible debit.
         if let Some((id, start)) = cool_start {
-            if let Some(Event::EnergyTransferred { sensible_j, .. }) = events.iter_mut().find(|e|
+            if let Some(Event::EnergyTransferred { sensible_j, wall_capacity_j_per_k, .. }) = events.iter_mut().find(|e|
                 matches!(e, Event::EnergyTransferred { vessel, heating: false, .. } if *vessel == id))
             {
                 let v = self.vessel(id)?;
                 *sensible_j = v.energy_between(v.temperature.0, start.0);
+                *wall_capacity_j_per_k = v.reported_wall_capacity();
             }
         }
 
@@ -1057,23 +1058,27 @@ impl Bench {
             // warmth for a beaker that boiled at 100 °C throughout: the
             // water that left as steam took its heat capacity with it, and
             // the difference booked that as the vessel cooling.
-            let (sensible, final_temperature) = self
+            let (sensible, final_temperature, wall) = self
                 .vessel(heated)
                 .map(|v| {
                     (
                         v.energy_between(temperature_before.0, v.temperature.0),
                         v.temperature,
+                        v.reported_wall_capacity(),
                     )
                 })
-                .unwrap_or((0.0, temperature_before));
+                .unwrap_or((0.0, temperature_before, None));
             let _ = enthalpy_before;
-            if let Some(Event::EnergyTransferred { sensible_j, .. }) =
-                events.iter_mut().find(|event| {
-                    matches!(event, Event::EnergyTransferred { vessel, heating: true, .. }
+            if let Some(Event::EnergyTransferred {
+                sensible_j,
+                wall_capacity_j_per_k,
+                ..
+            }) = events.iter_mut().find(|event| {
+                matches!(event, Event::EnergyTransferred { vessel, heating: true, .. }
                         if *vessel == heated)
-                })
-            {
+            }) {
                 *sensible_j = sensible;
+                *wall_capacity_j_per_k = wall;
             }
             // The equilibrium the step reports is where the vessel ENDS.
             // Folding the passes kept the last pass that had chemistry to
@@ -2539,6 +2544,7 @@ impl Bench {
                         source: Some(source.name.clone()),
                         ceiling_k: Some(source.ceiling.0),
                         sensible_j: head,
+                        wall_capacity_j_per_k: None,
                         passes: 1,
                         capped: false,
                     });

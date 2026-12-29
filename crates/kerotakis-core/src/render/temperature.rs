@@ -61,6 +61,7 @@ pub(super) fn render(event: &Event, register: Register, locale: Locale) -> Strin
             sensible_j,
             passes,
             capped,
+            ..
         } => {
             let vessel = vessel.to_string();
             let delivered_kj = locale.number(format!("{:.2}", delivered_j / 1000.0));
