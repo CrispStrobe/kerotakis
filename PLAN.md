@@ -1,5 +1,13 @@
 # Kerotakis — Development Plan
 
+## Failed ignition (2026-12-29)
+
+- [x] Reproduce water loss and the false sugar decomposition warning.
+- [x] Restore the pre-spark checkpoint on provisional vaporisation.
+  Preserve pressure ruptures. Recheck thermal warnings against the settled inventory.
+- [ ] Quantify energy transfer from an ignition source independently before
+  modelling partial heating from an unsuccessful attempt.
+
 ## Heat and cooling diagnostics (2026-12-29)
 
 - [x] Carry effective wall capacity from the final inventory through the
