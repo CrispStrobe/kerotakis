@@ -2,8 +2,9 @@
 //! rest is afterwards. One energy balance for every table of decompositions.
 //!
 //! The heat above 25 °C before is what the products hold above 25 °C after, with
-//! the gases that left at the final temperature, plus the reaction enthalpy at
-//! 25 °C. So the extent and the final temperature belong together: charging the
+//! the gases that left at the final temperature, plus the reaction energy at
+//! 25 °C. A rigid sealed vessel uses internal energy, the others enthalpy.
+//! So the extent and the final temperature belong together: charging the
 //! enthalpy to the light residue alone took nickel oxide below absolute zero.
 //! Salt that is left stands at its onset. Not counted: the heat of melting a salt
 //! that comes apart as a melt, and the warmth of a gas without a heat capacity.
@@ -124,7 +125,18 @@ pub fn outcome(vessel: &Vessel, roast: &Roast, available: f64) -> Outcome {
     let held = vessel.energy_between(REFERENCE_K, now);
     let spare = held - vessel.energy_between(REFERENCE_K, roast.onset_k);
     let after = After::new(vessel, roast, available);
-    let kept = held - available * roast.heat_j_per_mol;
+    // At fixed volume the reference reaction costs ΔU° = ΔH° − RT°Δn(g)
+    // for ideal gases with negligible condensed PV. The vessel already
+    // uses Cv for sensible gas heat from T° to the endpoint. Subtracting
+    // RT at the endpoint here would count that temperature span twice.
+    // A pressure-controlled headspace retains gas but can expand.
+    let reference_pv = if vessel.is_sealed() {
+        let delta_gas = after.vessel.gas_moles().0 - vessel.gas_moles().0;
+        crate::constants::GAS_CONSTANT * REFERENCE_K * delta_gas
+    } else {
+        0.0
+    };
+    let kept = held - available * roast.heat_j_per_mol + reference_pv;
     let left = kept - after.heat(roast.onset_k);
     if left <= 0.0 {
         // Each mole costs the same at the onset, so the extent is a share.
@@ -160,6 +172,11 @@ pub fn settle(vessel: &mut Vessel, events: &mut Vec<crate::ops::Event>, kelvin: 
     let from = vessel.temperature;
     if kelvin.is_finite() && (kelvin - from.0).abs() > 1e-9 {
         vessel.temperature = Kelvin(kelvin);
+        // Gas was retained at the trial temperature. Subsequent routes
+        // in this same pass need the settled pressure or piston volume.
+        if vessel.owns_headspace_gas() {
+            vessel.refresh_pressure();
+        }
         events.push(crate::ops::Event::TemperatureChanged {
             vessel: vessel.id,
             from,
@@ -171,6 +188,8 @@ pub fn settle(vessel: &mut Vessel, events: &mut Vec<crate::ops::Event>, kelvin: 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::units::{Liters, Pascal};
+    use crate::vessel::Headspace;
     use crate::VesselId;
 
     fn hot(key: &str, moles: f64, kelvin: f64) -> Vessel {
@@ -228,6 +247,25 @@ mod tests {
     }
 
     fn check(vessel: &Vessel, roast: &Roast) {
+        let pressure = Pascal(101325.0);
+        let volume = Liters(10.0);
+        for boundary in [
+            Headspace::Open,
+            Headspace::Swept { pressure },
+            Headspace::PressureControlled { volume, pressure },
+            Headspace::Sealed { volume },
+        ] {
+            let mut sample = vessel.clone();
+            sample.headspace = boundary;
+            if sample.owns_headspace_gas() {
+                // Inert gas cools with the sample but does not react.
+                sample.retain_gas(SpeciesId::new("N2"), Moles(0.03));
+            }
+            check_energy(&sample, roast);
+        }
+    }
+
+    fn check_energy(vessel: &Vessel, roast: &Roast) {
         let end = outcome(vessel, roast, 0.05);
         assert!(
             end.moles > 0.0 && end.kelvin >= roast.onset_k,
@@ -238,14 +276,39 @@ mod tests {
         if end.moles < 0.05 {
             assert_eq!(end.kelvin, roast.onset_k, "{}", roast.salt);
         }
-        // The heat before is the heat after and the reaction's.
-        let after = After::new(vessel, roast, end.moles);
-        let before = vessel.energy_between(REFERENCE_K, vessel.temperature.0);
-        let sum = after.heat(end.kelvin) + end.moles * roast.heat_j_per_mol;
+        // Independent endpoint balance: evaluate Cp for both inventories,
+        // then subtract the full change in PV at the two actual temperatures.
+        let mut after = After::new(vessel, roast, end.moles);
+        if vessel.owns_headspace_gas() {
+            settle(&mut after.vessel, &mut Vec::new(), end.kelvin);
+            let mut refreshed = after.vessel.clone();
+            refreshed.refresh_pressure();
+            assert_eq!(after.vessel.pressure, refreshed.pressure, "{}", roast.salt);
+            assert_eq!(
+                after.vessel.headspace, refreshed.headspace,
+                "{}",
+                roast.salt
+            );
+        }
+        let mut start = vessel.clone();
+        let delta_pv = if vessel.is_sealed() {
+            let produced = end.moles * roast.gases.iter().map(|(_, n)| n).sum::<f64>();
+            let initial = vessel.gas_moles().0;
+            assert!((after.vessel.gas_moles().0 - initial - produced).abs() < 1e-10);
+            start.headspace = Headspace::Open;
+            after.vessel.headspace = Headspace::Open;
+            crate::constants::GAS_CONSTANT
+                * ((initial + produced) * end.kelvin - initial * vessel.temperature.0)
+        } else {
+            0.0
+        };
+        let before = start.energy_between(REFERENCE_K, start.temperature.0);
+        let sum = after.heat(end.kelvin) + end.moles * roast.heat_j_per_mol - delta_pv;
         assert!(
-            (before - sum).abs() < 1e-6 * before.abs().max(1.0),
-            "{}: {before} J before, {sum} J after",
-            roast.salt
+            (before - sum).abs() < 1e-6,
+            "{} at {:?}: {before} J before, {sum} J after",
+            roast.salt,
+            vessel.headspace
         );
     }
 }

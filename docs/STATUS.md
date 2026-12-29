@@ -1,5 +1,12 @@
 # Kerotakis current state — 2026-12-28
 
+## Decomposition energy (2026-12-29)
+
+The [salt decomposition balance](scientific-dashboard.md#sealed-decomposition-energy)
+now distinguishes rigid vessels from movable gas boundaries. All 756
+simulated cases conserve energy within 1 µJ. This checks the calculation.
+Reaction timing and physical calibration remain separate questions.
+
 ## Ignition trial (2026-12-29)
 
 A failed spark that would have vaporised material now restores the

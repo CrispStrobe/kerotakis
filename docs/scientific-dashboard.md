@@ -602,3 +602,28 @@ raised a decomposition warning. Test both a cold and a preheated sample.
 A genuine positive combustion energy still commits the burn. The n45
 forecast remains unchanged and failing. Removing the spurious warning
 provides no evidence that sugar burns under these conditions.
+
+### Sealed decomposition energy
+
+The decomposition tables quote reaction enthalpy at 298.15 K. A rigid
+sealed headspace uses internal energy. Under the ideal gas approximation
+and neglecting condensed-phase pressure-volume terms, the reference
+reaction energy is ΔU° = ΔH° − RT°Δn(g). See
+[Chemistry LibreTexts, Enthalpy, equation 5.3.6](https://chem.libretexts.org/Bookshelves/General_Chemistry/Map%3A_Chemistry_-_The_Central_Science_%28Brown_et_al.%29/05%3A_Thermochemistry/5.03%3A_Enthalpy).
+The sensible heat integral already uses Cv for sealed gases. Applying
+the conversion at the final temperature would double count part of it.
+A pressure-controlled gas volume can expand and retains the enthalpy basis.
+
+The regression in `roasting.rs` computes a second balance using Cp and
+the endpoint difference R(n₂T₂ − n₁T₁). It includes an inert gas inventory
+in both retained-gas cases. The matrix covers 51 salt and 12 nitrate rows,
+three starting temperatures and four gas boundaries. With the solver
+from `63de216`, all 189 sealed cases missed the 1 µJ tolerance. The largest
+residual was 1,301.45 J. After correction the largest sealed residual was
+below 0.000001 J. The other 567 outcomes retained their original extent
+and temperature. A second check verifies that pressure or piston volume
+already agrees with the settled temperature before the next solver runs.
+
+These are simulated conservation checks. They do not measure rates,
+equilibrium shifts with gas pressure, or the heat capacity of a real
+crucible. The original classroom forecasts remain fixed.
