@@ -50,3 +50,14 @@ it("excludes held-out errors, is invariant to clock alignment and tightens with 
   expect(sharper.markerRange.minSeconds).toBeGreaterThan(fit.markerRange.minSeconds);
   expect(sharper.markerRange.maxSeconds).toBeLessThan(fit.markerRange.maxSeconds!);
 });
+
+it("compares video forecasts in volume and keeps the original prediction fields", () => {
+  const fit = estimate([400,350,300,250,200,150]);
+  expect(fit.linearRmseMl).toBeCloseTo(0, 9);
+  expect(fit.rmseMl).toBeGreaterThan(fit.linearRmseMl);
+  expect(fit.persistenceRmseMl).toBeGreaterThan(fit.rmseMl);
+  for (const r of fit.holdout) {
+    expect(r.persistenceMl).toBe(fit.training.at(-1)!.ml);
+    expect(r.predictedMl).toBeGreaterThan(r.linearMl);
+  }
+});

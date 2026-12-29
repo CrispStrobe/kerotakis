@@ -243,3 +243,42 @@ The reported heights describe air foams. Applying these constants to
 oxygen production, peroxide mixtures, vessel overflow or a tapered
 column would require matching data. The local-video fit above continues
 to estimate volume decay independently.
+
+## Testing foam predictions
+
+Open **Calibration curves → Test foam predictions**. Select a sample to
+inspect the measurements and see how omitting that sample changes the
+overall ranking. The first three readings determine both fits. Neither
+fit sees the final two readings until scoring.
+
+The [European Patent Office publication EP 4 082 524 A1, page 18,
+§§0149–0150](https://data.epo.org/publication-server/rest/v1.0/publication-dates/20221102/patents/EP4082524NWA1/document.pdf#page=18)
+reports 14 suspensions, each shaken for 45 seconds in a graduated tube.
+The app retains all 70 reported thicknesses, including 11 zeroes. This
+is a patent applicant's dataset without replicate errors. It tests short
+forecasts after agitation. It cannot determine oxygen production or
+drainage coefficients in peroxide foam.
+
+Both regressions use ordinary least squares against elapsed time. The
+exponential fit uses log height. The linear fit uses height directly
+and stops at zero. A fit requires a net decline and a negative slope.
+The exponential also requires positive training heights. Each unavailable
+fit uses the last training value, including in the aggregate. This affects
+exponential forecasts for samples 1, 2, 6, 9 and 10. The baseline always
+repeats the last value.
+
+| Model | RMSE over 28 predictions | RMSE without sample 11 |
+| --- | ---: | ---: |
+| Exponential | 1.966 mm | 0.560 mm |
+| Linear | 1.578 mm | 0.859 mm |
+| Last reading | 3.396 mm | 1.019 mm |
+
+Sample 11 fell from 15 mm at minute 3 to 5 mm at minute 5 and 1 mm at
+minute 10. Both fits missed that change. Removing it reverses the ranking,
+so the app shows both models and keeps the original half-life estimate.
+
+For local recordings, the same comparison uses glass-corrected **volume**
+and elapsed video seconds. The final third (rounded up) remains reserved.
+The JSON export keeps the original exponential fields and adds
+`linearMl` and `persistenceMl` for each held-out frame plus
+`linearRmseMl` and `persistenceRmseMl` for the whole interval.

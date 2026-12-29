@@ -1,3 +1,4 @@
+import { compareDecay } from "./foamForecast";
 import { knownGlass } from "./glassware";
 import type { VideoRecording } from "./foamVideo";
 
@@ -32,24 +33,16 @@ export function decayEstimate(clip: VideoRecording) {
     if (r.low > ceiling) return null;
     ceiling = Math.min(ceiling, r.high);
   }
-  const mean = (fn: (r: typeof rows[number]) => number) =>
-    training.reduce((sum, r) => sum + fn(r), 0) / training.length;
-  // Fit on elapsed video time. Shifting the origin of the vessel clock
-  // must not change the slope or its sensitivity to marker placement.
-  const elapsed = frames.map(f => f.videoSeconds - frames[0]!.videoSeconds);
-  const center = elapsed.slice(0, split).reduce((sum, t) => sum + t, 0) / split;
-  const dx = elapsed.map(t => t - center);
-  const ss = dx.slice(0, split).reduce((sum, x) => sum + x * x, 0);
-  if (!(ss > 0 && Number.isFinite(ss))) return null;
-  const intercept = mean(r => Math.log(r.ml));
-  let slope = 0, minSlope = 0, maxSlope = 0;
+  const comparison = compareDecay(frames.map(f => f.videoSeconds), rows.map(r => r.ml), split);
+  if (!comparison) return null;
+  const { weights, intercept, rate: slope, forecasts, rmse } = comparison;
+  let minSlope = 0, maxSlope = 0;
   // The regression slope is linear in log volume. A mark before the
   // mean time has negative weight, so its larger volume gives the faster
   // decay. The extrema are over the original training frames only.
   for (const [i, r] of training.entries()) {
-    const weight = dx[i]! / ss;
+    const weight = weights[i]!;
     const contribution = (ml: number) => weight * (Math.log(ml) - intercept);
-    slope += contribution(r.ml);
     minSlope += contribution(weight < 0 ? r.high : r.low);
     maxSlope += contribution(weight < 0 ? r.low : r.high);
   }
@@ -65,8 +58,9 @@ export function decayEstimate(clip: VideoRecording) {
       ? upper : null,
   };
   const holdout = rows.slice(split).map((r, i) => ({
-    ...r, predictedMl: Math.exp(intercept + slope * dx[split + i]!),
+    ...r, predictedMl: forecasts[i]!.exponential, linearMl: forecasts[i]!.linear,
+    persistenceMl: forecasts[i]!.persistence,
   }));
-  const rmseMl = Math.sqrt(holdout.reduce((s, r) => s + (r.predictedMl - r.ml) ** 2, 0) / holdout.length);
-  return { halfLifeSeconds, markerRange, training, holdout, rmseMl };
+  return { halfLifeSeconds, markerRange, training, holdout, rmseMl: rmse.exponential,
+    linearRmseMl: rmse.linear, persistenceRmseMl: rmse.persistence };
 }

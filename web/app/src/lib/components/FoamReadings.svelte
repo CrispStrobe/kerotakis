@@ -160,8 +160,10 @@
               {interval([decay.markerRange.minSeconds, decay.markerRange.maxSeconds])} s
             {/if}
           </p>
-          <p>{t("Fit frames")} · {decay.training.length} · {t("Held-out frames")} · {decay.holdout.length}
-            · {t("Root mean square error")} · {number(decay.rmseMl)} mL</p>
+          <p>{t("Fit frames")} · {decay.training.length} · {t("Held-out frames")} · {decay.holdout.length}</p>
+          <p>{t("Root mean square error")} · {t("Exponential")} {number(decay.rmseMl)} mL
+            · {t("Linear")} {number(decay.linearRmseMl)} mL
+            · {t("Last reading")} {number(decay.persistenceRmseMl)} mL</p>
           <small>{t("Same clip only. This estimate does not change the simulation.")}</small>
         {:else if drainage}
           <p role="status">{t("Mark at least six clear, declining levels below the rim. Set visible overflow to No for every frame.")}</p>

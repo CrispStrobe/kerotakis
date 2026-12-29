@@ -1,4 +1,5 @@
 <script lang="ts">
+  import FoamSeries from "./FoamSeries.svelte";
   import { untrack } from "svelte";
   import { t, formatLocale } from "../i18n.svelte";
   import { calibrate, studies, foamDoi, foams, foamModel } from "../referenceModels";
@@ -101,6 +102,7 @@
   <a href={"https://doi.org/" + (study?.doi ?? foamDoi)} rel="noopener noreferrer" target="_blank">
     {study?.source ?? "Emami et al. (2022) · 5"} ↗
   </a>
+  <FoamSeries />
 </section>
 
 <style>

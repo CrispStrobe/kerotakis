@@ -6,8 +6,10 @@
   predictions by withholding individual interior readings.
 - [x] Add nine air-foam half-height controls and show the conflicting
   time measurements. Preserve the independent local-video fit.
-- [ ] Extend the reference data with comparable time series before
-  transferring these fits to other materials or geometries.
+- [x] Compare decay laws against 28 later readings from 14 shaken
+  suspensions and show the same comparison on local video volumes.
+- [ ] Find independent peroxide foam series with known vessel dimensions,
+  gas evolution and liquid levels before transferring fitted coefficients.
 
 ## Decomposition energy (2026-12-29)
 
