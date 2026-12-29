@@ -319,8 +319,89 @@ equals V − B. Initial settings use the saturated dish soap surrogate
 (85% capture, 180 s half-life, 90% gas by volume). These are scenario
 assumptions. Adjusting them leaves the oxygen observations and fit intact.
 
-When a known vessel contains liquid, the inspector adds B / 0.90 above
-that fixed liquid volume and converts both levels through its glass profile.
-It clips the head at the rim and reports instantaneous excess separately.
-This snapshot assumes a fixed interface, with no accumulated spill or
-liquid depletion. It does not modify the reaction, bench foam or forecasts.
+The selected glass profile converts volume to height. The inspector
+replays the measurements without modifying the bench or its forecasts.
+
+## Continuous production and replay
+
+The bench now distinguishes a timed production report from a release
+without a production rate. For a wait or stir it integrates the timed
+portion over the interval using the survival equation above. It books
+unmatched gas at the end. A zero-duration addition is a pulse. A matching
+vent report is still counted only once. The result is independent of
+step subdivision for a uniform source at fixed conditions. A reaction
+whose rate changes during a long wait can still differ from many shorter
+kinetic steps. The engine converts newly formed open-vessel gas at the
+current Kelvin temperature relative to 298.15 K. The reaction model
+already handles temperature where it has rate data. Existing bubbles
+and controlled or sealed headspaces retain their established convention.
+
+The inspector uses a separate **scenario clock**. Replay starts on demand
+and advances at 20 simulated seconds per real second. Dragging time works
+even with reduced motion. Choose **Start 99% full** to see how the same
+gas increment moves through different necks. The diagram shows an
+illustration of the liquid surface, cells, rim, wall film and deposit.
+The bath starts at the selected liquid fill, or half capacity if unavailable.
+
+### Where the liquid goes
+
+Track gas equivalents at an assumed 25 °C so that expansion cannot create
+oxygen. The sum of uncaptured, collapsed, internal and exterior bubble gas
+is the reported cumulative volume. In each one-second replay interval,
+newly captured gas borrows liquid from the bath according to the initial
+gas fraction. Film survival uses the sum of the drainage and collapse rate
+constants. Released liquid inside the glass returns to the bath. Liquid
+outside goes to the deposit. Bath, inner films, wall liquid and deposit
+sum to the initial liquid volume. Cumulative drainage is a flow counter,
+excluded from that sum.
+
+The dimensionless resistance index adds the positive excess of (R/r)⁴
+over one above the widest station, weighted by section height, where
+R is the radius of a cylinder with equal height and capacity. The integral
+is evaluated analytically on each frustum. The square root of the index
+scales an illustrative one-second outlet time, limited to 0.25–60 s.
+Only excess can cross the rim. The main bench renderer uses the same
+index to damp the crest while preserving the engine's spill volume. Cell
+merging and wall adhesion follow the same drained fraction. The replay's
+liquid compartments do not edit the vessel's chemical inventory.
+
+### Evidence and transfer checks
+
+- **A** requires independent experimental validation. None of these foam
+  scenarios has that grade.
+- **B** marks fits to published readings. The displayed rate range is the
+  minimum and maximum after successive deletion of one early point.
+  It is a sensitivity diagnostic, not a confidence interval.
+- **C** marks a physical relation with estimated inputs, here ideal
+  expansion at fixed pressure with a 25 °C reference. Changing gas
+  temperature leaves the recorded release curve unchanged.
+- **D** marks illustrative assumptions, including the 90 s drainage
+  half-life, neck delay, cell sizes and deposits.
+
+For each target dose, fit the other dose alone through 120 seconds.
+Keep its fitted amplitude and compare an unchanged rate with a rate
+proportional to dose. Score all 12 target readings in mL.
+
+| Target | Rate deletion range (s⁻¹, own series) | Proportional RMSE | Unchanged RMSE |
+| --- | ---: | ---: | ---: |
+| 50 mg | 0.00902–0.01113 | 0.388 | 3.306 |
+| 100 mg | 0.01928–0.02301 | 0.502 | 3.301 |
+
+Both doses are from the same worksheet. A separate experiment with
+reported foam height and gas production is still needed for grade A.
+
+### Lesson regression review, 2026-12-29
+
+The first ARCH-001 run at `c84658c` differed from the previous snapshot
+in exactly one line of `elephant-toothpaste.lab`. Keep the old transcript
+at `1f1db9b` as the comparison. The former room-temperature pulse gave
+1.029 L foam and 0.830 L excess at 5.5 cm. The new timed calculation gives
+1.069 L and 0.870 L at the same rim height. The chemistry, gas amount,
+temperature readings and lesson script are unchanged.
+
+Independent arithmetic from the rounded transcript gives
+0.044546 × 24.465 × 0.85 / 0.90 = 1.02927 L before corrections.
+The settled open gas temperature is 315.65 K. Multiplying by
+315.65 / 298.15 and by (1 − exp(−x)) / x for x = ln(2) × 10 / 180
+gives 1.06897 L. This calculation checks implementation consistency.
+It is not a measured yield or a new experimental forecast.

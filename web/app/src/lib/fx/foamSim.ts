@@ -18,7 +18,7 @@
 
 import { advanceFront, type FoamFront } from "./foamFront";
 import { mulberry32 } from "../random";
-import { filmMobility, runoffWalls, type RunoffWalls } from "./foamRunoff";
+import { drainedShare, filmMobility, runoffWalls, type RunoffWalls } from "./foamRunoff";
 import type { GlassProfile } from "./glassProfile";
 
 export const FOAM_STEP_S = 1 / 60;
@@ -45,10 +45,10 @@ const JET_DECELERATION = 120;
 const MAX_LIFT = 50;
 
 /** Give older foam fewer, broader cells. Squared radius grows with the
- * age in model half-lives, capped at one. This is a visual scale, shared
+ * drained share over the first model half-life. This is a visual scale, shared
  * with the SVG, not a measured diameter or a second loss of gas. */
 export function foamCellScale(age: number): number {
-  return Math.sqrt(1 + .75 * Math.max(0, Math.min(1, age)));
+  return Math.sqrt(1 + 1.5 * drainedShare(age));
 }
 
 /** A crest needs both momentum and enough foam to fill its cross-section. */

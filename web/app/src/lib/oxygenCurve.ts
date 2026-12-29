@@ -1,3 +1,4 @@
+import { survive } from "./foamBalance";
 import { knownGlass } from "./glassware";
 
 // Experiment 37.6, https://hwcchem.pages.dev/class/F570.pdf.
@@ -68,7 +69,7 @@ export function retention(t: number[], v: number[], halfLife: number, capture: n
   return t.map((s,i) => {
     const x = Math.LN2 * (s-(t[i-1] ?? 0)) / halfLife;
     const made = v[i]!-(v[i-1] ?? 0);
-    trapped = trapped*Math.exp(-x) + made*capture*(x ? -Math.expm1(-x)/x : 1);
+    trapped = survive(trapped, made*capture, x);
     return { trapped, escaped: v[i]!-trapped, foam: trapped/soap.gasFraction };
   });
 }
@@ -81,4 +82,20 @@ export function projectHead(label: string, liquidMl: number, foamMl: number) {
   const top = liquidMl+foamMl;
   const cm = (ml: number) => g.heightCm*g.volumeToHeight(Math.min(1,ml/g.capacity_ml));
   return { mm: 10*(cm(top)-cm(liquidMl)), excessMl: Math.max(0,top-g.capacity_ml) };
+}
+
+// Sensitivity of the fitted rate to omitting any one early observation.
+// The interval is a deletion range, not a confidence interval.
+export function oxygenChecks(index: number) {
+  const target = oxygen[index]!, other = oxygen[1-index]!;
+  const drop = (a: number[], j: number) => a.filter((_,i) => i !== j);
+  const rates = times.slice(0,trainingCount).map((_,i) =>
+    fitOxygen(drop(times,i),drop(target.ml,i),trainingCount-1)!.k);
+  // Hold out the entire target dose. Test proportional catalyst activity
+  // against unscaled transfer, without fitting any target values.
+  const source = fitOxygen(times,other.ml,trainingCount)!;
+  const score = (scale: number) => Math.sqrt(times.reduce((s,t,i) =>
+    s+(-source.a*Math.expm1(-source.k*scale*t)-target.ml[i]!)**2,0)/times.length);
+  return { low: Math.min(...rates), high: Math.max(...rates), sourceMg: other.mg,
+    scaled: score(target.mg/other.mg), unchanged: score(1) };
 }

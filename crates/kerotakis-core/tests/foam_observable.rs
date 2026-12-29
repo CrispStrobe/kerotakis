@@ -668,3 +668,36 @@ fn sized_flasks_replay_the_same_starter_with_different_room_for_foam() {
         assert!((head.overflow_liters - expected).abs() < 1e-9);
     }
 }
+
+#[test]
+fn continuous_foam_matches_the_inspector_across_step_sizes_and_pulses() {
+    let rows: Vec<[f64; 4]> =
+        serde_json::from_str(include_str!("../../../web/app/src/lib/foamSurvival.json")).unwrap();
+    let run = |initial: f64, added: f64, seconds: f64, steps: usize, kelvin: f64| {
+        let mut v = Vessel::new(VesselId(0), "beaker");
+        v.temperature.0 = kelvin;
+        v.unresolved_materials.push(dish_soap());
+        v.foam.trapped_gas_liters = initial / 1000.0;
+        for _ in 0..steps {
+            foam::advance(
+                &mut v,
+                seconds / steps as f64,
+                added / (1000.0 * 24.465 * 0.85 * steps as f64),
+            )
+            .unwrap();
+        }
+        v.foam.trapped_gas_liters * 1000.0
+    };
+    for [initial, added, seconds, expected] in rows {
+        for steps in [1, 60] {
+            let measured = run(initial, added, seconds, steps, 298.15);
+            assert!(
+                (measured - expected).abs() < 1e-10,
+                "{measured} vs {expected}"
+            );
+        }
+    }
+    let warm = run(0.0, 10.0, 60.0, 1, 318.15);
+    let room = run(0.0, 10.0, 60.0, 1, 298.15);
+    assert!((warm / room - 318.15 / 298.15).abs() < 1e-12);
+}

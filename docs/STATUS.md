@@ -1,5 +1,13 @@
 # Kerotakis current state — 2026-12-29
 
+## Timed gas release and foam (2026-12-29)
+
+The bench integrates timed gas capture during waits and stirring. The
+[foam inspector](FOAM-READINGS.md#continuous-production-and-replay)
+tracks film liquid, drainage, overflow and deposits separately. It scores
+predictions across the two worksheet doses. Foam transport parameters
+remain illustrative pending independent measurements.
+
 ## Peroxide oxygen curves (2026-12-29)
 
 [The inspector](FOAM-READINGS.md#oxygen-production-and-bubble-survival)
