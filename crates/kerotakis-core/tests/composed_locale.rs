@@ -121,6 +121,14 @@ const COMPOSERS: &[(&str, &str)] = &[
         include_str!("../../kerotakis-phreeqc/src/aqueous/projection.rs"),
     ),
     (
+        "kerotakis-phreeqc/characterize.rs",
+        include_str!("../../kerotakis-phreeqc/src/aqueous/characterize.rs"),
+    ),
+    (
+        "kerotakis-phreeqc/routing.rs",
+        include_str!("../../kerotakis-phreeqc/src/aqueous/routing.rs"),
+    ),
+    (
         "kerotakis-phreeqc/activity_range.rs",
         include_str!("../../kerotakis-phreeqc/src/activity_range.rs"),
     ),
@@ -225,7 +233,10 @@ const COMPOSERS: &[(&str, &str)] = &[
         "electrolyse.rs",
         include_str!("../src/bench/electrolyse.rs"),
     ),
+    ("extract.rs", include_str!("../src/bench/extract.rs")),
     ("gas.rs", include_str!("../src/bench/gas.rs")),
+    ("measure.rs", include_str!("../src/bench/measure.rs")),
+    ("react.rs", include_str!("../src/bench/react.rs")),
     ("separation.rs", include_str!("../src/bench/separation.rs")),
     ("titrate.rs", include_str!("../src/bench/titrate.rs")),
     // I18N-12. Corrosion composed four verdicts and three clauses as

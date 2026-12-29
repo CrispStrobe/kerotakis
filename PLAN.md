@@ -3633,10 +3633,14 @@ is removed, each stays out of the other's area and merges small and often.
         preserving all source-scanning guards (`effectVisibility.test.ts`,
         `worldSaveIntegration.test.ts`, `overlayStacking.test.ts`,
         `test_i18n_engine_vocabulary.py`, `Vessel.svelte`).
- 10. [ ] **Remaining aqueous/bench seams & CI hygiene.** Extract non-thermal seams of
-        `crates/kerotakis-phreeqc/src/aqueous.rs` (5,437 lines) and `bench.rs`
-        (4,818 lines) once active thermal/hydrate branches settle, and keep CI/preflight
-        checks fast and warning-free.
+ 10. [x] **Remaining aqueous/bench seams & CI hygiene.** Extracted non-thermal seams
+        of `crates/kerotakis-phreeqc/src/aqueous.rs` (5,437 → 2,742 lines) into
+        `aqueous/{routing,engine,characterize,auxiliary}.rs` and non-thermal seams of
+        `crates/kerotakis-core/src/bench.rs` (4,818 → 3,217 lines) into
+        `bench/{extract,measure,react}.rs`, updating `engine-locale-lint.py`,
+        `composed_locale.rs`, `i18n_coverage.rs`, and `phase_typed_withdraw.rs` while
+        keeping `thermometer_latent_qualifier_coverage.py`, `organic_partition_coverage.py`,
+        `separation_coverage.py`, and CI workflow versions green.
 
 ### Gaps the independent grader measured, 2026-12-22
 

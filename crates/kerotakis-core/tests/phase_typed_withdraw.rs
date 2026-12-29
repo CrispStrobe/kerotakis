@@ -27,9 +27,14 @@ const ALLOWED: &[(&str, usize, &str)] = &[
         "distillate species are variable; needs a per-component phase from the still model",
     ),
     (
-        "kerotakis-core/src/bench.rs",
-        3,
-        "extraction split (variable key) and the named-React forward/reverse writers (per-row phases needed)",
+        "kerotakis-core/src/bench/extract.rs",
+        1,
+        "extraction split (variable key)",
+    ),
+    (
+        "kerotakis-core/src/bench/react.rs",
+        2,
+        "named-React forward/reverse writers (per-row phases needed)",
     ),
     (
         "kerotakis-core/src/curated.rs",
