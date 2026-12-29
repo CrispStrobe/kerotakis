@@ -1,5 +1,12 @@
 # Kerotakis current state — 2026-12-28
 
+## Foam prediction checks (2026-12-29)
+
+[The inspector and video analysis](FOAM-READINGS.md#testing-foam-predictions)
+compare linear and exponential decay against the last measured value.
+One of the 14 published samples reverses the overall model ranking when
+omitted. Both models remain available for inspection.
+
 ## Published reference models (2026-12-29)
 
 The inspector now fits [metal rates](scientific-dashboard.md#calibration-curves-in-the-inspector)
