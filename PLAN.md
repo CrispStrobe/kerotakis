@@ -1,5 +1,32 @@
 # Kerotakis — Development Plan
 
+## Gas production, foam and calibration (2026-12-29)
+
+Use one gas balance for every stabilised gas source. Preserve existing
+classroom forecasts, source observations and explicit model limitations.
+Deliver the following as a single implementation batch after this plan.
+
+- [ ] FOAM-01. Share the survival law across the Rust bench and inspector.
+  Use common numerical fixtures including no production and zero duration.
+- [ ] FOAM-02. Integrate continuous gas release during waits and stirring.
+  Preserve instantaneous pulses. Check 60 seconds against 60 one-second steps.
+- [ ] FOAM-03. Track gas escape, bubble collapse and film liquid drainage
+  separately. Check gas conservation and prevent double-counting liquid.
+- [ ] FOAM-04. Use glass profiles, opening area and neck resistance for
+  overflow. Separate standing foam, excess and deposited material.
+- [ ] FOAM-05. Couple temperature to supported reaction rates and foam
+  behaviour. Keep unknown temperature coefficients explicit.
+- [ ] CAL-01. Fit competing models to available published measurements,
+  including a persistence baseline. Keep source conditions and units.
+- [ ] CAL-02. Reserve independent series, report uncertainty and refuse
+  unsupported extrapolation. Grade evidence A (independent validation),
+  B (fit), C (physical model with estimates) or D (illustration).
+- [ ] VIS-01. Drive bubble size, merging, wetness, wall films and exterior
+  runoff from the physical state. Test frame timing and reduced motion.
+
+Do not infer peroxide foam lifetimes from oxygen-only data or transplant
+coefficients between unrelated formulations. Report remaining data gaps.
+
 ## Published calibration data (2026-12-29)
 
 - [x] Fit zinc and aluminium measurements in the inspector and test
