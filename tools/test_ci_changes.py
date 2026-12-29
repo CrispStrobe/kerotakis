@@ -111,9 +111,20 @@ class ChangesTest(unittest.TestCase):
         self.assertEqual(CI.classify(self.repo, 'pull_request', event)['mode'], 'full')
 
     def test_invalid_utf8_path_is_full(self):
-        with open(os.fsencode(self.repo)+b'/bad-\xff.md', 'wb') as stream:
-            stream.write(b'data')
-        self.assertEqual(self.result(self.commit()), 'full')
+        # APFS rejects this byte before Git sees it. Create a real Git tree
+        # with just this extra path, without checking it out on the host.
+        path = b'bad-\xff.md'
+        entries = subprocess.check_output(['git', 'ls-tree', '-z', self.base], cwd=self.repo)
+        blob = self.git('rev-parse', 'HEAD:docs/STATUS.md').encode('ascii')
+        tree = subprocess.check_output(
+            ['git', 'mktree', '-z'], cwd=self.repo,
+            input=entries + b'100644 blob ' + blob + b'\t' + path + b'\0',
+        ).decode('ascii').strip()
+        head = self.git('commit-tree', tree, '-p', self.base, '-m', 'invalid path')
+        changed = subprocess.check_output(
+            ['git', 'diff', '--name-only', '-z', self.base, head], cwd=self.repo)
+        self.assertEqual(changed, path + b'\0')
+        self.assertEqual(self.result(head), 'full')
 
     def workflow(self):
         path=pathlib.Path(__file__).resolve().parents[1]/'.github/workflows/ci.yml'
@@ -198,6 +209,15 @@ class ChangesTest(unittest.TestCase):
         close=(pathlib.Path(__file__).resolve().parents[1]/'.github/workflows/ci-close.yml').read_text(encoding='utf-8')
         self.assertIn('  group: CI-${{ github.event.pull_request.number }}\n  cancel-in-progress: true\n',close)
         self.assertIn('    types: [closed]\n',close)
+
+    def test_closed_rest_pr_releases_only_its_own_queue(self):
+        path = pathlib.Path(__file__).resolve().parents[1] / '.github/workflows/rest-api.yml'
+        text = path.read_text(encoding='utf-8')
+        self.assertIn('    types: [opened, synchronize, reopened, closed]\n', text)
+        self.assertIn('  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}\n', text)
+        self.assertIn("  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n", text)
+        self.assertIn("  acceptance:\n    if: ${{ github.event.action != 'closed' }}\n", text)
+        self.assertIn("  push:\n    branches: [main]\n", text)
 
     def test_native_matrix_preserves_protected_names(self):
         native=self.jobs()['test']

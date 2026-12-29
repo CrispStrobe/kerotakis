@@ -1,4 +1,11 @@
-# Kerotakis current state — 2026-12-28
+# Kerotakis current state — 2026-12-29
+
+## Peroxide oxygen curves (2026-12-29)
+
+[The inspector](FOAM-READINGS.md#oxygen-production-and-bubble-survival)
+separates reported oxygen production from hypothetical bubble capture.
+The first-order curve improves on persistence at 50 mg MnO₂. At 100 mg
+the last training reading already predicts the entire tail exactly.
 
 ## Foam prediction checks (2026-12-29)
 
@@ -45,6 +52,17 @@ experiments. They cannot be combined or used to infer current qualification.
 The [December integration record](#the-101-app-and-the-open-branches-taken-in-2026-12-24)
 covers the 1.0.1 app and the work from #882 and #883.
 
+- When several hydrates of one salt dissolve together, the drier crystals
+  now draw from one shared saturation limit. With 100 g of water at 20 °C,
+  0.07 mol of dry magnesium sulfate, 0.08 mol of monohydrate and 0.50 mol
+  of hexahydrate, the old calculation admitted 3.026 mol/kg. The
+  [solubility test](../crates/kerotakis-core/src/solubility.rs) counts the
+  water released by both hydrates and checks the tabulated 2.88 mol/kg.
+  This checks the allocation of material before phase equilibration.
+- On #1078 the classroom replay matched 130 of 145 original cases and
+  seven of eight separate probes. The change from 131 after #1067 is n30.
+  With the pressure threshold from #1070, 20 kJ decomposes about 45% of
+  the chalk in the crucible. The original case still requires at least 90%.
 - [Thermal gas accounting](scientific-dashboard.md#thermal-gas-accounting)
   uses one owner per oxygen parcel. Collection respects the remaining
   volume. [Independent metal comparisons](scientific-dashboard.md#independent-metal-mass-loss)
@@ -54,7 +72,7 @@ covers the 1.0.1 app and the work from #882 and #883.
   after partial dissolution. No empirical rate parameters changed.
 - [Reaction and solution balances](scientific-dashboard.md#reaction-and-solution-balances)
   explain seven classroom misses using the same responses. All seven internal
-  checks pass. Original outcomes remain 131 of 145. The REST API now admits
+  checks pass. The REST API admits
   empty-vessel wall calibration with the engine's units and numeric range.
 - [Concentrated solutions](scientific-dashboard.md#concentrated-solutions-near-boiling)
   can use a longer bounded iteration budget to meet the same convergence

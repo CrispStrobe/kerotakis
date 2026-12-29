@@ -831,32 +831,31 @@ fn water_g(vessel: &Vessel) -> f64 {
 /// is not in the table.
 pub fn undissolvable_moles(vessel: &Vessel, solid: &str) -> Option<f64> {
     let row = row_for(solid)?;
-    let there: f64 = vessel
-        .contents
-        .iter()
-        .filter(|p| p.phase == Phase::Solid && p.species.0 == solid)
-        .map(|p| p.moles.0)
-        .sum();
+    let there = solid_moles(vessel, solid);
     // Beside ice and its own saturated solution the salt rests.
     if crate::cryohydrate::holds_solid(vessel, solid) {
         return Some(there);
     }
-    let mut room = row.moles_to_saturation(vessel, solid).max(0.0);
-    // The forms of a salt at a transition share one room, not one each: the
-    // driest goes in first, the next takes what that leaves.
+    // Each form brings its own water. Its saturation amount is measured
+    // against the same starting solution, so subtract each drier form's
+    // share of that original capacity, never a share of the remainder.
+    let mut remaining = 1.0;
     let its = row.forms.iter().position(|form| form.solid == solid);
     for drier in its.map_or(&[][..], |its| &row.forms[its + 1..]) {
         let moles = solid_moles(vessel, &drier.solid);
         if moles > 0.0 {
             let whole = row.moles_to_saturation(vessel, &drier.solid);
-            room = if moles < whole {
-                room * (1.0 - moles / whole)
-            } else {
-                0.0
-            };
+            if moles >= whole {
+                return Some(there);
+            }
+            remaining -= moles / whole;
+            if remaining <= 0.0 {
+                return Some(there);
+            }
         }
     }
-    room = past_rest(room, AT_REST * row.dissolved_moles(vessel));
+    let room = remaining * row.moles_to_saturation(vessel, solid).max(0.0);
+    let room = past_rest(room, AT_REST * row.dissolved_moles(vessel));
     Some((there - room).max(0.0))
 }
 
@@ -1646,6 +1645,40 @@ mod tests {
             .iter()
             .map(|form| solid_moles(vessel, &form.solid));
         row.dissolved_moles(vessel) + solids.sum::<f64>()
+    }
+
+    /// At 20 °C the table gives 2.88 mol MgSO4 per kg of water. Count
+    /// the water each crystal releases independently of the allocation.
+    #[test]
+    fn several_hydrates_share_one_saturation_limit() {
+        for (initial, dry, mono, hexa, saturated) in [
+            (0.0, 0.07, 0.08, 0.5, true),
+            (0.1, 0.10, 0.12, 0.5, true),
+            (0.1, 0.03, 0.04, 0.05, false),
+        ] {
+            let mut vessel = solution(&[("Mg+2", initial), ("SO4-2", initial)], 20.0);
+            let solids = [("MgSO4·6H2O", hexa), ("MgSO4·H2O", mono), ("MgSO4", dry)];
+            for (key, moles) in solids {
+                vessel.deposit(SpeciesId::new(key), Moles(moles), Phase::Solid);
+            }
+            let [six, one, bare] = solids.map(|(key, moles)| {
+                let stays = undissolvable_moles(&vessel, key).unwrap();
+                assert!((0.0..=moles).contains(&stays));
+                moles - stays
+            });
+            assert_eq!(bare, dry);
+            let water_kg = 0.1 + (one + 6.0 * six) * WATER_MOLAR_MASS_G_PER_MOL / 1000.0;
+            let molality = (initial + bare + one + six) / water_kg;
+            if saturated {
+                assert!((molality - 2.88).abs() < 1e-9, "{molality} mol/kg");
+                if one < mono {
+                    assert_eq!(six, 0.0);
+                }
+            } else {
+                assert_eq!((one, six), (mono, hexa));
+                assert!(molality < 2.88);
+            }
+        }
     }
 
     /// At the transition the dry salt and the crystal lie in one solution.

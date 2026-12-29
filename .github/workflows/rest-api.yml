@@ -1,6 +1,7 @@
 name: REST API
 on:
   pull_request:
+    types: [opened, synchronize, reopened, closed]
     paths:
       - 'services/rest_api/**'
       - 'crates/kerotakis-core/src/script.rs'
@@ -29,11 +30,14 @@ on:
       - '.github/workflows/rest-api.yml'
 permissions:
   contents: read
+# A merge can set github.ref to the base branch on the closed event.
+# Rejoin only this PR's group and skip its job, leaving main to test the merge.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref_type != 'tag' && (github.event_name == 'push' || github.event_name == 'pull_request') }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   acceptance:
+    if: ${{ github.event.action != 'closed' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
