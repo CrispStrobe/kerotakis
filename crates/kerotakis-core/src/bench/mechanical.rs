@@ -146,21 +146,6 @@ impl Bench {
                 });
             }
         }
-        // Mechanical air entrainment is for shaking a surfactant
-        // solution with no reaction gas; when the same stir makes
-        // gas, the gas-driven foam model owns the dose response.
-        let gas_event_this_step = events.iter().any(|event| {
-            matches!(
-                event,
-                Event::GasProduced { .. } | Event::GasEvolved { .. } | Event::GasContained { .. }
-            )
-        });
-        if !gas_event_this_step {
-            // The common post-solve foam pass emits the final observation
-            // after this stir's drainage. A pre-drainage event would give
-            // the same operation two different heads.
-            let _ = crate::foam::agitate_air(vessel, *seconds);
-        }
         Ok(events)
     }
 

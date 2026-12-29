@@ -1234,14 +1234,19 @@ impl Bench {
             if gas <= 0.0 && foam_seconds <= 0.0 && !received {
                 continue;
             }
-            let Some(foam) = crate::foam::advance_sources(vessel, foam_seconds, timed, gas - timed)
-            else {
+            // Wait for the solver's gas reports before choosing the source.
+            // A gas-producing stir gets no second dose of mechanical air.
+            let foam =
+                if gas <= 0.0 && matches!(&op, Operator::Stir { vessel, .. } if *vessel == id) {
+                    crate::foam::advance_stir(vessel, foam_seconds)
+                } else {
+                    crate::foam::advance_sources(vessel, foam_seconds, timed, gas - timed)
+                };
+            let Some(foam) = foam else {
                 continue;
             };
             if foam.volume_liters >= 1e-6 || vessel.foam.peak_volume_liters > 0.0 {
                 let at = after.map(|index| index + 1).unwrap_or(events.len());
-                // Compare with the start of the operation. Stirring has already
-                // entrained air by the time the drainage calculation runs.
                 let before = prior.map_or(0.0, |(_, v)| v.foam.volume_liters);
                 let subsiding = before > foam.volume_liters;
                 foam_events.push((

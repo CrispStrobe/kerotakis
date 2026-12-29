@@ -336,6 +336,18 @@ current Kelvin temperature relative to 298.15 K. The reaction model
 already handles temperature where it has rate data. Existing bubbles
 and controlled or sealed headspaces retain their established convention.
 
+In a mixture of fermentable sugars, the sucrose report covers only the
+products of sucrose. Glucose, fructose and maltose contribute their own
+gas reports. A stir that produces gas uses the reaction source alone.
+
+For a gas-free stir in a wet surfactant solution, trapped air enters as
+the head drains. With trapped volume G, ceiling C (12 mL at full dose)
+and drainage rate k, the lesson model uses
+`dG/dt = max(C − G, 0) / (5 s) − kG`. A larger head left by a reaction
+drains freely until it reaches C. At fixed conditions one minute of
+stirring gives the same final head as sixty one-second stirs. The ceiling
+and filling time are illustrative. A wait adds no mechanical air.
+
 The inspector uses a separate **scenario clock**. Replay starts on demand
 and advances at 20 simulated seconds per real second. Dragging time works
 even with reduced motion. Choose **Start 99% full** to see how the same

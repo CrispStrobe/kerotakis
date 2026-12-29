@@ -2,7 +2,9 @@
 
 ## Timed gas release and foam (2026-12-29)
 
-The bench integrates timed gas capture during waits and stirring. The
+The bench integrates timed gas capture during waits and stirring.
+Mixed-sugar fermentation reports each sugar’s products once. During a
+gas-free stir, mechanical air capture and drainage run together. The
 [foam inspector](FOAM-READINGS.md#continuous-production-and-replay)
 tracks film liquid, drainage, overflow and deposits separately. It scores
 predictions across the two worksheet doses. Foam transport parameters

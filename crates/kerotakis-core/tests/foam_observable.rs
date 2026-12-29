@@ -701,3 +701,40 @@ fn continuous_foam_matches_the_inspector_across_step_sizes_and_pulses() {
     let room = run(0.0, 10.0, 60.0, 1, 298.15);
     assert!((warm / room - 318.15 / 298.15).abs() < 1e-12);
 }
+
+#[test]
+fn steady_stir_is_independent_of_command_length() {
+    let mut bench = Bench::new();
+    for line in ["add v1 water 100mL", "add v1 dish_soap 10mL"] {
+        bench.step(parse_op(line).unwrap().unwrap()).unwrap();
+    }
+    let stir = |bench: &Bench, n: u32| {
+        let mut b = bench.clone();
+        let line = format!("stir v1 500rpm {}s", 60 / n);
+        for _ in 0..n {
+            b.step(parse_op(&line).unwrap().unwrap()).unwrap();
+        }
+        b.vessels[0].foam.clone()
+    };
+    let whole = stir(&bench, 1);
+    let parts = stir(&bench, 60);
+    assert!(whole.trapped_gas_liters > 0.0);
+    assert!(
+        (whole.trapped_gas_liters - parts.trapped_gas_liters).abs() < 1e-12,
+        "{whole:?} vs {parts:?}"
+    );
+    assert!((whole.peak_volume_liters - parts.peak_volume_liters).abs() < 1e-12);
+
+    // Begin with 13 mL of trapped gas. It drains to the 12 mL
+    // mechanical ceiling about 21 seconds into the stir.
+    bench.vessels[0].foam.trapped_gas_liters = 0.013;
+    let initial = foam::advance(&mut bench.vessels[0], 0.0, 0.0).unwrap();
+    let whole = stir(&bench, 1);
+    let parts = stir(&bench, 6);
+    let drained = 0.013 * (-60.0 / initial.half_life_seconds).exp2();
+    assert!(drained < whole.trapped_gas_liters && whole.trapped_gas_liters < 0.012);
+    assert!((whole.trapped_gas_liters - parts.trapped_gas_liters).abs() < 1e-12);
+    assert_eq!(whole.peak_volume_liters, initial.volume_liters);
+    bench.step(parse_op("wait 60s").unwrap().unwrap()).unwrap();
+    assert!((bench.vessels[0].foam.trapped_gas_liters - drained).abs() < 1e-12);
+}

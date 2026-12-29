@@ -276,17 +276,51 @@ pub(crate) fn receive(vessel: &mut Vessel, trapped_l: f64) {
 /// a lime-soap scum (hard water) suppresses lather. The trapped volume
 /// approaches a small ceiling on the lesson timescale rather than claiming a
 /// universal foam-volume rate.
+/// This standalone addition does not advance the drainage clock.
 pub fn agitate_air(vessel: &mut Vessel, seconds: f64) -> Option<FoamObservation> {
+    entrain_air(vessel, seconds, false)
+}
+
+/// During a gas-free stir air enters while the head drains. A vessel
+/// that cannot entrain air still gets the usual drainage pass.
+pub(crate) fn advance_stir(vessel: &mut Vessel, seconds: f64) -> Option<FoamObservation> {
+    entrain_air(vessel, seconds, true).or_else(|| advance(vessel, seconds, 0.0))
+}
+
+fn entrain_air(vessel: &mut Vessel, seconds: f64, drain: bool) -> Option<FoamObservation> {
     if seconds <= 0.0 || !supports_wet_films(vessel) {
         return None;
     }
     let (_, gas_fraction, half_life, saturation, amount) = declared_stabilizer(vessel)?;
-    let dose = (amount / saturation).clamp(0.0, 1.0);
-    let ceiling_l = 0.012 * dose;
-    let pressure_gain = (1.0 - (-seconds / 5.0).exp()).clamp(0.0, 1.0);
-    // This ceiling limits mechanical *addition*. It cannot burst the
-    // existing foam made by a much larger chemical gas source.
-    let room = (ceiling_l - vessel.foam.trapped_gas_liters).max(0.0);
-    let trapped_l = (ceiling_l * pressure_gain).min(room);
-    Some(add_gas(vessel, trapped_l, gas_fraction, half_life))
+    let ceiling = 0.012 * (amount / saturation).clamp(0.0, 1.0);
+    let loss = if drain {
+        std::f64::consts::LN_2 / half_life
+    } else {
+        0.0
+    };
+    let initial = vessel.foam.trapped_gas_liters;
+    let surviving = initial * (-loss * seconds).exp();
+    vessel.foam.trapped_gas_liters = surviving;
+    if surviving >= ceiling {
+        // A larger reaction head drains freely above the air ceiling.
+        return Some(add_gas(vessel, 0.0, gas_fraction, half_life));
+    }
+
+    // Below the ceiling, dG/dt = (ceiling - G)/5 - loss*G. If the
+    // head started above it, solve only from the instant it crossed.
+    let elapsed = if initial > ceiling {
+        seconds - (initial / ceiling).ln() / loss
+    } else {
+        seconds
+    };
+    let rate = 1.0 / 5.0 + loss;
+    let equilibrium = ceiling / (5.0 * rate);
+    let start = initial.min(ceiling);
+    let end = start + (equilibrium - start) * -(-rate * elapsed).exp_m1();
+    Some(add_gas(
+        vessel,
+        (end - surviving).max(0.0),
+        gas_fraction,
+        half_life,
+    ))
 }

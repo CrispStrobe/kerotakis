@@ -182,7 +182,19 @@ struct ActiveCulture {
     active_grams: f64,
 }
 
+/// Advance the cultures and report total production across all sugars.
 pub fn advance(vessel: &mut Vessel, seconds: f64) -> Option<FermentationStep> {
+    let mut step = advance_by_sugar(vessel, seconds)?;
+    for sugar in &step.other_sugars {
+        step.ethanol_moles += sugar.ethanol_moles;
+        step.carbon_dioxide_moles += sugar.carbon_dioxide_moles;
+    }
+    Some(step)
+}
+
+/// For the clock, keep the sucrose products separate. Each other sugar
+/// gets its own reaction and gas report, even in a mixed solution.
+pub(crate) fn advance_by_sugar(vessel: &mut Vessel, seconds: f64) -> Option<FermentationStep> {
     if seconds <= 0.0 || vessel.liquid_volume().0 <= 1e-9 {
         return None;
     }
@@ -232,8 +244,6 @@ pub fn advance(vessel: &mut Vessel, seconds: f64) -> Option<FermentationStep> {
                     let products = 2.0 * sugar.hexose_units * moles;
                     deposit(vessel, ETHANOL, products, Phase::Aqueous);
                     deposit(vessel, CARBON_DIOXIDE, products, Phase::Gas);
-                    step.ethanol_moles += products;
-                    step.carbon_dioxide_moles += products;
                     match step
                         .other_sugars
                         .iter_mut()
