@@ -4,6 +4,7 @@ on:
     paths:
       - 'services/rest_api/**'
       - 'crates/kerotakis-core/src/script.rs'
+      - 'crates/kerotakis-core/src/script/**/*.rs'
       - 'crates/kerotakis-core/src/species.rs'
       - 'web/rest.html'
       - 'web/sw.js'
@@ -17,6 +18,7 @@ on:
     paths:
       - 'services/rest_api/**'
       - 'crates/kerotakis-core/src/script.rs'
+      - 'crates/kerotakis-core/src/script/**/*.rs'
       - 'crates/kerotakis-core/src/species.rs'
       - 'web/rest.html'
       - 'web/sw.js'

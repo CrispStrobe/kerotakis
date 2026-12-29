@@ -88,6 +88,12 @@ impl LocalRegion {
         }
     }
 
+    /// Only gas at the mouth is available to collect or sweep. Gas still
+    /// forming in the liquid enters the headspace on its release clock.
+    pub(crate) fn exposes_gas(&self) -> bool {
+        self.kind == RegionKind::MouthGas
+    }
+
     pub fn transient(mut self, ttl_s: f64) -> Self {
         self.ttl_s = ttl_s.max(0.0);
         self

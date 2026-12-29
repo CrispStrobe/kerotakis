@@ -86,19 +86,7 @@ const AIR_MOLAR_MASS: f64 = 28.96;
 /// Whether the gas a vessel holds, taken as one mixture at the room's
 /// temperature, sinks in air.
 pub fn gas_heavier_than_air(vessel: &Vessel) -> bool {
-    let local = vessel
-        .local_regions
-        .iter()
-        .flat_map(|region| &region.products)
-        .filter(|p| p.phase == Phase::Gas)
-        .map(|p| (&p.species, p.moles.0));
-    let (moles, grams) = vessel
-        .contents
-        .iter()
-        .filter(|p| p.phase == Phase::Gas)
-        .map(|p| (&p.species, p.moles.0))
-        .chain(vessel.dense_gas.iter().map(|l| (&l.species, l.moles.0)))
-        .chain(local)
+    let (moles, grams) = crate::gas_boundary::transferable_gas(vessel)
         .filter_map(|(species, n)| crate::species::lookup(species).map(|d| (n, n * d.molar_mass)))
         .fold((0.0, 0.0), |sum, row| (sum.0 + row.0, sum.1 + row.1));
     moles > 0.0 && grams / moles > AIR_MOLAR_MASS

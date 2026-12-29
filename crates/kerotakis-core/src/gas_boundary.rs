@@ -529,6 +529,26 @@ pub fn mouth_fraction(vessel: &Vessel, key: &str) -> Option<f64> {
     Some((of / total).max(taken_up).min(1.0))
 }
 
+/// Matter available to collect or sweep. The mouth signal in gas_evolution
+/// is evidence of gas that already left and is never part of this inventory.
+pub(crate) fn transferable_gas(v: &Vessel) -> impl Iterator<Item = (&SpeciesId, f64)> {
+    let exposed = v
+        .local_regions
+        .iter()
+        .filter(|region| region.exposes_gas())
+        .flat_map(|region| &region.products);
+    v.contents
+        .iter()
+        .chain(exposed)
+        .filter(|p| p.phase == Phase::Gas)
+        .map(|p| (&p.species, p.moles.0))
+        .chain(
+            v.dense_gas
+                .iter()
+                .map(|layer| (&layer.species, layer.moles.0)),
+        )
+}
+
 /// Partial pressure (atm) of a dissolved volatile above an open solution,
 /// from Henry's law on its aqueous inventory: `p = c / H(T)`. `None` when
 /// the gas has no reviewed coefficient or nothing is dissolved.

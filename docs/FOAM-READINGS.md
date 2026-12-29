@@ -191,9 +191,29 @@ It fits log volume against time on the first two thirds of the marks,
 rounded down, and predicts the rest. A one-pixel displacement of each
 interface must still allow a decline across the training interval.
 An increase outside that tolerance in the training data blocks the fit.
-The export gives the mark bounds, predictions and root mean square error
-in mL. This is a within-clip diagnostic. A different recording is needed
-to test generalisation. The simulation parameters stay unchanged.
+
+### What a one-pixel change can do
+
+The half-life range shows how much the result can change if **each liquid
+and foam mark** moves independently by up to one pixel. The rim, base,
+camera position, times and bottle dimensions stay fixed. For example, nine
+synthetic marks for a six-second decay gave 5.99 s, with a range of
+5.81–6.18 s. The interval describes the sensitivity to marker placement.
+It has no statistical confidence level and omits camera and geometry errors.
+
+For each fit frame the app converts the two extreme gaps to volumes using
+the profile. Moving the earlier volumes up and the later volumes down gives
+the steepest fitted decline. Reversing those choices gives the shallowest.
+Earlier and later are relative to the mean time of the fit frames. When the
+shallowest slope can reach zero, the marks do not set a finite upper limit
+on the half-life. Try measuring over a longer interval with clearer marks.
+
+The JSON export gives `decayEstimate.markerRange` with `pixelsPerSurface`,
+`minSeconds` and `maxSeconds`. A null maximum means there is no finite
+upper bound. The export also contains per-frame volume limits, predictions
+and root mean square error in mL. The held-out frames affect the prediction
+error alone. A different recording is needed to test generalisation.
+The simulation parameters stay unchanged.
 
 ## Evidence still needed
 

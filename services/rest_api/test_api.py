@@ -121,14 +121,23 @@ class ApiTests(unittest.TestCase):
     def test_every_core_verb_and_alias_has_api_admission(self):
         # Read the engine's public grammar inventory, not another hand-copied
         # allowlist. A new engine verb must obtain an explicit API contract.
-        source = Path("crates/kerotakis-core/src/script.rs").read_text()
-        inventory = source.split("pub const VERBS:", 1)[1].split("];", 1)[0]
-        examples = re.findall(r'\("([^"\n]+)", "([^"\n]+)"\)', inventory)
+        root = Path("crates/kerotakis-core/src/script.rs")
+        modules = [root, *sorted(root.with_suffix("").rglob("*.rs"))]
+        source = "\n".join(p.read_text(encoding="utf-8") for p in modules if p.name != "tests.rs")
+
+        def inventory(name):
+            # Require exactly one live definition. The root may only re-export it.
+            blocks = re.findall(r"^pub const " + name + r":[^=]+=\s*&\[(.*?)\];", source, re.M | re.S)
+            self.assertEqual(len(blocks), 1, f"Expected a single {name} grammar table")
+            return re.sub(r"//[^\n]*", "", blocks[0])
+
+        verbs = inventory("VERBS")
+        examples = re.findall(r'\(\s*"([^"\n]+)",\s*"([^"\n]+)",?\s*\)', verbs)
         self.assertGreater(len(examples), 30)
+        self.assertEqual(len(re.findall(r'"[^"\n]+"', verbs)), 2 * len(examples))
         aliases = set()
         for name in ("VERB_SYNONYMS", "VERB_SPELLINGS"):
-            section = source.split("pub const " + name + ":", 1)[1].split("];", 1)[0]
-            aliases.update(re.findall(r'"([^"\n]+)"', section))
+            aliases.update(re.findall(r'"([^"\n]+)"', inventory(name)))
         self.assertLessEqual({verb for verb, _ in examples} | aliases, api.VERBS)
         for verb, example in examples:
             with self.subTest(verb=verb):
@@ -137,7 +146,7 @@ class ApiTests(unittest.TestCase):
                         "remove v2", "discard v1", "smell", "waft v1",
                         "zoom", "zoom v1", "voltmeter v1 v2"):
             api.validate_script(example)
-        sessions = source.split("pub const SESSION_WORDS:", 1)[1].split("];", 1)[0]
+        sessions = inventory("SESSION_WORDS")
         self.assertEqual(set(re.findall(r'"([^"\n]+)"', sessions)) - api.VERBS,
                          {"species", "help", "structure", "identify", "coverage"})
         self.assertLessEqual(set(re.findall(r'"([^"\n]+)"', sessions)),

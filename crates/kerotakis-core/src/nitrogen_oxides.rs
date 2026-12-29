@@ -192,10 +192,15 @@ pub fn monomer_moles_with(kp: DimerisationKp, pool: f64, t: f64, litres: f64) ->
 /// per dimer, `Σ (pool − n_M)/2`. Subtracted from the pool count, it is
 /// the molecule count the ideal-gas pressure needs.
 pub fn association_deficit(vessel: &Vessel, t: f64, litres: f64) -> f64 {
+    association_deficit_for(t, litres, |key| gas(vessel, key))
+}
+
+/// Apply the same equilibrium to a prospective mixture before a transfer.
+pub(crate) fn association_deficit_for(t: f64, litres: f64, amount: impl Fn(&str) -> f64) -> f64 {
     ASSOCIATING_GASES
         .iter()
         .map(|(key, kp)| {
-            let pool = gas(vessel, key);
+            let pool = amount(key);
             if pool > TRACE {
                 0.5 * (pool - monomer_moles_with(*kp, pool, t, litres)).max(0.0)
             } else {

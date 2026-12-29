@@ -2,6 +2,114 @@
 
 use super::*;
 
+const COLLECTION_VOLUME_L: f64 = 0.030;
+
+/// A passive collection tube displaces water at atmospheric pressure.
+/// Limit the withdrawal before moving any layer, so gas that cannot fit
+/// remains in its original compartment.
+fn collection_fraction(src: &Vessel, dst: &Vessel, requested: f64) -> f64 {
+    use crate::constants::{GAS_CONSTANT, STANDARD_ATMOSPHERE};
+    use crate::gas_boundary::transferable_gas;
+    use crate::nitrogen_oxides::association_deficit_for;
+    let litres = match dst.headspace {
+        Headspace::Open => COLLECTION_VOLUME_L,
+        Headspace::Sealed { volume } => volume.0,
+        Headspace::PressureControlled { .. } | Headspace::Swept { .. } => return requested,
+    };
+    let t = dst.temperature.0;
+    let capacity = STANDARD_ATMOSPHERE * litres / (1000.0 * GAS_CONSTANT * t);
+    let available: f64 = transferable_gas(src).map(|(_, n)| n).sum();
+    let held: f64 = transferable_gas(dst).map(|(_, n)| n).sum();
+    if available <= 0.0 {
+        return 0.0;
+    }
+    let pool = |v: &Vessel, key: &str| -> f64 {
+        transferable_gas(v)
+            .filter(|(id, _)| id.0 == key)
+            .map(|(_, n)| n)
+            .sum()
+    };
+    let molecules = |f: f64| {
+        held + f * available
+            - association_deficit_for(t, litres, |key| pool(dst, key) + f * pool(src, key))
+    };
+    // A molecule count is monotone in each incoming pool even with
+    // dimerisation. Use the linear solution when no such pool is arriving.
+    let free = capacity - molecules(0.0);
+    if free <= 0.0 {
+        return 0.0;
+    }
+    if !crate::nitrogen_oxides::ASSOCIATING_GASES
+        .iter()
+        .any(|(key, _)| pool(src, key) > 0.0)
+    {
+        return requested.min(free / available);
+    }
+    if molecules(requested) <= capacity {
+        return requested;
+    }
+    let (mut lo, mut hi) = (0.0, requested);
+    for _ in 0..60 {
+        let mid = 0.5 * (lo + hi);
+        if molecules(mid) <= capacity {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    lo
+}
+
+/// Withdraw from bulk gas, dense layers and the gas in local regions.
+/// Non-gas products and the untransferred fraction keep their locations.
+fn withdraw_gas(
+    src: &mut Vessel,
+    fraction: f64,
+    dense: bool,
+) -> std::collections::BTreeMap<SpeciesId, f64> {
+    let mut moved = std::collections::BTreeMap::new();
+    let mut take = |species: &SpeciesId, moles: &mut Moles| {
+        let n = moles.0 * fraction;
+        if n > 0.0 {
+            *moved.entry(species.clone()).or_default() += n;
+            moles.0 -= n;
+        }
+    };
+    for p in &mut src.contents {
+        if p.phase == Phase::Gas
+            && (!dense || crate::species::lookup(&p.species).is_some_and(|d| d.molar_mass > 33.0))
+        {
+            take(&p.species, &mut p.moles);
+        }
+    }
+    src.contents
+        .retain(|p| p.phase != Phase::Gas || p.moles.0 > 0.0);
+    for layer in &mut src.dense_gas {
+        take(&layer.species, &mut layer.moles);
+    }
+    src.dense_gas.retain(|layer| layer.moles.0 > 0.0);
+    for region in &mut src.local_regions {
+        if !region.exposes_gas() {
+            continue;
+        }
+        for p in &mut region.products {
+            if p.phase == Phase::Gas {
+                take(&p.species, &mut p.moles);
+            }
+        }
+        region
+            .products
+            .retain(|p| p.phase != Phase::Gas || p.moles.0 > 0.0);
+    }
+    src.local_regions.retain(|region| {
+        !region.products.is_empty()
+            || region.ttl_s > 0.0
+            || region.kind != crate::locality::RegionKind::MouthGas
+    });
+    src.refresh_pressure();
+    moved
+}
+
 impl Bench {
     pub(super) fn apply_gas_boundary(&mut self, op: &Operator) -> Result<Vec<Event>, BenchError> {
         let mut events = Vec::new();
@@ -85,75 +193,28 @@ impl Bench {
                 ));
                 }
                 if *fraction > 0.0 && sinks {
-                    let receiver_is_collection_tube = self.vessel(*to)?.label == "collection_tube";
-                    let src = self.vessel_mut(*from)?;
-                    let mut moved: std::collections::BTreeMap<SpeciesId, f64> =
-                        std::collections::BTreeMap::new();
-                    for p in src.contents.iter_mut() {
-                        if p.phase == Phase::Gas {
-                            if *dense
-                                && !crate::species::lookup(&p.species)
-                                    .is_some_and(|d| d.molar_mass > 33.0)
-                            {
-                                // Pouring a dense gas transfers the heavy
-                                // fraction (CO2/SO2/Cl2/HCl), leaving room-air
-                                // nitrogen and oxygen behind in the source.
-                                continue;
-                            }
-                            let take = p.moles.0 * fraction;
-                            if take > 0.0 {
-                                *moved.entry(p.species.clone()).or_default() += take;
-                                p.moles = Moles(p.moles.0 - take);
-                            }
-                        }
+                    let receiver = self.vessel(*to)?;
+                    let fraction = if !*dense && receiver.label == "collection_tube" {
+                        collection_fraction(self.vessel(*from)?, receiver, *fraction)
+                    } else {
+                        *fraction
+                    };
+                    if fraction == 0.0 {
+                        return Ok(events);
                     }
-                    src.contents.retain(|p| p.moles.0 > 1e-15);
-                    for layer in src.dense_gas.iter_mut() {
-                        let take = layer.moles.0 * fraction;
-                        if take > 0.0 {
-                            *moved.entry(layer.species.clone()).or_default() += take;
-                            layer.moles = Moles(layer.moles.0 - take);
-                        }
-                    }
-                    src.dense_gas.retain(|layer| layer.moles.0 > 1e-15);
-                    // Gas held locally at a heated delivery mouth is moved
-                    // with the ordinary headspace gas.
-                    for region in &mut src.local_regions {
-                        for portion in &mut region.products {
-                            if portion.phase == Phase::Gas {
-                                let take = portion.moles.0 * fraction;
-                                if take > 0.0 {
-                                    *moved.entry(portion.species.clone()).or_default() += take;
-                                    portion.moles = Moles(portion.moles.0 - take);
-                                }
-                            }
-                        }
-                        region.products.retain(|portion| portion.moles.0 > 1e-15);
-                    }
-                    src.local_regions.retain(|region| {
-                        !region.products.is_empty()
-                            || region.ttl_s > 0.0
-                            || region.kind != crate::locality::RegionKind::MouthGas
-                    });
-                    // A collection tube over water fills its headspace at
-                    // roughly atmospheric pressure; excess gas remains with
-                    // the source instead of being compressed into a burst.
-                    if !*dense && receiver_is_collection_tube {
-                        let total: f64 = moved.values().sum();
-                        let capacity = 101_325.0 * 0.030 / 1000.0 / (8.314 * 298.15);
-                        if total > capacity && total > 0.0 {
-                            let scale = capacity / total;
-                            for (species, moles) in moved.iter_mut() {
-                                let kept = *moles * scale;
-                                let excess = *moles - kept;
-                                *moles = kept;
-                                if excess > 0.0 {
-                                    src.deposit(species.clone(), Moles(excess), Phase::Gas);
-                                }
-                            }
-                        }
+                    let moved = withdraw_gas(self.vessel_mut(*from)?, fraction, *dense);
+                    if moved.is_empty() {
+                        return Ok(events);
                     }
                     let dst = self.vessel_mut(*to)?;
+                    // A continuous sweep carries all arrivals out, including
+                    // a poured layer. No headspace or dense inventory remains.
+                    if matches!(dst.headspace, Headspace::Swept { .. }) {
+                        for (species, n) in moved {
+                            crate::gas_boundary::release(dst, species, Moles(n), &mut events);
+                        }
+                        return Ok(events);
+                    }
                     if moved.keys().any(|species| species.0 == "HCl") {
                         dst.geometry.received_gas_fog = Some("HCl".to_string());
                     }
@@ -178,7 +239,7 @@ impl Bench {
                         }
                     } else {
                         let volume = match dst.label.as_str() {
-                            "collection_tube" => 0.030,
+                            "collection_tube" => COLLECTION_VOLUME_L,
                             "gas_jar" => 0.150,
                             _ => 0.100,
                         };
@@ -222,7 +283,7 @@ impl Bench {
                     return Err(BenchError::NonPositiveAmount);
                 }
                 let v = self.vessel_mut(*vessel)?;
-                let gases = vent_headspace(v);
+                let gases = withdraw_gas(v, 1.0, false);
                 v.headspace = Headspace::Swept {
                     pressure: *pressure,
                 };
@@ -231,12 +292,8 @@ impl Bench {
                     vessel: *vessel,
                     pressure: *pressure,
                 });
-                for (species, moles) in gases {
-                    events.push(Event::GasEvolved {
-                        vessel: *vessel,
-                        species,
-                        moles,
-                    });
+                for (species, n) in gases {
+                    crate::gas_boundary::release(v, species, Moles(n), &mut events);
                 }
             }
             Operator::Open { vessel } => {
