@@ -1,5 +1,15 @@
 # Kerotakis — Development Plan
 
+## Decomposition energy (2026-12-29)
+
+- [x] Use the gas inventory change to convert standard enthalpies to
+  internal energies for rigid sealed vessels. Recompute pressure or
+  piston volume immediately after the final temperature is set.
+- [x] Check all salt and nitrate rows against a separate endpoint energy
+  balance across four gas boundaries and three starting temperatures.
+- [ ] Obtain independent time and temperature traces before changing
+  onset or rate assumptions.
+
 ## Failed ignition (2026-12-29)
 
 - [x] Reproduce water loss and the false sugar decomposition warning.
