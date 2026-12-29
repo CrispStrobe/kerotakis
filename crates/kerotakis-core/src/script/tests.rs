@@ -72,7 +72,9 @@ mod localised_grammar {
     /// language.
     #[test]
     fn the_grammar_has_no_unkeyed_refusal_left() {
-        let src = without_test_module(include_str!("../script.rs"));
+        let src = [include_str!("../script.rs"), include_str!("aliases.rs")]
+            .map(without_test_module)
+            .join("\n");
         // FOUR shapes. I first wrote this with the two I had converted —
         // `Err(format!(` and `Err("` — and the compiler then found
         // seventeen more behind `map_err` and `ok_or_else`, which the
@@ -86,7 +88,7 @@ mod localised_grammar {
         ] {
             assert!(
                 !src.contains(marker),
-                "`{marker}…` is back in script.rs — a refusal written that \
+                "`{marker}…` is back in the grammar — a refusal written that \
                  way carries no key and reaches every reader in English"
             );
         }
