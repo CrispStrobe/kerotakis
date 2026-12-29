@@ -2,6 +2,70 @@
 
 use super::*;
 
+/// The ignition trial raises a spot to flame temperature without supplying
+/// bulk heat. Vaporisation can involve solution state, headspace, carried
+/// solutes and gas history together, so roll it back as one transaction.
+/// A committed pressure rupture has its own hazard and venting ledger
+/// even when no fuel burns. Preserve it and any subsequent flash.
+pub(super) fn withdraw_spark(
+    vessel: &mut Vessel,
+    initial: &Vessel,
+    events: &mut Vec<Event>,
+) -> ApplyDisposition {
+    let burst = events
+        .iter()
+        .any(|e| matches!(e, Event::Burst { vessel: id, .. } if *id == vessel.id));
+    let vaporised = events.iter().any(|e| {
+        matches!(e,
+            Event::StateChanged { vessel: id, to: Phase::Gas, .. }
+            | Event::VapourCarried { vessel: id, .. }
+            | Event::Evaporated { vessel: id, .. }
+            if *id == vessel.id
+        )
+    });
+    let notice = |e: &Event| {
+        matches!(e, Event::NotYetModeled { reason: Some(r), .. }
+        if matches!(r.key.as_str(), "not-modeled.decomposition-unsourced" | "not-modeled.organic-salt-at-red-heat"))
+    };
+    let recheck = events.iter().any(notice);
+    let disposition = if vaporised && !burst {
+        // The absence and flame colour below must see the original sample.
+        vessel.clone_from(initial);
+        events.retain(|e| {
+            matches!(
+                e,
+                Event::DidNotIgnite { .. }
+                    | Event::BelowAutoignition { .. }
+                    | Event::FlameStarved { .. }
+                    | Event::SolverFailed { .. }
+                    | Event::SafetyVeto { .. }
+                    | Event::HazardWarning { .. }
+            )
+        });
+        ApplyDisposition::Unchanged
+    } else {
+        // Preserve independent chemistry such as acid/carbonate fizz.
+        vessel.temperature = initial.temperature;
+        let refrozen = crate::phase_route::refreeze_flame_melts(vessel, events);
+        vessel.refresh_pressure();
+        events.retain(|e| {
+            !notice(e)
+                && !matches!(
+                    e,
+                    Event::Ignited { .. }
+                        | Event::TemperatureChanged { .. }
+                        | Event::ThermalEquilibrium { .. }
+                )
+        });
+        events.extend(refrozen);
+        ApplyDisposition::Reequilibrate
+    };
+    if recheck {
+        events.extend(crate::salt_decomposition::unsourced_decompositions(vessel));
+    }
+    disposition
+}
+
 impl Bench {
     pub(super) fn apply_spill_ops(
         &mut self,

@@ -1,5 +1,13 @@
 # Kerotakis current state — 2026-12-28
 
+## Ignition trial (2026-12-29)
+
+A failed spark that would have vaporised material now restores the
+pre-step checkpoint unless the pressure model committed a rupture. This discards the whole provisional
+step, including any coupled chemistry on that path. Dry decomposition
+warnings are checked again at the restored temperature. See the
+[control cases](scientific-dashboard.md#failed-ignition-controls).
+
 ## Heat accounting (2026-12-29)
 
 The inspector and classroom reports now show the wall and contents shares

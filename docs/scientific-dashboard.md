@@ -584,3 +584,21 @@ These are whole-replay allocations after warmup.
 The reduction was under half a percent by bytes on every workload.
 Repeated timing runs on the same worker gave mixed results. No general
 speedup follows from these allocation counts.
+
+### Failed ignition controls
+
+On `f6fab3b`, adding 50 mL of water and applying the simulated spark
+returned the vessel to 25 °C but reported 2.76714 mol of water leaving as
+gas. The empty inventory persisted. In n45, the sugar remained at 25 °C
+but a warning said that it had exceeded 188 °C. Both came from treating
+the temporary flame temperature as a bulk heat input.
+
+An unsuccessful trial with vaporisation or entrainment now uses the bench
+checkpoint unless the pressure model committed a rupture. A sealed gas
+control exposed that distinction in the first regression run. Its pressure
+warning and vented inventory must survive even without a burn. A separate heating command can supply real energy.
+The dry-solid check runs again at the restored temperature if the trial
+raised a decomposition warning. Test both a cold and a preheated sample.
+A genuine positive combustion energy still commits the burn. The n45
+forecast remains unchanged and failing. Removing the spurious warning
+provides no evidence that sugar burns under these conditions.
