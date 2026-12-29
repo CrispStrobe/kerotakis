@@ -682,3 +682,55 @@ fn yeast_in_milk_names_the_lactose_it_does_not_ferment() {
         "{events:?}"
     );
 }
+
+#[test]
+fn mixed_sugars_report_each_product_once() {
+    let mut bench = sugar_bench("sucrose", true);
+    for sugar in ["glucose", "fructose", "maltose"] {
+        run(&mut bench, &format!("add v1 {sugar} 5g"));
+    }
+    let before = bench.clone();
+    let events = run(&mut bench, "wait 600s");
+    let used = |key| moles(&before, key) - moles(&bench, key);
+    let sucrose_gas = 4.0 * used("sucrose");
+    let other = 2.0 * (used("glucose") + used("fructose")) + 4.0 * used("maltose");
+    let total = sucrose_gas + other;
+    let mut gas = 0.0;
+    let mut sucrose = (0.0, 0.0);
+    for event in events {
+        match event {
+            Event::GasProduced { moles, species, .. } if species.0 == "CO2" => gas += moles.0,
+            Event::Fermented {
+                ethanol_moles,
+                carbon_dioxide_moles,
+                ..
+            } => {
+                sucrose.0 += ethanol_moles.0;
+                sucrose.1 += carbon_dioxide_moles.0;
+            }
+            _ => {}
+        }
+    }
+    assert!(sucrose_gas > 0.0 && other > 0.0);
+    assert!((moles(&bench, "ethanol") - total).abs() < 1e-12);
+    assert!(
+        (gas - total).abs() < 1e-12,
+        "reported {gas} mol for {total} mol, other sugars {other}"
+    );
+    assert!((sucrose.0 - sucrose_gas).abs() < 1e-12);
+    assert!((sucrose.1 - sucrose_gas).abs() < 1e-12);
+
+    // The bench clock has hydrated the yeast. Direct callers still get
+    // the total yield, including the three non-sucrose sugars.
+    let vessel = &mut bench.vessels[0];
+    let aggregate = kerotakis_core::fermentation::advance(vessel, 600.0).unwrap();
+    assert_eq!(aggregate.other_sugars.len(), 3);
+    let products = aggregate
+        .other_sugars
+        .iter()
+        .map(|s| s.carbon_dioxide_moles)
+        .sum::<f64>()
+        + 4.0 * aggregate.sucrose_moles;
+    assert!((aggregate.carbon_dioxide_moles - products).abs() < 1e-12);
+    assert!((aggregate.ethanol_moles - products).abs() < 1e-12);
+}

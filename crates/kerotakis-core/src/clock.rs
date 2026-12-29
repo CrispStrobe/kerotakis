@@ -774,7 +774,7 @@ impl Clock for FermentationClock {
         _ctx: &ClockContext,
         events: &mut Vec<Event>,
     ) -> Result<(), IntegrationError> {
-        if let Some(step) = crate::fermentation::advance(vessel, seconds) {
+        if let Some(step) = crate::fermentation::advance_by_sugar(vessel, seconds) {
             if step.sucrose_moles >= crate::OBSERVABLE_MOLES {
                 events.push(Event::GasProduced {
                     vessel: vessel.id,

@@ -33,6 +33,14 @@ The model uses the opening for gas exchange, the space above the liquid
 for drying and the wall area for heat transfer. Empty mass is estimated
 using the stock flask's glass mass per unit area. Old custom commands
 retain their shape, but heat and gas exchange can differ on replay.
+For example, the 16 and 32 mm openings with 35 mm necks and 50 mm
+shoulders give slightly different gas temperatures in the peroxide starter.
+Compare each spill with liquid plus foam minus capacity. To compare the
+same burst at a common temperature, scale the foam volume by 298.15 K
+divided by the temperature at production, before subtracting headroom.
+This single-burst comparison does not apply to a sequence of releases
+at different temperatures.
+
 The JSON export identifies the geometry in `glassware` and keeps
 `calibrated` false. Geometry checks alone cannot validate foam kinetics.
 
@@ -335,6 +343,18 @@ kinetic steps. The engine converts newly formed open-vessel gas at the
 current Kelvin temperature relative to 298.15 K. The reaction model
 already handles temperature where it has rate data. Existing bubbles
 and controlled or sealed headspaces retain their established convention.
+
+In a mixture of fermentable sugars, the sucrose report covers only the
+products of sucrose. Glucose, fructose and maltose contribute their own
+gas reports. A stir that produces gas uses the reaction source alone.
+
+For a gas-free stir in a wet surfactant solution, trapped air enters as
+the head drains. With trapped volume G, ceiling C (12 mL at full dose)
+and drainage rate k, the lesson model uses
+`dG/dt = max(C − G, 0) / (5 s) − kG`. A larger head left by a reaction
+drains freely until it reaches C. At fixed conditions one minute of
+stirring gives the same final head as sixty one-second stirs. The ceiling
+and filling time are illustrative. A wait adds no mechanical air.
 
 The inspector uses a separate **scenario clock**. Replay starts on demand
 and advances at 20 simulated seconds per real second. Dragging time works
