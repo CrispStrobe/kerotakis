@@ -3624,11 +3624,15 @@ is removed, each stays out of the other's area and merges small and often.
         `appearance/tests.rs` while keeping `composed_locale.rs`,
         `engine-locale-lint.py`, `i18n-engine-vocabulary-lint.py`, and
         `phase_typed_withdraw.rs` green.
-  9. [ ] **Split large web shell modules.** Extract pure types, persistence/save helpers,
-        and derived formatting out of `web/app/src/App.svelte` (3,420 lines),
-        `web/app/src/lib/session.svelte.ts` (3,072 lines), and
-        `web/app/src/lib/components/Catalog.svelte` (2,175 lines) while preserving
-        `effectVisibility.test.ts` and `Vessel.svelte` source-scanning guards.
+  9. [x] **Split large web shell modules.** Extracted `web/app/src/lib/appSelftest.ts`
+        and `web/app/src/lib/nativeShell.ts` from `web/app/src/App.svelte`
+        (3,421 → 3,137 lines), `web/app/src/lib/sessionTypes.ts` from
+        `web/app/src/lib/session.svelte.ts` (3,073 → 2,924 lines), and
+        `web/app/src/lib/components/CatalogModels.svelte` (+ EN/DE/FR SSR test) from
+        `web/app/src/lib/components/Catalog.svelte` (2,176 → 2,131 lines) while
+        preserving all source-scanning guards (`effectVisibility.test.ts`,
+        `worldSaveIntegration.test.ts`, `overlayStacking.test.ts`,
+        `test_i18n_engine_vocabulary.py`, `Vessel.svelte`).
  10. [ ] **Remaining aqueous/bench seams & CI hygiene.** Extract non-thermal seams of
         `crates/kerotakis-phreeqc/src/aqueous.rs` (5,437 lines) and `bench.rs`
         (4,818 lines) once active thermal/hydrate branches settle, and keep CI/preflight
