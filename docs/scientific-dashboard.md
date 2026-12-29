@@ -397,6 +397,43 @@ d10, d20, e23 and n49 went the other way. In the three original crucible
 misses, the vessel alone accounts for 4.734 of 5 kJ (d15), 2.805 of 3 kJ
 (d16) and 4.764 of 5 kJ (n34). Do not fit the wall to these endpoints.
 
+### Cooling in steps
+
+The [freezing tests](../crates/kerotakis-phreeqc/tests/freezing_round_trip.rs)
+compare a single cooling dose with several smaller ones. They calculate
+the change in energy from the endpoint inventories. Liquid water and
+dissolved solute at 25 °C are the reference. The calculation includes
+sensible heat, excess enthalpy, the heat of solution of the actual crystal
+and the heat of fusion of water carried from 0 °C to the reference.
+
+- **e21** starts with 50 mL of water and 0.05 mol of sucrose. In a separate
+  simulation with 250 J steps, the first ice appeared by 6.25 kJ and the
+  first sucrose crystals by 21 kJ. By 24.25 kJ the last liquid had frozen.
+  Removing the remaining 750 J cooled the solids to −20.23 °C. With the
+  separate 83 J/K wall estimate, liquid remained at 25 kJ. Both schedules
+  reproduce their single-dose results. The original miss stands.
+- **Calcium chloride** in 50 mL of water exposed two numerical problems.
+  At 10 g, the 28th 1 kJ step alternately melted and froze 0.049 mol of
+  water on successive passes. A missing freezing point had sent chemistry
+  back to 252 K despite a lower known limit. In 500 J steps a 0.02 K jump
+  also prevented convergence. At 5 g the ice transfer itself overshot.
+  The solver now uses the salt's lower limit and a continuous temperature
+  bound. When successive pure ice transfers reverse, it narrows the
+  interval and accounts for the latent heat of the correction. It still
+  tests the full proposal for convergence before shortening any step.
+- **Ice and crystals forming together** leave a solution of fixed strength.
+  The energy balance now estimates the correction from two trials at that
+  strength. For the 10 g dose cooled by 30 kJ in one step, the residual
+  fell from 0.105 J to less than 1 µJ.
+
+These are checks of numerical consistency. The
+[activity limit](../crates/kerotakis-phreeqc/data/pitzer-electrolyte-ranges.json)
+still withholds pH for concentrated calcium chloride. The
+[existing table](../crates/kerotakis-core/src/cryohydrate.rs) puts its
+eutectic at −50.99 °C. [Oakes, Bodnar and Simonson (1990)](https://doi.org/10.1016/0016-7037%2890%2990356-P)
+measured −49.95 ± 0.15 °C at 30.33% by mass. The difference remains open.
+No freezing point or classroom criterion was fitted to these simulations.
+
 ### Concentrated solutions near boiling
 
 A macOS failure on #1064 also occurred on Linux in five of 51 simulations

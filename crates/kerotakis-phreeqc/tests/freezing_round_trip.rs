@@ -153,3 +153,121 @@ fn frozen_solutions_rest() {
         assert!(moved.abs() < 0.02, "{what} {cooling}: {moved} K");
     }
 }
+
+/// Balance the endpoints independently of the phase solver. Use liquid
+/// water and dissolved solute at 25 °C as zero, carrying the heat of
+/// fusion from 0 °C to that reference with each phase's own heat capacity.
+fn freezing_energy(v: &Vessel, solid: &str) -> f64 {
+    let water = species::lookup(&SpeciesId::new("water")).unwrap();
+    let warm = |phase| states::enthalpy_between(water, phase, 273.15, 298.15);
+    let fusion = states::WATER_H_FUS + warm(Phase::Liquid) - warm(Phase::Solid);
+    let crystal = 1000.0 * crystallisation::dissolution_enthalpy_kj(solid).unwrap();
+    v.enthalpy().0 + v.excess_enthalpy_j
+        - moles(v, "water", Phase::Solid) * fusion
+        - moles(v, solid, Phase::Solid) * crystal
+}
+
+/// The original e21 solution freezes through the eutectic. With a
+/// separate wall estimate the same dose leaves some liquid behind.
+#[test]
+fn cooling_sugar_in_steps() {
+    let mut solvers = stack();
+    for wall in [false, true] {
+        let mut bench = Bench::new();
+        if wall {
+            run(&mut solvers, &mut bench, "wall v1 83J/K");
+        }
+        run(&mut solvers, &mut bench, "add v1 water 50mL");
+        run(&mut solvers, &mut bench, "add v1 sucrose 0.05mol");
+        let start = bench.vessels[0].clone();
+        let mut single = bench.clone();
+        run(&mut solvers, &mut single, "cool v1 25kJ");
+        let mut removed = 0.0;
+        for dose in [6000, 1000, 13000, 1000, 3000, 250, 750] {
+            let previous = bench.vessels[0].temperature.0;
+            run(&mut solvers, &mut bench, &format!("cool v1 {dose}J"));
+            removed += f64::from(dose);
+            let v = &bench.vessels[0];
+            assert!(v.temperature.0 <= previous + 1e-8);
+            assert!((grams(v) - grams(&start)).abs() < 1e-8);
+            let error =
+                freezing_energy(v, "sucrose") - freezing_energy(&start, "sucrose") + removed;
+            assert!(error.abs() < 0.001, "wall {wall}, {removed} J: {error} J");
+        }
+        let v = &bench.vessels[0];
+        let once = &single.vessels[0];
+        assert!((v.temperature.0 - once.temperature.0).abs() < 1e-6);
+        assert_eq!(moles(v, "water", Phase::Liquid) > 0.0, wall);
+        for key in ["water", "sucrose"] {
+            let solid = moles(v, key, Phase::Solid);
+            assert!(solid > 0.0 && (solid - moles(once, key, Phase::Solid)).abs() < 1e-8);
+        }
+    }
+}
+
+/// The 28th step used to melt and refreeze 0.049 mol of water on
+/// alternate passes until the whole phase proposal was refused.
+#[test]
+fn calcium_chloride_reaches_the_same_state_in_small_steps() {
+    for (grams, dose) in [(10, 1000), (10, 500), (5, 500)] {
+        check_calcium_chloride(grams, dose);
+    }
+}
+
+fn check_calcium_chloride(mass: i32, dose: i32) {
+    let mut solvers = stack();
+    let mut bench = Bench::new();
+    run(&mut solvers, &mut bench, "add v1 water 50mL");
+    run(&mut solvers, &mut bench, &format!("add v1 CaCl2 {mass}g"));
+    let start = bench.vessels[0].clone();
+    let mut single = bench.clone();
+    run(&mut solvers, &mut single, "cool v1 30kJ");
+    let salt = "CaCl2·6H2O";
+    let once = &single.vessels[0];
+    let direct = freezing_energy(&start, salt) - freezing_energy(once, salt);
+    assert!((direct - 30000.0).abs() < 0.001, "{direct} J");
+    for step in 1..=30000 / dose {
+        let previous = bench.vessels[0].temperature.0;
+        let events = run(&mut solvers, &mut bench, &format!("cool v1 {dose}J"));
+        let v = &bench.vessels[0];
+        assert!(v.temperature.0 <= previous + 1e-6, "step {step}");
+        assert!((grams(v) - grams(&start)).abs() < 0.001);
+        let error =
+            freezing_energy(v, salt) - freezing_energy(&start, salt) + f64::from(dose * step);
+        assert!(error.abs() < 0.01, "step {step}: {error} J");
+        if (mass, dose * step) == (10, 28000) || (mass, dose * step) == (5, 27500) {
+            // The final phase event records the liquidus before the
+            // out-of-range activity reading is withdrawn. Recomputing
+            // from the bare inventory would use ideal water activity.
+            assert!(v.solution.is_none() && v.activity_range_refusal.is_some());
+            let point = events
+                .iter()
+                .find_map(|e| match e {
+                    Event::StateChanged {
+                        species,
+                        from: Phase::Liquid,
+                        to: Phase::Solid,
+                        at,
+                        ..
+                    } if species.0 == "water" => Some(at.0),
+                    _ => None,
+                })
+                .expect("ice formed");
+            assert!(
+                (v.temperature.0 - point).abs() < 0.001,
+                "{point} K vs {:?}: {events:?}",
+                v.temperature
+            );
+        }
+    }
+    let v = &bench.vessels[0];
+    // The 10 g dose rests on the plateau. The 5 g dose freezes solid
+    // and its final temperature responds to the remaining heat.
+    assert_eq!(moles(v, "water", Phase::Liquid) > 0.0, mass == 10);
+    let tolerance = if mass == 10 { 1e-6 } else { 0.001 };
+    assert!((v.temperature.0 - once.temperature.0).abs() < tolerance);
+    for key in ["water", salt] {
+        let solid = moles(v, key, Phase::Solid);
+        assert!(solid > 0.0 && (solid - moles(once, key, Phase::Solid)).abs() < 1e-5);
+    }
+}

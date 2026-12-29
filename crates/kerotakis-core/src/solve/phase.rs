@@ -570,6 +570,74 @@ fn couple_phases(
     couple_phases_in_passes(chemistry, vessel).map(fold_passes)
 }
 
+/// In a concentrated brine a fresh activity can put the liquidus on
+/// the other side of the current temperature. Remember how much liquid
+/// needed more ice, and how much needed less. Once both are known, keep
+/// the next pure ice transfer within half the interval between them.
+#[derive(Default)]
+struct IceBracket {
+    melting: Option<f64>,
+    freezing: Option<f64>,
+}
+
+impl IceBracket {
+    fn limit(&mut self, liquid: f64, trial: &mut Vessel, events: &mut [Event]) {
+        let [Event::StateChanged {
+            species,
+            from,
+            to,
+            moles: Some(moles),
+            ..
+        }] = events
+        else {
+            *self = Self::default();
+            return;
+        };
+        let k = trial.temperature.0;
+        if species.0 != SOLVENT
+            || k >= crate::states::BRINE_MODEL_MIN_K
+            || phase_water_moles(trial, Phase::Solid) <= 0.0
+            || !crate::hmix::is_only_ions(trial)
+        {
+            *self = Self::default();
+            return;
+        }
+        let Some(fusion) = crate::cryohydrate::floor_k(trial)
+            .and_then(|floor| crate::water_fusion::enthalpy_down_to(k, floor))
+        else {
+            *self = Self::default();
+            return;
+        };
+        let freeze = match (*from, *to) {
+            (Phase::Liquid, Phase::Solid) => true,
+            (Phase::Solid, Phase::Liquid) => false,
+            _ => {
+                *self = Self::default();
+                return;
+            }
+        };
+        if freeze {
+            self.freezing = Some(liquid);
+        } else {
+            self.melting = Some(liquid);
+        }
+        let (Some(lo), Some(hi)) = (self.melting, self.freezing) else {
+            return;
+        };
+        let half = 0.5 * (hi - lo);
+        if half <= 0.0 || moles.0 <= half {
+            return;
+        }
+        // Undo the overshoot at the trial temperature, including its
+        // latent heat. The next pass speciates the actual liquid left.
+        let back = trial.withdraw_phase(species, Moles(moles.0 - half), *to);
+        trial.deposit(species.clone(), back, *from);
+        moles.0 -= back.0;
+        let heat = back.0 * fusion;
+        trial.temperature = Kelvin(trial.temperature_after(if freeze { -heat } else { heat }));
+    }
+}
+
 fn couple_phases_in_passes(
     chemistry: &mut dyn Equilibrator,
     vessel: &mut Vessel,
@@ -590,6 +658,7 @@ fn couple_phases_in_passes(
     let mut states = StateEquilibrator;
     let trusted_aqueous = chemistry.trusted_aqueous_readback().is_some();
     let mut previous_fresh: Option<Vessel> = None;
+    let mut ice = IceBracket::default();
 
     // A phase transition of independent pure water is a solvent-state
     // question, not an aqueous-speciation question. Probe that transition on
@@ -817,6 +886,11 @@ fn couple_phases_in_passes(
                 }
                 return Ok(events);
             }
+            // Check the full proposal above. Only shorten a transfer
+            // that will be followed by a fresh chemistry pass.
+            if trusted_aqueous && pass + 1 < MAX_PASSES {
+                ice.limit(liquid_before, vessel, &mut phase_events);
+            }
             previous_fresh = fresh;
         }
         let boiled = phase_events.iter().any(boils_away);
@@ -831,6 +905,7 @@ fn couple_phases_in_passes(
         }
         events.append(&mut phase_events);
         if !transferred_water {
+            ice = IceBracket::default();
             // A real chemistry answer remains current only when this phase
             // pass did not change its solvent inventory. Near-liquidus
             // thermal residue is spent by the same enthalpy root as every

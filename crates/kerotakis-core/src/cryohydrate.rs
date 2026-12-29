@@ -610,6 +610,7 @@ pub fn settle(vessel: &mut Vessel, freezes_at: impl Fn(f64) -> f64) -> Option<Se
     // solution takes a little less to warm, and the balance is with that one.
     const ROUNDS: usize = 12;
     let mut done = None;
+    let mut previous: Option<(f64, f64)> = None;
     for _ in 0..ROUNDS {
         let extent = extent(vessel, row, &solute, [fusion, crystal], owed, &freezes_at)?;
         let mut trial = vessel.clone();
@@ -622,11 +623,24 @@ pub fn settle(vessel: &mut Vessel, freezes_at: impl Fn(f64) -> f64) -> Option<Se
         let released = extent.ice * melting + extent.salt * dissolving + gathered;
         let too_much = before + released - warmed(&trial);
         let used_up = extent.used_up;
+        let together = extent.ice > 0.0 && extent.salt > 0.0;
         done = Some((trial, extent, too_much));
         if used_up || too_much.abs() <= accuracy {
             break;
         }
-        owed -= too_much;
+        // While ice and crystals grow together the remaining solution
+        // has fixed strength. Its share of the heat changes with its
+        // amount. Use two such trials to estimate the slope instead of
+        // assuming each extra joule of latent heat closes a joule of gap.
+        // Fall back to the original correction if the slope is ill
+        // conditioned or would change the step by more than a factor of two.
+        let slope = previous
+            .filter(|_| together)
+            .map(|(x, y)| (too_much - y) / (owed - x))
+            .filter(|s| (0.5..=2.0).contains(s))
+            .unwrap_or(1.0);
+        previous = together.then_some((owed, too_much));
+        owed -= too_much / slope;
     }
     let (mut trial, extent, rest) = done?;
     // One of them was used up; the rest of the heat goes past the point.
