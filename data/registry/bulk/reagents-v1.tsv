@@ -31,7 +31,7 @@ Na2HPO4	disodium hydrogen phosphate	Dinatriumhydrogenphosphat	hydrogénophosphat
 Na2HPO4·12H2O	disodium hydrogen phosphate dodecahydrate	Dinatriumhydrogenphosphat-Dodecahydrat	hydrogénophosphate de disodium dodécahydraté	Na2HPO4·12H2O	s	1.52	S		-5297.8@nbs-1982				bright yellow	colourless to white crystals	7.7	
 Na3PO4·12H2O	trisodium phosphate dodecahydrate	Trinatriumphosphat-Dodecahydrat	phosphate trisodique dodécahydraté	Na3PO4·12H2O	s	1.62	S						bright yellow	colourless to white crystals	11@seidell-1919		47@ict-5-1929-salts
 Na4P2O7	sodium pyrophosphate	Natriumdiphosphat	pyrophosphate de sodium	Na4P2O7	s	2.53	S						bright yellow	white	6.23@seidell-1919	
-Na2C2O4	sodium oxalate	Natriumoxalat	oxalate de sodium	Na2C2O4	s	2.34	S		-1318.0			523	bright yellow	white	3.7	
+Na2C2O4	sodium oxalate	Natriumoxalat	oxalate de sodium	Na2C2O4	s	2.34	S		-1318.0			523	bright yellow	white	3.7		12.6@nbs-1982
 Na2SiO3	sodium metasilicate	Natriummetasilicat	métasilicate de sodium	Na2SiO3	s	2.61	S	111.8	-1554.9	1361			bright yellow	white		
 silica_gel	silica gel	Kieselgel	gel de silice	SiO2·2H2O	s	2.2	S							white, jelly-like		Silica_gel(fresh)	
 Na2S2O5	sodium metabisulfite	Natriumdisulfit	métabisulfite de sodium	Na2S2O5	s	1.48	S					423	bright yellow	white	65	
@@ -60,8 +60,8 @@ KH2PO4	potassium dihydrogen phosphate	Kaliumdihydrogenphosphat	dihydrogénophosp
 K2HPO4	dipotassium hydrogen phosphate	Dikaliumhydrogenphosphat	hydrogénophosphate de dipotassium	K2HPO4	s	2.44	S						lilac	white	160	
 K3PO4	potassium phosphate	Kaliumphosphat	phosphate de potassium	K3PO4	s	2.56	S		-1950.2@nbs-1982	1653			lilac	white	193.2@ict-4-1928	
 KHP	potassium hydrogen phthalate	Kaliumhydrogenphthalat	hydrogénophtalate de potassium	KC8H5O4	s	1.64	S						lilac	white	8.0	
-K2C2O4	potassium oxalate	Kaliumoxalat	oxalate de potassium	K2C2O4	s	2.405	E:unit cell, Crystallography Open Database entry 4313233 (2003), 229.57 cubic angstrom, two formula units		-1346.8@nbs-1982	@wikipedia-dry-salts		773	lilac	white		
-K2C2O4·H2O	potassium oxalate monohydrate	Kaliumoxalat-Monohydrat	oxalate de potassium monohydraté	K2C2O4·H2O	s	2.13	S		-1644.7@nbs-1982				lilac	white		
+K2C2O4	potassium oxalate	Kaliumoxalat	oxalate de potassium	K2C2O4	s	2.405	E:unit cell, Crystallography Open Database entry 4313233 (2003), 229.57 cubic angstrom, two formula units		-1346.8@nbs-1982	@wikipedia-dry-salts		773	lilac	white			17.1@nbs-1982
+K2C2O4·H2O	potassium oxalate monohydrate	Kaliumoxalat-Monohydrat	oxalate de potassium monohydraté	K2C2O4·H2O	s	2.13	S		-1644.7@nbs-1982				lilac	white			29.0@nbs-1982
 K2MnO4	potassium manganate	Kaliummanganat	manganate de potassium	K2MnO4	s	2.77	E:isostructural molar volume of K2CrO4 (2.73 g/mL, CRC) scaled by molar mass					463	lilac	dark green-black crystals		
 K2S2O8	potassium persulfate	Kaliumperoxodisulfat	persulfate de potassium	K2S2O8	s	2.48	S	213.09@nbs-1982	-1916.1@nbs-1982			373	lilac	white	5.2	
 K2S2O7	potassium pyrosulfate	Kaliumdisulfat	pyrosulfate de potassium	K2S2O7	s	2.28	P		-1986.6@nbs-1982	598		873	lilac	white		
@@ -76,8 +76,8 @@ NH4Br	ammonium bromide	Ammoniumbromid	bromure d'ammonium	NH4Br	s	2.43	S	96.0	-27
 NH4HCO3	ammonium hydrogen carbonate	Ammoniumhydrogencarbonat	hydrogénocarbonate d'ammonium	NH4HCO3	s	1.58	S		-849.4			315		white	21.0@seidell-1919	Teschemacherite
 NH4H2PO4	ammonium dihydrogen phosphate	Ammoniumdihydrogenphosphat	dihydrogénophosphate d'ammonium	NH4H2PO4	s	1.8	S	142.3	-1445.07	463				white	40.4	
 (NH4)2HPO4	diammonium hydrogen phosphate	Diammoniumhydrogenphosphat	hydrogénophosphate de diammonium	(NH4)2HPO4	s	1.62	S		-1566.91@nbs-1982			428		white	69	
-(NH4)2C2O4	ammonium oxalate	Ammoniumoxalat	oxalate d'ammonium	(NH4)2C2O4	s	1.617	E:molar volume of the monohydrate less 18 mL per water		-1123.0@nbs-1982					white	4.4	
-(NH4)2C2O4·H2O	ammonium oxalate monohydrate	Ammoniumoxalat-Monohydrat	oxalate d'ammonium monohydraté	(NH4)2C2O4·H2O	s	1.5	S		-1425.5@nbs-1982					white	4.4	
+(NH4)2C2O4	ammonium oxalate	Ammoniumoxalat	oxalate d'ammonium	(NH4)2C2O4	s	1.617	E:molar volume of the monohydrate less 18 mL per water		-1123.0@nbs-1982					white	4.4		33.1@nbs-1982
+(NH4)2C2O4·H2O	ammonium oxalate monohydrate	Ammoniumoxalat-Monohydrat	oxalate d'ammonium monohydraté	(NH4)2C2O4·H2O	s	1.5	S		-1425.5@nbs-1982					white	4.4		49.8@nbs-1982
 (NH4)2Fe(SO4)2·6H2O	ammonium iron(II) sulfate hexahydrate (Mohr's salt)	Ammoniumeisen(II)-sulfat-Hexahydrat (Mohrsches Salz)	sulfate de fer(II) et d'ammonium hexahydraté (sel de Mohr)	(NH4)2Fe(SO4)2·6H2O	s	1.86	S							pale green	26.9		41@ict-5-1929-salts
 NH4Fe(SO4)2·12H2O	ammonium iron(III) sulfate dodecahydrate	Ammoniumeisen(III)-sulfat-Dodecahydrat	sulfate de fer(III) et d'ammonium dodécahydraté	NH4Fe(SO4)2·12H2O	s	1.71	S							pale violet	44.15@seidell-1919		69@ict-5-1929-salts
 NH4SCN	ammonium thiocyanate	Ammoniumthiocyanat	thiocyanate d'ammonium	NH4SCN	s	1.3	S		-78.7@nbs-1982	422				colourless to white crystals	128	

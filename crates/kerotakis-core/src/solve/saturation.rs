@@ -280,6 +280,11 @@ pub fn saturation_moves(vessel: &Vessel) -> Vec<SaturationMove> {
         if crate::solubility::held_by_the_engine(&portion.species.0) {
             continue;
         }
+        // Beside ice and its own solution a salt rests: a limit at the
+        // temperature that a dose of cold left for the moment is not one.
+        if crate::cryohydrate::holds_solid(vessel, &portion.species.0) {
+            continue;
+        }
         let Some(limit) = data.aqueous_solubility_at(vessel.temperature.0) else {
             continue;
         };

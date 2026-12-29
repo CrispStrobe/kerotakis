@@ -359,10 +359,23 @@ pub(super) fn settle_states_first(
     vessel: &mut Vessel,
 ) -> Result<Vec<Event>, SolveError> {
     let before = vessel.contents.clone();
+    let read = (
+        vessel.free_hydroxide,
+        vessel.free_proton,
+        vessel.bound_heat_j,
+    );
     let mut events = states.equilibrate(vessel)?;
     events.extend(remix_beside_ice(vessel, &events));
     if let Some(start) = vessel.step_start.as_mut() {
         start.rebase(&before, &vessel.contents);
+        // The hydroxide and acid that crystals took along are not neutralised.
+        start.free_hydroxide += vessel.free_hydroxide - read.0;
+        start.free_proton += vessel.free_proton - read.1;
+        if let (Some(there), Some(was), Some(is)) =
+            (start.bound_heat_j.as_mut(), read.2, vessel.bound_heat_j)
+        {
+            *there += is - was;
+        }
     }
     Ok(events)
 }

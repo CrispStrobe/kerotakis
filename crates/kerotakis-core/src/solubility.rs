@@ -578,11 +578,22 @@ impl Row {
             .fold(f64::INFINITY, f64::min)
     }
 
+    /// Grams of water that went into the ions of what is dissolved. The table
+    /// counts it as water: sulfide stands there as HS- and OH-.
+    pub fn water_in_the_ions_g(&self, vessel: &Vessel) -> f64 {
+        let split: f64 = self
+            .ions
+            .iter()
+            .filter(|(ion, _)| ion != "OH-")
+            .map(|(ion, _)| hydrolysed(vessel, ion) + split_by_water(vessel, ion))
+            .sum();
+        (self.dissolved_moles(vessel) * self.takes_up_water + split) * WATER_MOLAR_MASS_G_PER_MOL
+    }
+
     /// Moles of the dry salt that the water there now holds, beside `solid`.
     fn held_by_the_water(&self, vessel: &Vessel, solid: &str) -> f64 {
         let holds = vessel.crystal_limits.of(self) * self.grams_beside(vessel, solid) / 1000.0;
-        let bound = self.dissolved_moles(vessel) * self.takes_up_water * WATER_MOLAR_MASS_G_PER_MOL;
-        holds * (water_g(vessel) + bound) / self.dry_g_per_mol()
+        holds * (water_g(vessel) + self.water_in_the_ions_g(vessel)) / self.dry_g_per_mol()
     }
 
     /// Moles of `solid`, a form of this salt, that can still go in (positive)
@@ -597,7 +608,7 @@ impl Row {
         let brings = crystal_water(solid) * WATER_MOLAR_MASS_G_PER_MOL;
         let dissolved = self.dissolved_moles(vessel);
         // The table counts all the water that is not the crystal's.
-        let taken = dissolved * self.takes_up_water * WATER_MOLAR_MASS_G_PER_MOL;
+        let taken = self.water_in_the_ions_g(vessel);
         let short = holds * (water_g(vessel) + taken) - dissolved * dry;
         let per_mole = dry - holds * brings;
         if per_mole <= 0.0 {
@@ -706,7 +717,7 @@ fn paired_hydroxide(vessel: &Vessel) -> f64 {
 
 /// The ion of which water makes two out of this one, Cr2O7-2 + H2O = 2 HCrO4-,
 /// for the anions of the table.
-fn half_with_water(ion: &str) -> Option<&'static str> {
+pub(crate) fn half_with_water(ion: &str) -> Option<&'static str> {
     static HALVES: OnceLock<Vec<(&'static str, &'static str)>> = OnceLock::new();
     HALVES
         .get_or_init(|| {
@@ -745,7 +756,7 @@ fn split_by_water(vessel: &Vessel, ion: &str) -> f64 {
 
 /// The acid an anion turns into by taking a proton from water, for the anions
 /// of the table. Hydroxide itself has none.
-fn conjugate_acid(ion: &str) -> Option<&'static str> {
+pub(crate) fn conjugate_acid(ion: &str) -> Option<&'static str> {
     static ACIDS: OnceLock<Vec<(&'static str, &'static str)>> = OnceLock::new();
     ACIDS
         .get_or_init(|| {
@@ -989,7 +1000,7 @@ impl Limits {
             }
             let solubility = row.grams_per_kg_at(settled.temperature.0) / 1000.0;
             let dissolved = row.dissolved_moles(settled);
-            let taken = dissolved * row.takes_up_water * WATER_MOLAR_MASS_G_PER_MOL;
+            let taken = row.water_in_the_ions_g(settled);
             let strength = dissolved * row.dry_g_per_mol() / (water + taken);
             let off = strength / solubility;
             if (off - 1.0).abs() < SETTLED || !off.is_finite() || off <= 0.0 {

@@ -772,6 +772,11 @@ impl Solute {
                     continue;
                 };
                 let units = (cation.moles.0 / cations).min(anion.moles.0 / anions);
+                // What is left whole of an anion that water has split, as it
+                // does sulfide, is not what the salt is dissolved as.
+                if units < 0.5 * whole {
+                    continue;
+                }
                 return Some(Self {
                     units,
                     ions: vec![
