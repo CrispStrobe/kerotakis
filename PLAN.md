@@ -3616,11 +3616,14 @@ is removed, each stays out of the other's area and merges small and often.
         `thermal/tests.rs`, and `vle/{still,tests}.rs` while preserving all
         source-scanner and audit invariants (`composed_locale.rs`,
         `engine-locale-lint.py`, `analyse_third.py`, `analyse_fourth.py`).
-  8. [ ] **Split remaining 2k+ non-thermal core modules.** Break up
-        `crates/kerotakis-core/src/scene.rs` (2,234 lines), `family.rs` (2,215 lines),
-        `combustion.rs` (2,205 lines), and `appearance.rs` (2,150 lines) into focused
-        submodules while keeping `composed_locale.rs`, `engine-locale-lint.py`, and
-        `i18n-engine-vocabulary-lint.py` scanners intact.
+  8. [x] **Split remaining 2k+ non-thermal core modules.** Split
+        `crates/kerotakis-core/src/scene.rs` (2,235 → 1,049 lines),
+        `family.rs` (2,216 → 1,110 lines), `combustion.rs` (2,206 → 1,493 lines),
+        and `appearance.rs` (2,151 → 1,909 lines) into `scene/{types,tests}.rs`,
+        `family/{schema,tests}.rs`, `combustion/{fuels,tests}.rs`, and
+        `appearance/tests.rs` while keeping `composed_locale.rs`,
+        `engine-locale-lint.py`, `i18n-engine-vocabulary-lint.py`, and
+        `phase_typed_withdraw.rs` green.
   9. [ ] **Split large web shell modules.** Extract pure types, persistence/save helpers,
         and derived formatting out of `web/app/src/App.svelte` (3,420 lines),
         `web/app/src/lib/session.svelte.ts` (3,072 lines), and
