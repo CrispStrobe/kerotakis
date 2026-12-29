@@ -822,9 +822,14 @@
     "solubility_20c": {
      "tier": "secondary_quoted",
      "source": "crc-97"
+    },
+    "dissolution_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982"
     }
    },
-   "database_phases": []
+   "database_phases": [],
+   "dissolution_enthalpy_kj": 12.6
   },
   {
    "key": "Na2SiO3",
@@ -2229,9 +2234,14 @@
     "flame_colour": {
      "tier": "secondary_quoted",
      "source": "vogel-flame"
+    },
+    "dissolution_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982"
     }
    },
-   "database_phases": []
+   "database_phases": [],
+   "dissolution_enthalpy_kj": 17.1
   },
   {
    "key": "K2C2O4·H2O",
@@ -2273,9 +2283,14 @@
     "flame_colour": {
      "tier": "secondary_quoted",
      "source": "vogel-flame"
+    },
+    "dissolution_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982"
     }
    },
-   "database_phases": []
+   "database_phases": [],
+   "dissolution_enthalpy_kj": 29.0
   },
   {
    "key": "K2MnO4",
@@ -2993,9 +3008,14 @@
     "solubility_20c": {
      "tier": "secondary_quoted",
      "source": "crc-97"
+    },
+    "dissolution_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982"
     }
    },
-   "database_phases": []
+   "database_phases": [],
+   "dissolution_enthalpy_kj": 33.1
   },
   {
    "key": "(NH4)2C2O4·H2O",
@@ -3037,9 +3057,14 @@
     "solubility_20c": {
      "tier": "secondary_quoted",
      "source": "crc-97"
+    },
+    "dissolution_enthalpy": {
+     "tier": "secondary_quoted",
+     "source": "nbs-1982"
     }
    },
-   "database_phases": []
+   "database_phases": [],
+   "dissolution_enthalpy_kj": 49.8
   },
   {
    "key": "(NH4)2Fe(SO4)2·6H2O",

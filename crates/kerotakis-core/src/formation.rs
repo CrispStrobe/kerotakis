@@ -194,6 +194,7 @@ pub const FORMATION_ENTHALPIES: &[FormationEnthalpy] = &[
     aq("Br-", -121.55),
     aq("I-", -55.19),
     aq("HS-", -17.6),
+    aq("S-2", 33.1),
     aq("SO3-2", -635.5),
     aq("SO4-2", -909.27),
     // The table's erratum; the first printing has -648.5.

@@ -3579,7 +3579,15 @@ is removed, each stays out of the other's area and merges small and often.
         hardcoded German-only checks with generic `tEngine`/`tEngineList`/`registerText`
         and `${field}_${locale}` lookups so French (`fr`) and future locales render
         and restore cleanly.
-  6. [ ] **Next monoliths & CI ergonomics.** Extract remaining non-thermal seams of
+  6. [x] **Split `crates/kerotakis-safety/src/lib.rs` (2,917 → 1,027 lines),
+        `crates/kerotakis-core/src/clock.rs` (2,911 → 1,854 lines),
+        `crates/kerotakis-core/src/displacement.rs` (3,046 → 2,371 lines), and
+        `crates/kerotakis-cli/src/upstreams.rs` (2,280 → 1,446 lines), and integrate
+        `cold-salts`.** Extracted `safety/{groups,tests}.rs`, `clock/{thermal,coalesce,tests}.rs`,
+        `displacement/cells.rs`, and `upstreams/{scanner,tests}.rs` while preserving
+        `i18n-engine-vocabulary-lint.py`, `peroxide_iodide_acid_partition_coverage.py`,
+        `engine-locale-lint.py`, and `composed_locale.rs`.
+  7. [ ] **Next monoliths & CI ergonomics.** Extract remaining non-thermal seams of
         `crates/kerotakis-phreeqc/src/aqueous.rs` (5,437 lines), `bench.rs` (4,824 lines),
         and large web modules (`App.svelte` 3,420 lines, `session.svelte.ts` 3,072 lines)
         while respecting `Vessel.svelte` source-scanning tests and active `claude/*`
@@ -3878,7 +3886,12 @@ listed for one experiment.
         from computed to curated; that needs a review of the two rows.
       - [ ] What a cooled salt solution ends at depends on how the dose is dealt out for nine of
         117 salts in very little water (potassium oxalate, tartrate, hydrogen sulfate, phosphates).
-        Citric acid has a printed lowest point and no heat of solution to use it with.
+      - [x] **Twelve more lowest points**, and the heat of a block frozen through is that of its
+        parts for 70 of 71 salts (2026-12-28, `partial_freezing.rs`).
+      - [ ] Potassium thiocyanate is on the shelf as a dissolved reagent. Grams of it warm the
+        water where the crystals would chill it hard. It needs a record as a solid.
+      - [ ] Heats come from the first database that has an ion and not from the one that worked out
+        the solution. They differ by up to 2 % (lithium hydroxide, sulfide).
       - [ ] Strong iron(III) chloride takes long to boil: most of a minute in a debug build.
       - [ ] Limestone rests half burnt at 885 °C when the dose is spent, though the hot crucible in
         open air would go on giving off gas while it cools. That needs a rate.

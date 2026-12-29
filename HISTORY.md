@@ -42,6 +42,16 @@ curve every thermobalance is checked with: water at 219 °C, carbon monoxide at 
 885 °C. Alum boiled dry leaves burnt alum instead of two sulfates (`dryness.rs`), which gives alumina at
 804 °C. An organic salt without a reviewed decomposition is named above 600 °C; it used to stay without a word.
 
+**What freezes through gives off the heat of its parts** (`cryohydrate.rs`, `enthalpy.rs`). Twelve more salts
+have a lowest point, four printed and eight worked out. Lithium hydroxide, sulfide and the oxalates are booked
+as base, or as acid and base, and had none. Their crystals took that base along while the snapshot of the step
+kept it, so it was priced as neutralised, 56 kJ/mol, and the end depended on the dose. Baking soda gave back
+25 kJ/mol as it crystallised and took 16.7 as it dissolved: one was asked of the free ions, the other of the ion
+pair with the name of the salt. Citric acid kept the heat of its first proton, and a thirtieth of the sal
+ammoniac stayed dissolved in the ice.
+What it taught: weigh the heat of a finished block against that of its parts. None of these showed in a
+temperature that merely looked wrong.
+
 **A hard chill makes ice** (`aqueous.rs`). 100 g of water with 8 g of potassium iodate, cooled by 30 kJ at
 once, stood at -47 °C as a clear liquid, and in small doses at -0.8 °C half frozen. The chemistry was asked
 at -47 °C, before the ice had its turn; the databases' constants, run on that far, dissolved 40 mol/kg of air,

@@ -457,10 +457,10 @@ exact match to the input that the native solver ran.
 
 ## Solutions in the cold (2026-12-25)
 
-- **Every common salt has its own lowest temperature.** 59 salts and molecules
+- **Every common salt has its own lowest temperature.** 71 salts and molecules
   stop where ice and crystals were measured to come out together (salt −21.1 °C,
   calcium chloride −51.0 °C, potassium nitrate −2.8 °C), and freeze solid below.
-  Six did before.
+  Eight of the points are worked out for sparing salts, all above −1 °C.
 - **Spirits, antifreeze, acids, lyes, ammonia, sugar and peroxide** begin to
   freeze where that was measured. Vinegar and 3 % peroxide used to freeze at 0 °C.
 - **Freezing and thawing give back what they took**: mass exactly, temperature
