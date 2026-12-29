@@ -574,10 +574,6 @@ impl Bench {
         } else {
             &[]
         };
-        let temperature_before = match &op {
-            Operator::Ignite { vessel } => self.vessel(*vessel)?.temperature,
-            _ => Kelvin::STANDARD,
-        };
         // Snapshot source vessels before apply for MIX routing.
         let mix_sources = match &op {
             Operator::Mix {
@@ -1519,22 +1515,9 @@ impl Bench {
                 .map(|v| solver.chemistry_applies(v))
                 .unwrap_or(false);
             if !caught {
-                let mut refrozen = Vec::new();
-                if let Ok(v) = self.vessel_mut(*vessel) {
-                    v.temperature = temperature_before;
-                    // The flame's heat is gone, so what it melted freezes
-                    // back: see `phase_route::refreeze_flame_melts`.
-                    refrozen = crate::phase_route::refreeze_flame_melts(v, &events);
-                }
-                events.retain(|e| {
-                    !matches!(
-                        e,
-                        Event::Ignited { .. }
-                            | Event::TemperatureChanged { .. }
-                            | Event::ThermalEquilibrium { .. }
-                    )
-                });
-                events.extend(refrozen);
+                let initial = before(*vessel).ok_or(BenchError::NoSuchVessel(*vessel))?;
+                disposition =
+                    physical::withdraw_spark(self.vessel_mut(*vessel)?, initial, &mut events);
                 // It would not burn — but a metal salt still colours the
                 // flame, which is the flame test and worth seeing. Every
                 // cation with emission data is reported (`flame`).
@@ -1581,6 +1564,11 @@ impl Bench {
                         let absence = self.ignition_absence(*vessel, &events);
                         events.push(absence);
                     }
+                }
+                if disposition == ApplyDisposition::Unchanged {
+                    // Checkpoint::finish restores the whole bench and records
+                    // just the observations that survived the trial.
+                    return Ok((events, disposition));
                 }
             }
         }

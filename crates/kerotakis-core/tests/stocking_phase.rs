@@ -314,3 +314,61 @@ fn a_cooled_melt_refreezes_through_the_fusion_ledger() {
     );
     assert!(moles(&bench, "Pb", Phase::Liquid) < 1e-9);
 }
+
+#[test]
+fn a_failed_spark_cannot_pay_for_vapour_or_erase_the_solvent() {
+    for n in [0.002, 2.77] {
+        let mut bench = Bench::new();
+        let mut stack = stack();
+        add_at(&mut bench, &mut stack, "water", n, None);
+        let id = VesselId(0);
+        let initial = serde_json::to_value(bench.vessel(id).unwrap()).unwrap();
+        for _ in 0..2 {
+            let events = step(&mut bench, &mut stack, Operator::Ignite { vessel: id });
+            assert_eq!(
+                serde_json::to_value(bench.vessel(id).unwrap()).unwrap(),
+                initial,
+                "{events:?}"
+            );
+            assert!(events
+                .iter()
+                .any(|e| matches!(e, Event::DidNotIgnite { .. } | Event::NotYetModeled { .. })));
+            assert!(!events.iter().any(|e| matches!(
+                e,
+                Event::StateChanged { .. }
+                    | Event::GasEvolved { .. }
+                    | Event::Ignited { .. }
+                    | Event::Burst { .. }
+            )));
+        }
+    }
+}
+
+#[test]
+fn a_cold_solid_does_not_inherit_the_test_flames_decomposition_notice() {
+    let mut bench = Bench::new();
+    let mut stack = stack();
+    add_at(&mut bench, &mut stack, "sucrose", 0.002, None);
+    let id = VesselId(0);
+    let start = bench.vessel(id).unwrap().temperature;
+    let events = step(&mut bench, &mut stack, Operator::Ignite { vessel: id });
+    assert_eq!(bench.vessel(id).unwrap().temperature, start);
+    assert!(!events.iter().any(|e| matches!(e, Event::NotYetModeled {reason: Some(r), ..} if r.key == "not-modeled.decomposition-unsourced")), "{events:?}");
+}
+
+#[test]
+fn a_preheated_sample_keeps_its_real_decomposition_notice() {
+    let mut bench = Bench::new();
+    let mut stack = SolverStack::new(vec![Box::new(HonestyEquilibrator)]);
+    add_at(&mut bench, &mut stack, "sucrose", 0.002, None);
+    bench.vessels[0].temperature = Kelvin(500.0);
+    let events = step(
+        &mut bench,
+        &mut stack,
+        Operator::Ignite {
+            vessel: VesselId(0),
+        },
+    );
+    assert_eq!(bench.vessels[0].temperature, Kelvin(500.0));
+    assert_eq!(events.iter().filter(|e| matches!(e, Event::NotYetModeled {reason: Some(r), ..} if r.key == "not-modeled.decomposition-unsourced")).count(), 1, "{events:?}");
+}
