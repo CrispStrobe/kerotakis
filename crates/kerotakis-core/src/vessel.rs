@@ -1500,6 +1500,12 @@ impl Vessel {
         }
     }
 
+    /// Keep a deliberate zero calibration distinct from an unmodelled wall.
+    pub(crate) fn reported_wall_capacity(&self) -> Option<f64> {
+        let capacity = self.wall_heat_capacity();
+        (capacity > 0.0 || self.calibrated_wall_j_per_k.is_some()).then_some(capacity)
+    }
+
     /// The heat these contents absorb going from `t0` to `t1`, J - the
     /// integral of Cp over the interval, not Cp times the span.
     ///

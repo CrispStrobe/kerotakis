@@ -492,6 +492,8 @@ def energy_budget(rows: list[dict]) -> list[dict]:
     previous = {}
     budget = []
     for step, row in enumerate(rows, 1):
+        # A dose can use only the immediately preceding observation.
+        current = {}
         for v in row["bench"]["vessels"]:
             if not isinstance(v, dict) or type(v.get("id")) is not int:
                 continue
@@ -500,9 +502,10 @@ def energy_budget(rows: list[dict]) -> list[dict]:
             end = v.get("temperature")
             if type(end) not in (int, float) or not 0 <= end < math.inf:
                 continue
-            previous[index] = (end, v.get("label"))
+            current[index] = (end, v.get("label"))
             doses = [e for e in row["events"]
-                     if e.get("event") == "energy_transferred" and e.get("vessel") == index]
+                     if e.get("event") == "energy_transferred" and type(e.get("vessel")) is int
+                     and e["vessel"] == index]
             if len(doses) != 1:
                 continue
             dose = doses[0]
@@ -513,14 +516,15 @@ def energy_budget(rows: list[dict]) -> list[dict]:
                 continue
             entry = {"command": step, "vessel": index + 1, "heating": heating,
                      "delivered_j": delivered, "sensible_j": sensible, "other_j": delivered - sensible}
-            capacity = v.get("calibrated_wall_j_per_k")
+            capacity = dose.get("wall_capacity_j_per_k", v.get("calibrated_wall_j_per_k"))
             if (start and start[1] == v.get("label") and type(capacity) in (float, int)
                     and 0 <= capacity < math.inf):
                 wall = capacity * (end - start[0]) * (1 if heating else -1)
-                if math.isfinite(wall):
-                    entry.update(wall_j=wall, capacity_j_per_k=capacity)
+                if math.isfinite(wall) and math.isfinite(sensible - wall):
+                    entry.update(wall_j=wall, contents_j=sensible - wall, capacity_j_per_k=capacity)
             if math.isfinite(entry["other_j"]):
                 budget.append(entry)
+        previous = current
     return budget
 
 

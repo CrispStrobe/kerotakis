@@ -87,11 +87,17 @@ it("reports cooling and wall storage only for a single identified dose", () => {
   const read = (events: unknown[]) => recordThermal([], start,
     { scene: end, steps: [{ operator: { op: "cool" }, events, rendered: [] }] }, 1)[1]!.readings[0]!.dose;
   expect(read([event, { ...event, vessel: 1 }])).toEqual({
-    heating: false, delivered: 10000, sensible: 5600, other: 4400, wall: 1000,
+    heating: false, delivered: 10000, sensible: 5600, other: 4400, wall: 1000, contents: 4600,
   });
   expect(read([event, event])).toBeUndefined();
   expect(read([{ ...event, sensible_j: undefined }])).toBeUndefined();
   expect(read([{ ...event, sensible_j: NaN }])).toBeUndefined();
   delete end.vessels[0]!.calibrated_wall_j_per_k;
   expect(read([event])?.wall).toBeUndefined();
+  const automatic = { ...event, wall_capacity_j_per_k: 21.25 };
+  expect(read([automatic])).toMatchObject({ wall: 531.25, contents: 5068.75 });
+  expect(read([{ ...automatic, heating: true }])).toMatchObject({ wall: -531.25, contents: 6131.25 });
+  for (const bad of [true, "1", null, -1, Infinity, NaN]) {
+    expect(read([{ ...event, wall_capacity_j_per_k: bad }])?.wall).toBeUndefined();
+  }
 });

@@ -1079,6 +1079,10 @@ pub enum Event {
         /// left with a gas.
         #[serde(default)]
         sensible_j: f64,
+        /// Effective wall contribution per kelvin in this final inventory.
+        /// Included in sensible_j. Older events may lack this field.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        wall_capacity_j_per_k: Option<f64>,
         /// How many delivery passes the step needed. One means the dose
         /// fitted below the ceiling and nothing had to be chunked.
         #[serde(default = "one_pass")]
