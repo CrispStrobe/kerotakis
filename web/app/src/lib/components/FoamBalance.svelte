@@ -65,11 +65,11 @@
   <defs>
     <clipPath id={id+"glass"}><path d={g.inner}/></clipPath>
     <pattern id={id+"cells"} width={pitch} height={pitch} patternUnits="userSpaceOnUse">
-      <circle cx={pitch/2} cy={pitch/2} r={pitch*.47} stroke="#127982" fill="#ecffff" stroke-width=".45"/>
+      <circle cx={pitch/2} cy={pitch/2} r={pitch*.47} stroke="var(--instrument)" fill="var(--surface)" stroke-width=".45"/>
     </pattern>
   </defs>
   <g clip-path={"url(#"+id+"glass)"}>
-    <rect x={50-g.iw/2} width={g.iw} y={y(f.surface)} height={g.by-y(f.surface)} fill="#44adb9" opacity=".65"/>
+    <rect x={50-g.iw/2} width={g.iw} y={y(f.surface)} height={g.by-y(f.surface)} fill="var(--instrument)" opacity=".65"/>
     <rect x={50-g.iw/2} width={g.iw} y={y(f.top)} height={y(f.surface)-y(f.top)} fill={"url(#"+id+"cells)"}/>
   </g>
   <path d={g.glass} stroke="currentColor" fill="none" stroke-width=".8"/>
@@ -77,11 +77,11 @@
     <ellipse cx="50" cy={g.rimY} rx={g.sections.at(-1)!.b/2} ry={Math.min(11,Math.sqrt(f.excess)*4)} fill={"url(#"+id+"cells)"}/>
   {/if}
   {#if f.wall+f.outside > 0}
-    <path d={wallPath} stroke="#2896a5" stroke-linecap="round" fill="none"
+    <path d={wallPath} stroke="var(--instrument)" stroke-linecap="round" fill="none"
       stroke-width={Math.min(6,Math.sqrt(f.wall*20+f.outside))}/>
   {/if}
   {#if f.deposited > 0}
-    <ellipse cx={50+g.iw*.33} cy={g.by+3} rx={Math.min(g.iw*.28,24*Math.sqrt(f.deposited))} ry="2" fill="#2896a5"/>
+    <ellipse cx={50+g.iw*.33} cy={g.by+3} rx={Math.min(g.iw*.28,24*Math.sqrt(f.deposited))} ry="2" fill="var(--instrument)"/>
   {/if}
 </svg>
 <div class="controls">
