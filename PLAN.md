@@ -1,5 +1,14 @@
 # Kerotakis — Development Plan
 
+## Published calibration data (2026-12-29)
+
+- [x] Fit zinc and aluminium measurements in the inspector and test
+  predictions by withholding individual interior readings.
+- [x] Add nine air-foam half-height controls and show the conflicting
+  time measurements. Preserve the independent local-video fit.
+- [ ] Extend the reference data with comparable time series before
+  transferring these fits to other materials or geometries.
+
 ## Decomposition energy (2026-12-29)
 
 - [x] Use the gas inventory change to convert standard enthalpies to

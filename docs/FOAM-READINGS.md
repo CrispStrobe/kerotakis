@@ -225,3 +225,21 @@ Repeat with a different supported foaming mixture. Report uncertainty,
 excluded observations and failed comparisons as well as successes.
 Follow the [experiment audit protocol](EXPERIMENT-PROTOCOL.md) before
 promoting any result to a benchmark.
+
+### Published air-foam curves
+
+In the vessel inspector, choose **Calibration curves → Air foam · height decay**.
+The nine selectable samples use the initial height and measured time to
+half height in [Emami et al. (2022), Table 5](https://doi.org/10.1021/acsomega.2c00314).
+The screening measurements used a cylindrical column at 25 °C. CMC means
+critical micelle concentration. The dash for sample 3 denotes a blank salt
+entry. Samples 8 and 9 report the same listed inputs but half-times of 25
+and 20 minutes respectively. Both remain selectable.
+
+For each sample the model sets k = ln(2)/t½ and h(t) = h₀ exp(−kt).
+The slider stops at t½. The two endpoints constrain the curve by
+construction. They cannot establish its accuracy between those times.
+The reported heights describe air foams. Applying these constants to
+oxygen production, peroxide mixtures, vessel overflow or a tapered
+column would require matching data. The local-video fit above continues
+to estimate volume decay independently.
