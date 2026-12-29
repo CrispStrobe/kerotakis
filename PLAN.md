@@ -3606,11 +3606,28 @@ is removed, each stays out of the other's area and merges small and often.
         `displacement/cells.rs`, and `upstreams/{scanner,tests}.rs` while preserving
         `i18n-engine-vocabulary-lint.py`, `peroxide_iodide_acid_partition_coverage.py`,
         `engine-locale-lint.py`, and `composed_locale.rs`.
-  7. [ ] **Next monoliths & CI ergonomics.** Extract remaining non-thermal seams of
-        `crates/kerotakis-phreeqc/src/aqueous.rs` (5,437 lines), `bench.rs` (4,824 lines),
-        and large web modules (`App.svelte` 3,420 lines, `session.svelte.ts` 3,072 lines)
-        while respecting `Vessel.svelte` source-scanning tests and active `claude/*`
-        chemistry files.
+  7. [x] **Split `crates/kerotakis-phreeqc/src/derived.rs` (3,215 → 2,288 lines),
+        `crates/kerotakis-core/src/potential_redox.rs` (2,794 → 1,305 lines),
+        `crates/kerotakis-cea/src/thermal.rs` (2,714 → 1,959 lines), and
+        `crates/kerotakis-thermo/src/vle.rs` (2,401 → 1,318 lines).** Extracted
+        `derived/contribution.rs`, `potential_redox/{tables,tests}.rs`,
+        `thermal/tests.rs`, and `vle/{still,tests}.rs` while preserving all
+        source-scanner and audit invariants (`composed_locale.rs`,
+        `engine-locale-lint.py`, `analyse_third.py`, `analyse_fourth.py`).
+  8. [ ] **Split remaining 2k+ non-thermal core modules.** Break up
+        `crates/kerotakis-core/src/scene.rs` (2,234 lines), `family.rs` (2,215 lines),
+        `combustion.rs` (2,205 lines), and `appearance.rs` (2,150 lines) into focused
+        submodules while keeping `composed_locale.rs`, `engine-locale-lint.py`, and
+        `i18n-engine-vocabulary-lint.py` scanners intact.
+  9. [ ] **Split large web shell modules.** Extract pure types, persistence/save helpers,
+        and derived formatting out of `web/app/src/App.svelte` (3,420 lines),
+        `web/app/src/lib/session.svelte.ts` (3,072 lines), and
+        `web/app/src/lib/components/Catalog.svelte` (2,175 lines) while preserving
+        `effectVisibility.test.ts` and `Vessel.svelte` source-scanning guards.
+ 10. [ ] **Remaining aqueous/bench seams & CI hygiene.** Extract non-thermal seams of
+        `crates/kerotakis-phreeqc/src/aqueous.rs` (5,437 lines) and `bench.rs`
+        (4,818 lines) once active thermal/hydrate branches settle, and keep CI/preflight
+        checks fast and warning-free.
 
 ### Gaps the independent grader measured, 2026-12-22
 
