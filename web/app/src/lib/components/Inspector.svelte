@@ -136,7 +136,7 @@
   {/key}
   <details class="inspector-disclosure" bind:open={modelsOpen}>
     <summary>{t("Calibration curves")}</summary>
-    {#if modelsOpen}<ReferenceModels temperatureK={wall?.temperature_k} />{/if}
+    {#if modelsOpen}<ReferenceModels temperatureK={wall?.temperature_k} label={wall?.label} liquidMl={(wall?.liquid?.volume_l ?? 0)*1000} />{/if}
   </details>
   <details class="inspector-disclosure" bind:open={particlesOpen}
     ontoggle={(event) => { if (event.currentTarget.open && !particles && !particleLines && !busy) onparticles(); }}>

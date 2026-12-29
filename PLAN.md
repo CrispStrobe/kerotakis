@@ -8,6 +8,8 @@
   time measurements. Preserve the independent local-video fit.
 - [x] Compare decay laws against 28 later readings from 14 shaken
   suspensions and show the same comparison on local video volumes.
+- [x] Fit two peroxide oxygen series with chronological checks. Integrate
+  gas survival within each reading interval and project onto vessel geometry.
 - [ ] Find independent peroxide foam series with known vessel dimensions,
   gas evolution and liquid levels before transferring fitted coefficients.
 

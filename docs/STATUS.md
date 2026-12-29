@@ -1,5 +1,12 @@
 # Kerotakis current state — 2026-12-28
 
+## Peroxide oxygen curves (2026-12-29)
+
+[The inspector](FOAM-READINGS.md#oxygen-production-and-bubble-survival)
+separates reported oxygen production from hypothetical bubble capture.
+The first-order curve improves on persistence at 50 mg MnO₂. At 100 mg
+the last training reading already predicts the entire tail exactly.
+
 ## Foam prediction checks (2026-12-29)
 
 [The inspector and video analysis](FOAM-READINGS.md#testing-foam-predictions)

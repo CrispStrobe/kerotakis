@@ -282,3 +282,45 @@ and elapsed video seconds. The final third (rounded up) remains reserved.
 The JSON export keeps the original exponential fields and adds
 `linearMl` and `persistenceMl` for each held-out frame plus
 `linearRmseMl` and `persistenceRmseMl` for the whole interval.
+
+## Oxygen production and bubble survival
+
+Open **Calibration curves → Oxygen from peroxide**. The source is
+[Experiment 37.6](https://hwcchem.pages.dev/class/F570.pdf), a teaching
+worksheet. It lists cumulative oxygen at 12 times for each MnO₂ mass.
+It supplies neither raw replicates nor temperature, peroxide concentration,
+foam observations or vessel dimensions. Treat the values as worksheet
+data. They do not establish an intrinsic rate constant or a catalyst law.
+
+Fit V(t) = A(1 − exp(−kt)) to the first eight volumes separately for each
+series. For each trial k, solve for A by least squares with A at least the
+largest training volume. Search over log k. The final four volumes never
+set the plateau or rate. The origin V(0) = 0 is an assumption.
+
+| MnO₂ | Apparent k (s⁻¹) | Fitted A (mL) | 150–240 s RMSE (mL) | Repeat 120 s reading (mL RMSE) |
+| --- | ---: | ---: | ---: | ---: |
+| 50 mg | 0.01009 | 15.40 | 0.536 | 2.739 |
+| 100 mg | 0.02088 | 15.74 | 0.460 | 0.000 |
+
+The 100 mg series already reads 15 mL at 120 s. Its flat tail is a
+useful counterexample to always preferring the fitted curve.
+
+### Separate foam scenario
+
+The bubble calculation replays the **reported** volume increments at
+uniform rates within each interval. For capture fraction c, oxygen gain
+ΔV and x = ln(2) Δt / half-life, the gas still trapped is
+
+    B_new = B_old exp(−x) + c ΔV (1 − exp(−x)) / x
+
+The second term includes losses during production. Uniformly subdividing
+an interval leaves its endpoint unchanged. Cumulative escaped oxygen
+equals V − B. Initial settings use the saturated dish soap surrogate
+(85% capture, 180 s half-life, 90% gas by volume). These are scenario
+assumptions. Adjusting them leaves the oxygen observations and fit intact.
+
+When a known vessel contains liquid, the inspector adds B / 0.90 above
+that fixed liquid volume and converts both levels through its glass profile.
+It clips the head at the rim and reports instantaneous excess separately.
+This snapshot assumes a fixed interface, with no accumulated spill or
+liquid depletion. It does not modify the reaction, bench foam or forecasts.
