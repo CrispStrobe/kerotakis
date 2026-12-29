@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { ParticleCensus } from "../host/EngineHost";
   import type { Frame } from "../thermalHistory";
+  import ReferenceModels from "./ReferenceModels.svelte";
   import ThermalHistory from "./ThermalHistory.svelte";
   import ParticleView from "./ParticleView.svelte";
   import InstrumentTray from "./InstrumentTray.svelte";
@@ -11,6 +12,7 @@
   import type { Precipitation } from "../reactionMicroscope";
   import { engineText } from "../engineText";
 
+  let modelsOpen = $state(false);
   let {
     vessel,
     lines,
@@ -132,6 +134,10 @@
     {/if}
     <ThermalHistory history={thermalHistory} {vessel} {position} {onjump} {busy} {onsample} atEnd={position === total} />
   {/key}
+  <details class="inspector-disclosure" bind:open={modelsOpen}>
+    <summary>{t("Calibration curves")}</summary>
+    {#if modelsOpen}<ReferenceModels temperatureK={wall?.temperature_k} />{/if}
+  </details>
   <details class="inspector-disclosure" bind:open={particlesOpen}
     ontoggle={(event) => { if (event.currentTarget.open && !particles && !particleLines && !busy) onparticles(); }}>
     <summary>{t("particles")}</summary>

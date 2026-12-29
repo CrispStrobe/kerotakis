@@ -627,3 +627,42 @@ already agrees with the settled temperature before the next solver runs.
 These are simulated conservation checks. They do not measure rates,
 equilibrium shifts with gas pressure, or the heat capacity of a real
 crucible. The original classroom forecasts remain fixed.
+
+### Calibration curves in the inspector
+
+Open **Calibration curves** in the vessel inspector. The app fits the
+published numbers offline. Move the slider to interpolate, or use the
+vessel temperature when it lies inside the measured interval. The button
+copies only the temperature. The experiment still assumes the metal,
+acid concentration and measurement method printed above the curve.
+The curves describe uninhibited specimens. They do not overwrite the
+bench rate laws, fit the classroom forecasts or reuse the independent
+mass-loss comparisons above.
+
+The two temperature fits use ordinary least squares of ln(rate) against
+−1/(RT) with T in kelvin. The concentration fit uses ln(rate) against
+ln(nominal HCl molarity). A single temperature or concentration slice
+does not determine a two-variable rate surface.
+
+| Data and scope | Fit | Prediction error when each interior reading is omitted |
+| --- | --- | --- |
+| [Pesha et al. (2023), Table 1](https://doi.org/10.15406/japlr.2023.12.00424), zinc, 1 M HCl, 318–338 K, three-hour mass loss per area and hour | 30.84 kJ/mol | +14.38% at 328 K |
+| [Hassan and Zaafarany (2013), Table 1](https://doi.org/10.3390/ma6062436), aluminium, 4 M HCl, 30–40 °C, hydrogen volume per area and minute | 33.95 kJ/mol | −3.13% at 35 °C |
+| Same study, Table 2, aluminium, 40 °C, 2–5 M HCl | Apparent order 1.818 | +6.71% at 3 M and −9.80% at 4 M |
+
+The displayed curves use all points. For each interior check, refit
+without that point and report 100 × (prediction / observation − 1).
+Endpoints are excluded from scoring because withholding them would
+require extrapolation. These checks test interpolation within one
+study. The activation energies in the same publications are consistency
+checks only. Both aluminium slices contain the same 4 M, 40 °C reading.
+
+For zinc, the ratio of mass loss to reported rate and time implies
+6 cm², whereas a single face of the reported specimen is 12 cm².
+Retain the reported rates with an area warning. For aluminium, follow
+the authors’ definition of exposed area in cm² and use the gas data.
+The table headings have inconsistent powers of cm. Values in parentheses
+use gravimetry and are excluded. The aluminium data are adapted under
+[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+
+The same inspector also offers [air-foam height curves](FOAM-READINGS.md#published-air-foam-curves).

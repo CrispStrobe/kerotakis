@@ -1,5 +1,12 @@
 # Kerotakis current state — 2026-12-28
 
+## Published reference models (2026-12-29)
+
+The inspector now fits [metal rates](scientific-dashboard.md#calibration-curves-in-the-inspector)
+and [air-foam heights](FOAM-READINGS.md#published-air-foam-curves) from
+published measurements. It shows the calibration range, source and model
+limits. The engine defaults and frozen classroom predictions are unchanged.
+
 ## Decomposition energy (2026-12-29)
 
 The [salt decomposition balance](scientific-dashboard.md#sealed-decomposition-energy)
