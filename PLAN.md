@@ -3670,6 +3670,14 @@ is removed, each stays out of the other's area and merges small and often.
         `composed_locale.rs`, `i18n_coverage.rs`, and `phase_typed_withdraw.rs` while
         keeping `thermometer_latent_qualifier_coverage.py`, `organic_partition_coverage.py`,
         `separation_coverage.py`, and CI workflow versions green.
+ 11. [x] **Split kinetics, phase_route, enthalpy, and codex monoliths.** Extracted
+        `kinetics/{types,lint}.rs` from `crates/kerotakis-core/src/kinetics.rs`
+        (4,134 → 3,556 lines), `phase_route/{hydrates,tests}.rs` from
+        `crates/kerotakis-core/src/phase_route.rs` (3,003 → 1,889 lines),
+        `enthalpy/{solid_route,tests}.rs` from `crates/kerotakis-phreeqc/src/enthalpy.rs`
+        (2,648 → 1,228 lines), and `{audit,event_match,tests}.rs` from
+        `crates/kerotakis-codex/src/lib.rs` (2,026 → 1,027 lines) while keeping all
+        kinetics, stocking, upstream-provenance, and locale scanners green.
 
 ### Gaps the independent grader measured, 2026-12-22
 
