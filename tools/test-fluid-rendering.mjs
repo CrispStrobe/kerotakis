@@ -285,6 +285,10 @@ try {
       if (heads.length !== 2) return;
       const spill = heads.map(head => Number(head.dataset.foamOverflowL));
       window.firstSpill ??= spill;
+      window.releaseKelvin ??= Object.fromEntries(heads.map(head => {
+        const { vesselId, temperatureK } = head.closest("[data-vessel-id]").dataset;
+        return [vesselId, Number(temperatureK)];
+      }));
       if (spill.every((v, i) => v > 0 && v < window.firstSpill[i])) {
         window.drained = true;
         watch.disconnect();
@@ -312,6 +316,9 @@ try {
       bore: Number(btn.querySelector("[data-mouth-mm]")?.dataset.mouthMm),
       id: btn.closest("[data-vessel-id]").dataset.vesselId,
       head: Number(btn.querySelector(".foam-state")?.dataset.foamHeightCm),
+      foam: Number(btn.querySelector(".foam-state")?.dataset.foamVolumeL),
+      liquid: Number(btn.closest("[data-vessel-id]").dataset.liquidVolumeL),
+      releaseK: window.releaseKelvin?.[btn.closest("[data-vessel-id]").dataset.vesselId],
       rise: parseFloat(btn.querySelector(".foam-state")?.style.getPropertyValue("--rise-time")),
       rim: parseFloat(btn.querySelector(".foam-overflow")?.style.getPropertyValue("--rim-time")),
       spill: Number(btn.querySelector("[data-foam-overflow-l]")?.dataset.foamOverflowL),
@@ -436,7 +443,15 @@ try {
   console.log("Fluid rendering: a local video yields scaled marks and a timed spill without inventing a volume");
   assert.deepEqual(adjusted.map(r => r.bore), [16, 32]);
   assert(adjusted[0].head > adjusted[1].head && adjusted[0].speed > adjusted[1].speed, JSON.stringify(adjusted));
-  assert(Math.abs(adjusted[0].spill - adjusted[1].spill) < 1e-6);
+  // Custom walls exchange different amounts of heat. Check the actual
+  // spill of each 250 mL flask before comparing at the same temperature.
+  // Existing bubbles drain without re-expanding on later clock ticks.
+  const referenceSpill = adjusted.map(({ spill, foam, liquid, releaseK }) => {
+    assert(spill > 0 && liquid > 0 && liquid < .25 && releaseK > 0, JSON.stringify(adjusted));
+    assert(Math.abs(spill - (foam + liquid - .25)) < 1e-10, JSON.stringify(adjusted));
+    return spill + foam * (298.15 / releaseK - 1);
+  });
+  assert(Math.abs(referenceSpill[0] - referenceSpill[1]) < 1e-6, JSON.stringify(adjusted));
   await page.goto(`${origin}/app/`);
   await requirePage(`document.querySelectorAll('[data-foam-overflow-l]').length === 2`,
     "custom profiles were lost on reload", 60000);

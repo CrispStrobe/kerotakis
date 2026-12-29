@@ -33,6 +33,14 @@ The model uses the opening for gas exchange, the space above the liquid
 for drying and the wall area for heat transfer. Empty mass is estimated
 using the stock flask's glass mass per unit area. Old custom commands
 retain their shape, but heat and gas exchange can differ on replay.
+For example, the 16 and 32 mm openings with 35 mm necks and 50 mm
+shoulders give slightly different gas temperatures in the peroxide starter.
+Compare each spill with liquid plus foam minus capacity. To compare the
+same burst at a common temperature, scale the foam volume by 298.15 K
+divided by the temperature at production, before subtracting headroom.
+This single-burst comparison does not apply to a sequence of releases
+at different temperatures.
+
 The JSON export identifies the geometry in `glassware` and keeps
 `calibrated` false. Geometry checks alone cannot validate foam kinetics.
 

@@ -856,7 +856,8 @@
   class:awaiting-solid={awaitingPour && arriving.some((effect) => effect.kind === "precipitate")}
   class:aloft={liquidPhase.aloft}
   data-vessel-id={vessel.id}
-  data-temperature-k={vessel.temperature_k.toFixed(2)}
+  data-temperature-k={vessel.temperature_k}
+  data-liquid-volume-l={vessel.liquid?.volume_l ?? 0}
   data-boiling-k={boilingK.toFixed(2)}
   style={`--glass-width:${glassWidth};--swirl-duration:${2.2 - motionMag * 1.25}s;--stir-duration:${1.15 - motionMag * 0.65}s`}
 >

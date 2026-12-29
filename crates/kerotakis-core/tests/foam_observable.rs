@@ -738,3 +738,27 @@ fn steady_stir_is_independent_of_command_length() {
     bench.step(parse_op("wait 60s").unwrap().unwrap()).unwrap();
     assert!((bench.vessels[0].foam.trapped_gas_liters - drained).abs() < 1e-12);
 }
+
+#[test]
+fn matched_custom_flasks_spill_equally_at_the_same_release_temperature() {
+    let run = |kind: &str| {
+        let mut bench = Bench::new();
+        let create = format!("new {kind}");
+        for line in [
+            create.as_str(),
+            "add v2 water 100mL",
+            "add v2 dish_soap 10mL",
+        ] {
+            bench.step(parse_op(line).unwrap().unwrap()).unwrap();
+        }
+        let vessel = &mut bench.vessels[1];
+        vessel.temperature.0 = 317.0;
+        foam::advance(vessel, 1.0, 0.0445).unwrap();
+        foam::advance(vessel, 1.0, 0.0).unwrap()
+    };
+    let narrow = run("flask_16_35_50");
+    let wide = run("flask_32_35_50");
+    assert!(narrow.height_cm > wide.height_cm);
+    assert!(wide.overflow_liters > 0.0);
+    assert!((narrow.overflow_liters - wide.overflow_liters).abs() < 1e-10);
+}
