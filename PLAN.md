@@ -3571,7 +3571,15 @@ is removed, each stays out of the other's area and merges small and often.
         hardcoded German-only checks with generic `tEngine`/`tEngineList`/`registerText`
         and `${field}_${locale}` lookups so French (`fr`) and future locales render
         and restore cleanly.
-  6. [ ] **Next monoliths & CI ergonomics.** Extract remaining non-thermal seams of
+  6. [x] **Split `crates/kerotakis-safety/src/lib.rs` (2,917 → 1,027 lines),
+        `crates/kerotakis-core/src/clock.rs` (2,911 → 1,854 lines),
+        `crates/kerotakis-core/src/displacement.rs` (3,046 → 2,371 lines), and
+        `crates/kerotakis-cli/src/upstreams.rs` (2,280 → 1,446 lines), and integrate
+        `cold-salts`.** Extracted `safety/{groups,tests}.rs`, `clock/{thermal,coalesce,tests}.rs`,
+        `displacement/cells.rs`, and `upstreams/{scanner,tests}.rs` while preserving
+        `i18n-engine-vocabulary-lint.py`, `peroxide_iodide_acid_partition_coverage.py`,
+        `engine-locale-lint.py`, and `composed_locale.rs`.
+  7. [ ] **Next monoliths & CI ergonomics.** Extract remaining non-thermal seams of
         `crates/kerotakis-phreeqc/src/aqueous.rs` (5,437 lines), `bench.rs` (4,824 lines),
         and large web modules (`App.svelte` 3,420 lines, `session.svelte.ts` 3,072 lines)
         while respecting `Vessel.svelte` source-scanning tests and active `claude/*`
