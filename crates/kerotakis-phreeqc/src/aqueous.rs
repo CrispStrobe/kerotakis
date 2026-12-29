@@ -1680,6 +1680,15 @@ impl PhreeqcEquilibrator {
         // the databases' constants, run on from 0 C, dissolve so much air
         // that no freezing point is left.
         let free_to_freeze = matches!(start.thermal_mode, ThermalMode::Adiabatic);
+        // A known eutectic extends the range below the general brine
+        // boundary. Jumping back to 252 K when activity crosses that
+        // endpoint changes the activity itself on the next thermal pass.
+        let freezing_floor = |solution: &Vessel| {
+            let boundary = kerotakis_core::states::BRINE_MODEL_MIN_K;
+            kerotakis_core::cryohydrate::floor_k(solution)
+                .unwrap_or(boundary)
+                .min(boundary)
+        };
         let freezes_at = |solution: &Vessel| {
             let k = kerotakis_core::solve::vessel_transitions(solution)
                 .0
@@ -1687,18 +1696,12 @@ impl PhreeqcEquilibrator {
             if k.is_finite() {
                 k
             } else {
-                kerotakis_core::states::BRINE_MODEL_MIN_K
+                freezing_floor(solution)
             }
         };
-        // A hair below it counts as on it: beside ice the vessel rests there,
-        // and looking at it again must not move it.
-        let no_colder = |k: f64, freeze: f64| {
-            if k < freeze - BOIL_SETTLED_K {
-                freeze
-            } else {
-                k
-            }
-        };
+        // Apply the liquidus continuously. Use the tolerance only when
+        // checking convergence. A dead band here made the next chemistry
+        // pose jump by 0.02 K for a tiny change in the freezing point.
         let icy = kerotakis_core::states::WATER_FREEZING_K;
         let mut freeze = f64::NEG_INFINITY;
         if free_to_freeze && start.temperature.0 < icy {
@@ -1708,7 +1711,7 @@ impl PhreeqcEquilibrator {
                 .iter()
                 .any(|p| p.species.0 == "water" && p.phase == Phase::Solid);
             freeze = if beside_ice {
-                kerotakis_core::states::BRINE_MODEL_MIN_K
+                freezing_floor(&start)
             } else {
                 freezes_at(&start)
             };
@@ -1722,7 +1725,7 @@ impl PhreeqcEquilibrator {
         while passes < MAX_THERMAL_FIXED_POINT_PASSES {
             passes += 1;
             let mut trial = start.clone();
-            let solved_at = no_colder(guess.min(boil), freeze);
+            let solved_at = guess.min(boil).max(freeze);
             trial.temperature = Kelvin(solved_at);
             trial.hydrates_withheld = hydrates_withheld;
             trial.crystal_limits = crystal_limits.clone();
@@ -1887,7 +1890,7 @@ impl PhreeqcEquilibrator {
             }
             if free_to_freeze && guess < icy {
                 let now = freezes_at(&trial);
-                if (no_colder(guess, now) - solved_at).abs() > BOIL_SETTLED_K {
+                if (guess.max(now) - solved_at).abs() > BOIL_SETTLED_K {
                     last_temperature_residual = last_temperature_residual.max(BOIL_SETTLED_K);
                     freeze_moved = true;
                 }
@@ -2002,7 +2005,7 @@ impl PhreeqcEquilibrator {
                 // the answer only from below, and from where it was read.
                 if next > solved_at {
                     bracket.0 = bracket.0.max(solved_at);
-                } else if no_colder(posed, freeze) == posed {
+                } else if posed >= freeze {
                     // It was liquid there after all: ask again, there.
                     guess = posed;
                 }

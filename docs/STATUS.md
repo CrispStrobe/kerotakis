@@ -52,6 +52,11 @@ experiments. They cannot be combined or used to infer current qualification.
 The [December integration record](#the-101-app-and-the-open-branches-taken-in-2026-12-24)
 covers the 1.0.1 app and the work from #882 and #883.
 
+- [Cooling in steps](scientific-dashboard.md#cooling-in-steps) now brings
+  calcium chloride solutions through the ice and crystal transitions
+  without cycling at 28 kJ. The energy comparison includes the remaining
+  solution and hydrate crystals. The published eutectic discrepancy and
+  the original sugar-solution miss remain open.
 - When several hydrates of one salt dissolve together, the drier crystals
   now draw from one shared saturation limit. With 100 g of water at 20 °C,
   0.07 mol of dry magnesium sulfate, 0.08 mol of monohydrate and 0.50 mol
