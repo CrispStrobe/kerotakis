@@ -77,8 +77,12 @@ export function runoffWalls(glass: GlassProfile): RunoffWalls {
 /** Playback model. As films drain and cells merge, a smaller fraction of
  * the projected area can cling to a wall. The engine already removed the
  * lost volume. Only redistribute the surviving area here. */
+export function drainedShare(age: number) {
+  return 1 - 2 ** -Math.max(0, Math.min(1, age));
+}
+
 export function filmMobility(age: number) {
-  const drained = 1 - 2 ** -Math.max(0, Math.min(1, age));
+  const drained = drainedShare(age);
   return {
     contact: 1 - .8 * drained,
     spread: 1 + .6 * drained,

@@ -1,25 +1,24 @@
 <script lang="ts">
   import { t, formatLocale } from "../i18n.svelte";
-  import { fitOxygen, oxygen, projectHead, retention, soap, times, trainingCount } from "../oxygenCurve";
+  import { fitOxygen, oxygen, oxygenChecks, times, trainingCount } from "../oxygenCurve";
 
+  import FoamBalance from "./FoamBalance.svelte";
   let { label, liquidMl }: { label?: string; liquidMl?: number } = $props();
   let index = $state(0);
   let frame = $state(times.length-1);
-  let halfLife = $state(soap.halfLife);
-  let capture = $state(100*soap.capture);
+  let seconds = $state(240);
+  let open = $state(false);
+  const checks = $derived(oxygenChecks(index));
   const number = $derived(new Intl.NumberFormat(formatLocale(), {maximumSignificantDigits: 4}));
   const fmt = (n: number) => number.format(n);
   const volumes = $derived(oxygen[index]!.ml);
   const fit = $derived(fitOxygen(times,volumes,trainingCount)!);
-  const bubbles = $derived(retention(times,volumes,halfLife,capture/100)!);
-  const reading = $derived(bubbles[frame]!);
-  const head = $derived(label && liquidMl ? projectHead(label,liquidMl,reading.foam) : null);
   const px = (s: number) => 8+284*s/240;
   const py = (ml: number) => 104-96*ml/16;
   const curve = $derived(Array.from({length: 61},(_,i) => px(4*i)+","+py(fit.predict(4*i)!)).join(" "));
 </script>
 
-<details>
+<details bind:open>
   <summary>{t("Oxygen from peroxide")}</summary>
   <p>2 H₂O₂ → 2 H₂O + O₂</p>
   <label>MnO₂
@@ -41,7 +40,7 @@
   </svg>
   <div class="ends"><span>0 s</span><span>120 s</span><span>240 s</span></div>
   <label>{t("Reading time")} · {times[frame]} s
-    <input type="range" min="0" max={times.length-1} step="1" bind:value={frame}
+    <input type="range" min="0" max={times.length-1} step="1" bind:value={frame} oninput={e => seconds=times[+e.currentTarget.value]!}
       aria-valuetext={times[frame] + " s"} />
   </label>
   <div>● {t("Measured")} · {volumes[frame]} mL O₂</div>
@@ -49,23 +48,17 @@
   <p>{t("Root mean square error")} · 150–240 s</p>
   <div>{t("Model estimate")} · {fmt(fit.rmse)} mL</div>
   <div>{t("Last reading")} · {fmt(fit.baseline)} mL</div>
+  <p>{t("B · Rate range when one early reading is omitted")}<br/>
+    {fmt(checks.low)}–{fmt(checks.high)} s⁻¹</p>
+  <div>{t("Predict this entire series from the other dose")} · {checks.sourceMg} mg → {oxygen[index]!.mg} mg</div>
+  <div>{t("Root mean square error")} · 12 {t("readings")}</div>
+  <div>{t("Rate proportional to dose")} · {fmt(checks.scaled)} mL</div>
+  <div>{t("Unchanged rate")} · {fmt(checks.unchanged)} mL</div>
+  <small>{t("Same worksheet. This comparison does not establish a catalyst law.")}</small><br/>
   <a href="https://hwcchem.pages.dev/class/F570.pdf" target="_blank" rel="noopener noreferrer">{t("Teaching worksheet")} · 37.6 ↗</a>
   <h4>{t("What if bubbles trap the oxygen?")}</h4>
   <p>{t("Uses the recorded gas increments. The worksheet gives no foam heights. Initial settings use the dish soap model.")}</p>
-  <label>{t("Gas captured")} · {capture}%
-    <input type="range" min="0" max="100" step="1" bind:value={capture}/>
-  </label>
-  <label>{t("Bubble half-life")} · {halfLife} s
-    <input type="range" min="1" max="600" step="1" bind:value={halfLife}/>
-  </label>
-  <div>{t("In bubbles")} · {fmt(reading.trapped)} mL O₂</div>
-  <div>{t("Escaped")} · {fmt(reading.escaped)} mL O₂</div>
-  <div>{t("Foam volume")} · {fmt(reading.foam)} mL · 90% {t("Gas")}</div>
-  {#if head}
-    <p>{t("Above the current liquid level")} · {fmt(head.mm)} mm</p>
-    {#if head.excessMl > 0}<div>{t("Excess above the rim")} · {fmt(head.excessMl)} mL</div>{/if}
-  {/if}
-  <button onclick={() => { capture = soap.capture*100; halfLife = soap.halfLife; }}>{t("Reset")}</button>
+  <FoamBalance {label} {liquidMl} {volumes} {open} bind:seconds />
 </details>
 
 <style>
@@ -73,7 +66,7 @@
   summary { cursor: pointer; font-weight: 600; }
   .ends { display: flex; justify-content: space-between; }
   svg, input { width: 100%; margin: 0; }
-  button, select { font: inherit; background: var(--panel-raised); color: inherit; min-height: 34px; }
+  select { font: inherit; background: var(--panel-raised); color: inherit; min-height: 34px; }
   h4, p { margin: .6rem 0; }
   a { color: inherit; }
 </style>

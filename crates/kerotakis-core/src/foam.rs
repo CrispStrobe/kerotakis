@@ -116,7 +116,19 @@ fn declared_stabilizer(vessel: &Vessel) -> Option<(f64, f64, f64, f64, f64)> {
         .max_by(|a, b| a.0.total_cmp(&b.0))
 }
 
-/// Decay existing foam over `seconds`, then trap a bounded fraction of the
+/// Fraction remaining from a uniform source over one interval, as distinct
+/// from the survival of bubbles already present at the start. In the limit
+/// of zero duration the source is a pulse. Keep the inspector in agreement
+/// via the shared survival fixtures.
+fn uniform_survival(x: f64) -> f64 {
+    if x == 0.0 {
+        1.0
+    } else {
+        -(-x).exp_m1() / x
+    }
+}
+
+/// Decay existing foam over `seconds` and integrate a bounded fraction of the
 /// gas made in the vessel this step. Returns `None` for the no-soap control.
 ///
 /// KID-11: the parameter used to be called `oxygen_moles`, and the caller
@@ -127,16 +139,35 @@ fn declared_stabilizer(vessel: &Vessel) -> Option<(f64, f64, f64, f64, f64)> {
 /// baking-soda volcano with dish soap in it made no foam at all, because
 /// its gas came from the aqueous solver rather than from that one reaction.
 pub fn advance(vessel: &mut Vessel, seconds: f64, gas_moles: f64) -> Option<FoamObservation> {
+    advance_sources(vessel, seconds, gas_moles, 0.0)
+}
+
+/// Only a timed production report identifies a continuous source. A release
+/// without timing information is booked at the end of the operation.
+pub(crate) fn advance_sources(
+    vessel: &mut Vessel,
+    seconds: f64,
+    uniform_moles: f64,
+    pulse_moles: f64,
+) -> Option<FoamObservation> {
     let stabilizer = declared_stabilizer(vessel).or_else(|| catalase_foam_stabilizer(vessel));
     let Some((efficiency, gas_fraction, half_life, saturation, amount)) = stabilizer else {
         vessel.foam = Default::default();
         return None;
     };
 
-    let decay = (-std::f64::consts::LN_2 * seconds.max(0.0) / half_life).exp();
-    vessel.foam.trapped_gas_liters *= decay;
+    let x = std::f64::consts::LN_2 * seconds.max(0.0) / half_life;
+    vessel.foam.trapped_gas_liters *= (-x).exp();
     let dose = (amount / saturation).clamp(0.0, 1.0);
-    let trapped_l = gas_moles.max(0.0) * ROOM_MOLAR_GAS_VOLUME_L * efficiency * dose;
+    // Kinetics already evaluated the reaction at the vessel temperature.
+    // Convert only newly released gas at the open boundary. A sealed or
+    // controlled headspace retains its reference-volume convention.
+    let molar_l = match vessel.headspace {
+        crate::vessel::Headspace::Open => ROOM_MOLAR_GAS_VOLUME_L * vessel.temperature.0 / 298.15,
+        _ => ROOM_MOLAR_GAS_VOLUME_L,
+    };
+    let surviving = pulse_moles.max(0.0) + uniform_moles.max(0.0) * uniform_survival(x);
+    let trapped_l = surviving * molar_l * efficiency * dose;
     Some(add_gas(vessel, trapped_l, gas_fraction, half_life))
 }
 

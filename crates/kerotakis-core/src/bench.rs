@@ -1220,7 +1220,7 @@ impl Bench {
         };
         let mut foam_events: Vec<(usize, Event)> = Vec::new();
         for id in touched.iter().copied() {
-            let (gas, after) = gas_made_this_step(&events, id);
+            let (gas, timed, after) = gas_made_this_step(&events, id);
             let Ok(vessel) = self.vessel_mut(id) else {
                 continue;
             };
@@ -1234,7 +1234,8 @@ impl Bench {
             if gas <= 0.0 && foam_seconds <= 0.0 && !received {
                 continue;
             }
-            let Some(foam) = crate::foam::advance(vessel, foam_seconds, gas) else {
+            let Some(foam) = crate::foam::advance_sources(vessel, foam_seconds, timed, gas - timed)
+            else {
                 continue;
             };
             if foam.volume_liters >= 1e-6 || vessel.foam.peak_volume_liters > 0.0 {
@@ -2762,46 +2763,58 @@ impl Bench {
 /// — 0.049 mol of carbon dioxide, in two parcels, with no `GasProduced`
 /// anywhere — and peroxide is entirely the first.
 ///
-/// The two totals are combined with `max`, not `+`. They are two VIEWS of
-/// one step, and a parcel that both engines described would otherwise be
-/// counted twice, which would inflate an observable rather than a number
-/// anyone can check. No shipped path reports the same parcel both ways
-/// today; `max` means that if one ever does, the foam is under-claimed
-/// rather than doubled, and under-claiming is the safe direction for a
-/// bounded teaching observable.
+/// Reconcile the two reports by species. A vent can repeat a kinetic
+/// report, so keep the larger amount of each gas. Never let a CO₂ vent
+/// hide simultaneously produced O₂. Without parcel IDs the unmatched
+/// portion of a same-species release remains a conservative estimate.
 ///
-/// Returns the gas and the index of the last event that reported it, so
+/// Returns total moles, timed moles and the last reporting index, so
 /// the foam can be told beside its own cause. A lesson like
 /// `elephant-toothpaste-catalyst-dose` is a two-vessel fair comparison,
 /// and a `wait` touches both: appending every vessel's foam after every
 /// vessel's chemistry groups the transcript by event kind instead of by
 /// vessel, which is the wrong axis for the one thing that lesson exists to
 /// let a learner do. The gas line, then what the gas did.
-fn gas_made_this_step(events: &[Event], vessel: VesselId) -> (f64, Option<usize>) {
-    let mut produced = 0.0;
-    let mut reported = 0.0;
+fn gas_made_this_step(events: &[Event], vessel: VesselId) -> (f64, f64, Option<usize>) {
+    let mut timed = 0.0;
+    let mut amounts = std::collections::BTreeMap::<&SpeciesId, (f64, f64)>::new();
     let mut last = None;
     for (index, event) in events.iter().enumerate() {
         match event {
             Event::GasProduced {
-                vessel: id, moles, ..
+                vessel: id,
+                moles,
+                species,
+                rate_moles_per_second,
+                ..
             } if *id == vessel => {
-                produced += moles.0;
+                amounts.entry(species).or_default().0 += moles.0;
+                if *rate_moles_per_second > 0.0 {
+                    timed += moles.0;
+                }
                 last = Some(index);
             }
             Event::GasEvolved {
-                vessel: id, moles, ..
+                vessel: id,
+                species,
+                moles,
             }
             | Event::GasContained {
-                vessel: id, moles, ..
+                vessel: id,
+                species,
+                moles,
             } if *id == vessel => {
-                reported += moles.0;
+                amounts.entry(species).or_default().1 += moles.0;
                 last = Some(index);
             }
             _ => {}
         }
     }
-    (produced.max(reported), last)
+    let total = amounts
+        .values()
+        .map(|&(made, reported)| made.max(reported))
+        .sum();
+    (total, timed, last)
 }
 
 /// Keep numerical refusal categories distinct from unsupported phase domains.

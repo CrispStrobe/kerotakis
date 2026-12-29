@@ -10,6 +10,7 @@
  * appear that no number asked for.
  */
 
+import { resistance } from "../foamBalance";
 import { headHeight, type Glassware } from "../glassware";
 import { foamSpillScale } from "../magnitudes";
 import { foamFront } from "./foamFront";
@@ -123,7 +124,14 @@ export function foamTarget(
   const added = Math.min(overflow, Math.max(0, foam.addedLiters ?? overflow));
   const previous = foamSpillScale(overflow - added, geometry.fullAtL);
   const flow = 1000 * added / interval; // mL/s = cm³/s
-  const exitSpeed = 135 * Math.tanh(flow / (160 * geometry.mouthAreaCm2));
+  // Compress the resistance index to a bounded playback correction.
+  // Never spend the inventory a second time to represent a longer neck.
+  // Q/A already accounts for the mouth. Refer the extra path resistance
+  // to a cylinder of that bore before converting flow to a bounded speed.
+  const areaRatio = geometry.mouthAreaCm2 * geometry.heightCm / geometry.capacity_ml;
+  const drag = (resistance(geometry)-1) * areaRatio**2;
+  const effectiveFlow = flow / Math.sqrt(1+drag);
+  const exitSpeed = 135 * Math.tanh(effectiveFlow / (160 * geometry.mouthAreaCm2));
   const halfLife = foam.halfLifeSeconds ?? 180;
   return {
     surfaceY,

@@ -347,3 +347,37 @@ fn neither_collection_nor_a_purge_accelerates_staged_gas() {
     assert_eq!(src.gas_moles().0, 0.0);
     assert!((src.local_regions[0].product_moles("CO2") + released - 0.002).abs() < 1e-14);
 }
+
+#[test]
+fn foam_counts_independent_gases_once_and_keeps_only_timed_production_continuous() {
+    let vessel = VesselId(0);
+    let events = [
+        Event::GasProduced {
+            vessel,
+            reaction: "test".into(),
+            species: SpeciesId::new("O2"),
+            moles: Moles(0.25),
+            rate_moles_per_second: 0.125,
+        },
+        Event::GasEvolved {
+            vessel,
+            species: SpeciesId::new("O2"),
+            moles: Moles(0.25),
+        },
+        Event::GasEvolved {
+            vessel,
+            species: SpeciesId::new("CO2"),
+            moles: Moles(0.5),
+        },
+        Event::GasContained {
+            vessel: VesselId(1),
+            species: SpeciesId::new("CO2"),
+            moles: Moles(1.0),
+        },
+    ];
+    assert_eq!(gas_made_this_step(&events, vessel), (0.75, 0.25, Some(2)));
+    assert_eq!(
+        gas_made_this_step(&events, VesselId(1)),
+        (1.0, 0.0, Some(3))
+    );
+}

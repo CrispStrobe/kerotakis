@@ -239,3 +239,11 @@ it("keeps a deep pool clear of the foot and on the bench even at the widest bore
     }
   }
 });
+
+it("a longer neck damps the crest without changing the amount spilled", () => {
+  const short = glassFor("flask_18_15_45"), long = glassFor("flask_18_45_45");
+  const a = head(short,.09), b = head(long,.09);
+  expect(short.mouthMm).toBeCloseTo(long.mouthMm,6);
+  expect(b.exitSpeed).toBeLessThan(a.exitSpeed!);
+  expect(a.spillArea).toEqual(b.spillArea);
+});
