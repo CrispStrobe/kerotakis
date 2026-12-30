@@ -31,7 +31,7 @@ fn charge(fuel: &str, boundary: Headspace) -> Vessel {
 
 #[test]
 fn unsupported_boundaries_keep_the_entire_charge_and_report_the_gap() {
-    for fuel in ["C", "Mg"] {
+    for fuel in ["C", "Mg", "CaCO3"] {
         for boundary in [
             Headspace::Sealed {
                 volume: Liters(1.0),

@@ -128,7 +128,7 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `Ba(OH)2` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `BaCO3` | wateq4f | crystallises-with-priced-heat | Witherite | PHREEQC phase saturation, delta_h 2.941 kJ/mol; solid priced |
 | `BaCO3` | minteq.v4 | crystallises-with-priced-heat | Witherite | PHREEQC phase saturation, delta_h 4.000 kJ/mol; solid priced |
-| `BaCO3` | pitzer | crystallises-with-priced-heat | Witherite | PHREEQC phase saturation, delta_h 2.941 kJ/mol; solid priced |
+| `BaCO3` | pitzer | crystallises-with-priced-heat | Witherite | PHREEQC phase saturation, delta_h 2.940 kJ/mol; solid priced |
 | `BaCl2` | wateq4f | refused | - | the routed database defines no phase for this solid |
 | `BaCl2` | minteq.v4 | refused | - | the routed database defines no phase for this solid |
 | `BaCl2` | pitzer | refused | - | the routed database defines no phase for this solid |
@@ -416,7 +416,7 @@ The table below was blessed before #867's pricing was merged, so it is stale on 
 | `S` | pitzer | refused | - | the routed database defines no phase for this solid |
 | `SiO2` | wateq4f | refused | Quartz | the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model |
 | `SiO2` | minteq.v4 | refused | Quartz | the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model |
-| `SiO2` | pitzer | refused | Chalcedony | the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model |
+| `SiO2` | pitzer | refused | Quartz | the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model |
 | `Zn` | wateq4f | refused | ZnMetal | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
 | `Zn` | minteq.v4 | refused | Znmetal | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |
 | `Zn` | pitzer | refused | - | the metallic state belongs to the electron-balanced displacement route, not aqueous crystallisation |

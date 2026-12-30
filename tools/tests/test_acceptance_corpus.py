@@ -357,7 +357,15 @@ class BalanceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             raw = GradeTests().body()
             ac._write_once(Path(d) / "x.raw.json", raw)
-            report = ac.grade_dir(corpus, Path(d), diagnostics=diagnostics)
+            endpoints = dict(experiments=[dict(probe, id="sample")])
+            report = ac.grade_dir(corpus, Path(d), diagnostics=diagnostics, endpoints=endpoints)
+            row = report["results"][0]
+            self.assertEqual(row["endpoint_sha256"], ac._digest(endpoints))
+            self.assertEqual([x["id"] for x in row["endpoints"]], ["sample"])
+            self.assertEqual([x["id"] for x in row["diagnostics"]], ["probe"])
+            endpoints["experiments"][0]["script"] = "look v2"
+            with self.assertRaises(ValueError):
+                ac.grade_dir(corpus, Path(d), diagnostics=diagnostics, endpoints=endpoints)
             self.assertEqual((report["passed"], report["run"]), (0, 1))
             self.assertEqual(report["results"][0]["diagnostics"][0]["status"], "pass")
             self.assertEqual(report["results"][0]["diagnostic_sha256"], ac._digest(diagnostics))

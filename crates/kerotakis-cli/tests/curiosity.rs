@@ -143,3 +143,21 @@ fn curiosity_full_reports_every_prompt_or_failure() {
     assert_eq!(failed, 7, "known failures are pinned by the baseline");
     assert_eq!(report["baseline_drift"].as_array().map(Vec::len), Some(0));
 }
+
+#[test]
+fn phase_coverage_returns_structured_routes_only_for_registry_solids() {
+    let report = |key| {
+        Command::new(env!("CARGO_BIN_EXE_kero"))
+            .args(["coverage", "phases", key])
+            .output()
+            .unwrap()
+    };
+    let zinc = report("Zn(OH)2");
+    assert!(zinc.status.success());
+    let json: serde_json::Value = serde_json::from_slice(&zinc.stdout).unwrap();
+    assert_eq!(json["databases"][0]["input_phase"], "Zn(OH)2-a");
+    assert_eq!(json["databases"][2]["input_phase"], "Zn(OH)2-a");
+    let unknown = report("unknown-solid");
+    assert_eq!(unknown.status.code(), Some(2));
+    assert!(unknown.stdout.is_empty());
+}

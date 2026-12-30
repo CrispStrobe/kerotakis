@@ -33,7 +33,7 @@ pub struct PhaseInfo {
     /// polymorph has the lowest solubility, i.e. lowest log_k).
     pub log_k: Option<f64>,
     /// Enthalpy of the dissolution reaction AS WRITTEN, kJ/mol, from the
-    /// database's own `delta_h` line — normalised out of whatever unit it
+    /// database's `delta_h` or analytic slope, normalised out of whatever unit it
     /// was written in (minteq.v4 writes kJ, wateq4f writes kcal).
     ///
     /// `None` means the entry states no enthalpy, which is not the same as
@@ -245,8 +245,8 @@ impl DbIndex {
         let mut section = "";
         let mut pending_phase: Option<String> = None;
         let mut pending_species: Option<String> = None;
-        // Enthalpies recovered from log K slopes, used only where the file
-        // states no `delta_h` of its own — an explicit statement always wins.
+        // Collect slopes separately so the reference policy is independent of
+        // statement order and line breaks.
         let mut analytic_species: BTreeMap<String, f64> = BTreeMap::new();
         let mut analytic_phases: BTreeMap<String, f64> = BTreeMap::new();
         let mut last_inserted: Option<String> = None;
@@ -266,17 +266,22 @@ impl DbIndex {
             ActivityModel::Davies
         };
 
-        for raw in text.lines() {
-            // A comment carrying a year is the database citing its source;
-            // keep it as provenance rather than discarding it.
-            if let Some((_, comment)) = raw.split_once('#') {
+        // A semicolon starts another PHREEQC statement on the same line.
+        // Remove comments first: references can themselves contain semicolons.
+        let mut citations = Vec::new();
+        let statements = text.lines().flat_map(|raw| {
+            let code = if let Some((code, comment)) = raw.split_once('#') {
                 let c = comment.trim();
-                if c.len() > 12 && looks_like_citation(c) && !idx.citations.iter().any(|e| e == c) {
-                    idx.citations.push(c.to_string());
+                if c.len() > 12 && looks_like_citation(c) && !citations.iter().any(|e| e == c) {
+                    citations.push(c.to_string());
                 }
-            }
-            // Strip comments.
-            let line = raw.split('#').next().unwrap_or("");
+                code
+            } else {
+                raw
+            };
+            code.split(';').enumerate()
+        });
+        for (position, line) in statements {
             if line.trim().is_empty() {
                 continue;
             }
@@ -396,8 +401,7 @@ impl DbIndex {
                             // A database may state no enthalpy at all and
                             // give the temperature dependence of log K
                             // instead — the enthalpy is then the slope of
-                            // it. Collected apart so an explicit `delta_h`
-                            // always wins over a derived one.
+                            // it. Resolve competing references below.
                             Some(k) if k.starts_with("analytic") => {
                                 if let Some(kj) = delta_h_from_analytic(&tokens) {
                                     analytic_species.entry(name.clone()).or_insert(kj);
@@ -411,7 +415,7 @@ impl DbIndex {
                     // sit.dat writes the equation at column 0 like the name
                     // before it, so it is the `=` that tells them apart.
                     let equation = pending_phase.is_some() && line.contains('=');
-                    if !line.starts_with([' ', '\t']) && !equation {
+                    if position == 0 && !line.starts_with([' ', '\t']) && !equation {
                         // Phase name line (column 0).
                         pending_phase = Some(first.to_string());
                         last_inserted = None;
@@ -430,7 +434,11 @@ impl DbIndex {
                             .map(|t| t.trim_start_matches('-').to_ascii_lowercase());
                         match keyword.as_deref() {
                             Some("log_k") => {
-                                if let Some(k) = tokens.get(1).and_then(|t| t.parse::<f64>().ok()) {
+                                if let Some(k) = tokens
+                                    .get(1)
+                                    .and_then(|t| t.parse::<f64>().ok())
+                                    .filter(|k| k.is_finite())
+                                {
                                     if let Some(p) = idx.phases.get_mut(name) {
                                         if p.log_k.is_none() {
                                             p.log_k = Some(k);
@@ -465,8 +473,18 @@ impl DbIndex {
                 _ => {}
             }
         }
+        idx.citations = citations;
+        // Preserve the brine heat ledger's reference to the active analytic
+        // log K curve (PHREEQC tidy.cpp, select_log_k_expression). Pitzer's
+        // co-listed delta_h describes the inactive constant-enthalpy model.
+        // Other ledgers retain their explicit calorimetric references.
+        let use_curve = idx.activity_model == ActivityModel::Pitzer;
         for (name, kj) in analytic_species {
-            idx.species_delta_h_kj.entry(name).or_insert(kj);
+            if use_curve {
+                idx.species_delta_h_kj.insert(name, kj);
+            } else {
+                idx.species_delta_h_kj.entry(name).or_insert(kj);
+            }
         }
         idx.species_basis_h_kj = basis_enthalpies(&reactions, &idx);
         idx.species_basis_declined = idx
@@ -479,7 +497,10 @@ impl DbIndex {
             .collect();
         for (name, kj) in analytic_phases {
             if let Some(phase) = idx.phases.get_mut(&name) {
-                if phase.delta_h_kj.is_none() {
+                // Only a constant log K paired with delta_h is a competing
+                // van 't Hoff model. The ammonium extensions supply a separate
+                // calorimetric heat alongside a fitted solubility curve.
+                if (use_curve && phase.log_k.is_some()) || phase.delta_h_kj.is_none() {
                     phase.delta_h_kj = Some(kj);
                 }
             }
@@ -900,6 +921,27 @@ mod delta_h_tests {
 
     fn minteq() -> DbIndex {
         DbIndex::parse(crate::databases::minteq_v4())
+    }
+
+    #[test]
+    fn inline_constants_and_heats_survive_statement_and_comment_boundaries() {
+        let db = DbIndex::parse(crate::databases::PITZER);
+        let calcite = &db.phases["Calcite"];
+        assert_eq!(calcite.log_k, Some(-8.44));
+        assert!((calcite.delta_h_kj.unwrap() + 12.287_557_49).abs() < 1e-5);
+        let compact = DbIndex::parse(
+            b"PHASES
+Calcite
+ CaCO3 = CO3-2 + Ca+2
+ log_k -8.44;-delta_h -2.94 kcal # note; delta_h 99
+Aragonite
+ CaCO3 = CO3-2 + Ca+2
+ log_k -8.336 # note; delta_h 99
+END
+",
+        );
+        assert_eq!(compact.phases["Calcite"].delta_h_kj, Some(-2.94 * 4.184));
+        assert!(compact.phases["Aragonite"].delta_h_kj.is_none());
     }
 
     /// The unit is optional and the two databases disagree about it, so

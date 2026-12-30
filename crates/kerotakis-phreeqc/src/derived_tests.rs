@@ -802,3 +802,19 @@ fn a_basic_nitrate_is_no_ammine() {
         "{elements:?}"
     );
 }
+
+#[test]
+fn fallback_ranks_with_the_destination_constants() {
+    // Shared names, but opposite log K order in the destination.
+    let mut db = DbIndex::default();
+    let mut phases = Vec::new();
+    for (name, source, destination) in [("Calcite", -9., -7.), ("Aragonite", -8., -8.)] {
+        let mut phase = phase_by_name(name).unwrap().clone();
+        phase.log_k = Some(source);
+        let mut info = index_for("wateq4f").phases[name].clone();
+        info.log_k = Some(destination);
+        db.phases.insert(name.into(), info);
+        phases.push(phase);
+    }
+    assert_eq!(ranked_phases(&db, &phases)[0].name, "Aragonite");
+}

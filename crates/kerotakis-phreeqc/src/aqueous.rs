@@ -199,11 +199,11 @@ pub use cache::{CacheData, CacheEntry, PathOutcome, PathResult};
 use characterize::*;
 use closure::*;
 use crystal::*;
-pub(crate) use input::parse_species_distribution;
 #[cfg(any(test, feature = "engine"))]
 pub(crate) use input::REDEFINED_INSTANCES;
 use input::*;
 pub use input::{fast_redox_elements, posable_fast_redox_states, respeciation_safe_partners};
+pub(crate) use input::{parse_species_distribution, posed_phase};
 use partition::*;
 use projection::*;
 use routing::*;

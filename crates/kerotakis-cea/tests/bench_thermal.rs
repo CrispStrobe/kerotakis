@@ -638,3 +638,63 @@ fn magnesium_ignition_closes_the_liquid_feed_and_air_enthalpy_balance() {
         assert!((vessel.mass().0 - n * 40.304).abs() < 1e-8);
     }
 }
+
+#[test]
+fn split_calcination_accounts_for_carbon_dioxide_at_each_release_temperature() {
+    // The early CO2 in an open crucible never receives the second dose.
+    let run = |doses: &[f64]| {
+        let mut bench = Bench::new();
+        let mut stack = stack();
+        bench
+            .step(script::parse_op("new crucible").unwrap().unwrap())
+            .unwrap();
+        let id = VesselId(1);
+        add(&mut bench, &mut stack, id, "CaCO3", 0.01);
+        let db = kerotakis_cea::db();
+        let dh = |name: &str, t: f64| {
+            let record = db.get(name).unwrap();
+            record.h(t).unwrap() - record.h(298.15).unwrap()
+        };
+        let mut vented = 0.;
+        let mut exhaust = 0.;
+        for &dose in doses {
+            let events = heat(&mut bench, &mut stack, id, dose);
+            let vessel = bench.vessel(id).unwrap();
+            let gas: f64 = events
+                .iter()
+                .filter_map(|event| match event {
+                    Event::GasEvolved {
+                        vessel,
+                        species,
+                        moles,
+                    } if *vessel == id && species.0 == "CO2" => Some(moles.0),
+                    _ => None,
+                })
+                .sum();
+            assert!(gas > 0.);
+            vented += gas;
+            exhaust += gas * dh("CO2", vessel.temperature.0);
+            let feed = vessel.moles_of(&SpeciesId::new("CaCO3")).0;
+            let lime = vessel.moles_of(&SpeciesId::new("CaO")).0;
+            assert!((feed + vented - 0.01).abs() < 1e-7);
+            assert!((lime - vented).abs() < 1e-7);
+        }
+        assert!((vented - 0.01).abs() < 1e-7);
+        let vessel = bench.vessel(id).unwrap();
+        let t = vessel.temperature.0;
+        let retained = vessel.wall_heat_capacity() * (t - 298.15) + vented * dh("CaO(cr)", t);
+        (retained, exhaust)
+    };
+    let (one, hot) = run(&[22.]);
+    let (two, staged) = run(&[20., 2.]);
+    // Equal final conversion cancels formation enthalpies. Allow the HP
+    // energy tolerance (1 J plus a relative term) for each of three solves.
+    let residual = (two - one) - (hot - staged);
+    println!(
+        "calcination retained delta {} J, exhaust saving {} J, residual {residual} J",
+        two - one,
+        hot - staged
+    );
+    assert!(hot - staged > 3.01);
+    assert!(residual.abs() < 3.01);
+}
