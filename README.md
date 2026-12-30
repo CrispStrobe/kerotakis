@@ -351,6 +351,13 @@ passed on those same observations. They check what the simulator measured
 and leave the score unchanged. A separate [hydroxide comparison](docs/scientific-dashboard.md#which-hydroxide-solid-matters)
 shows why the solid’s preparation matters when predicting dissolved zinc.
 
+Run `kero coverage phases 'Zn(OH)2'` to [inspect a solid](docs/scientific-dashboard.md#inspect-a-solid)
+across all three databases. The JSON shows the actual
+input name, alternative forms, reference constants and any temperature
+gate. In [separate sulfate simulations](docs/scientific-dashboard.md#separate-temperature-from-reagent-dose),
+more ligand reduced the solid residue in both systems. The original
+classroom doses and forecasts remain unchanged.
+
 ### Coverage
 
 The codex holds **131 reaction entries, 28 models and 185 concepts**, anchored

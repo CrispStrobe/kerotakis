@@ -6,37 +6,37 @@ for readings, sources and limitations. Record completed work in [history](HISTOR
 
 ## 1. Identify solid phases and check equilibrium
 
-- Distinguish fresh, crystalline and aged hydroxides in the phase selection
-  report. Use [the five zinc phase controls](docs/scientific-dashboard.md#which-hydroxide-solid-matters)
-  to verify the selected constant, suppressed oxides and missing phases.
-  Require a phase-identified series before changing the fresh default.
-- For c01 and n26 repeat the ligand series with the classroom sulfate
-  concentrations. Check free ligand, residue and elemental balances at
-  matched temperature and ionic strength. Reserve one new dose per system.
-- Compare n05 at fixed molarity and temperature with documented activity
-  conventions. Resolve the divergent pH references. Check c16 with matched
-  half-cell temperatures and e04 against independently measured speciation.
-- Audit solid selection across databases. In the current comparison only 140 of 719 mineral phases exist in all three
-  and 579 of 719 mineral phases exist in only some. Distinguish missing
-  constants from suppressed phases. Test fallback and refusal on the same input.
+- For c01 and n26 compare [the sulfate series](docs/scientific-dashboard.md#separate-temperature-from-reagent-dose)
+  against phase-identified measurements. Match ionic strength, temperature
+  and preparation age. Reserve a new dose per system. Require measured free
+  ligand and solid residue before changing the fresh default.
+- Identify which basic copper sulfates can form under c16 conditions. Compare
+  both half-cell activities with measured potentials. Check e04 against
+  independent lead speciation. Resolve n05 with pH measurements that state
+  the temperature, concentration basis and electrode convention.
+- Audit transferred constants. In the current comparison only 140 of 719 mineral phases exist in all three
+  and 579 of 719 mineral phases exist in only some. Check that donor and
+  recipient reactions use the same basis and hydration state. Compare
+  saturation indices with the native solver before admitting a new fallback.
 
 ## 2. Measure heat transfer and release timing
 
-- For n30 compare the [split-dose temperature difference](docs/scientific-dashboard.md#split-heating)
-  against gas enthalpy at each release. Test a retained-gas simulation where
-  supported. For d16 and n34 compare conversion with independent temperature
-  traces at known wall capacity and catalyst loading.
-- For e18 and e21, separate the immediate reading, cooling curve, first ice,
-  last liquid and solid cooling. Estimate wall capacity and ambient conductance
-  independently and test a different fill volume before changing defaults.
+- For n30 test retained gas only with a finite-volume equilibrium model that
+  accounts for pressure and internal energy. Keep the existing refusal for
+  unsupported boundaries. For d16 and n34 compare conversion with independent
+  temperature traces at known wall capacity and catalyst loading.
+- For e18 measure wall capacity and ambient conductance independently and
+  predict cooling at a held-out fill. For e21 compare extracted energy at
+  first ice, last liquid and solid cooling with a measured freezing curve.
 - For d15, compare first-stage gas yield and residue phases against measured
   heating ramps. Account for the potassium-bearing oxide and subsequent
   manganate chemistry before claiming a quantitative product distribution.
 
 ## 3. Validate finite-time reactions
 
-- Separate heat loss, volatile loss and activity updates during a wait. Compare
-  one interval with subdivisions and close mass, charge, gas and elapsed time.
+- Isolate heat loss, volatile loss and activity changes in paired runs.
+  Check the solvent and solute balances through each wait, including
+  evaporation, and compare rates at the same measured temperature.
 - For c04 obtain dilute-acid conversion traces for both chromium pathways.
   For d17 measure aluminium surface history and induction. For e09 match zinc
   geometry, purity, sulfate and temperature and separate oxygen corrosion.

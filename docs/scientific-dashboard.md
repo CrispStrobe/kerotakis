@@ -208,6 +208,141 @@ wateq4f    93547b0343d9f151e73fb48e7927aa9e9c777399fedcb8c7497d00371af4d0ae
 archive    6224ee8042b4ec7647bf1c6a93c6c83e5085a5b0c629d987e723d7f84d848a51
 ```
 
+## Phase selection and controlled replays
+
+[PR #1101](https://github.com/CrispStrobe/kerotakis/pull/1101) corrects two
+sources of error. Fallback ranking could inherit the first database's
+constant for a shared phase name. Also, the index missed constants followed
+by another statement on the same line. A controlled reversal of the
+calcite and aragonite constants exposed the first error. Fixing that alone
+exposed the second in Pitzer calcite. Its stated log K is −8.44.
+
+### Inspect a solid
+
+Run `kero coverage phases 'Zn(OH)2'` for a JSON report. Use a solid registry
+key. Unknown keys and non-solids exit with status 2. Compare the candidate
+with the actual input name on each route.
+
+| Field or value | Interpretation |
+| --- | --- |
+| `direct` | The routed database accepts the candidate name. Its definition can be a Kerotakis extension. |
+| `local_polymorph` | The database lacks that name but supplies a form of the same registry solid. |
+| `borrowed` | The input writer imports a reviewed definition from another database. |
+| `excluded` | A matching phase exists but has no admitted input name. |
+| `missing` | No matching definition or import is available on this route. |
+| `local_preference` | The preferred fallback. A directly available candidate keeps its name. |
+| `upstream_present`, `upstream_log_k` | Distinguish an added entry from an upstream entry without a stated log K. |
+| `forms_only_above_k` | Registry temperature gate. Vessel composition, competing phases and other reaction paths can affect admission. |
+
+For zinc hydroxide the fresh candidate is `Zn(OH)2-a`. WATEQ4F supplies
+it directly. MINTEQ substitutes `Zn(OH)2(am)`. The extended Pitzer database
+has the original candidate name although the upstream file lacks it.
+The report describes input selection before the vessel is solved. It
+does not identify the age or structure of a real sample.
+
+Of 483 [coverage rows](crystallisation-heat-coverage-20261027.md), two
+changed. The Pitzer silica lookup now identifies quartz (−3.98) ahead
+of chalcedony (−3.55). Silica remains excluded. Witherite reports
+2.940 kJ/mol instead of 2.941. Where a Pitzer mineral has a constant
+log K and an alternative analytic curve, the heat follows the active curve.
+The separate calorimetric heats supplied for the ammonium extensions remain
+in force.
+
+Using curve slopes for aqueous inventories as well left a −0.05806 J
+residual in the sealed balloon lesson. The limit was 0.05 J. Reading the
+stated aqueous and gas heats brought the absolute residual below 0.000001 J
+at both steps. Chromium measured three changed raw fields in the five
+browser lessons, including a 0.00000227 K change for the washing soda.
+The exact browser check passed after updating only those measured fields.
+
+### Separate temperature from reagent dose
+
+These are internal comparisons. They preserve the original scripts in
+the corpus and use a separate simulated thermal reservoir for the
+comparisons. Prepend `wall v1 200000J/K` to the original script. For c16
+also set the same wall on v2 immediately after creating it. Read the
+individual species from the solution and the solid residue from inventory.
+Each solution stayed within 0.1 K of 298.15 K.
+
+For c01 and n26 retain 50 mL water and 1 mmol of metal sulfate. Multiply
+the original 10 mmol NH₃ or 8 mmol NaOH by the indicated factor. The
+threefold dose was reserved before replay. No fitting was done.
+
+| Factor | Free NH₃ mol/kg water | Cu(OH)₂ mmol | Free OH⁻ mol/kg water | Zn(OH)₂ mmol |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 0.1366 | 0.3974 | 0.1120 | 0.7601 |
+| 1.5 | 0.2299 | 0.2497 | 0.1803 | 0.4466 |
+| 2 | 0.3256 | 0.1643 | 0.2455 | 0.0560 |
+| 3 | 0.5187 | 0.0497 | 0.4030 | 0 |
+
+The copper residue first fell below 0.1 mmol at threefold dose among
+these runs. Zinc fell below 0.2 mmol at twofold dose. Metal, sulfur,
+analytical nitrogen or sodium and charge each closed to 0.1 µmol or
+0.1 µmol of charge equivalents. Neither oxide accumulated. Some runs
+reported supersaturation against withheld oxides or unoffered basic
+copper sulfates. Ionic strength varied with dose. These observations
+cannot establish the accuracy of the free ligand or the solid identity.
+
+For c16, activities of 0.003886 and 0.07846 at 298.150 and 298.167 K
+gave **38.604 mV**. The Nernst calculation agreed within 0.001 mV.
+Equalizing the temperature brought the reading closer to the 39 mV
+lower limit. The activity ratio is about 20.2 despite the 100-fold
+difference in analytical dose. Both sides reported unoffered basic
+copper sulfates.
+
+For n05, append `look v1` and calculate analytical carbonate concentration
+from half the sodium inventory divided by final liquid volume. The result
+was 0.100046 mol/L at 298.151 K and **pH 11.3707**, still below 11.4.
+The [reference conditions](#carbonate-comparison) remain important.
+
+### Heat and reaction timing
+
+The [split carbonate test](../crates/kerotakis-cea/tests/bench_thermal.rs)
+sums CO₂ sensible enthalpy at each release using the NASA records.
+The split charge retained 11.359 J more in the wall and lime. Its exhaust
+carried away 12.147 J less. The −0.787 J difference lies within the
+combined solver tolerance of 3.01 J. This accounts for the [temperature
+difference](#split-heating) within the model. The [boundary test](../crates/kerotakis-cea/tests/thermal_boundary_refusal.rs)
+checks refusal and unchanged carbonate inventory for sealed, swept and
+pressure-controlled vessels. Retained-gas calcination is still unsupported.
+
+Replace the original wait with equal intervals totaling 600 s for the
+first three cases and 300 s for e18. Keep the final readout and all
+reagents unchanged. Gas amounts below cover the wait only.
+
+| Reading | One wait | Four waits | Twelve waits |
+| --- | ---: | ---: | ---: |
+| c04 Cr(III), µmol | 3.0140 | 3.0226 | 3.0243 |
+| d17 H₂, µmol | 29.0289 | 29.0365 | 29.0382 |
+| e09 H₂, µmol | 120.0500 | 120.0207 | 120.0139 |
+| e18 °C | 33.4192 | 33.4180 | 33.4178 |
+
+All three reaction readings moved less than 0.35% and each final
+temperature moved less than 0.005 K. The preselected flags were 1% and
+0.1 K. Metal, charge and reaction-product balances closed to 0.1 µmol
+or the corresponding charge equivalents. The two chromium paths together
+accounted for Cr(III). Ethanol vapor loss changed from 97.581 to 97.601 µmol.
+The zinc hydrogen balance counts only the acid reaction. Increasing water
+from 50 to 75 mL in e18 with unchanged reagents gave 32.57 °C immediately
+and 31.16 °C after five minutes. These checks isolate numerical sensitivity.
+They supply no independent kinetic or heat-transfer calibration.
+
+### Evidence for the controlled replays
+
+The tested revision and squash merge have identical trees. All 217 graded
+records matched the previous replay. Exact comparison of the larger result
+objects flagged only the final supplementary e18 temperature, which changed
+by 2.49 × 10⁻¹⁰ K. The dashboard now shows seven balances and eight endpoint
+controls separately, with their own corpus digests. Both sets passed.
+
+```text
+source     582d9c0f8fbf202246b39b1b36096d077b956742
+merge      3fbdc41f3bfd917b2cf9e3b96ef8437d374bfdde
+kero       5c35060610894c6f5c93a774516096d4983cdeb477531d78418e68dce950836b
+Cargo.lock 091f77697fda061fe8bc686f156f84f5a7147231b9cb740109df794c8f578d50
+archive    39286d1b286132e7bec794fdb39ef9a51495f1084de942452142f2e8b8463eb0
+```
+
 ## Read a report
 
 Open the generated `index.html` offline. Filter the rows by family, salt or

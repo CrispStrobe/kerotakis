@@ -1,12 +1,21 @@
 # Kerotakis current state — 2026-12-30
 
+## Database selection and heat accounting (2026-12-30)
+
+[PR #1101](https://github.com/CrispStrobe/kerotakis/pull/1101) added
+`kero coverage phases 'Zn(OH)2'` and corrected destination ranking and
+inline database parsing. [Controlled replays](scientific-dashboard.md#phase-selection-and-controlled-replays)
+accounted for the split-dose energy difference, isolated the temperature
+effect in the copper cell and checked the sulfate mixtures across doses.
+All 217 original checks matched. The remaining 14 misses need independent
+evidence or additional physics. See [open work](../PLAN.md).
+
 ## Measurement and phase checks (2026-12-30)
 
-[The latest replay](scientific-dashboard.md#endpoint-and-phase-checks-on-30-december-2026)
+[The endpoint replay](scientific-dashboard.md#endpoint-and-phase-checks-on-30-december-2026)
 retained every original check and passed eight separate endpoint controls.
 Splitting the heat preserved the original four endpoints. In sulfate-free
 solutions the model overpredicts dissolved zinc and underpredicts copper.
-[Phase selection](../PLAN.md) is the first open investigation.
 
 ## Classroom replay (2026-12-30)
 

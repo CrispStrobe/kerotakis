@@ -17,6 +17,16 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-30
 
+- [Phase selection #1101](https://github.com/CrispStrobe/kerotakis/pull/1101)
+  fixed ranking with another database's constants and recovered inline
+  PHREEQC statements. Added a JSON report and the dashboard's separate
+  endpoint controls. Preserved stated solution and gas heats after a
+  balloon regression. Chromium confirmed three raw snapshot changes.
+- [Controlled replays](docs/scientific-dashboard.md#phase-selection-and-controlled-replays)
+  checked ligand doses in sulfate, near-isothermal half cells, carbonate
+  concentration, gas enthalpy at each release, wait subdivisions and a
+  second fill volume. All 217 original grading records stayed identical.
+
 - [Measurement checks #1100](https://github.com/CrispStrobe/kerotakis/pull/1100)
   fixed three groups of false positives involving selectors and snapshots,
   incomplete solution readings and events outside the requested window.
