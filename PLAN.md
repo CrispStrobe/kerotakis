@@ -3720,6 +3720,15 @@ is removed, each stays out of the other's area and merges small and often.
         `apparatus_geometry/{types,tests}.rs` from `crates/kerotakis-core/src/apparatus_geometry.rs`
         (1,715 → 1,315 lines), and `delta/{types,tests}.rs` from `crates/kerotakis-core/src/delta.rs`
         (1,790 → 1,296 lines).
+ 14. [x] **Split pubchem, gibbs, drying, dryness, electrolyte, ionic, and states monoliths.**
+        Extracted `pubchem/{classify,policy}.rs` from `crates/kerotakis-data/src/pubchem.rs`
+        (1,518 → 889 lines), `gibbs/tests.rs` from `crates/kerotakis-cea/src/gibbs.rs`
+        (1,435 → 1,039 lines), `drying/tests.rs` from `crates/kerotakis-core/src/drying.rs`
+        (1,557 → 1,055 lines), `dryness/tests.rs` from `crates/kerotakis-core/src/dryness.rs`
+        (1,494 → 1,265 lines), `electrolyte/tests.rs` from `crates/kerotakis-core/src/electrolyte.rs`
+        (1,478 → 1,211 lines), `ionic/tests.rs` from `crates/kerotakis-core/src/ionic.rs`
+        (1,440 → 1,019 lines), and `states/tests.rs` from `crates/kerotakis-core/src/states.rs`
+        (1,472 → 1,255 lines).
 
 ### Gaps the independent grader measured, 2026-12-22
 
