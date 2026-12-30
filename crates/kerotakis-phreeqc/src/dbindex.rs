@@ -162,6 +162,10 @@ pub struct DbIndex {
     pub masters: BTreeMap<String, MasterSpecies>,
     /// Master species name → canonical element (reverse lookup).
     pub species_element: BTreeMap<String, String>,
+    /// Direct conjugate bases, e.g. H2S = HS- + H+. Only for checking
+    /// donor definitions. These are not new master species.
+    #[serde(skip)]
+    pub conjugate_bases: BTreeMap<String, String>,
     /// Phase name → info.
     pub phases: BTreeMap<String, PhaseInfo>,
     /// Aqueous species name → the enthalpy of the `SOLUTION_SPECIES`
@@ -479,6 +483,15 @@ impl DbIndex {
         for (name, kj) in analytic_species {
             idx.species_delta_h_kj.entry(name).or_insert(kj);
         }
+        for (base, (lhs, rhs)) in &reactions {
+            if let ([(1., acid)], [(1., proton)]) = (lhs.as_slice(), rhs.as_slice()) {
+                if proton == "H+" {
+                    if let Some(element) = idx.species_element.get(acid) {
+                        idx.conjugate_bases.insert(base.clone(), element.clone());
+                    }
+                }
+            }
+        }
         idx.species_basis_h_kj = basis_enthalpies(&reactions, &idx);
         idx.species_basis_declined = idx
             .species_delta_h_kj
@@ -675,7 +688,7 @@ pub(crate) fn anchored_enthalpy(
 /// default when none is given is kilojoules, so that is what an absent
 /// unit means here too — getting this wrong is a silent factor of 4.184,
 /// which is exactly the size of error that looks like a plausible number.
-fn parse_delta_h(tokens: &[&str]) -> Option<f64> {
+pub(crate) fn parse_delta_h(tokens: &[&str]) -> Option<f64> {
     let value: f64 = tokens.get(1)?.parse().ok()?;
     let unit = tokens
         .get(2)

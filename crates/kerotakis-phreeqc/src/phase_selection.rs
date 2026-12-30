@@ -32,6 +32,9 @@ pub struct DatabaseSelection {
     /// Name used to translate a candidate for this database, before vessel gates.
     pub input_phase: Option<&'static str>,
     pub resolution: Resolution,
+    /// The exact donor reaction and temperature terms used by the input writer.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub transfer: Option<&'static derived::Transfer>,
     /// Used when the original candidate name is unavailable.
     pub local_preference: Option<&'static str>,
     pub definitions: Vec<Definition>,
@@ -94,6 +97,7 @@ pub fn selection(key: &str) -> Option<Selection> {
         DatabaseSelection {
             database,
             input_phase,
+            transfer: input_phase.and_then(|name| derived::transfer(name, database)),
             resolution,
             definitions,
             local_preference: derived::routed_phase_for_solid(solid, database),
@@ -110,6 +114,18 @@ pub fn selection(key: &str) -> Option<Selection> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_borrowed_phase_reports_a_donor() {
+        let [wateq, minteq, _] = selection("Fe(OH)2").unwrap().databases;
+        assert_eq!(wateq.resolution, Resolution::Borrowed);
+        let entry = wateq.transfer.unwrap();
+        assert_eq!(entry.donor, minteq.database);
+        assert_eq!(entry.waters, 0.);
+        assert_eq!(entry.reaction, "Fe(OH)2 + 2 H+ = Fe+2 + 2 H2O");
+        assert!(entry.constants.iter().any(|line| line.contains("13.564")));
+        assert!(minteq.transfer.is_none());
+    }
 
     #[test]
     fn hydroxide_retains_all_five_constants_and_its_fresh_preference() {
