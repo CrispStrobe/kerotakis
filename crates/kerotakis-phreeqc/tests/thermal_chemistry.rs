@@ -283,11 +283,11 @@ fn carbonate_at_mass_percent(percent: f64) -> (f64, f64) {
 }
 
 /// Kirk-Othmer via PubChem CID 10340. The first point is close to the
-/// classroom dose. Report the two concentrated challenges separately to
-/// show where extrapolation breaks down. Half a tenth is the predeclared
+/// classroom dose. Keep the two concentrated challenges separate in
+/// the report. Half a tenth is the predeclared
 /// comparison tolerance, independent of measurement uncertainty.
 #[test]
-fn thermostatted_carbonate_matches_the_one_percent_reference() {
+fn thermostatted_carbonate_matches_the_reported_mass_fractions() {
     let mut previous_strength = 0.0;
     for (percent, reference) in [(1.0, 11.37), (5.0, 11.58), (10.0, 11.70)] {
         let (ph, strength) = carbonate_at_mass_percent(percent);
@@ -296,9 +296,10 @@ fn thermostatted_carbonate_matches_the_one_percent_reference() {
         let error = ph - reference;
         let matched = error.abs() <= 0.05;
         println!("Na2CO3 {percent} wt% at 298.15 K: I={strength} mol/kg, pH={ph}, reference={reference}, error={error}, matched={matched}");
-        if percent == 1.0 {
-            assert!(matched, "pH {ph}");
-        }
+        assert!(
+            matched,
+            "{percent} wt%: pH {ph}, expected {reference} ± 0.05"
+        );
     }
 }
 
