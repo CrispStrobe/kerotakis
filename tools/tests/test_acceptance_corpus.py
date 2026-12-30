@@ -57,11 +57,34 @@ class GradeTests(unittest.TestCase):
         amounts = result["checks"][0]["dissolved"][0]
         self.assertEqual(amounts["inventory_mol"], 0.001)
         self.assertEqual(amounts["solution_mol"], 5e-14)
+        details = list(ac.miss_details(result))
+        self.assertIn("inventory 0.001 mol (graded), individual solution species 5e-14 mol", details[0])
+        self.assertEqual(details[1:], ["Model notices: model-boundary"])
         # Missing, repeated or invalid measurements never imply zero free ions.
         for rows in [[], [{"name": "M+2", "molality": -1}],
                      [{"name": "M+2", "molality": 0}] * 2]:
             v["solution"]["species"] = rows
             self.assertIsNone(ac.dissolved_amounts(v, ["M+2"])[0]["solution_mol"])
+
+        missing = ac.grade_one(exp, self.body(observations=[{"bench": {"vessels": [v]}, "events": []}]))
+        self.assertIn("solution species unreported", next(ac.miss_details(missing)))
+
+    def test_explanation_keeps_the_endpoint_and_wall_share_separate(self):
+        exp = {"id": "test", "expect": [{"type": "temperature", "value": 36.0, "tol": 2.0}]}
+        dose = {"event": "energy_transferred", "vessel": 0, "heating": True,
+                "delivered_j": 5000, "sensible_j": 4000, "wall_capacity_j_per_k": 20}
+
+        def row(temp, events):
+            return {"bench": {"vessels": [{"id": 0, "temperature": temp}]}, "events": events}
+
+        result = ac.grade_one(exp, self.body(observations=[
+            row(298.15, []), row(309.15, [dose]), row(306.15, [])]))
+        self.assertEqual(result["status"], "fail")
+        before = json.dumps(result)
+        samples, energy = ac.miss_details(result)
+        self.assertIn("high 36.00 °C at #2, last 33.00 °C at #3", samples)
+        self.assertIn("sensible heat 4000 J (wall share 220 J)", energy)
+        self.assertEqual(json.dumps(result), before)
 
     def test_pass_and_fail(self):
         exp = {"id": "x", "expect": [

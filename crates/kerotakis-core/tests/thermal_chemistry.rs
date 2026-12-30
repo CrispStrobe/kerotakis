@@ -422,3 +422,101 @@ fn extra_species_are_bounded_editorial_teaching_states() {
         );
     }
 }
+
+#[test]
+fn dry_permanganate_respects_onset_and_excludes_liquid_water() {
+    for (kelvin, wet, reacts) in [
+        (510.0, false, false),
+        (515.0, false, true),
+        (550.0, true, false),
+    ] {
+        let mut v = vessel("crucible");
+        v.deposit(SpeciesId::new("KMnO4"), Moles(0.002), Phase::Solid);
+        if wet {
+            water(&mut v, 10.0);
+        }
+        v.temperature = Kelvin(kelvin);
+        assert_eq!(thermal_chemistry::fires(&v), reacts, "{kelvin} K wet={wet}");
+        let mut events = Vec::new();
+        thermal_chemistry::apply(&mut v, &mut events);
+        let converted = if reacts { 0.002 } else { 0.0 };
+        assert!((solid(&v, "KMnO4") + converted - 0.002).abs() < TRACE);
+        for key in ["K2MnO4", "MnO2"] {
+            assert!((solid(&v, key) - 0.5 * converted).abs() < TRACE);
+        }
+        let oxygen: f64 = events
+            .iter()
+            .filter_map(|event| match event {
+                Event::GasEvolved { species, moles, .. } if species.0 == "O2" => Some(moles.0),
+                _ => None,
+            })
+            .sum();
+        assert!((oxygen - 0.5 * converted).abs() < TRACE);
+    }
+}
+
+#[test]
+fn dry_permanganate_balances_the_first_stage_exotherm() {
+    let peak = 523.15;
+    for (amount, start) in [(0.001, peak), (0.008, 540.0)] {
+        let mut v = vessel("crucible");
+        v.deposit(SpeciesId::new("KMnO4"), Moles(amount), Phase::Solid);
+        v.temperature = Kelvin(start);
+        let before = v.energy_between(peak, start);
+        assert!(thermal_chemistry::apply(&mut v, &mut vec![]));
+        let end = v.temperature.0;
+        let oxygen = species::lookup_key("O2").unwrap();
+        let escaped =
+            amount * 0.5 * kerotakis_core::states::enthalpy_between(oxygen, Phase::Gas, peak, end);
+        let released = v.energy_between(peak, end) + escaped - before;
+        assert!(
+            (released - amount * 10_000.0).abs() < 1e-6,
+            "released {released} J"
+        );
+        assert!(!thermal_chemistry::apply(&mut v, &mut vec![]));
+    }
+}
+
+#[test]
+fn dry_permanganate_in_a_rigid_vessel_accounts_for_gas_work_once() {
+    use kerotakis_core::{constants::GAS_CONSTANT, Headspace, Liters};
+    let mut v = vessel("crucible");
+    v.headspace = Headspace::Sealed {
+        volume: Liters(1.0),
+    };
+    let peak = 523.15;
+    v.temperature = Kelvin(peak);
+    v.deposit(SpeciesId::new("KMnO4"), Moles(0.002), Phase::Solid);
+    v.retain_gas(SpeciesId::new("N2"), Moles(0.003));
+    assert!(thermal_chemistry::apply(&mut v, &mut vec![]));
+    assert!((v.gas_moles().0 - 0.004).abs() < TRACE);
+    let internal = v.energy_between(peak, v.temperature.0);
+    assert!(
+        (internal - 20.0 - 0.001 * GAS_CONSTANT * peak).abs() < 1e-6,
+        "{internal}"
+    );
+}
+
+#[test]
+fn dry_permanganate_distinguishes_a_spark_from_a_hot_bath() {
+    let mut v = vessel("crucible");
+    v.deposit(SpeciesId::new("KMnO4"), Moles(0.002), Phase::Solid);
+    v.ignition = true;
+    v.temperature = Kelvin(1200.0);
+    assert!(!thermal_chemistry::fires(&v));
+    assert!(!thermal_chemistry::apply(&mut v, &mut vec![]));
+    assert!((solid(&v, "KMnO4") - 0.002).abs() < TRACE);
+
+    v.ignition = false;
+    v.temperature = Kelvin(523.15);
+    v.thermal_mode = kerotakis_core::ThermalMode::Thermostatted(v.temperature);
+    let events = run(&mut v);
+    assert!((solid(&v, "MnO2") - 0.001).abs() < TRACE);
+    assert!((v.temperature.0 - 523.15).abs() < TRACE);
+    assert!(!events
+        .iter()
+        .any(|e| matches!(e, Event::TemperatureChanged { .. })));
+    assert!(events.iter().any(|e| matches!(e,
+        Event::NotYetModeled { reason: Some(r), .. } if r.key == "not-modeled.dry-permanganate"
+    )));
+}

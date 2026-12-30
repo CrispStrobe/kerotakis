@@ -266,13 +266,17 @@ fn has_liquid_water(vessel: &Vessel) -> bool {
         .any(|p| p.species.0 == "water" && p.phase == Phase::Liquid)
 }
 
+/// Shared by the spark trial and its explanation after the spark is gone.
+pub(crate) fn sugar_match_blocked(vessel: &Vessel) -> bool {
+    vessel.thermal_state.sugar_ignition_barrier
+        && crate::material::charring_catalyst_fraction(vessel).is_none()
+}
+
 fn burnable(vessel: &Vessel) -> Vec<(&'static Fuel, f64)> {
     if has_liquid_water(vessel) || vessel.label == "tea_light" || crate::paper::is_paper(vessel) {
         return Vec::new();
     }
-    let sugar_barrier = vessel.ignition
-        && vessel.thermal_state.sugar_ignition_barrier
-        && crate::material::charring_catalyst_fraction(vessel).is_none();
+    let sugar_barrier = vessel.ignition && sugar_match_blocked(vessel);
     FUELS
         .iter()
         .filter(|fuel| vessel.temperature.0 >= fuel.autoignition_k)

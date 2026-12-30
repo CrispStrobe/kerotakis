@@ -1,5 +1,17 @@
 # Kerotakis current state — 2026-12-30
 
+## Classroom replay (2026-12-30)
+
+The [review of fifteen misses](scientific-dashboard.md#the-fifteen-classroom-misses-on-30-december-2026)
+separates energy limits, measurement choices and uncertain rates.
+The original score moves from 130 to 131 of 145, with both d15 checks
+now met. Seven of eight separate probes pass. The model still approximates
+the solid residue. Dry permanganate now distinguishes the decomposition threshold from the
+thermal peak and includes estimated reaction heat. The bench explains
+why the simulated match left crystalline sugar intact. Use
+`grade --explain` on a saved run to compare individual dissolved species,
+temperature samples, wall heat and reaction extents with the original grades.
+
 ## Independent foam comparisons (2026-12-30)
 
 The [oracle dashboard](FOAM-ORACLES.md) separates oxygen kinetics,

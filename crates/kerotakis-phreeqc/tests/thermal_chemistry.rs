@@ -225,3 +225,110 @@ fn sealed_thermal_oxygen_adds_to_the_existing_air_once() {
         .iter()
         .any(|e| matches!(e, Event::GasContained { species, .. } if species.0 == "O2")));
 }
+
+#[test]
+fn crystalline_sugar_reports_the_match_barrier_without_a_temperature_gap() {
+    let (bench, events) = run(&["new crucible", "add v2 sucrose 0.002mol", "ignite v2"]);
+    let sugar = bench.vessel(VesselId(1)).unwrap();
+    assert!(sugar.thermal_state.sugar_ignition_barrier);
+    assert!((sugar.temperature.0 - 298.15).abs() < 1e-8);
+    assert!((sugar.moles_of(&SpeciesId::new("sucrose")).0 - 0.002).abs() < 1e-12);
+    let absence = events
+        .iter()
+        .find(|e| {
+            matches!(e, Event::DidNotIgnite {
+        reason: kerotakis_core::ops::DidNotIgniteReason::SugarBarrier,
+        fuel: Some(fuel), gap_k: None, ..
+    } if fuel.0 == "sucrose")
+        })
+        .expect("sugar barrier");
+    for (language, word) in [("en", "sugar"), ("de", "Zucker"), ("fr", "sucre")] {
+        for level in [Register::LV1, Register::LV2, Register::LV3] {
+            let text = render_events_in(
+                std::slice::from_ref(absence),
+                level,
+                Locale::parse(language),
+            )
+            .join(" ");
+            assert!(text.contains(word) && !text.contains("385"), "{text}");
+        }
+    }
+}
+
+fn carbonate_at_mass_percent(percent: f64) -> (f64, f64) {
+    let mut bench = Bench::new();
+    let mut solver = stack();
+    let bath = Kelvin(298.15);
+    bench.vessels[0].thermal_mode = ThermalMode::Thermostatted(bath);
+    for (name, grams) in [("water", 100.0 - percent), ("Na2CO3", percent)] {
+        let data = species::lookup_key(name).unwrap();
+        let add = Operator::Add {
+            vessel: VesselId(0),
+            species: SpeciesId::new(name),
+            moles: Moles(grams / data.molar_mass),
+            at: Some(bath),
+        };
+        let events = bench
+            .step_with(add, &mut solver, &PermissiveScreen)
+            .unwrap();
+        assert!(!events
+            .iter()
+            .any(|e| matches!(e, Event::SolverFailed { .. })));
+    }
+    let vessel = &bench.vessels[0];
+    assert!((vessel.temperature.0 - bath.0).abs() < 1e-8);
+    let solution = vessel.solution.as_ref().expect("carbonate solution");
+    assert_eq!(solution.scope, SolutionScope::Complete);
+    (solution.ph, solution.ionic_strength)
+}
+
+/// Kirk-Othmer via PubChem CID 10340. The first point is close to the
+/// classroom dose. Keep the two concentrated challenges separate in
+/// the report. Half a tenth is the predeclared
+/// comparison tolerance, independent of measurement uncertainty.
+#[test]
+fn thermostatted_carbonate_matches_the_reported_mass_fractions() {
+    let mut previous_strength = 0.0;
+    for (percent, reference) in [(1.0, 11.37), (5.0, 11.58), (10.0, 11.70)] {
+        let (ph, strength) = carbonate_at_mass_percent(percent);
+        assert!(ph.is_finite() && strength.is_finite() && strength > previous_strength);
+        previous_strength = strength;
+        let error = ph - reference;
+        let matched = error.abs() <= 0.05;
+        println!("Na2CO3 {percent} wt% at 298.15 K: I={strength} mol/kg, pH={ph}, reference={reference}, error={error}, matched={matched}");
+        assert!(
+            matched,
+            "{percent} wt%: pH {ph}, expected {reference} ± 0.05"
+        );
+    }
+}
+
+/// Sample on both sides of the delay, without resetting the vessel.
+#[test]
+fn magnesium_reaction_heat_precedes_the_delayed_reading() {
+    let (mut bench, events) = run(&[
+        "add v1 water 50mL",
+        "add v1 HCl 0.05mol",
+        "add v1 Mg 0.005mol",
+    ]);
+    let hydrogen = |events: &[Event]| -> f64 {
+        events
+            .iter()
+            .filter_map(|e| match e {
+                Event::GasEvolved { species, moles, .. } if species.0 == "H2" => Some(moles.0),
+                _ => None,
+            })
+            .sum()
+    };
+    assert!((hydrogen(&events) - 0.005).abs() < 1e-6);
+    let initial = bench.vessels[0].temperature.0;
+    let wait = script::parse_op("wait 5min").unwrap().unwrap();
+    let later = bench
+        .step_with(wait, &mut stack(), &PermissiveScreen)
+        .unwrap();
+    let delayed = bench.vessels[0].temperature.0;
+    println!("Mg: {initial} K immediately, {delayed} K after five minutes");
+    assert!((initial - 309.15).abs() <= 2.0);
+    assert!(delayed < initial && delayed > 298.15);
+    assert!(hydrogen(&later) < 1e-9);
+}

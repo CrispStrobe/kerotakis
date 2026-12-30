@@ -1278,6 +1278,15 @@ describe("the invisible ones (GUI-099 ANIM-3)", () => {
     expect(cool!.reading).toBe(0.01);
     expect(cool!.magnitude).toBeGreaterThan(0);
 
+    // A match that cannot start crystalline sugar has no temperature gap
+    // to animate and should not produce a wisp.
+    const sugar = effectFromEvent({
+      event: "did_not_ignite", vessel: 1, reason: "sugar_barrier", fuel: "sucrose",
+      fuel_moles: 0.002, oxygen_fraction: 0.21,
+    });
+    expect(sugar!.didNotIgnite).toMatchObject({ reason: "sugar_barrier", gapK: 0 });
+    expect(sugar!.magnitude).toBe(0);
+
     // A beaker of water: no candidate, and so nothing to draw.
     const water = effectFromEvent({
       event: "did_not_ignite", vessel: 0, reason: "no_fuel", oxygen_fraction: 0.21,

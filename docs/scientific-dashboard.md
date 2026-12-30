@@ -1,5 +1,79 @@
 # Chemistry evidence and replay costs
 
+## The fifteen classroom misses on 30 December 2026
+
+The [original scripts and criteria](../data/acceptance/acceptance-corpus-v1.json)
+gave **130 of 145** at `2eb320656`. The dry permanganate change brings the
+numerical score to **131 of 145**. The two d15 checks changed from failing
+to passing. The other 215 checks are unchanged. The [eight probes](../data/acceptance/classroom-probes-v1.json)
+and seven [internal balances](#reaction-and-solution-balances) are separate.
+A probe changes one assumption or checks an accounting identity. It cannot
+establish the accuracy of the original prediction.
+
+| Case | What the original script measured | What explains the discrepancy |
+| --- | --- | --- |
+| d15 | No oxygen or MnO₂ at 247.80 °C | The model used the thermal peak as a cutoff and omitted the first-stage heat. See the [corrected balance](#dry-permanganate). |
+| d16 | 1.501 mmol CuO, minimum 9 | The crucible takes 2.805 of 3 kJ. Conversion stops on the 157 °C plateau with copper still in the hydroxide. The 4 kJ probe passes. |
+| n30 | 4.497 mmol each of CaO and CO₂, minimum 9 each | At the room-pressure decomposition plateau of 885.30 °C, the wall holds 18.281 of 20 kJ. The separate 22 kJ simulation converts the full charge. |
+| n34 | No O₂ or KCl | The wall takes 4.764 of 5 kJ. Both 249.19 °C and the 6 kJ probe (294.03 °C) fall short of the model's [350 °C catalysed threshold](https://doi.org/10.1007/s10973-014-3907-z). The forecast assumes about 250 °C. At 9 kJ the simulation produces 10 mmol KCl and retains all MnO₂. |
+| e18 | 33.42 °C, minimum 34 | The Mg reaction brings the solution to 36.45 °C. The script waits five minutes before reading it. Heat escapes during the wait. |
+| e21 | −20.23 °C, minimum −14.5 | The [last liquid freezes](#cooling-in-steps) by 24.25 kJ removed. Another 750 J cools the solids. The endpoint is past both first ice and the crystal plateau. |
+| e04 | 1 mmol dissolved lead, maximum 0.1 | The criterion names free Pb²⁺ but reads all dissolved lead. The same script gives 9.73 × 10⁻¹⁶ mol free and 0.979 mmol as Pb(OH)₄²⁻. The free-ion probe passes. |
+| c16 | 36.2 mV, minimum 39 | The 59 mV midpoint assumes an ideal 100-fold ratio. Free Cu²⁺ activities and the two temperatures (41.24 and 25.17 °C) reproduce the reported voltage. This checks Nernst arithmetic only. |
+| n05 | pH 11.358 at 25.58 °C, minimum 11.4 | Dissolution warms the solution. Its ionic strength is about 0.30 mol/kg. A dilute calculation from pKa alone cannot separate those effects. See the [reference comparison](#carbonate-comparison). |
+| c01 | Blue liquid, 0.403 mmol Cu(OH)₂, maximum 0.1 | Ammonia both raises pH and complexes copper. At the stated dose part stays solid. Five times the ammonia clears the solid check. |
+| n26 | 0.737 mmol zinc solid, maximum 0.2 | Only 0.263 mmol redissolves at this hydroxide dose. The fivefold dose passes. Both this and c01 need measured solubility across doses. |
+| c04 | 3.014 µmol Cr(III), minimum 1,500, still orange | The model extrapolates a cubic acid dependence to about 0.2 M sulfuric acid. Its measurements cover 2–4 M. Both chromium pathways contribute. |
+| d17 | 29.03 µmol H₂, minimum 4,000. Dissolved Al also misses. | The rate is extrapolated to cooler, weaker acid. The model lacks the oxide induction period and local warming. The [electrode comparison](#phase-inventories-and-rate-coverage) does not justify accelerating it. |
+| e09 | 120.04 µmol H₂, minimum 500 | The rate uses hydrochloric acid coupon data in a sulfate system with estimated area. Oxygen corrosion consumes another 9.68 µmol of zinc without making hydrogen. |
+| n45 | All 2 mmol sucrose remain and no CO₂ forms | The simulated match fails to light the crystals. The heat of combustion describes the energy *if* they burn. The event now reports the match barrier and omits the spurious 385 K deficit. |
+
+The [crucible checks](../crates/kerotakis-phreeqc/tests/crucible_decomposition.rs)
+track residual feed, metal balance and catalyst retention. The
+[solution and ignition checks](../crates/kerotakis-phreeqc/tests/thermal_chemistry.rs)
+sample the same Mg reaction before and after the wait and check the sugar
+explanation in all three languages. These are simulation controls.
+Changing heat doses, moving readings or fitting rate constants to the
+failed forecasts would answer different questions.
+
+### Dry permanganate
+
+The [ILO/WHO card](https://chemicalsafety.ilo.org/dyn/icsc/showcard.display?p_card_id=0672&p_lang=en&p_version=2)
+lists decomposition at 240 °C. Use that as a teaching threshold for a
+dry solid. [Herbstein, Kapon and Weissman, pp. 305–307](https://citeseerx.ist.psu.edu/document?doi=d4959b7ef793ed48c04450ad35a962d9bd3075e6&repid=rep1&type=pdf#page=4)
+describe a peak near 250 °C that varies with sample and heating rate.
+Reported first-stage heats span −9.3 to −11.4 kJ per mole of feed in
+different atmospheres. The model estimates −10 kJ/mol at 523.15 K and
+uses that reference for sensible heat on both sides. A rigid vessel
+also accounts for gas work at that reference. A bath absorbs the heat.
+
+Before the change, the [focused checks](../crates/kerotakis-core/tests/thermal_chemistry.rs)
+found no reaction at 515 K and zero heat release at 523.15 K. The controls
+also cover wet material, an ignition trial, escaping oxygen and a sealed
+headspace. The balanced classroom equation gives 0.5 mol of oxygen per
+mole of feed, about 10.1% mass loss. The study reports about 12.1% in air
+and a more complex oxide residue. A model notice flags the approximation.
+The threshold gives neither a reaction time nor a calibrated yield.
+
+### Carbonate comparison
+
+[Kirk-Othmer via PubChem](https://pubchem.ncbi.nlm.nih.gov/compound/Sodium-carbonate)
+reports pH at 25 °C by mass fraction. [EPA Table 4](https://downloads.regulations.gov/EPA-HQ-OPP-2012-0809-0003/content.pdf#page=7)
+lists 11.6 at 0.1 M and 11.5 for a 1% solution. Keep both references
+visible. The separate bath comparison uses 100 g total solution and an
+absolute 0.05 pH comparison band chosen before replay. That band describes
+a reporting tolerance. Measurement uncertainty remains unknown.
+
+| Na₂CO₃ by mass | Model pH | Reference pH | Difference |
+| --- | ---: | ---: | ---: |
+| 1% | 11.363 | 11.37 | −0.007 |
+| 5% | 11.582 | 11.58 | +0.002 |
+| 10% | 11.723 | 11.70 | +0.023 |
+
+All three meet the separate band. The original n05 uses 0.01 mol added
+to 100 mL of water, allows the solution to warm and still misses its
+lower bound. The bath test provides no basis for shifting that limit.
+
 ## Read a report
 
 Open the generated `index.html` offline. Filter the rows by family, salt or
@@ -175,6 +249,14 @@ background loads during the timed runs, so these support an allocation
 comparison only.
 
 ## Investigate a classroom miss
+
+To see the readings behind a miss without running the engine again, use
+`python3 tools/acceptance_corpus.py grade --out "$out/classroom" --explain`
+with the [saved run](#reproduce). The command prints whole-vessel samples
+by command number, heat budgets, individual reaction extents and solution
+species alongside graded inventories. It leaves grades and JSON unchanged.
+The wall share is included in sensible heat. Reaction extents require
+their stoichiometric coefficients to recover product amounts.
 
 The report lists each miss and its readings. It also lists every case that
 reported a model boundary, including those that met a narrower expectation.
@@ -479,7 +561,7 @@ initial area of 0.005 mol × 5996 cm²/mol = 29.98 cm². Then
 42,911 µA/cm². This comparison gives no basis for increasing the rate.
 Surface preparation, changing area and competing reactions matter.
 
-Fourteen forecasts remain unresolved. The original table below tracks
+At this earlier checkpoint fourteen forecasts remained unresolved. The original table below tracks
 the dose and activity assumptions (c01, n26, c16, e04, n05), heat and
 timing (d15, d16, n34, e18, e21), and sugar ignition (n45). The three
 rate cases (c04, d17, e09) need independent measurements at the modeled

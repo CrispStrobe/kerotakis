@@ -10,7 +10,7 @@ Expectations follow the physics; they are never relaxed to match the engine.
     acceptance_corpus.py run    --base URL --out DIR [--key-file F] [--only ID,...]
     acceptance_corpus.py local  --binary target/debug/kero --out DIR [--only ID,...]
     acceptance_corpus.py wall-probes --out FILE [--only ID,...]
-    acceptance_corpus.py grade  --out DIR [--json REPORT.json]
+    acceptance_corpus.py grade  --out DIR [--json REPORT.json] [--explain]
 
 `run` stores one raw response per experiment (DIR/<id>.raw.json) and never
 re-sends an experiment whose raw file exists. `grade` is offline. The API key
@@ -730,7 +730,36 @@ def grade_dir(corpus: dict, out: Path, *, diagnostics: dict | None = None) -> di
             "results": results}
 
 
-def print_report(rep: dict) -> None:
+def miss_details(result: dict):
+    """Describe the recorded quantities without regrading or picking a new endpoint."""
+    for check in result["checks"]:
+        if check["ok"] or check["type"] != "species":
+            continue
+        for item in check.get("dissolved", []):
+            value = item["solution_mol"]
+            amount = "unreported" if value is None else f"{value:.6g} mol"
+            yield (f"{item['species']} inventory {item['inventory_mol']:.6g} mol (graded), "
+                   f"individual solution species {amount}")
+    for sample in result.get("sampled_temperatures", []):
+        if sample["min"]["celsius"] == sample["max"]["celsius"]:
+            yield f"v{sample['vessel']} samples all at {sample['last']['celsius']:.2f} °C"
+            continue
+        readings = ", ".join(f"{label} {sample[key]['celsius']:.2f} °C at #{sample[key]['command']}"
+                             for key, label in (("min", "low"), ("max", "high"), ("last", "last")))
+        yield f"v{sample['vessel']} samples: {readings}"
+    for dose in result.get("energy_budget", []):
+        direction = "heating" if dose["heating"] else "cooling"
+        wall = f"{dose['wall_j']:.5g} J" if "wall_j" in dose else "unreported"
+        yield (f"v{dose['vessel']} #{dose['command']} {direction} {dose['delivered_j']:.5g} J, "
+               f"sensible heat {dose['sensible_j']:.5g} J (wall share {wall})")
+    for step in result.get("reaction_extents", []):
+        yield (f"v{step['vessel']} #{step['command']} {step['reaction']} "
+               f"extent {step['extent_mol']:.6g} mol")
+    if result.get("model_limits"):
+        yield "Model notices: " + ", ".join(result["model_limits"])
+
+
+def print_report(rep: dict, *, explain: bool = False) -> None:
     if source := rep.get("local_source"):
         if source["tracked_changes"]:
             print("runner has tracked changes")
@@ -745,6 +774,9 @@ def print_report(rep: dict) -> None:
             bad = [c["got"] for c in r["checks"] if not c["ok"]]
             print(f"  {r['status']:9s} {r['id']:5s} {r['title'][:50]:50s} "
                   f"{r.get('detail') or '; '.join(bad)}"[:240])
+            if explain and r["status"] == "fail":
+                for line in miss_details(r):
+                    print(f"    {line}")
 
 # ── run ─────────────────────────────────────────────────────────────────
 
@@ -870,6 +902,8 @@ def main(argv=None) -> int:
     pg = sub.add_parser("grade")
     pg.add_argument("--out", required=True)
     pg.add_argument("--json")
+    pg.add_argument("--explain", action="store_true",
+                    help="show observations behind each miss without changing any grade")
     a = p.parse_args(argv)
     corpus = json.loads(Path(a.corpus).read_text(encoding="utf-8"))
     verbs = api_verbs()
@@ -900,7 +934,7 @@ def main(argv=None) -> int:
                   set(a.only.split(",")) if a.only else None, a.jobs)
         return 0
     rep = grade_dir(corpus, Path(a.out))
-    print_report(rep)
+    print_report(rep, explain=a.explain)
     if a.json:
         Path(a.json).write_text(json.dumps(rep, indent=1), encoding="utf-8")
     return 0

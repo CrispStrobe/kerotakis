@@ -895,6 +895,9 @@ pub enum DidNotIgniteReason {
     /// no `reason` on the wire is exactly this much known.
     #[default]
     NotModelled,
+    /// The simulated match could not start the plain crystalline sugar.
+    /// This is a material barrier, independent of the bulk temperature gap.
+    SugarBarrier,
 }
 
 /// One species' share of a `Discarded` line.
