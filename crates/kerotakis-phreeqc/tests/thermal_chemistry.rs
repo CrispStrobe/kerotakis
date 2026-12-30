@@ -255,17 +255,15 @@ fn crystalline_sugar_reports_the_match_barrier_without_a_temperature_gap() {
     }
 }
 
-fn carbonate_at_mass_percent(percent: f64) -> (f64, f64) {
+fn carbonate_in_bath(bath: Kelvin, additions: &[(&str, f64)]) -> (f64, f64) {
     let mut bench = Bench::new();
     let mut solver = stack();
-    let bath = Kelvin(298.15);
     bench.vessels[0].thermal_mode = ThermalMode::Thermostatted(bath);
-    for (name, grams) in [("water", 100.0 - percent), ("Na2CO3", percent)] {
-        let data = species::lookup_key(name).unwrap();
+    for &(name, moles) in additions {
         let add = Operator::Add {
             vessel: VesselId(0),
             species: SpeciesId::new(name),
-            moles: Moles(grams / data.molar_mass),
+            moles: Moles(moles),
             at: Some(bath),
         };
         let events = bench
@@ -290,7 +288,9 @@ fn carbonate_at_mass_percent(percent: f64) -> (f64, f64) {
 fn thermostatted_carbonate_matches_the_reported_mass_fractions() {
     let mut previous_strength = 0.0;
     for (percent, reference) in [(1.0, 11.37), (5.0, 11.58), (10.0, 11.70)] {
-        let (ph, strength) = carbonate_at_mass_percent(percent);
+        let amounts = [("water", 100.0 - percent), ("Na2CO3", percent)]
+            .map(|(name, grams)| (name, grams / species::lookup_key(name).unwrap().molar_mass));
+        let (ph, strength) = carbonate_in_bath(Kelvin(298.15), &amounts);
         assert!(ph.is_finite() && strength.is_finite() && strength > previous_strength);
         previous_strength = strength;
         let error = ph - reference;
@@ -331,4 +331,37 @@ fn magnesium_reaction_heat_precedes_the_delayed_reading() {
     assert!((initial - 309.15).abs() <= 2.0);
     assert!(delayed < initial && delayed > 298.15);
     assert!(hydrogen(&later) < 1e-9);
+}
+
+/// Staples and Bates (1969), Table 4, experimental paH column.
+/// https://nvlpubs.nist.gov/nistpubs/jres/73A/jresv73An1p37_A1b.pdf
+/// Use the 0.03 teaching tolerance of the existing 25 C check. The NBS
+/// standard has a much smaller uncertainty. This is a mixed buffer, not
+/// the pure carbonate solution of the original classroom experiment.
+#[test]
+fn carbonate_buffer_follows_the_measured_temperature_series() {
+    let water = 100. / species::lookup_key("water").unwrap().molar_mass;
+    let amounts = [("water", water), ("NaHCO3", 0.0025), ("Na2CO3", 0.0025)];
+    let mut previous = f64::INFINITY;
+    for (celsius, reference) in [
+        (10., 10.178),
+        (15., 10.116),
+        (20., 10.060),
+        (25., 10.012),
+        (30., 9.968),
+        (35., 9.928),
+        (40., 9.892),
+    ] {
+        let (ph, strength) = carbonate_in_bath(Kelvin(273.15 + celsius), &amounts);
+        let error = ph - reference;
+        println!(
+            "NBS buffer {celsius} C: pH={ph}, reference={reference}, error={error}, I={strength}"
+        );
+        assert!(strength.is_finite() && strength > 0.);
+        assert!(
+            ph < previous && error.abs() < 0.03,
+            "{celsius} C: {ph}, expected {reference}"
+        );
+        previous = ph;
+    }
 }
