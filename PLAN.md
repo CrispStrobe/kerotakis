@@ -14,10 +14,11 @@ for readings, sources and limitations. Record completed work in [history](HISTOR
   both half-cell activities with measured potentials. Check e04 against
   independent lead speciation. Resolve n05 with pH measurements that state
   the temperature, concentration basis and electrode convention.
-- Audit transferred constants. In the current comparison only 140 of 719 mineral phases exist in all three
-  and 579 of 719 mineral phases exist in only some. Check that donor and
-  recipient reactions use the same basis and hydration state. Compare
-  saturation indices with the native solver before admitting a new fallback.
+- Check saturation indices of transferred hydrates and sulfides in
+  solutions with measured composition. Compare water activity and sulfur
+  speciation on each route before extending coverage. In the current
+  comparison only 140 of 719 mineral phases exist in all three
+  and 579 of 719 mineral phases exist in only some.
 
 ## 2. Measure heat transfer and release timing
 

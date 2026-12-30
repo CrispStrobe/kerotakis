@@ -74,6 +74,26 @@ All three meet the separate band. The original n05 uses 0.01 mol added
 to 100 mL of water, allows the solution to warm and still misses its
 lower bound. The bath test provides no basis for shifting that limit.
 
+### Carbonate buffer temperature series
+
+[Staples and Bates, Table 4](https://nvlpubs.nist.gov/nistpubs/jres/73A/jresv73An1p37_A1b.pdf)
+gives experimental pH values for a mixed buffer. The
+[bath test](../crates/kerotakis-phreeqc/tests/thermal_chemistry.rs)
+adds 2.5 mmol each of sodium bicarbonate and sodium carbonate to 100 g
+of water. Each temperature starts with a fresh vessel.
+
+| Bath (°C) | 10 | 15 | 20 | 25 | 30 | 35 | 40 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Experimental | 10.178 | 10.116 | 10.060 | 10.012 | 9.968 | 9.928 | 9.892 |
+| Simulated | 10.1912 | 10.1295 | 10.0740 | 10.0244 | 9.9800 | 9.9406 | 9.9056 |
+
+The simulated decrease was 0.2856 against 0.286 observed. All seven
+readings were high by 0.0120 to 0.0141. They meet the existing 0.03
+teaching tolerance, which exceeds the uncertainty of the standard.
+The mixed buffer has ionic strength near 0.10 mol/kg. Applying its bias
+as a correction to pure carbonate at roughly 0.30 mol/kg in n05 would
+require independent evidence.
+
 ## Endpoint and phase checks on 30 December 2026
 
 [PR #1100](https://github.com/CrispStrobe/kerotakis/pull/1100) keeps all 217
@@ -208,6 +228,38 @@ wateq4f    93547b0343d9f151e73fb48e7927aa9e9c777399fedcb8c7497d00371af4d0ae
 archive    6224ee8042b4ec7647bf1c6a93c6c83e5085a5b0c629d987e723d7f84d848a51
 ```
 
+## Borrowed equilibria
+
+[PR #1102](https://github.com/CrispStrobe/kerotakis/pull/1102) reproduced two failures with synthetic inputs.
+The reader accepted a heat alone as an equilibrium law and could lose an
+unsupported term before a recognized ion. The [transfer reader](../crates/kerotakis-phreeqc/src/derived/transfer.rs)
+now checks the final donor definition, a finite equilibrium law, units,
+solid identity, waters, ion basis, atom counts and charge. A direct
+master match alone missed eight SIT imports. WATEQ4F writes Cu⁺ as
+`Cu+1` and defines HS⁻ by proton loss from H₂S. Recognizing these two
+conventions retained all eight without changing their equations.
+
+The sorted, whitespace-normalized blocks matched before and after the
+change. WATEQ4F imports 10, Pitzer 5 and SIT 68. MINTEQ imports none.
+SIT is an additional activity route outside the three-database CLI report.
+Native PHREEQC `LK_PHASE` agreed within 10⁻⁸ between donor and recipient
+for all 83 pairs at 10, 25 and 40 °C at default pressure. This checks
+the copied law. Differences in solution activities can still change
+the resulting saturation index.
+
+Try `kero coverage phases 'Fe(OH)2'`. WATEQ4F borrows the MINTEQ reaction
+`Fe(OH)2 + 2 H+ = Fe+2 + 2 H2O`. At 25 °C the saturation index equals
+log₁₀ a(Fe²⁺) + 2 log₁₀ a(H₂O) − 2 log₁₀ a(H⁺) − 13.564.
+The native result matched within 10⁻⁷ at pH 6 and 8 on each database's
+own activities. Actual solid formation still requires independent checks.
+
+Validated source `110e63ddd78ca3fe5d158e31a83b1b059fd222f4`, executable SHA-256
+`98137b95c28a4598c00d4aa39cb9a6df43e2cd3abe387a06e37d197ed12b63b9`, Cargo.lock SHA-256
+`091f77697fda061fe8bc686f156f84f5a7147231b9cb740109df794c8f578d50`.
+All 217 original checks matched the previous replay, with 131 of 145 cases
+passing. Seven of eight changed scripts, seven balance controls and eight
+endpoint controls passed separately.
+
 ## Phase selection and controlled replays
 
 [PR #1101](https://github.com/CrispStrobe/kerotakis/pull/1101) corrects two
@@ -228,6 +280,7 @@ with the actual input name on each route.
 | `direct` | The routed database accepts the candidate name. Its definition can be a Kerotakis extension. |
 | `local_polymorph` | The database lacks that name but supplies a form of the same registry solid. |
 | `borrowed` | The input writer imports a reviewed definition from another database. |
+| `transfer` | On a borrowed route, the donor, reaction, hydration water count and copied constants. |
 | `excluded` | A matching phase exists but has no admitted input name. |
 | `missing` | No matching definition or import is available on this route. |
 | `local_preference` | The preferred fallback. A directly available candidate keeps its name. |
@@ -289,6 +342,16 @@ Equalizing the temperature brought the reading closer to the 39 mV
 lower limit. The activity ratio is about 20.2 despite the 100-fold
 difference in analytical dose. Both sides reported unoffered basic
 copper sulfates.
+
+[Modern Electroplating, Example 1.2](https://catalogimages.wiley.com/images/db/pdf/9780470167786.excerpt.pdf#page=3)
+uses mean salt activity coefficients for 0.01 and 1 M copper sulfate
+at 25 °C. Its rounded electrode potentials differ by about 31 mV.
+That calculation cannot validate individual Cu²⁺ activities or the
+voltage of c16. [Yoder et al.](https://www.cambridge.org/core/journals/mineralogical-magazine/article/abs/relative-stabilities-of-the-copper-hydroxyl-sulphates/20E18B7921228F714CC8DB7157A691D1)
+found brochantite predominated over a range of copper to hydroxide
+ratios in titrations with added base. The classroom cell lacks that
+addition. Identifying a precipitate there still requires measurements
+under the cell's preparation conditions.
 
 For n05, append `look v1` and calculate analytical carbonate concentration
 from half the sodium inventory divided by final liquid volume. The result

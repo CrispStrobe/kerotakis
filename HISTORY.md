@@ -17,6 +17,11 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-30
 
+- [Borrowed equilibria #1102](https://github.com/CrispStrobe/kerotakis/pull/1102) rejected incomplete laws and
+  malformed reactions, exposed donor details and verified 83 transfers
+  at three temperatures. The [carbonate buffer series](docs/scientific-dashboard.md#carbonate-buffer-temperature-series)
+  showed a small positive pH bias at all seven temperatures.
+
 - [Phase selection #1101](https://github.com/CrispStrobe/kerotakis/pull/1101)
   fixed ranking with another database's constants and recovered inline
   PHREEQC statements. Added a JSON report and the dashboard's separate

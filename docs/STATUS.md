@@ -1,5 +1,13 @@
 # Kerotakis current state — 2026-12-30
 
+## Borrowed equilibria and buffer temperature (2026-12-30)
+
+[PR #1102](https://github.com/CrispStrobe/kerotakis/pull/1102) checked all 83 imported definitions against their
+donors at three temperatures. The [buffer comparison](scientific-dashboard.md#carbonate-buffer-temperature-series)
+passed the teaching tolerance with a consistent positive bias.
+The replay preserved all 217 checks, including the 14 remaining case
+failures. See [validation and limits](scientific-dashboard.md#borrowed-equilibria).
+
 ## Database selection and heat accounting (2026-12-30)
 
 [PR #1101](https://github.com/CrispStrobe/kerotakis/pull/1101) added

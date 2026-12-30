@@ -354,7 +354,9 @@ shows why the solid’s preparation matters when predicting dissolved zinc.
 Run `kero coverage phases 'Zn(OH)2'` to [inspect a solid](docs/scientific-dashboard.md#inspect-a-solid)
 across all three databases. The JSON shows the actual
 input name, alternative forms, reference constants and any temperature
-gate. In [separate sulfate simulations](docs/scientific-dashboard.md#separate-temperature-from-reagent-dose),
+gate. Try `kero coverage phases 'Fe(OH)2'` to see the [donor equation
+and constants](docs/scientific-dashboard.md#borrowed-equilibria) when
+a database borrows a definition. In [separate sulfate simulations](docs/scientific-dashboard.md#separate-temperature-from-reagent-dose),
 more ligand reduced the solid residue in both systems. The original
 classroom doses and forecasts remain unchanged.
 
