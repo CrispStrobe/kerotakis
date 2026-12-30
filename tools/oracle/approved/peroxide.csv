@@ -1,0 +1,6 @@
+sample,lower_cm,upper_cm,upper_exclusive
+chicken liver,5,6,no
+beef muscle,3,3,no
+potato,1.5,2,no
+banana,1.5,2,no
+carrot,0,0.5,yes

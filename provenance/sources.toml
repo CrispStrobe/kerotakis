@@ -662,3 +662,47 @@ notes = "Primary measurements only. No fitted parameters, cited comparison value
 [[source.checksum]]
 path = "tests/measurements/zinc-nitrate-eutectics.json"
 sha256 = "406c2249801af4f74769e0c909acdeb42af07939d3c3445c0c73ef76cd6d53b6"
+
+[[source]]
+id = "ajibade-caden-peroxide-heights"
+name = "Approximate peroxide foam heights at about 60 seconds"
+kind = "data"
+lane = "oracle-only"
+decision = "approved"
+licence = "CC-BY-4.0"
+origin = "https://doi.org/10.30574/ijsra.2025.15.3.1807"
+terms = "https://creativecommons.org/licenses/by/4.0/"
+copyright = "© 2025 Oyeyemi O. Ajibade and Lilo Caden"
+retrieved = "2026-12-30"
+attribution = "Ajibade and Caden (2025), Table 1, DOI 10.30574/ijsra.2025.15.3.1807, CC BY 4.0. Shortened labels and encoded bounds in cm."
+paths = ["tools/oracle/approved/peroxide.csv"]
+allowed_outputs = ["offline-comparison"]
+targets = []
+reviewer = "Kerotakis source review, tools/oracle/approved/README.md"
+notes = "Five approximate heights, preserving the strict upper limit. No activity classifications, inferred concentrations or runtime imports."
+
+[[source.checksum]]
+path = "tools/oracle/approved/peroxide.csv"
+sha256 = "3c033551c0dc412c3dafd97da0c5df1f02c0d5e1a59e07a20d8ca6c790dd9995"
+
+[[source]]
+id = "allgood-detergent-foams"
+name = "Household detergent foam properties and yield stress"
+kind = "data"
+lane = "oracle-only"
+decision = "approved"
+licence = "CC-BY-4.0"
+origin = "https://doi.org/10.1007/s00397-026-01584-5"
+terms = "https://creativecommons.org/licenses/by/4.0/"
+copyright = "© 2026 Ceri Allgood, Thomas J. Jones and Stephen C. Boothroyd"
+retrieved = "2026-12-30"
+attribution = "Allgood, Jones and Boothroyd (2026), Tables 1 and 2, DOI 10.1007/s00397-026-01584-5, CC BY 4.0. Selected fields, units in headers."
+paths = ["tools/oracle/approved/detergent.csv"]
+allowed_outputs = ["offline-comparison"]
+targets = []
+reviewer = "Kerotakis source review, tools/oracle/approved/README.md"
+notes = "Gas fraction, surface tension, Sauter mean radii, yield stress and its reported uncertainty. No branded labels, figures, cited values or external archive."
+
+[[source.checksum]]
+path = "tools/oracle/approved/detergent.csv"
+sha256 = "dd05b3dd334a214d00a45d23530998904cb080f7be242c9e9d519511ddea4ee3"

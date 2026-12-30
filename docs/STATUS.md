@@ -1,4 +1,11 @@
-# Kerotakis current state — 2026-12-29
+# Kerotakis current state — 2026-12-30
+
+## Independent foam comparisons (2026-12-30)
+
+The [oracle dashboard](FOAM-ORACLES.md) separates oxygen kinetics,
+detergent transfer and numerical benchmarks. Two of four held-out yield
+predictions fall within the reported bands. Five approximate peroxide foam
+heights have no matching forecast. No production coefficients changed.
 
 ## Timed gas release and foam (2026-12-29)
 

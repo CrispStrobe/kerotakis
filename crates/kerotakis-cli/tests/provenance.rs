@@ -51,7 +51,8 @@ fn repository_source_manifest_passes_the_live_gate() {
     // their source and licence themselves, and silver iodate joined: 21, 18.
     // The zinc ammines came from the NBS tables: 22, 19.
     // USCG flammability and the native zinc eutectic test fixture: 24, 21.
-    assert!(stdout.contains("24 sources valid"), "{stdout}");
+    // Both CC BY foam table extracts are oracle-only. Neither ships.
+    assert!(stdout.contains("26 sources valid"), "{stdout}");
     assert!(stdout.contains("21 distributed"), "{stdout}");
 }
 
