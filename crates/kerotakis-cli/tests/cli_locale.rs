@@ -191,14 +191,14 @@ fn the_particle_drawings_header_is_translated() {
 /// reads this string and why they read it in English.
 const JUSTIFIED: &[(&str, &str)] = &[
     (
-        "main.rs",
+        "repl.rs",
         // `typing_language`'s fallback: an unknown tag answers English
         // rather than erroring, so someone whose shell names a language
         // nobody has translated gets the bench they had.
         "flag.map_or(kerotakis_core::Locale::EN",
     ),
     (
-        "main.rs",
+        "native_startup_tests.rs",
         // The cached-unavailability regression fixture reads the English
         // no-engine diagnostic to verify fallback rendering. This call is
         // inside the test; interactive explanations use the session locale.
