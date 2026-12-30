@@ -1212,8 +1212,8 @@ mod tests {
     }
 
     #[test]
-    fn permanganate_past_its_decomposition_point_is_said_to_be_unmodelled() {
-        // Sweep D, G-D1: no row for KMnO4, registry decomposition 250 °C.
+    fn residual_permanganate_without_the_thermal_pass_gets_the_fallback() {
+        // Deliberately skip the separate thermal pass to exercise the fallback.
         let v = hot("KMnO4", 0.01, 900.0);
         let events = unsourced_decompositions(&v);
         assert_eq!(events.len(), 1, "{events:?}");

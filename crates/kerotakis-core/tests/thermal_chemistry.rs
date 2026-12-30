@@ -496,3 +496,27 @@ fn dry_permanganate_in_a_rigid_vessel_accounts_for_gas_work_once() {
         "{internal}"
     );
 }
+
+#[test]
+fn dry_permanganate_distinguishes_a_spark_from_a_hot_bath() {
+    let mut v = vessel("crucible");
+    v.deposit(SpeciesId::new("KMnO4"), Moles(0.002), Phase::Solid);
+    v.ignition = true;
+    v.temperature = Kelvin(1200.0);
+    assert!(!thermal_chemistry::fires(&v));
+    assert!(!thermal_chemistry::apply(&mut v, &mut vec![]));
+    assert!((solid(&v, "KMnO4") - 0.002).abs() < TRACE);
+
+    v.ignition = false;
+    v.temperature = Kelvin(523.15);
+    v.thermal_mode = kerotakis_core::ThermalMode::Thermostatted(v.temperature);
+    let events = run(&mut v);
+    assert!((solid(&v, "MnO2") - 0.001).abs() < TRACE);
+    assert!((v.temperature.0 - 523.15).abs() < TRACE);
+    assert!(!events
+        .iter()
+        .any(|e| matches!(e, Event::TemperatureChanged { .. })));
+    assert!(events.iter().any(|e| matches!(e,
+        Event::NotYetModeled { reason: Some(r), .. } if r.key == "not-modeled.dry-permanganate"
+    )));
+}

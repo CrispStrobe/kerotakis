@@ -255,17 +255,12 @@ fn crystalline_sugar_reports_the_match_barrier_without_a_temperature_gap() {
     }
 }
 
-/// Kirk-Othmer, via PubChem CID 10340, reports pH 11.37 at 1 wt% and
-/// 25 °C. Compare at the specified mass fraction and temperature, not
-/// the adiabatic 0.1 M classroom dose. Half a tenth is a reporting
-/// tolerance for this check, not a claim about measurement uncertainty.
-#[test]
-fn thermostatted_carbonate_matches_the_one_percent_reference() {
+fn carbonate_at_mass_percent(percent: f64) -> (f64, f64) {
     let mut bench = Bench::new();
     let mut solver = stack();
     let bath = Kelvin(298.15);
     bench.vessels[0].thermal_mode = ThermalMode::Thermostatted(bath);
-    for (name, grams) in [("water", 99.0), ("Na2CO3", 1.0)] {
+    for (name, grams) in [("water", 100.0 - percent), ("Na2CO3", percent)] {
         let data = species::lookup_key(name).unwrap();
         let add = Operator::Add {
             vessel: VesselId(0),
@@ -273,15 +268,38 @@ fn thermostatted_carbonate_matches_the_one_percent_reference() {
             moles: Moles(grams / data.molar_mass),
             at: Some(bath),
         };
-        bench
+        let events = bench
             .step_with(add, &mut solver, &PermissiveScreen)
             .unwrap();
+        assert!(!events
+            .iter()
+            .any(|e| matches!(e, Event::SolverFailed { .. })));
     }
     let vessel = &bench.vessels[0];
     assert!((vessel.temperature.0 - bath.0).abs() < 1e-8);
-    let ph = vessel.solution.as_ref().expect("carbonate solution").ph;
-    println!("1 wt% Na2CO3 at 298.15 K: pH {ph}");
-    assert!((ph - 11.37).abs() <= 0.05, "pH {ph}");
+    let solution = vessel.solution.as_ref().expect("carbonate solution");
+    assert_eq!(solution.scope, SolutionScope::Complete);
+    (solution.ph, solution.ionic_strength)
+}
+
+/// Kirk-Othmer via PubChem CID 10340. The first point is close to the
+/// classroom dose. Report the two concentrated challenges separately to
+/// show where extrapolation breaks down. Half a tenth is the predeclared
+/// comparison tolerance, independent of measurement uncertainty.
+#[test]
+fn thermostatted_carbonate_matches_the_one_percent_reference() {
+    let mut previous_strength = 0.0;
+    for (percent, reference) in [(1.0, 11.37), (5.0, 11.58), (10.0, 11.70)] {
+        let (ph, strength) = carbonate_at_mass_percent(percent);
+        assert!(ph.is_finite() && strength.is_finite() && strength > previous_strength);
+        previous_strength = strength;
+        let error = ph - reference;
+        let matched = error.abs() <= 0.05;
+        println!("Na2CO3 {percent} wt% at 298.15 K: I={strength} mol/kg, pH={ph}, reference={reference}, error={error}, matched={matched}");
+        if percent == 1.0 {
+            assert!(matched, "pH {ph}");
+        }
+    }
 }
 
 /// Sample on both sides of the delay, without resetting the vessel.

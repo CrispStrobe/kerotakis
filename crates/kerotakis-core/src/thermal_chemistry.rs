@@ -716,7 +716,8 @@ const PERMANGANATE: crate::roasting::Roast<'static> = crate::roasting::Roast {
 const PERMANGANATE_PEAK_K: f64 = 523.15;
 
 fn hot_permanganate(vessel: &Vessel) -> f64 {
-    if vessel.temperature.0 < PERMANGANATE.onset_k || has_liquid_water(vessel) {
+    // A trial flame heats a spot. It supplies no bulk heat to the charge.
+    if vessel.ignition || vessel.temperature.0 < PERMANGANATE.onset_k || has_liquid_water(vessel) {
         return 0.0;
     }
     solid(vessel, PERMANGANATE.salt)
@@ -735,7 +736,9 @@ fn permanganate_decomposition(vessel: &mut Vessel, events: &mut Vec<Event>) -> b
     for &(key, yield_per_mole) in PERMANGANATE.gases {
         release_thermal_gas(vessel, key, taken * yield_per_mole, events);
     }
-    crate::roasting::settle(vessel, events, end.kelvin);
+    if matches!(vessel.thermal_mode, crate::ThermalMode::Adiabatic) {
+        crate::roasting::settle(vessel, events, end.kelvin);
+    }
     event_reaction(vessel, events, "2 KMnO₄ → K₂MnO₄ + MnO₂ + O₂↑");
     events.push(Event::not_modeled(
         vessel.id,
