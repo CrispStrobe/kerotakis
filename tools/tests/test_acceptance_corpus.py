@@ -43,6 +43,52 @@ class GradeTests(unittest.TestCase):
         b.update(kw)
         return {"status": 200, "body": json.dumps(b)}
 
+    def test_bad_selectors_and_ambiguous_snapshots_fail_closed(self):
+        check = dict(type="temperature", value=35, tol=1)
+        for key in ("at_command", "vessel"):
+            for bad in [True, 1.0, 0, -1, None, 2]:
+                result = ac.grade_one(dict(id="test", expect=[dict(check, **{key: bad})]), self.body())
+                self.assertNotEqual(result["status"], "pass", (key, bad))
+        for ids in [[0, 0], [False], [-1], [1.0], [None]]:
+            vessels = [dict(id=i, temperature=308.15) for i in ids]
+            raw = self.body(observations=[dict(bench=dict(vessels=vessels), events=[])])
+            self.assertEqual(ac.grade_one(dict(id="test", expect=[check]), raw)["status"], "refused")
+
+    def test_sparse_snapshots_and_event_windows(self):
+        vessel = dict(id=0, contents=[dict(species="G", phase="gas", moles=1.0)], temperature=308.15)
+        other = dict(id=1, contents=[dict(species="G", phase="gas", moles=3.0)])
+        gas = dict(event="gas_evolved", vessel=0, species="G", moles=2.0)
+        rows = [dict(events=[gas], bench=dict(vessels=[vessel])),
+                dict(events=[dict(gas, vessel=1)], bench=dict(vessels=[other])),
+                dict(events=[gas, dict(event="cell_voltage", volts=1.2),
+                             dict(event="flame_test", colour="red"),
+                             dict(event="titrated", endpoint_reached=True, total_volume=0.005)],
+                     bench=dict(vessels=[dict(vessel, contents=[], temperature=311.15)]))]
+        def grade(**check):
+            exp = dict(id="test", expect=[dict(at_command=2, **check)])
+            return ac.grade_one(exp, self.body(observations=rows))["status"]
+
+        self.assertEqual(grade(type="temperature", value=35, tol=0.1), "pass")
+        self.assertEqual(grade(type="gas", species="G", vessel=1, min_mol=3, max_mol=3), "pass")
+        self.assertEqual(grade(type="gas", species="G", min_mol=8, max_mol=8), "pass")
+        self.assertEqual(grade(type="event", vessel=2, event="gas_evolved"), "pass")
+        self.assertEqual(grade(type="event", event="cell_voltage"), "fail")
+        self.assertEqual(grade(type="voltage", value=1.2, tol=0.01), "fail")
+        self.assertEqual(grade(type="flame_colour", any=["red"]), "fail")
+        self.assertEqual(grade(type="titration_volume_ml", value=5, tol=0.1), "fail")
+
+    def test_partial_solution_cannot_supply_a_free_ion_or_ph(self):
+        solution = dict(scope="solvent_only", ph=7.1, solvent_kg=0.1,
+                        species=[dict(name="M", molality=0.0)])
+        vessel = dict(id=0, contents=[], solution=solution)
+        raw = self.body(observations=[dict(events=[], bench=dict(vessels=[vessel]))])
+        exp = dict(id="test", expect=[dict(type="ph", value=7.1, tol=0.1),
+                                      dict(type="free_ion", ion="M", max_mol=0.0)])
+        self.assertEqual([x["ok"] for x in ac.grade_one(exp, raw)["checks"]], [False, False])
+        solution["scope"] = "complete"
+        raw = self.body(observations=[dict(events=[], bench=dict(vessels=[vessel]))])
+        self.assertEqual(ac.grade_one(exp, raw)["status"], "pass")
+
     def test_inventory_and_reported_free_ion_are_distinct(self):
         exp = {"id": "test", "expect": [{"type": "species", "phase": "aqueous",
                "species": ["M+2"], "max_mol": 0.0001}]}
@@ -258,6 +304,42 @@ class FollowupTests(unittest.TestCase):
 
 
 class BalanceTests(unittest.TestCase):
+    def test_endpoint_controls_keep_the_original_measurements(self):
+        corpus = json.loads(ac.CORPUS.with_name("endpoint-probes-v1.json").read_text(encoding="utf-8"))
+        self.assertEqual(ac.lint_corpus(corpus, ac.api_verbs()), [])
+        parents = {e["id"]: e for e in json.loads(ac.CORPUS.read_text(encoding="utf-8"))["experiments"]}
+        self.assertEqual(len(corpus["experiments"]), 8)
+        for probe in corpus["experiments"]:
+            self.assertNotIn(probe["id"], parents)
+            self.assertEqual(probe["script"], parents[probe["origin"]]["script"])
+            self.assertTrue(all("at_command" in x for x in probe["expect"]))
+
+    def test_decomposition_uses_net_change_and_requires_active_conversion(self):
+        def row(feed, residue, gas, events):
+            contents = [dict(phase=phase, species=name, moles=n) for name, phase, n in
+                        [("A", "solid", feed), ("B", "solid", residue), ("G", "gas", gas)]]
+            return dict(bench=dict(vessels=[dict(id=0, contents=contents)]), events=events)
+
+        release = dict(event="gas_evolved", vessel=0, species="G", moles=0.25)
+        before = row(2.0, 0.1, 0.2, [release])
+        after = row(1.0, 1.1, 0.45, [release, dict(release, vessel=1)])
+        check = dict(type="decomposition_balance", at_command=2, feed="A", tol_mol=1e-10,
+                     products=[dict(species="B", phase="solid", per_mol=1.0),
+                               dict(species="G", phase="gas", per_mol=0.5)])
+
+        def verdict(last, **changes):
+            raw = GradeTests().body(observations=[before, last])
+            return ac.grade_one(dict(id="test", expect=[dict(check, **changes)]), raw)["status"]
+
+        self.assertEqual(verdict(after), "pass")
+        self.assertEqual(verdict(before), "fail")
+        self.assertEqual(verdict(row(1.0, 1.1, 0.45, [release, release])), "fail")
+        self.assertEqual(verdict(row(1.0, 1.0, 0.45, [release])), "fail")
+        self.assertEqual(verdict(after, tol_mol=-1.0), "fail")
+        self.assertEqual(verdict(after, products=[]), "fail")
+        self.assertEqual(verdict(after, products=check["products"] * 2), "fail")
+        self.assertEqual(verdict(after, at_command=1), "fail")
+
     def test_followups_keep_the_parent_script_and_use_supported_commands(self):
         corpus = json.loads(ac.CORPUS.with_name("balance-probes-v1.json").read_text(encoding="utf-8"))
         self.assertEqual(ac.lint_corpus(corpus, ac.api_verbs()), [])

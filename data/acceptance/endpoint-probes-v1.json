@@ -1,0 +1,231 @@
+{
+  "schema": "kerotakis-acceptance-corpus/v1",
+  "description": "Retrospective checks of observation choices and internal balances. Exclude from original grades and independent prediction counts.",
+  "experiments": [
+    {
+      "id": "e04_endpoint",
+      "origin": "e04",
+      "category": "endpoint-control",
+      "title": "Lead hydroxide redissolves in excess NaOH (solution species)",
+      "script": "add v1 water 50mL\nadd v1 Pb(NO3)2 0.001mol\nadd v1 NaOH 0.01mol\nlook v1\ninspect v1\n",
+      "expect": [
+        {
+          "type": "species",
+          "phase": "solid",
+          "species": [
+            "Pb(OH)2",
+            "PbO"
+          ],
+          "vessel": 1,
+          "source": "plumbite Pb(OH)3- dominates above pH 12 (Baes & Mesmer 1976)",
+          "max_mol": 0.0001,
+          "at_command": 3
+        },
+        {
+          "type": "free_ion",
+          "ion": "Pb+2",
+          "vessel": 1,
+          "max_mol": 0.0001,
+          "source": "e04 free lead criterion applied to solution molality times solvent mass",
+          "at_command": 3
+        }
+      ]
+    },
+    {
+      "id": "c16_endpoint",
+      "origin": "c16",
+      "category": "endpoint-control",
+      "title": "Copper concentration cell (solution species)",
+      "script": "add v1 water 50mL\nadd v1 CuSO4 0.05mol\nadd v1 Cu 0.01mol\nnew beaker\nadd v2 water 50mL\nadd v2 CuSO4 0.0005mol\nadd v2 Cu 0.01mol\ncell v1 v2\n",
+      "expect": [
+        {
+          "type": "copper_cell",
+          "tol": 1e-05,
+          "source": "Nernst equation for Cu(II)/Cu at each reported temperature. Allow 10 µV for four significant figure activities.",
+          "at_command": 8
+        }
+      ]
+    },
+    {
+      "id": "e18_endpoint",
+      "origin": "e18",
+      "category": "endpoint-control",
+      "title": "Immediate temperature and hydrogen before the wait",
+      "script": "add v1 water 50mL\nadd v1 HCl 0.05mol\nadd v1 Mg 0.005mol\nwait 5min\nmeasure v1 thermometer\ninspect v1\n",
+      "expect": [
+        {
+          "type": "temperature",
+          "vessel": 1,
+          "value": 36.0,
+          "tol": 2.0,
+          "source": "NBS Tables of Chemical Thermodynamic Properties (Wagman et al. 1982); Mg + 2 H+ -> Mg2+ + H2, dH -466.9 kJ/mol",
+          "at_command": 3
+        },
+        {
+          "type": "gas",
+          "species": "H2",
+          "source": "stoichiometry of the balanced equation",
+          "min_mol": 0.0049,
+          "at_command": 3,
+          "vessel": 1
+        }
+      ]
+    },
+    {
+      "id": "e21_endpoint",
+      "origin": "e21",
+      "category": "endpoint-control",
+      "title": "Exhaustion of liquid water at the end of cooling",
+      "script": "add v1 water 50mL\nadd v1 sucrose 0.05mol\ncool v1 25kJ\nmeasure v1 thermometer\ninspect v1\n",
+      "expect": [
+        {
+          "type": "species",
+          "species": [
+            "water"
+          ],
+          "phase": "liquid",
+          "vessel": 1,
+          "at_command": 3,
+          "max_mol": 1e-10,
+          "source": "Phase inventory at the cooling endpoint, see docs/scientific-dashboard.md#cooling-in-steps"
+        },
+        {
+          "type": "species",
+          "species": [
+            "water"
+          ],
+          "phase": "solid",
+          "vessel": 1,
+          "at_command": 3,
+          "min_mol": 2.76,
+          "source": "50 mL water at 25 °C contains about 2.77 mol. Require at least 2.76 mol ice."
+        }
+      ]
+    },
+    {
+      "id": "d15_endpoint",
+      "origin": "d15",
+      "category": "endpoint-control",
+      "title": "Net product balance during heating of KMnO4",
+      "script": "new crucible\nadd v2 KMnO4 0.01mol\nheat v2 5kJ\ntest v2 splint\ninspect v2\n",
+      "expect": [
+        {
+          "type": "decomposition_balance",
+          "vessel": 2,
+          "at_command": 3,
+          "feed": "KMnO4",
+          "products": [
+            {
+              "species": "K2MnO4",
+              "phase": "solid",
+              "per_mol": 0.5
+            },
+            {
+              "species": "MnO2",
+              "phase": "solid",
+              "per_mol": 0.5
+            },
+            {
+              "species": "O2",
+              "phase": "gas",
+              "per_mol": 0.5
+            }
+          ],
+          "tol_mol": 1e-10,
+          "source": "2 KMnO4 -> K2MnO4 + MnO2 + O2 (teaching approximation). Check net product moles per mole consumed to 0.1 nmol for numerical closure."
+        }
+      ]
+    },
+    {
+      "id": "d16_endpoint",
+      "origin": "d16",
+      "category": "endpoint-control",
+      "title": "Net product balance during heating of Cu(OH)2",
+      "script": "new crucible\nadd v2 Cu(OH)2 0.01mol\nheat v2 3kJ\nlook v2\ninspect v2\n",
+      "expect": [
+        {
+          "type": "decomposition_balance",
+          "vessel": 2,
+          "at_command": 3,
+          "feed": "Cu(OH)2",
+          "products": [
+            {
+              "species": "CuO",
+              "phase": "solid",
+              "per_mol": 1
+            },
+            {
+              "species": "water",
+              "phase": "gas",
+              "per_mol": 1
+            }
+          ],
+          "tol_mol": 1e-10,
+          "source": "Cu(OH)2 -> CuO + H2O. Check net product moles per mole consumed to 0.1 nmol for numerical closure."
+        }
+      ]
+    },
+    {
+      "id": "n30_endpoint",
+      "origin": "n30",
+      "category": "endpoint-control",
+      "title": "Net product balance during heating of CaCO3",
+      "script": "new crucible\nadd v2 CaCO3 0.01mol\nheat v2 20kJ\ninspect v2\n",
+      "expect": [
+        {
+          "type": "decomposition_balance",
+          "vessel": 2,
+          "at_command": 3,
+          "feed": "CaCO3",
+          "products": [
+            {
+              "species": "CaO",
+              "phase": "solid",
+              "per_mol": 1
+            },
+            {
+              "species": "CO2",
+              "phase": "gas",
+              "per_mol": 1
+            }
+          ],
+          "tol_mol": 1e-10,
+          "source": "CaCO3 -> CaO + CO2. Check net product moles per mole consumed to 0.1 nmol for numerical closure."
+        }
+      ]
+    },
+    {
+      "id": "n34_endpoint",
+      "origin": "n34",
+      "category": "endpoint-control",
+      "title": "Retention of the charge below onset",
+      "script": "new crucible\nadd v2 KClO3 0.01mol\nadd v2 MnO2 0.001mol\nheat v2 5kJ\ninspect v2\n",
+      "expect": [
+        {
+          "type": "species",
+          "vessel": 2,
+          "at_command": 4,
+          "phase": "solid",
+          "species": [
+            "KClO3"
+          ],
+          "min_mol": 0.0099999999,
+          "max_mol": 0.0100000001,
+          "source": "Input amount below the simulated catalysed threshold, see docs/scientific-dashboard.md. Check retention to 0.1 nmol."
+        },
+        {
+          "type": "species",
+          "vessel": 2,
+          "at_command": 4,
+          "phase": "solid",
+          "species": [
+            "MnO2"
+          ],
+          "min_mol": 0.0009999999,
+          "max_mol": 0.0010000001,
+          "source": "Input amount below the simulated catalysed threshold, see docs/scientific-dashboard.md. Check retention to 0.1 nmol."
+        }
+      ]
+    }
+  ]
+}
