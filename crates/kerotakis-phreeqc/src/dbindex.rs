@@ -474,17 +474,10 @@ impl DbIndex {
             }
         }
         idx.citations = citations;
-        // Preserve the brine heat ledger's reference to the active analytic
-        // log K curve (PHREEQC tidy.cpp, select_log_k_expression). Pitzer's
-        // co-listed delta_h describes the inactive constant-enthalpy model.
-        // Other ledgers retain their explicit calorimetric references.
-        let use_curve = idx.activity_model == ActivityModel::Pitzer;
+        // Aqueous and gas inventories use the stated calorimetric reference.
+        // Fall back to the temperature slope only when that reference is absent.
         for (name, kj) in analytic_species {
-            if use_curve {
-                idx.species_delta_h_kj.insert(name, kj);
-            } else {
-                idx.species_delta_h_kj.entry(name).or_insert(kj);
-            }
+            idx.species_delta_h_kj.entry(name).or_insert(kj);
         }
         idx.species_basis_h_kj = basis_enthalpies(&reactions, &idx);
         idx.species_basis_declined = idx
@@ -500,7 +493,12 @@ impl DbIndex {
                 // Only a constant log K paired with delta_h is a competing
                 // van 't Hoff model. The ammonium extensions supply a separate
                 // calorimetric heat alongside a fitted solubility curve.
-                if (use_curve && phase.log_k.is_some()) || phase.delta_h_kj.is_none() {
+                // Pitzer mineral saturation uses the active curve (see
+                // PHREEQC tidy.cpp, select_log_k_expression).
+                let use_curve = idx.activity_model == ActivityModel::Pitzer
+                    && !phase.is_gas
+                    && phase.log_k.is_some();
+                if use_curve || phase.delta_h_kj.is_none() {
                     phase.delta_h_kj = Some(kj);
                 }
             }
@@ -929,6 +927,9 @@ mod delta_h_tests {
         let calcite = &db.phases["Calcite"];
         assert_eq!(calcite.log_k, Some(-8.44));
         assert!((calcite.delta_h_kj.unwrap() + 12.287_557_49).abs() < 1e-5);
+        assert_eq!(db.species_delta_h_kj["HCO3-"], -3.561 * 4.184);
+        assert_eq!(db.species_delta_h_kj["CO2"], -5.738 * 4.184);
+        assert_eq!(db.phases["CO2(g)"].delta_h_kj, Some(-20.19));
         let compact = DbIndex::parse(
             b"PHASES
 Calcite
