@@ -878,15 +878,10 @@ pub fn has_decomposition_route(key: &str) -> bool {
 /// decomposition point when no route here can take it apart (sweep D,
 /// G-D1, 2026-12-02).
 ///
-/// Potassium permanganate heated in a crucible stayed KMnO4 to 1500 °C with
-/// no word said: its products (K2MnO4 + MnO2 + O2) need a manganate(VI)
-/// row whose solid enthalpy of formation is not in the NBS tables (only
-/// K2MnO4 in KOH solution is), so there is no cited reaction enthalpy for a
-/// row. The honest answer until one is reviewed is this sentence — the
-/// decomposition twin of the hydrate notice in
-/// [`crate::melting_range::unmodelled_dehydrations`]. Called by the honesty
-/// pass, which runs after every route, so a salt some later route takes
-/// apart is never reported.
+/// The honesty pass runs after the other routes. For example, solid KMnO4
+/// has no entry in this table. Its separate first-stage model in
+/// [`crate::thermal_chemistry`] consumes the dry feed and reports its own
+/// limitations. Only material still present here needs this fallback.
 pub fn unsourced_decompositions(vessel: &Vessel) -> Vec<Event> {
     if wet(vessel) {
         return Vec::new();

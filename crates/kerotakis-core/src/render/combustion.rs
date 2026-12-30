@@ -145,6 +145,11 @@ pub(super) fn render(event: &Event, register: Register, locale: Locale) -> Strin
                 locale.number(format!("{:.0}", oxygen_fraction.unwrap_or(0.0) * 100.0));
             let gap = locale.number(format!("{:.0}", gap_k.unwrap_or(0.0)));
             match (register.level(), reason) {
+                (_, Why::SugarBarrier) => locale.fill(
+                    "event.did-not-ignite.sugar-barrier",
+                    "The match did not light the sugar crystals in {vessel}. Their heat of combustion describes the energy released if they burn.",
+                    &[("vessel", &vessel.to_string())],
+                ),
                 (1, Why::NoFuel) => locale.fill(
                     "event.did-not-ignite.lv1-no-fuel",
                     "You hold the flame to {vessel} — and nothing happens. There is nothing in there that burns.",

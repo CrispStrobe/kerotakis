@@ -194,3 +194,45 @@ fn copper_won_with_charcoal_stays_copper() {
     let copper = v.moles_of(&SpeciesId::new("Cu")).0;
     assert!((copper - 0.01).abs() < 1e-9, "{:?}", v.contents);
 }
+
+/// Where the vessel and conversion compete for the same heat, check the
+/// remaining feed as well as the product. A partial yield must conserve metal.
+#[test]
+fn partial_conversion_stays_on_the_decomposition_plateau() {
+    for (feed, product, heat, plateau) in
+        [("Cu(OH)2", "CuO", 3, 157.0), ("CaCO3", "CaO", 20, 885.3)]
+    {
+        let v = run(&[
+            "new crucible",
+            &format!("add v2 {feed} 0.01mol"),
+            &format!("heat v2 {heat}kJ"),
+        ]);
+        let converted = solid(&v, product);
+        assert!(converted > 0.0 && converted < 0.01, "{feed}: {converted}");
+        assert!((solid(&v, feed) + converted - 0.01).abs() < 1e-7);
+        assert!(
+            (v.temperature.0 - 273.15 - plateau).abs() < 2.0,
+            "{feed}: {:?}",
+            v.temperature
+        );
+    }
+}
+
+#[test]
+fn catalysed_chlorate_crosses_its_onset_without_consuming_the_catalyst() {
+    for heat in [5, 6, 9] {
+        let v = run(&[
+            "new crucible",
+            "add v2 KClO3 0.01mol",
+            "add v2 MnO2 0.001mol",
+            &format!("heat v2 {heat}kJ"),
+        ]);
+        let chloride = solid(&v, "KCl");
+        println!("{heat} kJ: {} K, {chloride} mol KCl", v.temperature.0);
+        assert_eq!(v.temperature.0 >= 623.15, heat == 9);
+        let expected = if heat == 9 { 0.01 } else { 0.0 };
+        assert!((chloride - expected).abs() < 1e-7);
+        assert!((solid(&v, "KClO3") + chloride - 0.01).abs() < 1e-7);
+        assert!((solid(&v, "MnO2") - 0.001).abs() < 1e-7);
+    }
+}

@@ -2013,6 +2013,11 @@ impl Bench {
         let starved = oxygen < combustion::limiting_oxygen_fraction(&candidate.fuel.0);
         let reason = if starved {
             Why::NoOxygen
+        } else if candidate.fuel.0 == "sucrose"
+            && v.thermal_state.sugar_ignition_barrier
+            && crate::material::charring_catalyst_fraction(v).is_none()
+        {
+            Why::SugarBarrier
         } else if gap > 0.0 {
             Why::BelowAutoignition
         } else {

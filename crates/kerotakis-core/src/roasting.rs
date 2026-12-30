@@ -1,9 +1,10 @@
 //! How far a dry salt decomposes on the heat its vessel holds, and how warm the
 //! rest is afterwards. One energy balance for every table of decompositions.
 //!
-//! The heat above 25 °C before is what the products hold above 25 °C after, with
+//! Using one reference temperature (normally 25 °C), the initial sensible heat
+//! is what the products hold after the reaction, with
 //! the gases that left at the final temperature, plus the reaction energy at
-//! 25 °C. A rigid sealed vessel uses internal energy, the others enthalpy.
+//! that reference. A rigid sealed vessel uses internal energy, the others enthalpy.
 //! So the extent and the final temperature belong together: charging the
 //! enthalpy to the light residue alone took nickel oxide below absolute zero.
 //! Salt that is left stands at its onset. Not counted: the heat of melting a salt
@@ -23,7 +24,7 @@ pub struct Roast<'a> {
     pub residues: &'a [(&'a str, f64)],
     pub gases: &'a [(&'a str, f64)],
     pub onset_k: f64,
-    /// Reaction enthalpy at 25 °C, J per mole of salt.
+    /// Reaction enthalpy at the reference temperature, J per mole of salt.
     pub heat_j_per_mol: f64,
 }
 
@@ -88,23 +89,34 @@ impl After {
         }
     }
 
-    /// Heat the contents and the escaped gases hold above 25 °C, J.
-    fn heat(&self, kelvin: f64) -> f64 {
+    /// Heat the contents and the escaped gases hold above the reference, J.
+    fn heat(&self, reference_k: f64, kelvin: f64) -> f64 {
         let gases: f64 = self
             .escaped
             .iter()
             .map(|(data, n)| {
-                n * { crate::states::enthalpy_between(data, Phase::Gas, REFERENCE_K, kelvin) }
+                n * { crate::states::enthalpy_between(data, Phase::Gas, reference_k, kelvin) }
             })
             .sum();
-        self.vessel.energy_between(REFERENCE_K, kelvin)
-            + self.bare_wall * (kelvin - REFERENCE_K)
+        self.vessel.energy_between(reference_k, kelvin)
+            + self.bare_wall * (kelvin - reference_k)
             + gases
     }
 }
 
 /// How much of `available` moles comes apart, and the temperature then.
 pub fn outcome(vessel: &Vessel, roast: &Roast, available: f64) -> Outcome {
+    outcome_at(vessel, roast, available, REFERENCE_K)
+}
+
+/// Use the temperature of the reported enthalpy for both sides of the
+/// balance, including the gas work correction for a rigid headspace.
+pub(crate) fn outcome_at(
+    vessel: &Vessel,
+    roast: &Roast,
+    available: f64,
+    reference_k: f64,
+) -> Outcome {
     let now = vessel.temperature.0;
     let none = Outcome {
         moles: 0.0,
@@ -120,10 +132,10 @@ pub fn outcome(vessel: &Vessel, roast: &Roast, available: f64) -> Outcome {
         };
     }
     // Heat to spare at the onset: with nothing apart, and with all of it.
-    // All heats count from 25 °C: a curve that ends between two temperatures
+    // Use one reference throughout: a curve that ends between two temperatures
     // does not add up over them.
-    let held = vessel.energy_between(REFERENCE_K, now);
-    let spare = held - vessel.energy_between(REFERENCE_K, roast.onset_k);
+    let held = vessel.energy_between(reference_k, now);
+    let spare = held - vessel.energy_between(reference_k, roast.onset_k);
     let after = After::new(vessel, roast, available);
     // At fixed volume the reference reaction costs ΔU° = ΔH° − RT°Δn(g)
     // for ideal gases with negligible condensed PV. The vessel already
@@ -132,12 +144,12 @@ pub fn outcome(vessel: &Vessel, roast: &Roast, available: f64) -> Outcome {
     // A pressure-controlled headspace retains gas but can expand.
     let reference_pv = if vessel.is_sealed() {
         let delta_gas = after.vessel.gas_moles().0 - vessel.gas_moles().0;
-        crate::constants::GAS_CONSTANT * REFERENCE_K * delta_gas
+        crate::constants::GAS_CONSTANT * reference_k * delta_gas
     } else {
         0.0
     };
     let kept = held - available * roast.heat_j_per_mol + reference_pv;
-    let left = kept - after.heat(roast.onset_k);
+    let left = kept - after.heat(reference_k, roast.onset_k);
     if left <= 0.0 {
         // Each mole costs the same at the onset, so the extent is a share.
         return Outcome {
@@ -147,7 +159,7 @@ pub fn outcome(vessel: &Vessel, roast: &Roast, available: f64) -> Outcome {
     }
     let (mut low, mut high) = (roast.onset_k, now.max(roast.onset_k + 1.0));
     for _ in 0..60 {
-        if after.heat(high) >= kept {
+        if after.heat(reference_k, high) >= kept {
             break;
         }
         low = high;
@@ -155,7 +167,7 @@ pub fn outcome(vessel: &Vessel, roast: &Roast, available: f64) -> Outcome {
     }
     for _ in 0..100 {
         let middle = 0.5 * (low + high);
-        if after.heat(middle) < kept {
+        if after.heat(reference_k, middle) < kept {
             low = middle;
         } else {
             high = middle;
@@ -303,7 +315,7 @@ mod tests {
             0.0
         };
         let before = start.energy_between(REFERENCE_K, start.temperature.0);
-        let sum = after.heat(end.kelvin) + end.moles * roast.heat_j_per_mol - delta_pv;
+        let sum = after.heat(REFERENCE_K, end.kelvin) + end.moles * roast.heat_j_per_mol - delta_pv;
         assert!(
             (before - sum).abs() < 1e-6,
             "{} at {:?}: {before} J before, {sum} J after",

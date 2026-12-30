@@ -561,6 +561,7 @@ export type DidNotIgniteReason =
   | "below_flash_point"
   | "vapour_too_thin"
   | "surface_only"
+  | "sugar_barrier"
   | "not_modelled";
 
 /**

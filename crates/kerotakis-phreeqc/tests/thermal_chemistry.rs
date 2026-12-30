@@ -225,3 +225,91 @@ fn sealed_thermal_oxygen_adds_to_the_existing_air_once() {
         .iter()
         .any(|e| matches!(e, Event::GasContained { species, .. } if species.0 == "O2")));
 }
+
+#[test]
+fn crystalline_sugar_reports_the_match_barrier_without_a_temperature_gap() {
+    let (bench, events) = run(&["new crucible", "add v2 sucrose 0.002mol", "ignite v2"]);
+    let sugar = bench.vessel(VesselId(1)).unwrap();
+    assert!(sugar.thermal_state.sugar_ignition_barrier);
+    assert!((sugar.temperature.0 - 298.15).abs() < 1e-8);
+    assert!((sugar.moles_of(&SpeciesId::new("sucrose")).0 - 0.002).abs() < 1e-12);
+    let absence = events
+        .iter()
+        .find(|e| {
+            matches!(e, Event::DidNotIgnite {
+        reason: kerotakis_core::ops::DidNotIgniteReason::SugarBarrier,
+        fuel: Some(fuel), gap_k: None, ..
+    } if fuel.0 == "sucrose")
+        })
+        .expect("sugar barrier");
+    for (language, word) in [("en", "sugar"), ("de", "Zucker"), ("fr", "sucre")] {
+        for level in [Register::LV1, Register::LV2, Register::LV3] {
+            let text = render_events_in(
+                std::slice::from_ref(absence),
+                level,
+                Locale::parse(language),
+            )
+            .join(" ");
+            assert!(text.contains(word) && !text.contains("385"), "{text}");
+        }
+    }
+}
+
+/// Kirk-Othmer, via PubChem CID 10340, reports pH 11.37 at 1 wt% and
+/// 25 °C. Compare at the specified mass fraction and temperature, not
+/// the adiabatic 0.1 M classroom dose. Half a tenth is a reporting
+/// tolerance for this check, not a claim about measurement uncertainty.
+#[test]
+fn thermostatted_carbonate_matches_the_one_percent_reference() {
+    let mut bench = Bench::new();
+    let mut solver = stack();
+    let bath = Kelvin(298.15);
+    bench.vessels[0].thermal_mode = ThermalMode::Thermostatted(bath);
+    for (name, grams) in [("water", 99.0), ("Na2CO3", 1.0)] {
+        let data = species::lookup_key(name).unwrap();
+        let add = Operator::Add {
+            vessel: VesselId(0),
+            species: SpeciesId::new(name),
+            moles: Moles(grams / data.molar_mass),
+            at: Some(bath),
+        };
+        bench
+            .step_with(add, &mut solver, &PermissiveScreen)
+            .unwrap();
+    }
+    let vessel = &bench.vessels[0];
+    assert!((vessel.temperature.0 - bath.0).abs() < 1e-8);
+    let ph = vessel.solution.as_ref().expect("carbonate solution").ph;
+    println!("1 wt% Na2CO3 at 298.15 K: pH {ph}");
+    assert!((ph - 11.37).abs() <= 0.05, "pH {ph}");
+}
+
+/// Sample on both sides of the delay, without resetting the vessel.
+#[test]
+fn magnesium_reaction_heat_precedes_the_delayed_reading() {
+    let (mut bench, events) = run(&[
+        "add v1 water 50mL",
+        "add v1 HCl 0.05mol",
+        "add v1 Mg 0.005mol",
+    ]);
+    let hydrogen = |events: &[Event]| -> f64 {
+        events
+            .iter()
+            .filter_map(|e| match e {
+                Event::GasEvolved { species, moles, .. } if species.0 == "H2" => Some(moles.0),
+                _ => None,
+            })
+            .sum()
+    };
+    assert!((hydrogen(&events) - 0.005).abs() < 1e-6);
+    let initial = bench.vessels[0].temperature.0;
+    let wait = script::parse_op("wait 5min").unwrap().unwrap();
+    let later = bench
+        .step_with(wait, &mut stack(), &PermissiveScreen)
+        .unwrap();
+    let delayed = bench.vessels[0].temperature.0;
+    println!("Mg: {initial} K immediately, {delayed} K after five minutes");
+    assert!((initial - 309.15).abs() <= 2.0);
+    assert!(delayed < initial && delayed > 298.15);
+    assert!(hydrogen(&later) < 1e-9);
+}

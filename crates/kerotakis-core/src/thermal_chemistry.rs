@@ -699,26 +699,53 @@ fn consume_peroxide_bleach(vessel: &mut Vessel, amount: f64) {
     vessel.thermal_state.peroxide_bleach_used_mol += amount;
 }
 
-/// Dry thermal decomposition of KMnO4 above 250 °C:
-/// 2 KMnO4 -> K2MnO4 + MnO2 + O2.
-fn permanganate_decomposition(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
-    if vessel.temperature.0 < 523.15 {
-        return false;
+// ILO/WHO ICSC 0672 gives 240 °C for dry potassium permanganate.
+// The approximately 250 °C DSC peak depends on sample and heating rate.
+// Herbstein, Kapon & Weissman, J. Thermal Analysis 41 (1994), 305–307,
+// report −9.3 to −11.4 kJ per mole of feed in different atmospheres.
+// Use their rounded first-stage estimate at the peak. The school equation
+// balances atoms but only approximates the potassium-bearing oxide mixture.
+const PERMANGANATE: crate::roasting::Roast<'static> = crate::roasting::Roast {
+    salt: "KMnO4",
+    beside: &[],
+    residues: &[("K2MnO4", 0.5), ("MnO2", 0.5)],
+    gases: &[("O2", 0.5)],
+    onset_k: 513.15,
+    heat_j_per_mol: -10_000.0,
+};
+const PERMANGANATE_PEAK_K: f64 = 523.15;
+
+fn hot_permanganate(vessel: &Vessel) -> f64 {
+    if vessel.temperature.0 < PERMANGANATE.onset_k || has_liquid_water(vessel) {
+        return 0.0;
     }
-    let amount = solid(vessel, "KMnO4");
+    solid(vessel, PERMANGANATE.salt)
+}
+
+fn permanganate_decomposition(vessel: &mut Vessel, events: &mut Vec<Event>) -> bool {
+    let amount = hot_permanganate(vessel);
     if amount <= TRACE {
         return false;
     }
-    // Limit to the solid present; no rate law beyond reaching the cited onset.
-    let extent = amount / 2.0;
-    withdraw_any(vessel, "KMnO4", 2.0 * extent, &[Phase::Solid]);
-    vessel.deposit(SpeciesId::new("K2MnO4"), Moles(extent), Phase::Solid);
-    vessel.deposit(SpeciesId::new("MnO2"), Moles(extent), Phase::Solid);
-    release_thermal_gas(vessel, "O2", extent, events);
+    let end = crate::roasting::outcome_at(vessel, &PERMANGANATE, amount, PERMANGANATE_PEAK_K);
+    if end.moles <= TRACE {
+        return false;
+    }
+    let taken = crate::roasting::swap(vessel, &PERMANGANATE, end.moles);
+    for &(key, yield_per_mole) in PERMANGANATE.gases {
+        release_thermal_gas(vessel, key, taken * yield_per_mole, events);
+    }
+    crate::roasting::settle(vessel, events, end.kelvin);
     event_reaction(vessel, events, "2 KMnO₄ → K₂MnO₄ + MnO₂ + O₂↑");
-    // No reaction enthalpy is claimed for this teaching row: the onset is the
-    // registry's reviewed decomposition temperature, the products are the
-    // standard school stoichiometry, and the energy is left unpriced.
+    events.push(Event::not_modeled(
+        vessel.id,
+        crate::ops::NotModelledCause::ModelBoundary,
+        Phrase::new(
+            "not-modeled.dry-permanganate",
+            "Dry permanganate uses a simplified first stage. Heat is estimated and the model omits the reaction time and the exact composition of the solid residue.",
+            Vec::new(),
+        ),
+    ));
     true
 }
 
@@ -1737,7 +1764,7 @@ pub fn fires(vessel: &Vessel) -> bool {
         && has("MnO4-", &[Phase::Aqueous, Phase::Liquid])
         && (has("H2O2", &[Phase::Liquid, Phase::Aqueous])
             || peroxide_bleach_available(vessel) > TRACE))
-        || (t >= 523.15 && has("KMnO4", &[Phase::Solid]))
+        || hot_permanganate(vessel) > TRACE
         || (450.0..610.95).contains(&t) && has("NH4Cl", &[Phase::Solid])
         || (t >= 455.0
             && has("NaHSO4", &[Phase::Solid, Phase::Liquid])
