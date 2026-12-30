@@ -193,6 +193,7 @@ COMPOSERS = [
     # it prints) is not reported from here and remains its own question.
     ROOT / "crates/kerotakis-cli/src/explain.rs",
     ROOT / "crates/kerotakis-cli/src/main.rs",
+    ROOT / "crates/kerotakis-cli/src/repl.rs",
 ]
 # `phrase.rs` asks the catalogue for the list grammar and the punctuation
 # by name, the ordinary `locale.t` way.
@@ -310,6 +311,35 @@ PHRASE_DYNAMIC = re.compile(
 )
 
 
+def test_module_paths() -> set[pathlib.Path]:
+    """Every out-of-line file declared as `#[cfg(test)] mod …;` (with or without `#[path]`).
+
+    Matches `crates/kerotakis-core/tests/phase_typed_withdraw.rs::test_modules` so
+    extracting inline `#[cfg(test)] mod tests { … }` into `<module>/tests.rs` does
+    not make test fixtures look like production `Phrase` or `NotYetModeled` sites.
+    """
+    found: set[pathlib.Path] = set()
+    for path in sorted(ROOT.glob("crates/*/src/**/*.rs")):
+        text = path.read_text(encoding="utf-8")
+        parent = path.parent
+        stem = path.stem
+        children = parent if stem in ("lib", "main", "mod") else parent / stem
+        for after in text.split("#[cfg(test)]")[1:]:
+            named = None
+            for line in (l.strip() for l in after.splitlines()):
+                if not line:
+                    continue
+                if line.startswith('#[path = "') and line.endswith('"]'):
+                    named = (parent / line[len('#[path = "'):-2]).resolve()
+                elif not line.startswith("#"):
+                    if line.endswith(";") and "mod " in line:
+                        name = line[:-1].rsplit("mod ", 1)[1].strip()
+                        target = named if named is not None else (children / f"{name}.rs").resolve()
+                        found.add(target)
+                    break
+    return found
+
+
 def notmodeled_sites() -> tuple[int, int, list[str]]:
     """(carrying a Phrase, still a finished sentence, where the rest are).
 
@@ -320,12 +350,13 @@ def notmodeled_sites() -> tuple[int, int, list[str]]:
     """
     done = todo = 0
     remaining: collections.Counter[str] = collections.Counter()
+    test_files = test_module_paths()
     for path in sorted(ROOT.glob("crates/*/src/**/*.rs")):
         # `ops.rs` DEFINES the event and its constructor. The struct
         # literal inside `Event::not_modeled` is the one place that is not
         # a site, and counting it would have the helper report itself as a
         # migrated call site.
-        if path.name == "ops.rs":
+        if path.name == "ops.rs" or path.resolve() in test_files:
             continue
         text = without_test_modules(path.read_text(encoding="utf-8"))
         # A CONVERTED site is a call to `Event::not_modeled`, which
@@ -676,8 +707,9 @@ def main() -> int:
     listed.update(p.resolve() for p in RENDER.with_suffix("").glob("*.rs"))
     listed.add((ROOT / "crates/kerotakis-core/src/phrase.rs").resolve())
     undeclared = []
+    test_files = test_module_paths()
     for path in sorted(ROOT.glob("crates/*/src/**/*.rs")):
-        if path.resolve() in listed:
+        if path.resolve() in listed or path.resolve() in test_files:
             continue
         text = without_test_modules(path.read_text(encoding="utf-8"))
         # `rustfmt` puts a long key on its own line, so the opener and the

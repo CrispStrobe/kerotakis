@@ -3704,6 +3704,14 @@ is removed, each stays out of the other's area and merges small and often.
         (2,648 → 1,228 lines), and `{audit,event_match,tests}.rs` from
         `crates/kerotakis-codex/src/lib.rs` (2,026 → 1,027 lines) while keeping all
         kinetics, stocking, upstream-provenance, and locale scanners green.
+ 12. [x] **Split mechanism, CLI, inventory, and solubility monoliths.** Extracted
+        `kinetics/mechanism/{validate,tests}.rs` from `crates/kerotakis-core/src/kinetics/mechanism.rs`
+        (2,303 → 1,157 lines), `repl.rs` and `native_startup_tests.rs` from
+        `crates/kerotakis-cli/src/main.rs` (2,133 → 1,235 lines, registering `repl.rs` in
+        `engine-locale-lint.py`), `coverage/tests.rs` from `crates/kerotakis-cli/src/coverage.rs`
+        (1,892 → 1,258 lines), `inventory/tests.rs` from `crates/kerotakis-phreeqc/src/inventory.rs`
+        (1,882 → 1,181 lines), and `solubility/tests.rs` from `crates/kerotakis-core/src/solubility.rs`
+        (1,804 → 1,334 lines).
 
 ### Gaps the independent grader measured, 2026-12-22
 
