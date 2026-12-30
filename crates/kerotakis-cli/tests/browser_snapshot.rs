@@ -50,6 +50,17 @@ fn last_scene(root: &Path, lesson: &str) -> Value {
         .expect("a scene")
 }
 
+// The two raw DOM attributes keep full JS precision for replay. Compare
+// them numerically across native and wasm, whose last bits can differ.
+// Keep the displayed fields (boiling, layers and solids) exact.
+fn measurements(kelvin: f64, litres: f64) -> Vec<(String, String)> {
+    assert!(kelvin.is_finite() && litres.is_finite() && litres >= 0.0);
+    vec![
+        ("temperature-k".into(), format!("{kelvin:.6}")),
+        ("liquid-volume-l".into(), format!("{litres:.9}")),
+    ]
+}
+
 /// What the page writes for one vessel: name of the value, and the value.
 fn shown(vessel: &Value) -> Vec<(String, String)> {
     let number = |of: &Value, name: &str| of[name].as_f64().unwrap();
@@ -64,10 +75,12 @@ fn shown(vessel: &Value) -> Vec<(String, String)> {
             }
         })
         .unwrap_or(PAGE_BOILING_K);
-    let mut values = vec![
-        ("temperature-k".into(), format!("{kelvin:.2}")),
-        ("boiling-k".into(), format!("{boiling:.2}")),
-    ];
+    let litres = match &vessel["liquid"] {
+        Value::Null => 0.0,
+        liquid => number(liquid, "volume_l"),
+    };
+    let mut values = measurements(kelvin, litres);
+    values.push(("boiling-k".into(), format!("{boiling:.2}")));
     for layer in vessel["layers"].as_array().into_iter().flatten() {
         let name = layer["species"].as_str().unwrap();
         let litres = format!("{:.6}", number(layer, "volume_l"));
@@ -89,10 +102,11 @@ fn shown(vessel: &Value) -> Vec<(String, String)> {
 
 fn expected(vessel: &Value) -> Vec<(String, String)> {
     let text = |of: &Value, name: &str| of[name].as_str().unwrap().to_string();
-    let mut values = vec![
-        ("temperature-k".into(), text(vessel, "temperature-k")),
-        ("boiling-k".into(), text(vessel, "boiling-k")),
-    ];
+    let mut values = measurements(
+        text(vessel, "temperature-k").parse().unwrap(),
+        text(vessel, "liquid-volume-l").parse().unwrap(),
+    );
+    values.push(("boiling-k".into(), text(vessel, "boiling-k")));
     for (list, amount) in [("liquids", "volume-l"), ("solids", "moles")] {
         for part in vessel[list].as_array().unwrap() {
             let name = text(part, "species");
