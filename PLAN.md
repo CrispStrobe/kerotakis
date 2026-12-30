@@ -3712,6 +3712,14 @@ is removed, each stays out of the other's area and merges small and often.
         (1,892 → 1,258 lines), `inventory/tests.rs` from `crates/kerotakis-phreeqc/src/inventory.rs`
         (1,882 → 1,181 lines), and `solubility/tests.rs` from `crates/kerotakis-core/src/solubility.rs`
         (1,804 → 1,334 lines).
+ 13. [x] **Split electrodiffusion, stoich, concentrated_sulfuric, apparatus_geometry, and delta monoliths.**
+        Extracted `electrodiffusion/tests.rs` from `crates/kerotakis-core/src/electrodiffusion.rs`
+        (1,741 → 689 lines), `stoich/{exercise,tests}.rs` from `crates/kerotakis-core/src/stoich.rs`
+        (1,553 → 693 lines), `concentrated_sulfuric/{tables,tests}.rs` from
+        `crates/kerotakis-core/src/concentrated_sulfuric.rs` (1,695 → 937 lines),
+        `apparatus_geometry/{types,tests}.rs` from `crates/kerotakis-core/src/apparatus_geometry.rs`
+        (1,715 → 1,315 lines), and `delta/{types,tests}.rs` from `crates/kerotakis-core/src/delta.rs`
+        (1,790 → 1,296 lines).
 
 ### Gaps the independent grader measured, 2026-12-22
 
