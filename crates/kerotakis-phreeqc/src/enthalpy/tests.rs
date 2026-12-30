@@ -308,9 +308,8 @@ fn calcite_reference_prices_solid_and_analytical_aqueous_on_each_routed_basis() 
         assert!((solid + dissolution).abs() < 1e-9, "{db}: {solid}");
         assert!((native - native_aqueous).abs() < 1e-12, "{db}: {native}");
     }
-    // Pitzer's inline -delta_h is attached to the log_k line; the
-    // source parser instead takes the slope of its separate -analytic
-    // expression. Differentiate the literal source coefficients by a
+    // Pitzer's analytic curve takes precedence over its alternative
+    // log_k and delta_h model. Differentiate the literal coefficients by a
     // symmetric finite difference, independently of dbindex's formula.
     let log_k = |t: f64| -67.278 - 5.0767e-2 * t + 29.8956 * t.log10();
     let t = 298.15_f64;

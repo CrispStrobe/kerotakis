@@ -829,7 +829,7 @@ pub(super) fn build_input(vessel: &Vessel, problem: &Problem, db_tag: &str) -> S
 /// the MIX builder kept only names the routed database defines natively, so
 /// two solutions combined by fraction could not grow a precipitate the same
 /// reagents in one beaker did.
-pub(super) fn posed_phase<'a>(name: &'a str, db_tag: &str) -> Option<&'a str> {
+pub(crate) fn posed_phase<'a>(name: &'a str, db_tag: &str) -> Option<&'a str> {
     if derived::index_for(db_tag).has_phase(name) {
         Some(name)
     } else if let Some(alt) = derived::phase_in_db(name, db_tag) {

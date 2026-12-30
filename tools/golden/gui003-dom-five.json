@@ -52,8 +52,8 @@
       },
       {
         "boiling-k": "373.55",
-        "liquid-volume-l": "0.11004000962803409",
-        "temperature-k": "300.34101854199037",
+        "liquid-volume-l": "0.11004000955807543",
+        "temperature-k": "300.34101627668576",
         "vessel-id": "3",
         "label": "beaker v4: The liquid is yellow-green and clear, without alcohol the anthocyanin indicator is fresh but will slowly fade over about 7 days.",
         "liquids": [
@@ -336,7 +336,7 @@
       {
         "boiling-k": "373.11",
         "liquid-volume-l": "0.10092318431466735",
-        "temperature-k": "298.15180916037116",
+        "temperature-k": "298.1518091603715",
         "vessel-id": "3",
         "label": "beaker v4: The liquid is colourless and very slightly hazy, the iron turns reddish-brown in places where it rusts, there is grey iron at the bottom. 1% of the tracked iron is currently locked in its modeled oxide. Oxide added directly is indistinguishable from oxide formed here; this is not a corrosion rate, history, thickness, or surface coverage.",
         "liquids": [

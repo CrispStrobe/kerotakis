@@ -159,7 +159,8 @@ def audits(records):
 def classroom(directory, fleet=None, *, details=None):
     corpus = read(acceptance_corpus.CORPUS)
     balances = read(acceptance_corpus.CORPUS.with_name("balance-probes-v1.json"))
-    report = acceptance_corpus.grade_dir(corpus, directory, diagnostics=balances)
+    endpoints = read(acceptance_corpus.CORPUS.with_name("endpoint-probes-v1.json"))
+    report = acceptance_corpus.grade_dir(corpus, directory, diagnostics=balances, endpoints=endpoints)
     if report["run"] == 0:
         raise ValueError("no classroom observations supplied")
     groups = defaultdict(Counter)
@@ -280,15 +281,19 @@ Regression checks and experimental accuracy are reported separately.</p>
                       ([r["id"], r["title"], r["status"],
                         r.get("detail") or " · ".join(c["got"] for c in r["checks"] if not c["ok"])]
                        for r in gaps))
-            balances = [(r, probe) for r in cases for probe in r.get("diagnostics", [])]
-            if balances:
-                table("Internal balances (excluded from classroom totals)",
+            for field, stamp, label, title in (
+                    ("diagnostics", "diagnostic_sha256", "Balance", "Internal balances"),
+                    ("endpoints", "endpoint_sha256", "Endpoint", "Retrospective endpoint controls")):
+                rows = [(r, probe) for r in cases for probe in r.get(field, [])]
+                if not rows:
+                    continue
+                table(f"{title} (excluded from classroom totals)",
                       ["Case", "Original", "Diagnostic", "Result", "Readings"],
                       ([r["id"], r["status"], probe["id"], probe["status"],
                         probe.get("detail") or " · ".join(c["got"] for c in probe["checks"])]
-                       for r, probe in balances))
-                parts.append("<pre>Balance corpus SHA-256 " +
-                             escape(balances[0][0]["diagnostic_sha256"]) + "</pre>")
+                       for r, probe in rows))
+                parts.append(f"<pre>{label} corpus SHA-256 " +
+                             escape(rows[0][0][stamp]) + "</pre>")
             amounts = [(r, item) for r in cases for check in r["checks"] for item in check.get("dissolved", [])]
             if amounts:
                 def number(value):

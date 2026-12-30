@@ -567,7 +567,7 @@ pub struct Derived {
     /// name — readback must recognise Fe(OH)3(a) even though the
     /// deduped candidate list carries Ferrihydrite.
     all_phases: Vec<DerivedPhase>,
-    /// (species, db_tag) → the stablest polymorph name IN that
+    /// (species, db_tag) → the preferred polymorph name IN that
     /// database. The dedupe above is database-blind by design (one
     /// candidate per solid); this map is how an input written for a
     /// specific database poses that database's own polymorph.
@@ -594,7 +594,7 @@ pub fn all_phases() -> &'static [DerivedPhase] {
     &derived().all_phases
 }
 
-/// The stablest admitted phase `db_tag` defines for registry solid `key`.
+/// The preferred admitted phase `db_tag` defines for registry solid `key`.
 /// `None` also covers phases excluded by aqueous component/oxidation-state
 /// or separately owned phase rules; it does not establish database absence.
 pub fn routed_phase_for_solid(key: &str, db_tag: &str) -> Option<&'static str> {
@@ -636,7 +636,7 @@ pub fn phase_by_name(name: &str) -> Option<&'static DerivedPhase> {
 
 /// The phase name to pose in `db_tag` for whatever solid `name` names:
 /// the name itself if that database defines it, else the database's own
-/// stablest polymorph of the same registry solid, else None — and a
+/// preferred polymorph of the same registry solid, else None — and a
 /// None is exactly the case where the honesty pass's supersaturation
 /// note is the right answer.
 pub fn phase_in_db(name: &str, db_tag: &str) -> Option<&'static str> {
@@ -1427,6 +1427,27 @@ pub fn index_for(db_tag: &str) -> &'static DbIndex {
     }
 }
 
+// A shared name does not imply the same dissolution constant. Use the
+// destination entry, preserving candidate order for exact ties.
+fn ranked_phases<'a>(idx: &DbIndex, phases: &'a [DerivedPhase]) -> Vec<&'a DerivedPhase> {
+    let mut ranked: Vec<_> = phases
+        .iter()
+        .filter_map(|phase| {
+            let local = idx.phases.get(&phase.name)?;
+            if local.is_gas
+                || registry_solid_matching(&local.composition, local.waters) != Some(phase.species)
+            {
+                return None;
+            }
+            let rank = fresh_precipitate_rank(phase.species, &phase.name)
+                + local.log_k.unwrap_or(f64::MAX);
+            Some((phase, rank))
+        })
+        .collect();
+    ranked.sort_by(|a, b| a.1.total_cmp(&b.1));
+    ranked.into_iter().map(|(phase, _)| phase).collect()
+}
+
 impl Derived {
     fn build() -> Derived {
         let wateq4f = DbIndex::parse(databases::wateq4f());
@@ -1516,32 +1537,20 @@ impl Derived {
                 ));
             }
         }
-        // Dedupe polymorphs: keep the stablest phase per solid species.
-        // Per-database stablest polymorph, and the full resolvable set:
+        // Dedupe polymorphs: keep the preferred phase per solid species.
+        // Per-database preferred polymorph, and the full resolvable set:
         // collected BEFORE the global dedupe so readback can name any
         // database's polymorph and input-building can pose the routed
         // database's own.
         let mut db_best: BTreeMap<(String, &'static str), String> = BTreeMap::new();
-        let mut all_phases: Vec<DerivedPhase> = Vec::new();
+        let all_phases: Vec<_> = phases.iter().map(|(p, _)| p.clone()).collect();
         for (tag, idx) in DB_TAGS.iter().zip(indexes.iter()) {
-            let mut per_db: Vec<(&DerivedPhase, f64)> = phases
-                .iter()
-                .filter(|(p, _)| idx.has_phase(&p.name))
-                .map(|(p, k)| (p, *k))
-                .collect();
-            per_db.sort_by(|a, b| a.1.total_cmp(&b.1));
-            for (p, _) in per_db {
+            for p in ranked_phases(idx, &all_phases) {
                 db_best
                     .entry((p.species.to_string(), *tag))
                     .or_insert_with(|| p.name.clone());
             }
         }
-        for (p, _) in &phases {
-            if !all_phases.iter().any(|q| q.name == p.name) {
-                all_phases.push(p.clone());
-            }
-        }
-
         phases.sort_by(|a, b| a.1.total_cmp(&b.1));
         let mut seen: Vec<&str> = Vec::new();
         let phases: Vec<DerivedPhase> = phases

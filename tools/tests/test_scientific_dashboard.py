@@ -115,6 +115,20 @@ class DashboardTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 dashboard.variants("")
 
+    def test_endpoint_and_balance_controls_share_the_original_failure(self):
+        with tempfile.TemporaryDirectory() as directory:
+            (Path(directory) / "e04.raw.json").write_text('{"status":500}', encoding="utf-8")
+            cases = []
+            groups, _ = dashboard.classroom(Path(directory), details=cases)
+            row = next(r for r in cases if r["id"] == "e04")
+            self.assertEqual(row["status"], "http-error")
+            for field in ("diagnostics", "endpoints"):
+                self.assertEqual([d["status"] for d in row[field]], ["http-error"])
+            html = dashboard.render({"classroom": groups, "classroom_cases": cases})
+            for key in ("diagnostic_sha256", "endpoint_sha256"):
+                self.assertIn(row[key], html)
+            self.assertNotEqual(row["diagnostic_sha256"], row["endpoint_sha256"])
+
     def test_local_classroom_binding_and_escaping(self):
         source = {"checkout": "<local>", "binary_sha256": "a" * 64, "tracked_changes": False,
                   "cargo_lock_sha256": None, "corpus_sha256": "c" * 64}

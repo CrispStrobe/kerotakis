@@ -375,7 +375,7 @@
     "route": "pitzer",
     "class": "crystallises-with-priced-heat",
     "phase": "Witherite",
-    "reason": "PHREEQC phase saturation, delta_h 2.941 kJ/mol; solid priced"
+    "reason": "PHREEQC phase saturation, delta_h 2.940 kJ/mol; solid priced"
   },
   {
     "solid": "BaCl2",
@@ -2390,7 +2390,7 @@
     "solid": "SiO2",
     "route": "pitzer",
     "class": "refused",
-    "phase": "Chalcedony",
+    "phase": "Quartz",
     "reason": "the routed database defines this phase, but the solid's composition is not admitted by the aqueous component/oxidation-state model"
   },
   {

@@ -36,6 +36,7 @@ mod ligand_heats;
 pub mod ligand_routing;
 mod native_namespace;
 mod phase_diagnostics;
+pub mod phase_selection;
 pub mod pourbaix;
 mod redox_isolation;
 pub mod solubility_anchor;

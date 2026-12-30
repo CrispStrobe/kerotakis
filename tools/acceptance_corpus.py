@@ -777,7 +777,8 @@ def wall_probes(corpus: dict, only: set[str] | None = None) -> dict:
             "parent_sha256": _digest(corpus), "experiments": probes}
 
 
-def grade_dir(corpus: dict, out: Path, *, diagnostics: dict | None = None) -> dict:
+def grade_dir(corpus: dict, out: Path, *, diagnostics: dict | None = None,
+              endpoints: dict | None = None) -> dict:
     manifest = out / "local-run.json"
     h = out / "health.json"
     if manifest.exists() and h.exists():
@@ -792,21 +793,25 @@ def grade_dir(corpus: dict, out: Path, *, diagnostics: dict | None = None) -> di
     # Apply independent checks to the exact same bytes without substituting
     # their forecasts or source identity for those of the original run.
     by_parent = defaultdict(list)
-    if diagnostics is not None:
-        scripts = {e["id"]: e["script"] for e in corpus["experiments"]}
-        for probe in _selection(diagnostics, None):
+    scripts = {e["id"]: e["script"] for e in corpus["experiments"]}
+    for field, stamp, probes in (("diagnostics", "diagnostic_sha256", diagnostics),
+                                 ("endpoints", "endpoint_sha256", endpoints)):
+        if probes is None:
+            continue
+        digest = _digest(probes)
+        for probe in _selection(probes, None):
             if probe["origin"] not in scripts or probe["script"] != scripts[probe["origin"]]:
                 raise ValueError(f"{probe['id']} needs a separate replay for its changed script")
-            by_parent[probe["origin"]].append(probe)
-        diagnostic_hash = _digest(diagnostics)
+            by_parent[probe["origin"]].append((field, stamp, digest, probe))
     results = []
     for exp in _selection(corpus, None):
         f = out / f"{exp['id']}.raw.json"
         raw = _read_result(f, exp["id"], source) if f.exists() else None
         r = grade_one(exp, raw)
-        if raw is not None and exp["id"] in by_parent:
-            r["diagnostic_sha256"] = diagnostic_hash
-            r["diagnostics"] = [grade_one(probe, raw) for probe in by_parent[exp["id"]]]
+        if raw is not None:
+            for field, stamp, digest, probe in by_parent.get(exp["id"], ()):
+                r[stamp] = digest
+                r.setdefault(field, []).append(grade_one(probe, raw))
         r["category"] = exp["category"]
         r["title"] = exp["title"]
         results.append(r)
