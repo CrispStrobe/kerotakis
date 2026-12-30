@@ -2,26 +2,28 @@
 
 ## Independent model and data checks (2026-12-30)
 
+[Results and limitations](docs/FOAM-ORACLES.md) · [Methods](tools/oracle/README.md#foam-comparisons)
+
 Start with peroxide time series and detergent datasets. Use independent
 implementations offline, keep external solvers out of the shipped app and
 record redistribution terms per source. Keep model agreement, measurements
 and unsupported cases separate. Never tune against a reserved observation.
 
-- [ ] ORACLE-01. Share source, units, evidence type and pass criteria across checks.
-- [ ] ORACLE-02. Verify peroxide and detergent source licences, pin inputs and
+- [x] ORACLE-01. Share source, units, evidence type and pass criteria across checks.
+- [x] ORACLE-02. Verify peroxide and detergent source licences, pin inputs and
   reject unreviewed data. Track unavailable or restricted studies explicitly.
-- [ ] ORACLE-03. Compare peroxide oxygen evolution with independent kinetic
+- [x] ORACLE-03. Compare peroxide oxygen evolution with independent kinetic
   fits. Distinguish gas volume, foam height and time to a fixed volume.
-- [ ] ORACLE-04. Compare channel and node drainage laws and their limiting cases.
-- [ ] ORACLE-05. Check bubble populations, curvature pressure and coarsening
+- [x] ORACLE-04. Compare channel and node drainage laws and their limiting cases.
+- [x] ORACLE-05. Check bubble populations, curvature pressure and coarsening
   against gas conservation.
-- [ ] ORACLE-06. Benchmark yield stress and neck flow against pipe-flow limits.
-- [ ] ORACLE-07. Integrate actual vessel profiles numerically and verify fill
+- [x] ORACLE-06. Benchmark yield stress and neck flow against pipe-flow limits.
+- [x] ORACLE-07. Integrate actual vessel profiles numerically and verify fill
   and opening predictions against the app.
-- [ ] ORACLE-08. Estimate parameters with uncertainty on training series only.
-- [ ] ORACLE-09. Score independent experimental holdouts by source or condition,
+- [x] ORACLE-08. Estimate parameters with uncertainty on training series only.
+- [x] ORACLE-09. Score independent experimental holdouts by source or condition,
   with explicit transfer limits and baseline errors.
-- [ ] ORACLE-10. Publish a reproducible accuracy dashboard and regression tests
+- [x] ORACLE-10. Publish a reproducible accuracy dashboard and regression tests
   in existing checks. Keep expensive solvers and downloads off hosted CI.
 
 ## Gas production, foam and calibration (2026-12-29)
