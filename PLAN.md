@@ -4,34 +4,15 @@ Work in order of shared impact. Keep the [original forecasts](data/acceptance/ac
 and first failures intact. Use the [case review](docs/scientific-dashboard.md#the-fifteen-classroom-misses-on-30-december-2026)
 for readings, sources and limitations. Record completed work in [history](HISTORY.md).
 
-## 1. Make measurements unambiguous
+## 1. Identify solid phases and check equilibrium
 
-- Reject invalid command numbers, ambiguous vessel snapshots and incomplete
-  solution evidence. Test sparse transcripts, missing ions, repeated species,
-  solvent-only results and the difference between a reported zero and no reading.
-- Bind checks to the actual vessel and sampling command. Keep total inventory,
-  free amount, activity and temperature distinct. Verify e04 against its
-  free-ion control, c16 against both half-cell activities and e18 before and
-  after cooling. Require the original 217 check records to remain unchanged.
-
-## 2. Separate heat transfer from conversion
-
-- For d16 and n30, close the energy balance across the whole heating step,
-  including the wall, residue, escaping gas and partial conversion. For n34
-  distinguish a missed catalyst threshold from exhausted reaction capacity.
-  Test a second heat dose and the same total heat delivered in smaller steps.
-- For e18 and e21, separate the immediate reading, cooling curve, first ice,
-  last liquid and solid cooling. Estimate wall capacity and ambient conductance
-  independently and test a different fill volume before changing defaults.
-- For d15, compare first-stage gas yield and residue phases against measured
-  heating ramps. Account for the potassium-bearing oxide and subsequent
-  manganate chemistry before claiming a quantitative product distribution.
-
-## 3. Check equilibrium against matched solutions
-
-- Measure free ligand and residual solid across the c01 ammonia and n26
-  hydroxide series. Check competing solids and close each elemental balance.
-  Hold out one dose per system.
+- Distinguish fresh, crystalline and aged hydroxides in the phase selection
+  report. Use [the five zinc phase controls](docs/scientific-dashboard.md#which-hydroxide-solid-matters)
+  to verify the selected constant, suppressed oxides and missing phases.
+  Require a phase-identified series before changing the fresh default.
+- For c01 and n26 repeat the ligand series with the classroom sulfate
+  concentrations. Check free ligand, residue and elemental balances at
+  matched temperature and ionic strength. Reserve one new dose per system.
 - Compare n05 at fixed molarity and temperature with documented activity
   conventions. Resolve the divergent pH references. Check c16 with matched
   half-cell temperatures and e04 against independently measured speciation.
@@ -39,7 +20,20 @@ for readings, sources and limitations. Record completed work in [history](HISTOR
   and 579 of 719 mineral phases exist in only some. Distinguish missing
   constants from suppressed phases. Test fallback and refusal on the same input.
 
-## 4. Validate finite-time reactions
+## 2. Measure heat transfer and release timing
+
+- For n30 compare the [split-dose temperature difference](docs/scientific-dashboard.md#split-heating)
+  against gas enthalpy at each release. Test a retained-gas simulation where
+  supported. For d16 and n34 compare conversion with independent temperature
+  traces at known wall capacity and catalyst loading.
+- For e18 and e21, separate the immediate reading, cooling curve, first ice,
+  last liquid and solid cooling. Estimate wall capacity and ambient conductance
+  independently and test a different fill volume before changing defaults.
+- For d15, compare first-stage gas yield and residue phases against measured
+  heating ramps. Account for the potassium-bearing oxide and subsequent
+  manganate chemistry before claiming a quantitative product distribution.
+
+## 3. Validate finite-time reactions
 
 - Separate heat loss, volatile loss and activity updates during a wait. Compare
   one interval with subdivisions and close mass, charge, gas and elapsed time.
@@ -50,7 +44,7 @@ for readings, sources and limitations. Record completed work in [history](HISTOR
 - For n45 compare energy transferred by a match with ignition, charring
   and extinction observations. Keep ignition energy separate from burn yield.
 
-## 5. Extend independent validation
+## 4. Extend independent validation
 
 - Check pure-salt water activity and heat recovery before refitting mixed
   hydrate melts. Separate equilibrium points from drying ramps and retain

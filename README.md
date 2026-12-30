@@ -346,6 +346,11 @@ the thermal peak. The model still simplifies reaction time and residue.
 To inspect a [saved replay](docs/scientific-dashboard.md#reproduce), run
 `python3 tools/acceptance_corpus.py grade --out "$out/classroom" --explain`.
 
+Eight [endpoint controls](docs/scientific-dashboard.md#endpoint-and-phase-checks-on-30-december-2026)
+passed on those same observations. They check what the simulator measured
+and leave the score unchanged. A separate [hydroxide comparison](docs/scientific-dashboard.md#which-hydroxide-solid-matters)
+shows why the solid’s preparation matters when predicting dissolved zinc.
+
 ### Coverage
 
 The codex holds **131 reaction entries, 28 models and 185 concepts**, anchored

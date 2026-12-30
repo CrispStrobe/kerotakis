@@ -1,5 +1,13 @@
 # Kerotakis current state — 2026-12-30
 
+## Measurement and phase checks (2026-12-30)
+
+[The latest replay](scientific-dashboard.md#endpoint-and-phase-checks-on-30-december-2026)
+retained every original check and passed eight separate endpoint controls.
+Splitting the heat preserved the original four endpoints. In sulfate-free
+solutions the model overpredicts dissolved zinc and underpredicts copper.
+[Phase selection](../PLAN.md) is the first open investigation.
+
 ## Classroom replay (2026-12-30)
 
 The [review of fifteen misses](scientific-dashboard.md#the-fifteen-classroom-misses-on-30-december-2026)

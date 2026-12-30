@@ -17,6 +17,19 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-30
 
+- [Measurement checks #1100](https://github.com/CrispStrobe/kerotakis/pull/1100)
+  fixed three groups of false positives involving selectors and snapshots,
+  incomplete solution readings and events outside the requested window.
+  All 217 original checks stayed identical. Eight separate endpoint controls
+  passed, including three balances based on measured reactant loss.
+- [Heat accounting](docs/scientific-dashboard.md#split-heating) at the same
+  revision reproduced four original endpoints across twelve subdivisions.
+  The two partial conversions closed within 0.1% of the reaction and gas
+  term. The larger carbonate dose exposed a 0.522 K timing difference.
+- [Hydroxide comparisons](docs/scientific-dashboard.md#which-hydroxide-solid-matters)
+  at the same revision covered five sulfate-free solutions and fifteen
+  phase sensitivity runs. Zinc solubility depends strongly on which solid
+  the solver uses. The preparation leaves its identity uncertain.
 - [Classroom replay #1099](https://github.com/CrispStrobe/kerotakis/pull/1099)
   corrected dry permanganate heating, explained the sugar match barrier and
   added three carbonate comparisons. Both d15 checks changed. The other

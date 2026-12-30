@@ -74,6 +74,140 @@ All three meet the separate band. The original n05 uses 0.01 mol added
 to 100 mL of water, allows the solution to warm and still misses its
 lower bound. The bath test provides no basis for shifting that limit.
 
+## Endpoint and phase checks on 30 December 2026
+
+[PR #1100](https://github.com/CrispStrobe/kerotakis/pull/1100) keeps all 217
+original check records identical to the previous replay. The 131 of 145
+score, seven of eight changed-script probes, seven internal balances and
+eight retrospective endpoint controls answer different questions. Run the
+last group against the saved original observations with
+
+```sh
+python3 tools/acceptance_corpus.py grade --out "$out/classroom" \
+  --diagnostics data/acceptance/endpoint-probes-v1.json --json "$out/endpoints.json"
+```
+
+All eight controls passed. They check free lead after base addition (e04),
+both half-cell activities (c16), the pre-wait temperature (e18), ice and
+absence of liquid (e21), net products per mole of measured solid loss
+(d15, d16, n30), and retained feed and catalyst (n34). Gas formation
+includes inventory change plus escape minus uptake. Retaining a catalyst
+says nothing about whether it would work at that temperature.
+
+### Split heating
+
+Replacing each heat input with two, four or eight equal commands without
+waiting preserved all four original endpoints within 0.1 K and 0.1 µmol
+for feed, solid product and cumulative gas. The n34 charge remains below
+the modeled threshold. Two larger inputs also tested whether conversion
+could resume. All four larger-dose runs consumed 10 mmol of feed.
+
+| Case | Single input | Two inputs | Single final K | Split final K | Difference K |
+| --- | --- | --- | ---: | ---: | ---: |
+| d16 | 4 kJ | 3 + 1 kJ | 457.934 | 458.000 | +0.066 |
+| n30 | 22 kJ | 20 + 2 kJ | 1207.150 | 1207.672 | +0.522 |
+
+The second difference exceeds the diagnostic band. The first 4.497 mmol
+of CO₂ already left at 1158.45 K in the split run. Warming that gas by
+another 49 K would cost about 12 J, comparable to the 11.1 J difference
+in the wall alone. A timing-dependent gas loss is consistent with the
+difference. The endpoint comparison cannot determine a real release curve.
+
+For each original partial conversion, subtract the final sensible energy
+above 298.15 K from the dose. It already includes the wall. Compare this
+remainder with measured conversion times the teaching reaction enthalpy
+plus warming of the escaping gas from 298.15 K to the plateau.
+
+| Case | Dose less sensible J | Reaction J/mol | Gas warming kJ/mol | Computed J |
+| --- | ---: | ---: | ---: | ---: |
+| d16 | 78.341 | 47,697.6 | 4.499 | 78.356 |
+| n30 | 990.913 | 178,000 | 42.141 | 990.037 |
+
+Interpolate [JANAF steam](https://janaf.nist.gov/tables/H-064.html) between
+400 and 500 K for d16. Evaluate the [WebBook CO₂ Shomate equation](https://webbook.nist.gov/cgi/cbook.cgi?ID=C124389&Mask=1#Thermo-Gas)
+at 1158.45 K for n30. Both residuals are below 0.1% of the remainder,
+within the 1% accounting check. The wall capacity, assumed reaction heats
+and conversion rates still need independent measurements.
+
+### Which hydroxide solid matters?
+
+Two sulfate-free comparisons isolate part of the chemistry behind n26
+and c01. The classroom mixtures contain sulfate. Neither study reproduces
+the entire classroom preparation. The last point in each series was
+reserved before replay. No parameters were fitted.
+
+- [Dietrich and Johnston, IUPAC SDS 23, p. 199](https://srdata.nist.gov/solubility/IUPAC/SDS-23/SDS-23-pages_192.pdf#page=8)
+  measured Zn(OH)₂ solubility after 24 hours at 25 °C. Multiply their
+  zinc-to-alkali mole ratio by the NaOH concentration.
+- [Arkhipov and colleagues, p. 51](https://srdata.nist.gov/solubility/IUPAC/SDS-23/SDS-23-pages_34.pdf#page=18)
+  reported copper in ammonia at 20 °C. Use analytical ammonia and total
+  dissolved copper. The copper complex constants refer to 25 °C and
+  zero ionic strength.
+
+| Ligand mol/L | Input mol | Free ligand mol/kg water | Observed metal mmol/L | Model mmol/L | Model / observed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| NaOH 0.1554 | 0.007762345939 | 0.1426 OH⁻ | 1.168 | 7.344 | 6.29 |
+| NaOH 0.3416 | 0.017040313101 | 0.2927 OH⁻ | 5.636 | 26.054 | 4.62 |
+| NaOH 0.5430 | 0.027046328157 | 0.4470 OH⁻ | 13.787 | 49.943 | 3.62 |
+| NH₃ 2.58 | 0.137307906499 | 2.596 NH₃ | 59 | 34.841 | 0.59 |
+| NH₃ 4.60 | 0.257893150481 | 4.722 NH₃ | 129 | 91.603 | 0.71 |
+
+For each simulation start with `wall v1 200000J/K` and `add v1 water 50mL`.
+For copper only, apply `cool v1 1001.045kJ` to this artificial thermal
+reservoir. Add the tabulated NaOH or NH3 dose, then 0.01 mol Zn(OH)2 or
+0.02 mol Cu(OH)2 respectively. Read `look v1` in JSON. Divide analytical
+Na or ammonia inventory by final liquid volume to check concentration.
+All five were within 0.05% and 0.1 K, retained hydroxide solid and closed
+total metal to 0.1 µmol. All three zinc predictions missed the exploratory
+factor-of-two band. Both copper predictions were inside it but low.
+The model withholds supersaturated zinc oxides or tenorite at these
+temperatures. This is a metastable calculation.
+
+A separate sensitivity test used the pinned IPhreeqc WATEQ4F database.
+Run the following for Na molalities 0.155714061, 0.341831757 and
+0.542554226. Replace the phase suffix in turn and read dissolved
+`TOT("Zn")/TOT("Na")` after equilibration. Require solid remaining and
+absolute saturation index below 0.000001.
+
+```text
+SOLUTION 1
+temp 25
+units mol/kgw
+pH 13 charge
+Na 0.155714061
+EQUILIBRIUM_PHASES 1
+Zn(OH)2-a 0 0.2
+END
+```
+
+| WATEQ4F suffix | log K | Predicted / observed Zn per Na, low to high dose |
+| --- | ---: | --- |
+| a | 12.45 | 6.29, 4.62, 3.62 |
+| c | 12.20 | 3.77, 2.92, 2.36 |
+| b | 11.75 | 1.42, 1.16, 0.98 |
+| g | 11.71 | 1.30, 1.07, 0.90 |
+| e | 11.50 | 0.81, 0.67, 0.58 |
+
+The [fresh precipitate route](../crates/kerotakis-phreeqc/src/derived_tests.rs)
+uses a. Its independent solver replay agreed with the application within
+0.03%. Phase choice alone brackets the observations, but the preparation
+does not uniquely identify the phase. Picking the closest suffix after
+seeing these results would confound aging, activity corrections and
+crystal identity. Preserve the fresh default pending phase-resolved data.
+
+### Replay identity
+
+The tested revision was `6c773fee61f36d66d012a2ccd1a03bb7cdb4183c`.
+The squash merge `dc84f05cbc0b36d319e38d73b4b39cf57eafb2ca` has the
+same tree. SHA-256 bindings for the original replay and follow-ups follow.
+
+```text
+kero       a11071e3d4eedf90f6d5c21bb3cac76e7423bc1bbfcfea11bf50519ce8fd56ba
+Cargo.lock 091f77697fda061fe8bc686f156f84f5a7147231b9cb740109df794c8f578d50
+wateq4f    93547b0343d9f151e73fb48e7927aa9e9c777399fedcb8c7497d00371af4d0ae
+archive    6224ee8042b4ec7647bf1c6a93c6c83e5085a5b0c629d987e723d7f84d848a51
+```
+
 ## Read a report
 
 Open the generated `index.html` offline. Filter the rows by family, salt or
