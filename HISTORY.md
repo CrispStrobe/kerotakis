@@ -15,6 +15,189 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ---
 
+## 2026-12-30
+
+- [Classroom replay #1099](https://github.com/CrispStrobe/kerotakis/pull/1099)
+  corrected dry permanganate heating, explained the sugar match barrier and
+  added three carbonate comparisons. Both d15 checks changed. The other
+  215 check records remained identical. The [case review](docs/scientific-dashboard.md#the-fifteen-classroom-misses-on-30-december-2026)
+  retains the remaining discrepancies and model boundaries.
+- #1094–#1098 split the solver and CLI modules and aligned native lesson
+  comparisons with browser readings. #1099 integrated both CLI checks.
+- [Independent comparisons #1093](docs/FOAM-ORACLES.md) cover peroxide
+  kinetics, detergent transfer and glassware. The measurements have
+  different domains and do not establish transferable foam parameters.
+
+The [planning record before consolidation](https://github.com/CrispStrobe/kerotakis/blob/13d8cd074af566eb8a3859e0cb25f1a8a8fd1bcf/PLAN.md)
+preserves design decisions, architecture, provenance research, earlier
+assignments and deferred proposals. Historical checklists describe their
+own checkpoints. Use [the current plan](PLAN.md) for active work.
+
+### Independent model and data checks (2026-12-30)
+
+- ORACLE-01. Share source, units, evidence type and pass criteria across checks.
+- ORACLE-02. Verify peroxide and detergent source licences, pin inputs and
+  reject unreviewed data. Track unavailable or restricted studies explicitly.
+- ORACLE-03. Compare peroxide oxygen evolution with independent kinetic
+  fits. Distinguish gas volume, foam height and time to a fixed volume.
+- ORACLE-04. Compare channel and node drainage laws and their limiting cases.
+- ORACLE-05. Check bubble populations, curvature pressure and coarsening
+  against gas conservation.
+- ORACLE-06. Benchmark yield stress and neck flow against pipe-flow limits.
+- ORACLE-07. Integrate actual vessel profiles numerically and verify fill
+  and opening predictions against the app.
+- ORACLE-08. Estimate parameters with uncertainty on training series only.
+- ORACLE-09. Score independent experimental holdouts by source or condition,
+  with explicit transfer limits and baseline errors.
+- ORACLE-10. Publish a reproducible accuracy dashboard and regression tests
+  in existing checks. Keep expensive solvers and downloads off hosted CI.
+
+### Gas production, foam and calibration (2026-12-29)
+
+- FOAM-01. Share the survival law across the Rust bench and inspector.
+  Use common numerical fixtures including no production and zero duration.
+- FOAM-02. Integrate continuous gas release during waits and stirring.
+  Preserve instantaneous pulses. Check 60 seconds against 60 one-second steps.
+- FOAM-03. In the replay, track gas escape, bubble collapse and film liquid drainage
+  separately. Check gas conservation and prevent double-counting liquid.
+- FOAM-04. Use glass profiles, opening area and neck resistance for
+  overflow. Separate standing foam, excess and deposited material.
+- FOAM-05. Couple temperature to supported reaction rates and foam
+  behaviour. Keep unknown temperature coefficients explicit.
+- CAL-01. Fit competing models to available published measurements,
+  including a persistence baseline. Keep source conditions and units.
+- CAL-02. Reserve entire series, report uncertainty and refuse
+  unsupported extrapolation. Grade evidence A (independent validation),
+  B (fit), C (physical model with estimates) or D (illustration).
+- VIS-01. Drive bubble size, merging, wetness, wall films and exterior
+  runoff from the physical state. Test frame timing and reduced motion.
+
+### Published calibration data (2026-12-29)
+
+- Fit zinc and aluminium measurements in the inspector and test
+  predictions by withholding individual interior readings.
+- Add nine air-foam half-height controls and show the conflicting
+  time measurements. Preserve the independent local-video fit.
+- Compare decay laws against 28 later readings from 14 shaken
+  suspensions and show the same comparison on local video volumes.
+- Fit two peroxide oxygen series with chronological checks. Integrate
+  gas survival within each reading interval and project onto vessel geometry.
+
+### Decomposition energy (2026-12-29)
+
+- Use the gas inventory change to convert standard enthalpies to
+  internal energies for rigid sealed vessels. Recompute pressure or
+  piston volume immediately after the final temperature is set.
+- Check all salt and nitrate rows against a separate endpoint energy
+  balance across four gas boundaries and three starting temperatures.
+
+### Failed ignition (2026-12-29)
+
+- Reproduce water loss and the false sugar decomposition warning.
+- Restore the pre-spark checkpoint on provisional vaporisation.
+  Preserve pressure ruptures. Recheck thermal warnings against the settled inventory.
+
+### Heat and cooling diagnostics (2026-12-29)
+
+- Carry effective wall capacity from the final inventory through the
+  [thermal report](docs/scientific-dashboard.md) and inspector. Keep original
+  classroom forecasts and separate wall storage from contents and residuals.
+
+### Foam marker sensitivity (2026-12-29)
+
+- Bound [foam volume half-life](docs/FOAM-READINGS.md#what-a-one-pixel-change-can-do)
+  over one-pixel changes at each surface, using fit frames alone. Show
+  an unresolved upper bound explicitly and preserve it in the export.
+
+### Gas accounting and independent metal comparisons (2026-12-29)
+
+- Route thermal oxygen through the shared gas boundary. Account for
+  remaining collection volume before withdrawing any source gas.
+- Compare [zinc and aluminium time series](docs/scientific-dashboard.md#independent-metal-mass-loss)
+  independently of classroom grades. Keep conflicting observations visible.
+- Check command admission and translated sections across grammar modules.
+
+### Sized metal reactions (2026-12-28)
+
+- Use [surviving particle geometry](docs/scientific-dashboard.md#metal-particle-size-and-reaction-rates)
+  for acid attack, oxygen corrosion and transfer at wet surfaces.
+- Carry measured diameters through the 100 µm reference and keep
+  sized metal on the reaction clock during strong-acid displacement.
+- Test area scaling, mixed lots, shrinkage and competing zinc pathways.
+
+### Solution readings and competing reactions (2026-12-28)
+
+- Align REST wall calibration with the engine and remove the local verb exception.
+- Separate inventory, activity, molality and free amount in the dashboard.
+- Check [component and reaction balances](docs/scientific-dashboard.md#reaction-and-solution-balances)
+  against the original observations, preserving every classroom grade.
+
+### Vessel heat capacity (2026-12-28)
+
+- Include an optional constant wall heat capacity in the vessel energy
+  integral from first contact through emptying. Keep legacy scripts stable.
+- Report both heating and cooling on final contents. Show the wall
+  contribution in the inspector and in [replay evidence](docs/scientific-dashboard.md#vessel-heat-capacity).
+- Bound retries for concentrated aqueous solutions near boiling and
+  exercise both convergence and rollback.
+- Generate separate wall comparisons without moving observation points.
+
+### Phase inventories and rate coverage (2026-12-28)
+
+- Separate dissolved chlorine from gas in measurements and pressure.
+- Share fuel-specific oxygen limits between ignition and sustained
+  burning. Keep vapour out of the condensed fuel budget.
+- Distinguish missing kinetics from extrapolation. Check both chromium
+  carriers and compare the aluminium forecast with independent evidence.
+
+### Sampled waits (2026-12-28)
+
+- Make interval sampling explicit and interruptible. Record pH,
+  volume, evaporation and mean reaction rates alongside temperature.
+- Compare six schedules with unchanged total time in four classroom
+  cases. See the [272 simulated samples](docs/scientific-dashboard.md#interval-sampling).
+
+### Classroom timing (2026-12-28)
+
+- Show temperatures by command in the inspector, including immediate
+  jumps, elapsed time and mean reaction rates over individual waits.
+- Evaluate kinetic rates along the passive surface heat exchange path
+  for open aqueous vessels, including warm solutions and mixed volatiles.
+- Compare one wait with ten equal waits in c04, d17, e09 and e18.
+  See the [timing controls](docs/scientific-dashboard.md#wait-consistency).
+
+### Measured vessels and drainage (2026-12-28)
+
+- Carry measured bores, material and wall thickness through the editor,
+  simulation, paired views, saved commands and recording export.
+- Use wall resistance and integrate the diffusion path through the
+  unfilled sections for moisture exchange during waits.
+- Adjust wall contact and puddle spread as overflow ages. Test area
+  conservation and bench bounds on wide bottles.
+- Estimate volume decay with held-out frames and pixel bounds.
+
+### Earlier implementation records moved from the plan
+
+These links retain the original dated measurements, PRs and decisions.
+
+- [Phase and energy work](https://github.com/CrispStrobe/kerotakis/blob/13d8cd074af566eb8a3859e0cb25f1a8a8fd1bcf/PLAN.md#L2453-L2808)
+  covered dilute and concentrated brines, boiling, combustion attribution,
+  redox distributions and charge accounting at electrodes.
+- [Mechanisms and reference values](https://github.com/CrispStrobe/kerotakis/blob/13d8cd074af566eb8a3859e0cb25f1a8a8fd1bcf/PLAN.md#L3094-L3308)
+  added Cantera mechanism parsing, source uncertainty and common water constants.
+- [Perturbations and lessons](https://github.com/CrispStrobe/kerotakis/blob/13d8cd074af566eb8a3859e0cb25f1a8a8fd1bcf/PLAN.md#L3514-L3581)
+  traced terminal events, checked the remaining constant mutations,
+  investigated fermentation and connected 44 lessons to the catalogue.
+- [Material models](https://github.com/CrispStrobe/kerotakis/blob/13d8cd074af566eb8a3859e0cb25f1a8a8fd1bcf/PLAN.md#L3740-L4057)
+  extended freezing, heats of dilution, hydrate melting, drying agents
+  and mineral dissolution. The browser comparison gained a native check.
+- [Reviewed decisions](https://github.com/CrispStrobe/kerotakis/blob/13d8cd074af566eb8a3859e0cb25f1a8a8fd1bcf/PLAN.md#L4155-L4405)
+  covered iron and aluminium conductivities, the KCl fit, solvent mass,
+  ionic provenance, partial solution reporting, milk buffering and GUI-093.
+- [Solution routing and reporting](https://github.com/CrispStrobe/kerotakis/blob/13d8cd074af566eb8a3859e0cb25f1a8a8fd1bcf/PLAN.md#L4509-L5167)
+  incorporated the solved solution into saturation decisions and corrected
+  misleading concentrations, repeated messages and contradictory dissolution reports.
+
 ## 2026-12-28
 
 **Chalk needs 900 °C** (`thermal.rs`). In an open crucible chalk went at 660 °C and magnesium carbonate at

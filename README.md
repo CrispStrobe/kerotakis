@@ -1,16 +1,12 @@
 # Kerotakis
 
-Current implementation, experiment gaps and next work: [STATUS](docs/STATUS.md), [43-case closure plan](docs/closure43-plan.md) and [auto-merge policy](docs/PR-WORKFLOW.md).
+[Current state](docs/STATUS.md) · [Open work](PLAN.md) · [History](HISTORY.md)
 
-A virtual chemistry laboratory that computes real chemistry.
-
-Offline-first, cross-platform, no runtime Python. One simulation, rendered at
-whatever level of detail the reader wants. Nothing in it is a lookup table:
-every number below came out of a thermodynamic database at run time.
-
-It emphasises the **models** that make facts predictable, because an engine
-that actually computes can do something a textbook cannot: show you a model
-working, and then show you the same model failing.
+Kerotakis is an offline chemistry laboratory. Run an experiment, inspect
+the quantities behind each observation and replay it with one change.
+The same simulation supports three levels of explanation. It combines
+thermodynamic data, kinetic models and simplified teaching rules. The
+bench reports where a prediction exceeds its coverage.
 
 Named for the sealed reflux vessel invented by Maria the Jewess in Alexandria,
 1st–3rd century CE — the first named alchemist in recorded history, who also
@@ -326,13 +322,31 @@ the verdict on each and the tasks the gaps became.
 
 ## Status
 
-The feasibility gate is passed: PHREEQC cross-compiles and runs identically
-natively, in **WebAssembly** (Emscripten, no filesystem), and on
-**aarch64-apple-ios**, so the offline premise holds on every target. The
-aqueous layer and the thermal layer both compute; **the whole bench runs in a
-browser** (`kerotakis-wasm`), with thermal chemistry live and aqueous answers
-from pre-warmed results — a state nobody pre-computed is reported as a stated
-miss rather than guessed at.
+The browser runs the thermal model and solves aqueous chemistry in a
+worker. Native and browser lessons share the same engine and replay format.
+
+### Classroom evidence
+
+At [#1099](https://github.com/CrispStrobe/kerotakis/pull/1099) the bench met
+**131 of 145** original forecasts. Seven of eight separate probes passed.
+The [full review](docs/scientific-dashboard.md#the-fifteen-classroom-misses-on-30-december-2026)
+records the measurements, sources and remaining uncertainties.
+
+| Cases | What limits the prediction |
+| --- | --- |
+| e04, c16, n05 | The lead check reads total inventory instead of free ions. The cell depends on activities and two temperatures. The carbonate references use different solution conditions. |
+| c01, n26 | Complex formation competes with precipitation. More solid remains than forecast at the stated doses. |
+| d16, n30, n34 | The wall absorbs much of the heat. Two charges convert partly and one stays below the model’s catalytic threshold. |
+| e18, e21 | The thermometer reads after cooling or after the last liquid freezes. |
+| c04, d17, e09 | The rate data cover different acid strengths, temperatures or metal surfaces. Oxygen corrosion also consumes zinc. |
+| n45 | A match fails to light the sugar crystals. Heat of combustion alone cannot predict ignition. |
+
+The recovered case, d15, distinguishes the decomposition threshold from
+the thermal peak. The model still simplifies reaction time and residue.
+To inspect a [saved replay](docs/scientific-dashboard.md#reproduce), run
+`python3 tools/acceptance_corpus.py grade --out "$out/classroom" --explain`.
+
+### Coverage
 
 The codex holds **131 reaction entries, 28 models and 185 concepts**, anchored
 to a 189-topic CC0 curriculum spine (48 covered; `kero codex gaps` prints the
@@ -361,7 +375,7 @@ set, gelatine does not gel and cream does not whip. See
 | `kerotakis-cli` | `kero`: REPL, batch runner, JSON interface, cache pre-warmer, codex lint |
 | `kerotakis-wasm` | The same bench in a browser |
 
-See [PLAN.md](PLAN.md) for the architecture, verified engine and licence audit,
+See [PLAN.md](PLAN.md) for the ordered investigation lanes,
 [CAPABILITIES.md](CAPABILITIES.md) for solver capability tasks, and
 [BREADTH.md](BREADTH.md) for the dependency-ordered programme that grows
 familiar substances, materials, reaction families, biochemistry, crystals and
