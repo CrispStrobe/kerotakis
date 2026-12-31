@@ -360,6 +360,11 @@ a database borrows a definition. In [separate sulfate simulations](docs/scientif
 more ligand reduced the solid residue in both systems. The original
 classroom doses and forecasts remain unchanged.
 
+Run `kero coverage phases CuSO4` to see which [salt curve](docs/sulfate-activity-20261231.md#read-the-curve)
+controls crystallization. The report defaults to 25 °C. Try
+`kero coverage phases ZnSO4 --curve-c 40` to check a different
+temperature and the selected hydrate.
+
 [Zinc and copper comparisons](docs/mineral-equilibria-20261231.md)
 show how both the solid and the dissolved complexes affect solubility.
 Two PHREEQC examples reproduce the high-dose zinc result and the

@@ -1,5 +1,14 @@
 # Kerotakis current state — 2026-12-31
 
+## Salt curves and sulfate activity (2026-12-31)
+
+[PR #1103](https://github.com/CrispStrobe/kerotakis/pull/1103) added `--curve-c` to `kero coverage phases`.
+The [sulfate checks](sulfate-activity-20261231.md) explain why a native
+phase constant can give a different answer from the measured bench
+limit. All 217 classroom checks matched, with 131 of 145 cases passing.
+The [next measurements](../PLAN.md) target concentrated solutions and
+zinc sulfide speciation.
+
 ## Mineral equilibrium checks (2026-12-31)
 
 The [native comparisons](mineral-equilibria-20261231.md) found that

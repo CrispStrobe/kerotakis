@@ -17,6 +17,12 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-31
 
+- [Salt curves #1103](https://github.com/CrispStrobe/kerotakis/pull/1103) exposed the active crystal, solubility,
+  seed requirement and temperature interval in the phase report.
+  [Native comparisons](docs/sulfate-activity-20261231.md) separated
+  water activity from ion pairing and identified opposing predictions
+  for dissolved zinc as pH changes.
+
 - [Mineral equilibrium audit](docs/mineral-equilibria-20261231.md) checked
   zinc in nitrate and reserved new zinc and copper doses. Isolated six
   dissolved zinc complexes behind the forced sphalerite discrepancy.

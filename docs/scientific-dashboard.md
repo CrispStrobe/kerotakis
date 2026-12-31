@@ -228,6 +228,15 @@ wateq4f    93547b0343d9f151e73fb48e7927aa9e9c777399fedcb8c7497d00371af4d0ae
 archive    6224ee8042b4ec7647bf1c6a93c6c83e5085a5b0c629d987e723d7f84d848a51
 ```
 
+## Sulfate activity at 25 °C
+
+The [sulfate comparison](sulfate-activity-20261231.md) shows why a
+positive native saturation index can coexist with an unsaturated bench
+solution. At 1 mol/kg copper sulfate, the mean activity coefficient
+was 57% above the published fit. Changing the association constant
+alone left most of the discrepancy. The reference gives no independent
+measurement of the individual copper ion activity for c16.
+
 ## What changes saturation after transfer?
 
 The [31 December audit](mineral-equilibria-20261231.md) separates
@@ -286,6 +295,7 @@ with the actual input name on each route.
 
 | Field or value | Interpretation |
 | --- | --- |
+| `salt_curve` | If present, this pure-water curve governs ordinary salt crystallization. [Check the temperature range and seed requirement](sulfate-activity-20261231.md#read-the-curve). |
 | `direct` | The routed database accepts the candidate name. Its definition can be a Kerotakis extension. |
 | `local_polymorph` | The database lacks that name but supplies a form of the same registry solid. |
 | `borrowed` | The input writer imports a reviewed definition from another database. |

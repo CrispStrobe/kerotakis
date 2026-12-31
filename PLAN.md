@@ -12,14 +12,17 @@ for readings, sources and limitations. Record completed work in [history](HISTOR
   alongside dissolved metal. Use the [sulfate-free controls](docs/mineral-equilibria-20261231.md)
   to separate changes in zinc hydrolysis from changes in the solid.
   Reserve an independent sulfate dose per system before changing defaults.
-- Identify which basic copper sulfates can form under c16 conditions. Compare
-  both half-cell activities with measured potentials. Check e04 against
+- Test a concentrated-solution model against independent water and
+  [mean sulfate activities](docs/sulfate-activity-20261231.md) across the
+  c16 temperature range. Verify both half-cell potentials and identify
+  which basic copper sulfates actually form. Check e04 against
   independent lead speciation. Resolve n05 with pH measurements that state
   the temperature, concentration basis and electrode convention.
-- Compare dissolved zinc against sphalerite measurements with matched
-  pH and reduced sulfur. Check [complex coverage](docs/mineral-equilibria-20261231.md#sphalerite-and-dissolved-complexes)
-  before extending SIT routing. Check transferred hydrates against measured
-  water activity and saturation at known composition. In the current
+- Compare total dissolved zinc at pH 7 and 9 against [the opposing
+  predictions](docs/sulfate-activity-20261231.md#which-sulfide-measurement-would-distinguish-the-models)
+  at fixed reduced sulfur. Require phase identity and an independent
+  concentration series before extending SIT routing. Check transferred
+  hydrates at known water activity and saturation. In the current
   comparison only 140 of 719 mineral phases exist in all three
   and 579 of 719 mineral phases exist in only some.
 
