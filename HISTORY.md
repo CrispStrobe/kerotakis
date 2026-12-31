@@ -17,6 +17,12 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-31
 
+- Split six multi-crate Rust modules into cohesive submodules without altering
+  solver outputs or public APIs: `kerotakis-phreeqc/src/lib.rs`
+  (`databases.rs`), `kerotakis-data/src/chebi.rs` (`chebi/{formula,policy}.rs`),
+  `kerotakis-codex/src/quest.rs` (`quest/{types,lint}.rs`),
+  `kerotakis-thermo/src/pack.rs` (`pack/tests.rs`), and
+  `kerotakis-core/src/{salt_decomposition,starch_amylase}.rs` (`tests.rs`).
 - [Copper sulfate pairing](docs/copper-pair-temperature-20261231.md) was
   tested from 25 to 45 °C. Stronger association lowered the predicted
   voltage in equal-temperature cells. The c16 forecast remains unchanged.
