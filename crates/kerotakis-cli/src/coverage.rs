@@ -161,16 +161,25 @@ struct BaselineDrift {
 
 pub(crate) fn command(args: &[String], build_stack: fn() -> SolverStack) {
     if args.first().map(String::as_str) == Some("phases") {
-        if let [_, key] = args {
-            if let Some(report) = kerotakis_phreeqc::phase_selection::selection(key) {
-                println!(
-                    "{}",
-                    serde_json::to_string_pretty(&report).expect("phase report serializes")
-                );
-                return;
-            }
+        use kerotakis_phreeqc::phase_selection::{selection, selection_at_curve_c};
+        let report = match args {
+            [_, key] => selection(key),
+            [_, key, flag, value] if flag == "--curve-c" => value
+                .parse::<f64>()
+                .ok()
+                .and_then(|c| selection_at_curve_c(key, c)),
+            _ => None,
+        };
+        if let Some(report) = report {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&report).expect("phase report serializes")
+            );
+            return;
         }
-        eprintln!("usage: kero coverage phases SOLID");
+        eprintln!(
+            "usage: kero coverage phases SOLID [--curve-c CELSIUS] (within the salt curve range)"
+        );
         std::process::exit(2);
     }
     if args.first().map(String::as_str) != Some("curiosity") {
