@@ -12,9 +12,11 @@ for readings, sources and limitations. Record completed work in [history](HISTOR
   alongside dissolved metal. Use the [sulfate-free controls](docs/mineral-equilibria-20261231.md)
   to separate changes in zinc hydrolysis from changes in the solid.
   Reserve an independent sulfate dose per system before changing defaults.
-- Test a concentrated-solution model against independent water and
-  [mean sulfate activities](docs/sulfate-activity-20261231.md) across the
-  c16 temperature range. Verify both half-cell potentials and identify
+- Repeat the [copper and magnesium sulfate comparison](docs/isopiestic-sulfates-20261231.md)
+  at a second water activity within the fitted range. Test the pure
+  copper and zinc salts against independent water and [mean sulfate
+  activities](docs/sulfate-activity-20261231.md) across the c16 temperature
+  range. Verify both half-cell potentials and identify
   which basic copper sulfates actually form. Check e04 against
   independent lead speciation. Resolve n05 with pH measurements that state
   the temperature, concentration basis and electrode convention.

@@ -17,6 +17,10 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-31
 
+- [Seven sulfate solutions](docs/isopiestic-sulfates-20261231.md) tested
+  published binary parameters at one water activity. The five mixtures
+  gave a mean absolute osmotic coefficient error of 0.00283, compared
+  with 0.14606 for WATEQ4F. No bench defaults changed.
 - [Salt curves #1103](https://github.com/CrispStrobe/kerotakis/pull/1103) exposed the active crystal, solubility,
   seed requirement and temperature interval in the phase report.
   [Native comparisons](docs/sulfate-activity-20261231.md) separated

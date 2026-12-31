@@ -2,6 +2,11 @@
 
 ## Salt curves and sulfate activity (2026-12-31)
 
+The [independent mixture check](isopiestic-sulfates-20261231.md) found
+that WATEQ4F underestimated water activity in all seven solutions.
+Published binary parameters reduced the error at 25 °C. Individual
+ion activities and the temperature response remain unverified.
+
 [PR #1103](https://github.com/CrispStrobe/kerotakis/pull/1103) added `--curve-c` to `kero coverage phases`.
 The [sulfate checks](sulfate-activity-20261231.md) explain why a native
 phase constant can give a different answer from the measured bench

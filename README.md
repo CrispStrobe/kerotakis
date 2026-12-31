@@ -368,7 +368,8 @@ temperature and the selected hydrate.
 [Zinc and copper comparisons](docs/mineral-equilibria-20261231.md)
 show how both the solid and the dissolved complexes affect solubility.
 Two PHREEQC examples reproduce the high-dose zinc result and the
-sphalerite saturation check.
+sphalerite saturation check. The [mixed sulfate example](docs/isopiestic-sulfates-20261231.md)
+compares two models against solutions with equal water activity.
 
 ### Coverage
 

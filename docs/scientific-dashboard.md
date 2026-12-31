@@ -237,6 +237,11 @@ was 57% above the published fit. Changing the association constant
 alone left most of the discrepancy. The reference gives no independent
 measurement of the individual copper ion activity for c16.
 
+In an [independent experiment](isopiestic-sulfates-20261231.md) all seven
+solutions shared a water activity of 0.9800. Native predictions ranged
+from 0.97153 to 0.97655. Changing the starting pH resolved a convergence
+failure in one mixture and left the systematic error intact.
+
 ## What changes saturation after transfer?
 
 The [31 December audit](mineral-equilibria-20261231.md) separates
