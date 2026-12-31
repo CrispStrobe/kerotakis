@@ -629,3 +629,27 @@ fn unsupported_reaction_and_ignition_attempts_remain_observations() {
         assert_eq!(result.reason_code, "typed-observation", "{id}");
     }
 }
+
+#[test]
+fn phases_cli_parser_accepts_space_and_equals_curve_flags_and_rejects_nonfinite() {
+    let args = |parts: &[&str]| parts.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    assert_eq!(
+        parse_phases_args(&args(&["phases", "CuSO4"])),
+        Some(("CuSO4", None))
+    );
+    assert_eq!(
+        parse_phases_args(&args(&["phases", "CuSO4", "--curve-c", "25"])),
+        Some(("CuSO4", Some(25.0)))
+    );
+    assert_eq!(
+        parse_phases_args(&args(&["phases", "CuSO4", "--curve-c=25.5"])),
+        Some(("CuSO4", Some(25.5)))
+    );
+    assert_eq!(
+        parse_phases_args(&args(&["phases", "NaCl", "--curve-c=-5"])),
+        Some(("NaCl", Some(-5.0)))
+    );
+    assert!(parse_phases_args(&args(&["phases", "CuSO4", "--curve-c", "NaN"])).is_none());
+    assert!(parse_phases_args(&args(&["phases", "CuSO4", "--curve-c=inf"])).is_none());
+    assert!(parse_phases_args(&args(&["phases", "CuSO4", "--other=25"])).is_none());
+}

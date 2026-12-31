@@ -65,3 +65,14 @@ for readings, sources and limitations. Record completed work in [history](HISTOR
   promoting external data into the shipped model. Recheck the relevant
   [capability tasks](CAPABILITIES.md) and [experiment protocol](docs/EXPERIMENT-PROTOCOL.md)
   against the accepted binary. Report unsupported observations separately.
+
+## 5. Keep tooling, validation and module boundaries maintainable
+
+- Harden newly added diagnostic CLI flags and readouts (including `--curve-c=CELSIUS`
+  and defensive curve-bound guards in `kero coverage phases`) without altering solver
+  constants or classroom predictions.
+- Continue decomposing large non-science-lane Rust modules (`kerotakis-data` validators
+  and adapters, core integrators, and inline test suites) into cohesive submodules while
+  keeping every locale, coverage, provenance, and phase-typed-withdraw gate green.
+- Keep `cargo fmt --check`, `clippy -D warnings`, `wasm32-unknown-unknown`, and the
+  Python/oracle preflight checks warning-free on every merge.
