@@ -17,6 +17,9 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-31
 
+- [Copper sulfate pairing](docs/copper-pair-temperature-20261231.md) was
+  tested from 25 to 45 °C. Stronger association lowered the predicted
+  voltage in equal-temperature cells. The c16 forecast remains unchanged.
 - Hardened `kero coverage phases` (`--curve-c=CELSIUS` support, non-panicking
   `SaltCurve::at` bounds and finite-temperature guards) and split
   `kerotakis-data/src/{validate,usda}.rs`, `kinetics_integrator.rs`, and

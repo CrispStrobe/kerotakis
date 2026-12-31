@@ -16,8 +16,11 @@ for readings, sources and limitations. Record completed work in [history](HISTOR
   at a second water activity within the fitted range. Test the pure
   copper and zinc salts against independent water and [mean sulfate
   activities](docs/sulfate-activity-20261231.md) across the c16 temperature
-  range. Verify both half-cell potentials and identify
-  which basic copper sulfates actually form. Check e04 against
+  range.
+- For c16 measure both half-cell potentials against a common reference
+  at 25.17 and 41.24 °C. Record the junction and thermal corrections
+  before comparing with the [equal-temperature controls](docs/copper-pair-temperature-20261231.md).
+  Identify which basic copper sulfates actually form. Check e04 against
   independent lead speciation. Resolve n05 with pH measurements that state
   the temperature, concentration basis and electrode convention.
 - Compare total dissolved zinc at pH 7 and 9 against [the opposing

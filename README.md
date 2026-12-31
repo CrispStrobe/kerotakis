@@ -370,6 +370,8 @@ show how both the solid and the dissolved complexes affect solubility.
 Two PHREEQC examples reproduce the high-dose zinc result and the
 sphalerite saturation check. The [mixed sulfate example](docs/isopiestic-sulfates-20261231.md)
 compares two models against solutions with equal water activity.
+The [copper cell calculation](docs/copper-pair-temperature-20261231.md)
+shows how ion pairing changes voltage at five temperatures.
 
 ### Coverage
 

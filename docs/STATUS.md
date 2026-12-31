@@ -1,5 +1,12 @@
 # Kerotakis current state — 2026-12-31
 
+## Copper concentration cell (2026-12-31)
+
+[Temperature checks](copper-pair-temperature-20261231.md) show that
+stronger copper sulfate association lowers the voltage at fixed
+temperature. The two vessels in c16 end at different temperatures.
+The test leaves the classroom result and production constants unchanged.
+
 ## Salt curves and sulfate activity (2026-12-31)
 
 The [independent mixture check](isopiestic-sulfates-20261231.md) found

@@ -242,6 +242,11 @@ solutions shared a water activity of 0.9800. Native predictions ranged
 from 0.97153 to 0.97655. Changing the starting pH resolved a convergence
 failure in one mixture and left the systematic error intact.
 
+The [copper pairing comparison](copper-pair-temperature-20261231.md)
+separates the 25 °C association constant from its temperature dependence.
+At 41.24 °C in both vessels, changing only the temperature dependence
+lowers the predicted voltage by 0.24 mV.
+
 ## What changes saturation after transfer?
 
 The [31 December audit](mineral-equilibria-20261231.md) separates
