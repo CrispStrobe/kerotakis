@@ -1,7 +1,11 @@
 //! Static phase selection for auditing the equilibrium input. A name here
 //! does not imply that the vessel is saturated or that the solid will form.
 use crate::{aqueous, databases, dbindex::DbIndex, derived};
-use kerotakis_core::species::{self, Phase};
+use kerotakis_core::{
+    solubility,
+    species::{self, Phase},
+    units::Kelvin,
+};
 use serde::Serialize;
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
@@ -40,9 +44,60 @@ pub struct DatabaseSelection {
     pub definitions: Vec<Definition>,
 }
 
+/// Pure-water reference for salts governed by the bench crystallisation
+/// curve. A database phase can still supply thermodynamic data.
+#[derive(Debug, Serialize)]
+pub struct SaltCurve {
+    pub dissolves: &'static str,
+    pub temperature_c: f64,
+    pub range_c: [f64; 2],
+    pub in_range: bool,
+    pub crystal: Option<&'static str>,
+    pub waters_per_crystal: Option<f64>,
+    pub dry_g_per_kg_water: f64,
+    pub mol_per_kg_water: f64,
+    pub waits_for_a_seed: bool,
+    pub source: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub also_from: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub steps_from: Option<&'static str>,
+}
+
+impl SaltCurve {
+    fn at(row: &'static solubility::Row, requested_c: Option<f64>) -> Option<Self> {
+        let points = &row.grams_per_kg;
+        let range_c = [points[0].0, points[points.len() - 1].0];
+        let temperature_c = requested_c.unwrap_or_else(|| Kelvin::STANDARD.to_celsius());
+        let in_range = (range_c[0]..=range_c[1]).contains(&temperature_c);
+        if requested_c.is_some() && !in_range {
+            return None;
+        }
+        let temperature = Kelvin::from_celsius(temperature_c);
+        let crystal = row.crystal_at(temperature.0);
+        let dry_g_per_kg_water = row.grams_per_kg_at(temperature.0);
+        Some(Self {
+            dissolves: &row.dissolves,
+            temperature_c,
+            range_c,
+            in_range,
+            crystal,
+            waters_per_crystal: crystal.map(solubility::crystal_water),
+            dry_g_per_kg_water,
+            mol_per_kg_water: dry_g_per_kg_water / row.dry_g_per_mol(),
+            waits_for_a_seed: row.waits_for_a_seed,
+            source: &row.source,
+            also_from: row.also_from.as_deref(),
+            steps_from: row.steps_from.as_deref(),
+        })
+    }
+}
+
 #[derive(Debug, Serialize)]
 pub struct Selection {
     pub solid: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub salt_curve: Option<SaltCurve>,
     pub candidate: Option<&'static str>,
     /// Registry gate only. Reaction-specific exceptions depend on the vessel.
     pub forms_only_above_k: Option<f64>,
@@ -52,11 +107,26 @@ pub struct Selection {
 /// Keep excluded definitions visible without admitting them to equilibrium.
 /// Always use the input writer's translation, including reviewed imports.
 pub fn selection(key: &str) -> Option<Selection> {
+    report(key, None)
+}
+
+/// Read an explicit point only inside a runtime salt curve. The database
+/// definitions retain their reference constants at every query temperature.
+pub fn selection_at_curve_c(key: &str, celsius: f64) -> Option<Selection> {
+    report(key, Some(celsius))
+}
+
+fn report(key: &str, curve_c: Option<f64>) -> Option<Selection> {
     let data = species::lookup_key(key)?;
     if data.standard_phase != Phase::Solid {
         return None;
     }
     let solid = data.key;
+    let salt_curve = match solubility::row_for(solid) {
+        Some(row) => Some(SaltCurve::at(row, curve_c)?),
+        None if curve_c.is_some() => return None,
+        None => None,
+    };
     let candidate = derived::candidate_phases()
         .iter()
         .find(|p| p.species == solid)
@@ -105,6 +175,7 @@ pub fn selection(key: &str) -> Option<Selection> {
     });
     Some(Selection {
         solid,
+        salt_curve,
         candidate,
         forms_only_above_k: data.forms_only_above_k,
         databases,
@@ -114,6 +185,90 @@ pub fn selection(key: &str) -> Option<Selection> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reported_copper_limit_predicts_crystals_and_their_water() {
+        use kerotakis_core::{constants::WATER_MOLAR_MASS_G_PER_MOL, Bench, Moles, SpeciesId};
+        let curve = selection("CuSO4").unwrap().salt_curve.unwrap();
+        let molality = curve.mol_per_kg_water;
+        assert_eq!(curve.waters_per_crystal, Some(5.));
+        let mut bench = Bench::new();
+        let vessel = &mut bench.vessels[0];
+        vessel.temperature = Kelvin::STANDARD;
+        let water = 100. / WATER_MOLAR_MASS_G_PER_MOL;
+        vessel.deposit(SpeciesId::new("water"), Moles(water), Phase::Liquid);
+        for dose in [0.1, 0.05] {
+            for ion in ["Cu+2", "SO4-2"] {
+                vessel.deposit(SpeciesId::new(ion), Moles(dose), Phase::Aqueous);
+            }
+            let crystals = solubility::crystallise(vessel);
+            if dose == 0.1 {
+                // At 1 mol/kg the native saturation index is already positive.
+                assert!(crystals.is_empty());
+                continue;
+            }
+            assert_eq!(crystals.len(), 1);
+            let formed = &crystals[0];
+            assert_eq!(curve.crystal, Some(formed.solid.0.as_str()));
+            let remaining = |key: &str| {
+                vessel
+                    .contents
+                    .iter()
+                    .filter(|p| p.species.0 == key)
+                    .map(|p| p.moles.0)
+                    .sum::<f64>()
+            };
+            let kg = remaining("water") * WATER_MOLAR_MASS_G_PER_MOL / 1000.;
+            assert!((remaining("water") + 5. * formed.moles.0 - water).abs() < 1e-9);
+            for ion in ["Cu+2", "SO4-2"] {
+                assert!((remaining(ion) + formed.moles.0 - 0.15).abs() < 1e-9);
+                assert!((remaining(ion) / kg - molality).abs() < 1e-9);
+            }
+        }
+    }
+
+    #[test]
+    fn every_salt_curve_accepts_both_endpoints_in_celsius() {
+        for row in solubility::rows() {
+            let reference = SaltCurve::at(row, None).unwrap();
+            assert!(reference.mol_per_kg_water.is_finite() && reference.mol_per_kg_water > 0.);
+            for c in reference.range_c {
+                let point = SaltCurve::at(row, Some(c)).unwrap();
+                assert!(point.in_range);
+                assert_eq!(point.temperature_c, c);
+                assert!(point.mol_per_kg_water.is_finite() && point.mol_per_kg_water > 0.);
+            }
+        }
+    }
+
+    #[test]
+    fn salt_curve_uses_runtime_forms_and_keeps_melt_only_rows_out() {
+        let zinc = selection_at_curve_c("ZnSO4", 25.)
+            .unwrap()
+            .salt_curve
+            .unwrap();
+        assert_eq!(zinc.crystal, Some("ZnSO4·7H2O"));
+        assert_eq!(zinc.waters_per_crystal, Some(7.));
+        assert_eq!(zinc.dry_g_per_kg_water, 579.);
+        assert_eq!(
+            selection_at_curve_c("ZnSO4", 39.)
+                .unwrap()
+                .salt_curve
+                .unwrap()
+                .crystal,
+            Some("ZnSO4·6H2O")
+        );
+        assert!(
+            selection("Na2S2O3")
+                .unwrap()
+                .salt_curve
+                .unwrap()
+                .waits_for_a_seed
+        );
+        assert!(selection("NaCl").unwrap().salt_curve.is_none());
+        assert!(!selection("KF").unwrap().salt_curve.unwrap().in_range);
+        assert!(selection_at_curve_c("KF", 25.).is_none());
+    }
 
     #[test]
     fn only_a_borrowed_phase_reports_a_donor() {

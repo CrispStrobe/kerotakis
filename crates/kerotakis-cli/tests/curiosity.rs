@@ -161,3 +161,41 @@ fn phase_coverage_returns_structured_routes_only_for_registry_solids() {
     assert_eq!(unknown.status.code(), Some(2));
     assert!(unknown.stdout.is_empty());
 }
+
+#[test]
+fn phase_coverage_shows_the_salt_curve_for_dry_and_hydrated_forms() {
+    let report = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_kero"))
+            .args(["coverage", "phases"])
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let get = |args: &[&str]| -> serde_json::Value {
+        let out = report(args);
+        assert!(out.status.success(), "{args:?}");
+        serde_json::from_slice(&out.stdout).unwrap()
+    };
+    let copper = get(&["CuSO4"]);
+    let curve = &copper["salt_curve"];
+    assert_eq!(curve["crystal"], "chalcanthite");
+    assert_eq!(curve["source"], "ict-1928-4");
+    assert_eq!(curve["temperature_c"], 25.);
+    assert!((curve["mol_per_kg_water"].as_f64().unwrap() - 1.408).abs() < 1e-10);
+    assert_eq!(get(&["chalcanthite"])["salt_curve"], *curve);
+    let warm = get(&["ZnSO4", "--curve-c", "40"]);
+    assert_eq!(warm["salt_curve"]["crystal"], "ZnSO4·6H2O");
+    assert!(get(&["Zn(OH)2"]).get("salt_curve").is_none());
+    for args in [
+        ["Zn(OH)2", "--curve-c", "25"],
+        ["CuSO4", "--curve-c", "NaN"],
+        ["CuSO4", "--curve-c", "inf"],
+        ["CuSO4", "--curve-c", "150"],
+        ["CuSO4", "--curve-c", "-10"],
+        ["CuSO4", "--unknown", "25"],
+    ] {
+        let out = report(&args);
+        assert_eq!(out.status.code(), Some(2), "{args:?}");
+        assert!(out.stdout.is_empty());
+    }
+}

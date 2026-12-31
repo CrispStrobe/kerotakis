@@ -421,7 +421,7 @@ impl Row {
 
     /// What crystallises at `kelvin`: the hydrate up to where it melts, the
     /// drier solid that is on the shelf above that, or nothing.
-    fn crystal_at(&self, kelvin: f64) -> Option<&str> {
+    pub fn crystal_at(&self, kelvin: f64) -> Option<&str> {
         let here = self.form_at(kelvin)?;
         Some(&self.forms[here].solid)
     }
