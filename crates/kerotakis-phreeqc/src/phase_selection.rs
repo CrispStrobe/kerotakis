@@ -67,9 +67,10 @@ pub struct SaltCurve {
 impl SaltCurve {
     fn at(row: &'static solubility::Row, requested_c: Option<f64>) -> Option<Self> {
         let points = &row.grams_per_kg;
-        let range_c = [points[0].0, points[points.len() - 1].0];
+        let range_c = [points.first()?.0, points.last()?.0];
         let temperature_c = requested_c.unwrap_or_else(|| Kelvin::STANDARD.to_celsius());
-        let in_range = (range_c[0]..=range_c[1]).contains(&temperature_c);
+        let in_range =
+            temperature_c.is_finite() && (range_c[0]..=range_c[1]).contains(&temperature_c);
         if requested_c.is_some() && !in_range {
             return None;
         }
@@ -347,5 +348,12 @@ mod tests {
             .iter()
             .any(|d| d.resolution == Resolution::Excluded));
         assert!(lead.databases.iter().all(|d| d.input_phase.is_none()));
+    }
+
+    #[test]
+    fn rejects_nonfinite_curve_temperatures() {
+        for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            assert!(selection_at_curve_c("CuSO4", bad).is_none());
+        }
     }
 }

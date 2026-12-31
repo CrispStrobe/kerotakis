@@ -17,6 +17,10 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-31
 
+- Hardened `kero coverage phases` (`--curve-c=CELSIUS` support, non-panicking
+  `SaltCurve::at` bounds and finite-temperature guards) and split
+  `kerotakis-data/src/{validate,usda}.rs`, `kinetics_integrator.rs`, and
+  `sulfur_iv.rs` into cohesive submodules without altering solver outputs.
 - [Seven sulfate solutions](docs/isopiestic-sulfates-20261231.md) tested
   published binary parameters at one water activity. The five mixtures
   gave a mean absolute osmotic coefficient error of 0.00283, compared

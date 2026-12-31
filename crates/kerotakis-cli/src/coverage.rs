@@ -159,17 +159,28 @@ struct BaselineDrift {
     observed: Option<BaselineObservation>,
 }
 
+fn parse_phases_args(args: &[String]) -> Option<(&str, Option<f64>)> {
+    let parse_finite = |raw: &str| raw.parse::<f64>().ok().filter(|v| v.is_finite());
+    match args {
+        [_, key] => Some((key.as_str(), None)),
+        [_, key, flag, value] if flag == "--curve-c" => {
+            Some((key.as_str(), Some(parse_finite(value)?)))
+        }
+        [_, key, flag_value] => {
+            let value = flag_value.strip_prefix("--curve-c=")?;
+            Some((key.as_str(), Some(parse_finite(value)?)))
+        }
+        _ => None,
+    }
+}
+
 pub(crate) fn command(args: &[String], build_stack: fn() -> SolverStack) {
     if args.first().map(String::as_str) == Some("phases") {
         use kerotakis_phreeqc::phase_selection::{selection, selection_at_curve_c};
-        let report = match args {
-            [_, key] => selection(key),
-            [_, key, flag, value] if flag == "--curve-c" => value
-                .parse::<f64>()
-                .ok()
-                .and_then(|c| selection_at_curve_c(key, c)),
-            _ => None,
-        };
+        let report = parse_phases_args(args).and_then(|(key, curve_c)| match curve_c {
+            Some(c) => selection_at_curve_c(key, c),
+            None => selection(key),
+        });
         if let Some(report) = report {
             println!(
                 "{}",
