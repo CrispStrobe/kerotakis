@@ -360,6 +360,11 @@ a database borrows a definition. In [separate sulfate simulations](docs/scientif
 more ligand reduced the solid residue in both systems. The original
 classroom doses and forecasts remain unchanged.
 
+[Zinc and copper comparisons](docs/mineral-equilibria-20261231.md)
+show how both the solid and the dissolved complexes affect solubility.
+Two PHREEQC examples reproduce the high-dose zinc result and the
+sphalerite saturation check.
+
 ### Coverage
 
 The codex holds **131 reaction entries, 28 models and 185 concepts**, anchored

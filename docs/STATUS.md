@@ -1,4 +1,13 @@
-# Kerotakis current state — 2026-12-30
+# Kerotakis current state — 2026-12-31
+
+## Mineral equilibrium checks (2026-12-31)
+
+The [native comparisons](mineral-equilibria-20261231.md) found that
+changing the zinc solid alone missed the reserved NaOH dose. Crystalline
+copper hydroxide increased the error in ammonia. A forced SIT comparison
+traced opposite sphalerite saturation signs to dissolved complex coverage.
+The experiments leave the last full replay at 131 of 145 cases. The
+[open plan](../PLAN.md) calls for matched measurements before model changes.
 
 ## Borrowed equilibria and buffer temperature (2026-12-30)
 

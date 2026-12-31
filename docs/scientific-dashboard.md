@@ -228,6 +228,15 @@ wateq4f    93547b0343d9f151e73fb48e7927aa9e9c777399fedcb8c7497d00371af4d0ae
 archive    6224ee8042b4ec7647bf1c6a93c6c83e5085a5b0c629d987e723d7f84d848a51
 ```
 
+## What changes saturation after transfer?
+
+The [31 December audit](mineral-equilibria-20261231.md) separates
+the solid equilibrium constant from the reactions that bind free ions.
+At pH 8 the same sphalerite constant gave SI −1.299 on WATEQ4F and
++9.367 on a forced SIT input. Suppressing two zinc sulfide complexes
+in the first calculation gave +9.308. The fresh hydroxide defaults
+remain in place after separate zinc and copper comparisons.
+
 ## Borrowed equilibria
 
 [PR #1102](https://github.com/CrispStrobe/kerotakis/pull/1102) reproduced two failures with synthetic inputs.

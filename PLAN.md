@@ -8,15 +8,18 @@ for readings, sources and limitations. Record completed work in [history](HISTOR
 
 - For c01 and n26 compare [the sulfate series](docs/scientific-dashboard.md#separate-temperature-from-reagent-dose)
   against phase-identified measurements. Match ionic strength, temperature
-  and preparation age. Reserve a new dose per system. Require measured free
-  ligand and solid residue before changing the fresh default.
+  and preparation age. Measure density, free ligand and solid residue
+  alongside dissolved metal. Use the [sulfate-free controls](docs/mineral-equilibria-20261231.md)
+  to separate changes in zinc hydrolysis from changes in the solid.
+  Reserve an independent sulfate dose per system before changing defaults.
 - Identify which basic copper sulfates can form under c16 conditions. Compare
   both half-cell activities with measured potentials. Check e04 against
   independent lead speciation. Resolve n05 with pH measurements that state
   the temperature, concentration basis and electrode convention.
-- Check saturation indices of transferred hydrates and sulfides in
-  solutions with measured composition. Compare water activity and sulfur
-  speciation on each route before extending coverage. In the current
+- Compare dissolved zinc against sphalerite measurements with matched
+  pH and reduced sulfur. Check [complex coverage](docs/mineral-equilibria-20261231.md#sphalerite-and-dissolved-complexes)
+  before extending SIT routing. Check transferred hydrates against measured
+  water activity and saturation at known composition. In the current
   comparison only 140 of 719 mineral phases exist in all three
   and 579 of 719 mineral phases exist in only some.
 

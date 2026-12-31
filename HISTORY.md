@@ -15,6 +15,13 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ---
 
+## 2026-12-31
+
+- [Mineral equilibrium audit](docs/mineral-equilibria-20261231.md) checked
+  zinc in nitrate and reserved new zinc and copper doses. Isolated six
+  dissolved zinc complexes behind the forced sphalerite discrepancy.
+  Kept the original phase selection and classroom forecasts.
+
 ## 2026-12-30
 
 - [Borrowed equilibria #1102](https://github.com/CrispStrobe/kerotakis/pull/1102) rejected incomplete laws and
