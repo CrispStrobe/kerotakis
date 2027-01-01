@@ -15,6 +15,15 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ---
 
+## 2027-01-01
+
+- Split seven multi-crate Rust modules into cohesive submodules without
+  altering solver outputs or public APIs: `kerotakis-core/src/curated.rs`
+  (`curated/{iron_routes,tests}.rs`), `kerotakis-phreeqc/src/complexation.rs`
+  (`complexation/tests.rs`), and
+  `kerotakis-core/src/{cryohydrate,polarization,dry_reactions,volatility,anode}.rs`
+  (`tests.rs`).
+
 ## 2026-12-31
 
 - Split six multi-crate Rust modules into cohesive submodules without altering
