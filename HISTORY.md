@@ -17,6 +17,11 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2027-01-01
 
+- Moved test-only `postcard` dependency to `[dev-dependencies]` in
+  `kerotakis-phreeqc/Cargo.toml` (clearing the `--no-default-features`
+  unused-dependency warning) and split `kerotakis-core/src/{ops,script,paper}.rs`
+  into cohesive submodules (`ops/types.rs`, `script/quantities.rs`,
+  `paper/state.rs`) without altering solver outputs or public APIs.
 - Split seven multi-crate Rust modules into cohesive submodules without
   altering solver outputs or public APIs: `kerotakis-core/src/curated.rs`
   (`curated/{iron_routes,tests}.rs`), `kerotakis-phreeqc/src/complexation.rs`

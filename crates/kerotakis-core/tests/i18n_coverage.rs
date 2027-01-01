@@ -527,6 +527,7 @@ fn refusal_keys() -> Vec<String> {
         include_str!("../src/bench.rs"),
         include_str!("../src/script.rs"),
         include_str!("../src/script/aliases.rs"),
+        include_str!("../src/script/quantities.rs"),
         // E1: the grammar's solution resolver writes its own refusals,
         // called from `script.rs` while parsing `add … 37%` / `… 1M`.
         include_str!("../src/solution_stock.rs"),
