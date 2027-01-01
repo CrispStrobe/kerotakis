@@ -85,10 +85,10 @@
     scatter,
     selectNewestInstrumentReadout,
     surfaceColourX,
-    unitRgb as unit,
     wavelengthColour,
     type InstrumentReadout,
   } from "./vesselHelpers";
+  import { buildVesselFxPlan, computeVesselHeadspace, vesselGrainColour } from "./vesselStage";
 
   let {
     vessel,
@@ -584,30 +584,9 @@
   const sealEffect = $derived(latestEffect("seal", effectWindowMs("seal")));
   const capacityL = $derived(geom.capacity_ml / 1000);
   const freeVolumeL = $derived(Math.max(0, capacityL - (vessel.liquid?.volume_l ?? 0)));
-  const headspace = $derived.by(() => {
-    const control = pressureControlEffect?.pressureControl;
-    const pressurePa = vessel.pressure_pa > 0 ? vessel.pressure_pa : (control?.pressurePa ?? 0);
-    // GUI-099 scene numbers: the engine's own standing headspace, where it
-    // owns the gas. Everything below this is the reconstruction it replaces
-    // — correct for an ideal gas at the moment of the event, and stale as
-    // soon as anything else changed the headspace — kept for older logs.
-    const scene = vessel.headspace_volume_l;
-    if (scene !== undefined && scene > 0) {
-      return { volumeL: scene, moles: vessel.headspace_moles ?? 0, pressurePa, source: "scene" };
-    }
-    if (control && control.trappedGasMoles > 0 && pressurePa > 0) {
-      const volumeL = headspaceVolumeL(control.trappedGasMoles, vessel.temperature_k, pressurePa);
-      if (volumeL > 0) return { volumeL, moles: control.trappedGasMoles, pressurePa, source: "ideal-gas" };
-    }
-    const sealed = sealEffect?.headspace;
-    if (sealed && sealed.volumeL > 0) {
-      return { volumeL: sealed.volumeL, moles: sealed.moles, pressurePa, source: "engine" };
-    }
-    if (vessel.boundary !== "open" && pressurePa > 0) {
-      return { volumeL: compressedVolumeL(freeVolumeL, pressurePa), moles: 0, pressurePa, source: "boyle" };
-    }
-    return { volumeL: freeVolumeL, moles: 0, pressurePa, source: "geometry" };
-  });
+  const headspace = $derived(
+    computeVesselHeadspace(vessel, freeVolumeL, pressureControlEffect, sealEffect),
+  );
   const liquidTopY = $derived(BOTTOM_Y - liquidH);
   const pistonY = $derived(
     Math.max(
@@ -736,11 +715,7 @@
   /** A layer's surface between the walls at its own height. */
   const surfaceLip = (y: number, h: number): { lens: string; near: string } =>
     buildSurfaceLip(geom, y, h);
-  /** A product is on no shelf, but the engine's scene has its colour. */
-  const grainColour = (effect: Effect): string | undefined => {
-    const made = vessel.solids.find((solid) => solid.species === effect.species)?.srgb;
-    return effect.solid?.colour ?? (made ? `rgb(${made.join(",")})` : undefined);
-  };
+  const grainColour = (effect: Effect): string | undefined => vesselGrainColour(vessel, effect);
   /** The suspended solid's own colour: lead iodide is a yellow cloud. */
   const cloudFill = $derived(`rgb(${cloudColour(vessel).join(",")})`);
   /** The old gesture, for a pour that is not acted out: never after one that was. */
@@ -756,66 +731,38 @@
     if (awaitingPour && planBefore) return planBefore;
     return (planBefore = currentPlan());
   });
-  const currentPlan = (): FxPlan => {
-    const glass = profileFor(geom);
-    const surfaceY = BOTTOM_Y - liquidH;
-    const wet = liquidH > 0;
-    const topLayer = stackedLayers[stackedLayers.length - 1];
-    const rate = gasRelease?.gasProduction?.molesPerSecond;
-    const pulse = foamEffect?.foamPulse;
-    const head = vessel.foam
-      ? foamTarget({
-          volumeLiters: vessel.foam.volume_liters,
-          overflowLiters: vessel.foam.overflow_liters,
-          srgb: foamColour,
-          liquidLiters: vessel.liquid?.volume_l ?? 0,
-          halfLifeSeconds: historyOfHead?.halfLifeS,
-          ageSeconds: Math.max(0, vessel.elapsed_s - (historyOfHead?.bornS ?? vessel.elapsed_s)),
-          covered: sealed,
-          // A restored scene has inventory but no incoming flux. Older
-          // foam effects without a pulse represent a single fresh head.
-          addedLiters: pulse?.addedLiters ?? (foamEffect ? vessel.foam.overflow_liters : 0),
-          gasMs: pulse ? pulse.gasMs : gasRelease?.durationMs,
-          productionSeconds: pulse ? pulse.productionSeconds
-            : rate && rate > 0 ? (gasRelease?.reading ?? 0) / rate : undefined,
-        }, geom, glass, surfaceY)
-      : null;
-    const gas: FxPlan["gas"] = [];
-    // The electrodes draw their own bubbles, each at its pole.
-    if (wet && !electrolysisEffect && (vessel.bubbling || active("vent", effectWindowMs("vent")))) {
-      const strength = mag("vent", effectWindowMs("vent"));
-      gas.push(gasSource("fizz", strength, rate === undefined ? 2.4 - strength * 1.2 : bubblePeriodS(rate)));
-    }
-    if (wet && boiling) gas.push(gasSource("boil", vapourMag, Math.max(0.5, 1.5 - vapourMag * 0.95)));
-    if (wet && fermentEffect?.fermentation) {
-      gas.push(gasSource("ferment", fermentEffect.magnitude, bubblePeriodS(fermentEffect.fermentation.molesPerSecond)));
-    }
-    const grains: FxPlan["grains"] = [];
-    if (wet && precipitateEffect && precipitateGrains.count > 0) {
-      grains.push(grainFall(precipitateEffect.at, precipitateGrains, parseColour(grainColour(precipitateEffect), [0.93, 0.95, 0.97]), false));
-    }
-    if (wet && dissolveEffect && dissolveGrains.count > 0) {
-      grains.push(grainFall(dissolveEffect.at + 0.5, dissolveGrains, parseColour(grainColour(dissolveEffect), [0.93, 0.95, 0.97]), true));
-    }
-    const burst = latestEffect("burst", effectWindowMs("burst"));
-    return {
-      surfaceY,
-      floorY: BOTTOM_Y,
-      depositY: BOTTOM_Y - solidH,
-      liquidColour: unit(topLayer?.srgb ?? [226, 238, 245]),
-      foam: head ? { ...head, tint: unit(foamColour), replay: foamEffect?.foamReplay ?? pulse?.restart,
-        pulseId: pulse?.id, startHeight: foamEffect ? foamStartHeight : foamH } : null,
-      gas,
-      // A lid keeps its vapour; the sealed vessel's own marks say so.
-      covered: sealed,
-      vapour: plume,
-      grains,
-      flame: burning && ignitionFallbackVisible
-        ? flamePlan(mag("ignite", effectWindowMs("ignite")), parseColour(latestFlameColour, [1, 0.549, 0]), scatter(vessel.id), glass, solidH > 0 && !wet ? BOTTOM_Y - solidH : surfaceY)
-        : null,
-      burst: burst ? { at: burst.at, magnitude: burst.magnitude } : null,
-    };
-  };
+  const currentPlan = (): FxPlan =>
+    buildVesselFxPlan({
+      vessel,
+      geom,
+      bottomY: BOTTOM_Y,
+      liquidH,
+      solidH,
+      foamH,
+      foamStartHeight,
+      foamColour,
+      topLayerSrgb: stackedLayers[stackedLayers.length - 1]?.srgb,
+      sealed,
+      boiling,
+      burning,
+      ignitionFallbackVisible,
+      latestFlameColour,
+      plume,
+      vapourMag,
+      ventActive: active("vent", effectWindowMs("vent")),
+      ventStrength: mag("vent", effectWindowMs("vent")),
+      igniteStrength: mag("ignite", effectWindowMs("ignite")),
+      electrolysisActive: Boolean(electrolysisEffect),
+      historyOfHead,
+      foamEffect,
+      gasRelease,
+      fermentEffect,
+      precipitateEffect,
+      precipitateGrains,
+      dissolveEffect,
+      dissolveGrains,
+      burstEffect: latestEffect("burst", effectWindowMs("burst")),
+    });
 
   const reducedMotion =
     typeof matchMedia !== "undefined" &&

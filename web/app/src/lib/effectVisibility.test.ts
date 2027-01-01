@@ -43,7 +43,12 @@ function engineEvents(): string[] {
 /** Events some part of the shell turns into something on the stage. */
 function handledEvents(): Set<string> {
   const found = new Set<string>();
-  for (const file of ["magnitudes.ts", "session.svelte.ts"]) {
+  for (const file of [
+    "magnitudes.ts",
+    "magnitudes/chemistryEvents.ts",
+    "magnitudes/physicalEvents.ts",
+    "session.svelte.ts",
+  ]) {
     const source = readFileSync(join(import.meta.dirname, file), "utf8");
     for (const m of source.matchAll(/case\s+"([a-z_0-9]+)"/g)) found.add(m[1]!);
     for (const m of source.matchAll(/event\??\.event\s*===\s*"([a-z_0-9]+)"/g)) found.add(m[1]!);
