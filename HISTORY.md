@@ -17,6 +17,11 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2027-01-01
 
+- Split large web shell TypeScript/Svelte modules without changing rendered
+  DOM or snapshots: `web/app/src/lib/magnitudes.ts` (`magnitudes/chemistryEvents.ts`,
+  `magnitudes/physicalEvents.ts`), `web/app/src/lib/catalogEntry.ts`
+  (`catalog/taxonomy.ts`, `catalog/filters.ts`), and pure headspace/FX-plan
+  helpers from `Vessel.svelte` (`components/vesselStage.ts` + unit tests).
 - Moved test-only `postcard` dependency to `[dev-dependencies]` in
   `kerotakis-phreeqc/Cargo.toml` (clearing the `--no-default-features`
   unused-dependency warning) and split `kerotakis-core/src/{ops,script,paper}.rs`
