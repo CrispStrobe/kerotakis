@@ -17,6 +17,13 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2026-12-31
 
+- Split six multi-crate Rust modules into cohesive submodules without altering
+  solver outputs or public APIs: `kerotakis-safety/src/lib.rs` (`exposure.rs`),
+  `kerotakis-core/src/properties.rs` (`properties/tests.rs`),
+  `kerotakis-core/src/instrument.rs` (`instrument/{melting_point,tests}.rs`),
+  `kerotakis-core/src/nonaqueous.rs` (`nonaqueous/{tables,provenance_tests}.rs`),
+  `kerotakis-thermo/src/unifac.rs` (`unifac/tests.rs`), and
+  `kerotakis-core/src/gas_boundary.rs` (`gas_boundary/tests.rs`).
 - Split five multi-crate Rust modules into cohesive submodules without altering
   solver outputs or public APIs: `kerotakis-core/src/species.rs`
   (`species/aliases.rs`), `kerotakis-phreeqc/src/dbindex.rs`

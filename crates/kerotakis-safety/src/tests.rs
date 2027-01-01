@@ -1,5 +1,7 @@
 //! Unit tests for `kerotakis-safety`.
 
+use crate::exposure::push_unique;
+
 fn finding(rule: &str, hazard: &str) -> ExposureFinding {
     ExposureFinding {
         severity: Severity::Danger,
@@ -142,18 +144,20 @@ fn every_incompatibility_warns_in_german() {
 /// remembered to put in a table.
 #[test]
 fn every_hazard_sentence_in_this_file_has_german() {
-    const WHOLE_FILE: &str = include_str!("lib.rs");
+    const WHOLE_LIB: &str = include_str!("lib.rs");
+    const EXPOSURE_SRC: &str = include_str!("exposure.rs");
     // Stop at this module. Its fixtures say "somewhere real", which is
     // not a sentence anyone reads and not one anybody should translate.
-    let source = match WHOLE_FILE.find("\n#[cfg(test)]") {
-        Some(cut) => &WHOLE_FILE[..cut],
-        None => WHOLE_FILE,
+    let lib_prod = match WHOLE_LIB.find("\n#[cfg(test)]") {
+        Some(cut) => &WHOLE_LIB[..cut],
+        None => WHOLE_LIB,
     };
+    let source = format!("{lib_prod}\n{EXPOSURE_SRC}");
     let de = kerotakis_core::Locale::parse("de");
     let mut missing: Vec<String> = Vec::new();
     let mut found = 0usize;
     for (field, table) in [("hazard:", "hazard"), ("real_world:", "real_world")] {
-        let mut rest = source;
+        let mut rest = source.as_str();
         while let Some(at) = rest.find(field) {
             rest = &rest[at + field.len()..];
             let head = rest.trim_start();
@@ -546,8 +550,10 @@ fn liquid_nitrogen_warning_precedes_bench_mutation_events() {
 fn every_emitted_rule_has_final_screen_metadata() {
     // Enumerate rule ids written in the non-test source rather than
     // trusting a list: a new `rule: "..."` without metadata fails here.
-    const WHOLE_FILE: &str = include_str!("lib.rs");
-    let source = &WHOLE_FILE[..WHOLE_FILE.find("\n#[cfg(test)]").unwrap()];
+    const WHOLE_LIB: &str = include_str!("lib.rs");
+    const EXPOSURE_SRC: &str = include_str!("exposure.rs");
+    let lib_prod = &WHOLE_LIB[..WHOLE_LIB.find("\n#[cfg(test)]").unwrap()];
+    let source = format!("{lib_prod}\n{EXPOSURE_SRC}");
     let metadata = rule_metadata();
     let mut ids: Vec<&str> = metadata.iter().map(|meta| meta.rule).collect();
     ids.sort_unstable();
@@ -555,7 +561,7 @@ fn every_emitted_rule_has_final_screen_metadata() {
     ids.dedup();
     assert_eq!(before, ids.len(), "duplicate rule metadata: {ids:?}");
     let mut emitted = Vec::new();
-    let mut rest = source;
+    let mut rest = source.as_str();
     while let Some(at) = rest.find("rule: \"") {
         rest = &rest[at + "rule: \"".len()..];
         let end = rest.find('"').unwrap();
