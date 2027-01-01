@@ -25,7 +25,6 @@ libm = "0.2"
 thiserror = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
-postcard = { version = "1", features = ["alloc"] }
 
 [build-dependencies]
 cmake = { version = "0.1", optional = true }
@@ -42,6 +41,7 @@ required-features = ["engine"]
 [dev-dependencies]
 criterion = { version = "0.5", features = ["html_reports"] }
 kerotakis-safety = { path = "../kerotakis-safety" }
+postcard = { version = "1", features = ["alloc"] }
 # BRD-020: the family router's own capability report, asked of a vessel the
 # aqueous tail has already characterised (tests/family_aqueous_tail.rs).
 kerotakis-org = { path = "../kerotakis-org" }
