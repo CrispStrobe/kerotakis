@@ -18,6 +18,12 @@ it had while it was open, which is why a few numbers appear twice below.
 ## 2026-12-31
 
 - Split five multi-crate Rust modules into cohesive submodules without altering
+  solver outputs or public APIs: `kerotakis-core/src/species.rs`
+  (`species/aliases.rs`), `kerotakis-phreeqc/src/dbindex.rs`
+  (`dbindex/{parse,tests}.rs`), `kerotakis-cli/src/coverage.rs`
+  (`coverage/execute.rs`), `kerotakis-wasm/src/lib.rs` (`catalog.rs`,
+  `solvers.rs`), and `kerotakis-cli/src/main.rs` (`stack.rs`, `output.rs`).
+- Split five multi-crate Rust modules into cohesive submodules without altering
   solver outputs or public APIs: `kerotakis-core/src/vessel.rs`
   (`vessel/{state,thermal,headspace}.rs`), `kerotakis-cli/src/upstreams.rs`
   (`upstreams/{audit,command}.rs`), `kerotakis-data/src/schema.rs`
