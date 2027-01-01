@@ -17,6 +17,12 @@ it had while it was open, which is why a few numbers appear twice below.
 
 ## 2027-01-01
 
+- Hardened `tools/engine-locale-lint.py` (`without_test_modules` handling of
+  semicolon-terminated `#[cfg(test)]` declarations, parameterized
+  `test_module_paths(root)`, and expanded unit tests in
+  `tools/tests/test_engine_locale_lint.py`) and split `tools/acceptance_corpus.py`
+  into `tools/acceptance_corpus_graders.py` (`503` lines) plus the runner/CLI
+  module (`637` lines) with full re-export compatibility.
 - Split large web shell TypeScript/Svelte modules without changing rendered
   DOM or snapshots: `web/app/src/lib/magnitudes.ts` (`magnitudes/chemistryEvents.ts`,
   `magnitudes/physicalEvents.ts`), `web/app/src/lib/catalogEntry.ts`

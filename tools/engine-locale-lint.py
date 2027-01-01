@@ -311,7 +311,7 @@ PHRASE_DYNAMIC = re.compile(
 )
 
 
-def test_module_paths() -> set[pathlib.Path]:
+def test_module_paths(root: pathlib.Path = ROOT) -> set[pathlib.Path]:
     """Every out-of-line file declared as `#[cfg(test)] mod …;` (with or without `#[path]`).
 
     Matches `crates/kerotakis-core/tests/phase_typed_withdraw.rs::test_modules` so
@@ -319,7 +319,7 @@ def test_module_paths() -> set[pathlib.Path]:
     not make test fixtures look like production `Phrase` or `NotYetModeled` sites.
     """
     found: set[pathlib.Path] = set()
-    for path in sorted(ROOT.glob("crates/*/src/**/*.rs")):
+    for path in sorted(root.glob("crates/*/src/**/*.rs")):
         text = path.read_text(encoding="utf-8")
         parent = path.parent
         stem = path.stem
@@ -412,7 +412,7 @@ def unwrap(text: str) -> str:
 
 
 def without_test_modules(text: str) -> str:
-    """Every `#[cfg(test)] mod … { … }` removed, braces matched.
+    """Every `#[cfg(test)]` item removed (inline braced blocks and `;`-terminated declarations).
 
     Cutting at the FIRST `#[cfg(test)]` is what this file used to do, and
     it is right only for a file whose tests are all at the bottom.
@@ -430,7 +430,22 @@ def without_test_modules(text: str) -> str:
             out.append(text[i:])
             return "".join(out)
         out.append(text[i:at])
-        brace = text.find("{", at)
+        cursor = at + len("#[cfg(test)]")
+        while cursor < len(text):
+            while cursor < len(text) and text[cursor].isspace():
+                cursor += 1
+            if text.startswith("#[", cursor):
+                end_attr = text.find("]", cursor + 2)
+                if end_attr == -1:
+                    return "".join(out)
+                cursor = end_attr + 1
+            else:
+                break
+        semi = text.find(";", cursor)
+        brace = text.find("{", cursor)
+        if semi != -1 and (brace == -1 or semi < brace):
+            i = semi + 1
+            continue
         if brace == -1:
             return "".join(out)
         j, depth = brace + 1, 1
@@ -470,7 +485,8 @@ PROSE = re.compile(r"[A-Za-z]{3,}\s+[A-Za-z]{2,}")
 
 
 def load_catalogue(path: pathlib.Path) -> dict[str, str]:
-    doc = tomllib.load(open(path, "rb"))
+    with path.open("rb") as handle:
+        doc = tomllib.load(handle)
     out: dict[str, str] = {}
     for section, body in doc.items():
         if isinstance(body, dict):
